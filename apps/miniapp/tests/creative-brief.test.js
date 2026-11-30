@@ -1,6 +1,6 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
-const { taskView, taskBrief } = require("../src/subpackages/task/creative/presentation");
+const { taskView, taskBrief, rewardRows } = require("../src/subpackages/task/creative/presentation");
 
 const task = {
   id: "winter", platforms: ["dy", "xhs"], media_type: "video/mp4",
@@ -56,4 +56,14 @@ test("微信拒绝写剪贴板时展开可手动复制的完整话题，原生�
   clipboard.success();
   assert.equal(page.data.copiedTopics, "#冬日 #BGM");
   assert.equal(page.data.manualCopy, false);
+});
+
+test("兑奖结果按任务规则展示运营核实的点赞数，零赞平台显示未达档", () => {
+  const links = [{ platform: "dy", likes: 1000 }, { platform: "xhs", likes: 0 }];
+  const separate = rewardRows({ task, links });
+  assert.deepEqual(separate.map(row => [row.likes, row.reward]), [[1000, "¥90.00"], [0, "未达奖励档"]]);
+  const combined = rewardRows({ task: { ...task, combined_likes: true }, links });
+  assert.equal(combined.length, 1);
+  assert.equal(combined[0].likes, 1000);
+  assert.equal(combined[0].reward, "¥90.00");
 });

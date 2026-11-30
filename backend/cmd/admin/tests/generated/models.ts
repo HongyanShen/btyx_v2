@@ -61,6 +61,10 @@ export interface Content {
   "tags": string[];
 }
 
+export interface CreativeAwardInput {
+  "links": CreativePlatformLikes[];
+}
+
 export interface CreativeCatalog {
   "allow_mixed_claims": boolean;
   "claimed_distribution_today": boolean;
@@ -79,15 +83,23 @@ export interface CreativeEarning {
 }
 
 export interface CreativeLink {
-  "reason"?: string;
   "platform": Enums.Platform;
   "url": string;
-  "screenshot": string;
   "likes": number | null;
 }
 
 export interface CreativeLinksInput {
-  "links": CreativeLink[];
+  "links": CreativePublishedLink[];
+}
+
+export interface CreativePlatformLikes {
+  "platform": Enums.Platform;
+  "likes": number | null;
+}
+
+export interface CreativePublishedLink {
+  "platform": Enums.Platform;
+  "url": string;
 }
 
 export interface CreativeReviewInput {

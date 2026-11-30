@@ -24,7 +24,7 @@ IDE 可直接打开项目根目录；根目录的 `go.work` 引用 `backend` 模
 - 日志：`artifacts/logs/admin.log`、`miniapi.log`、`worker.log`，每个进程把业务、SQL、外部 HTTP 调用和任务链路写入自己的逐行 JSON 日志，按大小轮换、压缩及清理。配置及请求追踪见 [日志说明](docs/logging.md)。停止本项目进程：`./scripts/stop.ps1`。
 - 再次启动可使用 `./scripts/start.ps1 -SkipBuild` 复用已有二进制。修改管理后台模板、脚本或样式后，重新编译并启动 `admin`。
 
-微信开发者工具导入 `apps/miniapp/`。目前采用游客 AppID 与本机地址；提供真实配置后替换项目 AppID、合法域名与 `src/services/config.js`。本地演示登录仅在开发者工具显式开启，不会在真实微信登录失败后自动降级。发布前关闭 `DEMO_ENABLED` 和 `allowLocalDemo`，开启项目域名校验。
+微信开发者工具导入 `apps/miniapp/`。项目使用正式 AppID，请求地址由 `src/services/config.js` 统一配置为 `https://btyx-mini-api.baituber.cn/api/v1`。项目已开启域名校验并关闭本地演示登录。发布前在微信公众平台核对正式 API 的 request 合法域名，以及 TOS 直传和下载使用的合法域名。
 
 ### htmx 管理后台
 

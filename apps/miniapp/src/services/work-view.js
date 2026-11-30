@@ -164,12 +164,11 @@ function distributionCard(task, now) {
 
 function creativeCard(work, now) {
   const state = creativeWorkStatus(work, now);
-  const linked = work.status === "linked";
-  const expired = !linked && state.actionable && Date.parse(state.deadline) <= now;
+  const expired = state.actionable && Date.parse(state.deadline) <= now;
   const statuses = {
     draft: AssignmentStatus.AssignmentInProgress, approved: AssignmentStatus.AssignmentInProgress,
     pending: AssignmentStatus.AssignmentPendingReview, rejected: AssignmentStatus.AssignmentRejected,
-    linked: state.actionable ? "playback" : "reward",
+    linked: "reward",
     rewarded: state.paid ? AssignmentStatus.AssignmentSettled : AssignmentStatus.AssignmentPendingSettlement,
   };
   const status = expired ? AssignmentStatus.AssignmentExpired : statuses[work.status];

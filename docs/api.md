@@ -122,6 +122,6 @@
 
 ## 1126 营销创作任务
 
-小程序 GET /api/v1/creative/catalog 返回可领取任务、自己的作品、当天领取数量和创作名额。`allow_mixed_claims` 为 false 且 `claimed_distribution_today` 为 true 时，当天不能再新领创作任务。POST /creative/tasks/:id/claim 使用幂等键，POST /creative/works/:id/submit 携带作品文件 ID、文案与修订号，/links 提交指定平台链接，/evidence 提交对应平台的已确认截图。以上相对路径均位于 /api/v1。
+小程序 GET /api/v1/creative/catalog 返回可领取任务、自己的作品、当天领取数量和创作名额。`allow_mixed_claims` 为 false 且 `claimed_distribution_today` 为 true 时，当天不能再新领创作任务。POST /creative/tasks/:id/claim 使用幂等键，POST /creative/works/:id/submit 携带作品文件 ID、文案与修订号，/links 提交指定平台链接。以上相对路径均位于 /api/v1。
 
-后台在相同前缀下以独立的运营账号权限访问 GET/POST /creative/tasks、POST /creative/tasks/:id/visibility、GET /creative/works 和 POST /creative/works/:id/review、/return、/award。核定点赞须逐平台传入已核对的截图 ID 和整数点赞数。确认入账沿用现有结算预览、期间核对、账本及可提现余额接口。
+后台在相同前缀下以独立的运营账号权限访问 GET/POST /creative/tasks、POST /creative/tasks/:id/visibility、GET /creative/works 和 POST /creative/works/:id/review 和 /creative/works/:id/award。运营打开发布链接核实点赞数，核定时逐平台传入 platform 和非负整数 likes。确认入账沿用现有结算预览、期间核对、账本及可提现余额接口。

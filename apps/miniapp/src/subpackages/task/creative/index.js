@@ -1,11 +1,10 @@
 const { marketingBusinessDate } = require("../../../services/marketing-tasks");
 const day = (value) => marketingBusinessDate(Date.parse(value));
 const { request, post, newKey } = require("../../../services/request");
-const { formatFen } = require("../../../services/money");
+const { addUnsignedFen, formatFen } = require("../../../services/money");
 const { platformLabels } = require("../../../services/labels");
-const { taskView, taskBrief } = require("./presentation");
+const { taskView, taskBrief, rewardRows } = require("./presentation");
 const {
-  chooseImage,
   upload,
   saveMaterial,
 } = require("../../../services/files");
@@ -23,32 +22,23 @@ function filteredCatalog(catalog, keyword) {
 }
 function workView(w) {
   const { paid = false, label } = creativeWorkStatus(w);
+  const earnings = (w.earnings || []).map((entry) => ({
+    ...entry,
+    amount: formatFen(entry.amount_fen),
+    date: day(entry.eligible_at),
+  }));
+  const base = earnings.find((entry) => !entry.likes_reward);
+  const bonus = earnings.find((entry) => entry.likes_reward);
   return {
     ...w,
     task: taskView(w.task),
     label,
     paid,
-    links: (w.links || []).map((l) => {
-      const tier =
-        l.likes === null || w.task.combined_likes
-          ? undefined
-          : [...w.task.tiers].reverse().find((t) => t.likes <= l.likes);
-      return {
-        ...l,
-        label: platformName(l.platform),
-        reward:
-          l.likes === null || w.task.combined_likes
-            ? ""
-            : tier
-              ? "奖励 ¥" + formatFen(tier.reward_fen)
-              : "未达奖励档",
-      };
-    }),
-    earnings: (w.earnings || []).map((e) => ({
-      ...e,
-      amount: formatFen(e.amount_fen),
-      date: day(e.eligible_at),
-    })),
+    base,
+    bonus,
+    rewardDate: day(w.task.reward_at),
+    rewardRows: w.status === "rewarded" ? rewardRows(w) : [],
+    totalAmount: formatFen(addUnsignedFen(base?.amount_fen || "0", bonus?.amount_fen || "0")),
   };
 }
 const { subscribe } = require("../../../services/subscriptions");
@@ -295,21 +285,8 @@ Page({
           throw new Error("请填写" + platformName(platform) + "的作品链接");
         return { platform, url };
       });
-      if (wx.requestSubscribeMessage) await subscribe("screenshots");
-      await post("/creative/works/" + this.data.work.id + "/links", { links });
-    });
-  },
-  evidence(e) {
-    const platform = e.currentTarget.dataset.platform;
-    return this.act(async () => {
       if (wx.requestSubscribeMessage) await subscribe("creative");
-      const src = await chooseImage();
-      const screenshot = await upload(src);
-      await post("/creative/works/" + this.data.work.id + "/evidence", {
-        platform,
-        screenshot,
-      });
-      this.setData({ ["localMedia." + screenshot]: { src } });
+      await post("/creative/works/" + this.data.work.id + "/links", { links });
     });
   },
   async save(e) {

@@ -48,7 +48,6 @@ type creativePage struct {
 	CanCreate     bool
 	CanVisibility bool
 	CanReview     bool
-	CanReturn     bool
 	CanAward      bool
 	CanFiles      bool
 	CanReadLocal  bool
@@ -68,7 +67,6 @@ func (admin *admin) loadCreative(ctx *gin.Context, path string) (*creativePage, 
 		CanCreate:     canCall(account, "POST /creative/tasks"),
 		CanVisibility: canCall(account, "POST /creative/tasks/:id/visibility"),
 		CanReview:     canCall(account, "POST /creative/works/:id/review"),
-		CanReturn:     canCall(account, "POST /creative/works/:id/return"),
 		CanAward:      canCall(account, "POST /creative/works/:id/award"),
 	}
 	var err error

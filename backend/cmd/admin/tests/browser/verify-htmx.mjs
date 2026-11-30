@@ -6,6 +6,7 @@ import { chromium } from "playwright-core";
 import { verifyEnrollment } from "./verify-enrollment.mjs";
 import { verifyDateTimePicker } from "./verify-date-time-picker.mjs";
 import { verifyIdentityRecords } from "./verify-identity-records.mjs";
+import { verifySettlementCategories } from "./verify-settlement-categories.mjs";
 import { recordVideoFixture, verifyDirectUpload } from "./verify-upload.mjs";
 
 const base = process.env.BTYX_BROWSER_URL;
@@ -766,6 +767,7 @@ try {
 
   {
     await visit("分发结算", "营销分发 · 分发结算");
+    await verifySettlementCategories(page);
     const settlementPage = page.locator(".settlement-page");
     assert.equal(
       await settlementPage.getByText(/每周一结算上周的任务/).count(),

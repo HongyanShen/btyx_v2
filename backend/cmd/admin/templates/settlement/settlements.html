@@ -1,6 +1,17 @@
 {{define "settlements"}}
 <section class="workspace-page settlement-page">
-  <h2>营销分发 · 分发结算</h2><nav aria-label="结算类目"><a href="/settlements?month={{.Month}}">全部</a>　<a href="/settlements?month={{.Month}}&amp;category=distribution">分发任务</a>　<a href="/settlements?month={{.Month}}&amp;category=creative">创作任务</a></nav>
+  <h2>营销分发 · 分发结算</h2>
+  <nav class="settlement-categories" aria-labelledby="settlement-category-label">
+    <strong id="settlement-category-label">按类目看</strong>
+    <div class="settlement-category-options">
+      <a href="/settlements?month={{.Month}}" {{if not .Category}}aria-current="page"{{end}}>全部</a>
+      <a href="/settlements?month={{.Month}}&amp;category=distribution" {{if eq .Category "distribution"}}aria-current="page"{{end}}>分发任务</a>
+      <a href="/settlements?month={{.Month}}&amp;category=creative" {{if eq .Category "creative"}}aria-current="page"{{end}}>创作任务</a>
+    </div>
+  </nav>
+  {{if or (eq .Category "distribution") (eq .Category "creative")}}
+  <p class="settlement-category-note">这里只看{{if eq .Category "creative"}}创作任务{{else}}分发任务{{end}}的钱。分发和创作一起确认入账，请在「全部」中操作。</p>
+  {{end}}
   <form class="settlement-months" action="/settlements" method="get" hx-get="/settlements" hx-target="#admin-workspace" hx-indicator="#admin-loading" hx-push-url="true" hx-sync="#admin-workspace:replace">
     <input type="hidden" name="category" value="{{.Category}}">{{template "settlement-months" .}}
     <button class="server-button settlement-refresh" type="submit" name="month" value="{{.Month}}"><span>刷新</span></button>

@@ -39,35 +39,34 @@ export function showCreativeAction(trigger, execute) {
   const accept = form.querySelector("[type=submit]");
   const error = dialog.querySelector('[role="alert"]');
   const reason = form.elements.reason;
-  const needsReason =
-    rejectingWork || trigger.hasAttribute("data-return-evidence");
   const example = form.querySelector("[data-reject-example]");
   const { actionTitle, confirm, subject, accept: label } = trigger.dataset;
   dialog.querySelector("h3").textContent = actionTitle;
   if (!rejectingWork) {
     dialog.querySelector("#creative-action-description").textContent = confirm;
-    reason.parentElement.hidden = !needsReason;
   }
   dialog.querySelector("[data-action-subject]").textContent = subject;
   dialog.toggleAttribute("data-caution", trigger.hasAttribute("data-caution"));
-  reason.required = needsReason;
-  reason.value = "";
-  reason.removeAttribute("aria-invalid");
+  if (reason) {
+    reason.value = "";
+    reason.removeAttribute("aria-invalid");
+  }
   error.hidden = true;
   error.textContent = "";
   function pending(busy) {
     form.setAttribute("aria-busy", String(busy));
     accept.disabled = busy;
     cancel.disabled = busy;
-    reason.readOnly = busy;
+    if (reason) reason.readOnly = busy;
     if (example) example.disabled = busy;
     accept.textContent = busy ? "正在提交…" : label;
   }
   pending(false);
-  reason.oninput = () => {
-    reason.removeAttribute("aria-invalid");
-    error.hidden = true;
-  };
+  if (reason)
+    reason.oninput = () => {
+      reason.removeAttribute("aria-invalid");
+      error.hidden = true;
+    };
   if (example)
     example.onclick = () => {
       reason.value = "画面里出现了别的品牌 logo（示例）";
@@ -77,10 +76,8 @@ export function showCreativeAction(trigger, execute) {
   form.onsubmit = async (event) => {
     event.preventDefault();
     if (accept.disabled) return;
-    if (needsReason && !reason.value.trim()) {
-      error.textContent = rejectingWork
-        ? "驳回要写原因"
-        : "请填写退回原因，方便分发员补交截图。";
+    if (rejectingWork && !reason.value.trim()) {
+      error.textContent = "驳回要写原因";
       error.hidden = false;
       reason.setAttribute("aria-invalid", "true");
       reason.focus();
@@ -89,7 +86,7 @@ export function showCreativeAction(trigger, execute) {
     error.hidden = true;
     pending(true);
     try {
-      const message = await execute(reason.value.trim());
+      const message = await execute(reason?.value.trim());
       if (dialog.isConnected) finishCreativeAction(message);
     } catch (failure) {
       pending(false);
@@ -103,14 +100,14 @@ export function showCreativeAction(trigger, execute) {
   };
   dialog.onclose = () => {
     form.onsubmit = null;
-    reason.oninput = null;
+    if (reason) reason.oninput = null;
     if (example) example.onclick = null;
     dialog.oncancel = null;
     dialog.onclose = null;
     trigger.focus({ preventScroll: true });
   };
   dialog.showModal();
-  (needsReason ? reason : cancel).focus();
+  (rejectingWork ? reason : cancel).focus();
 }
 
 export function showFileError(trigger, message) {

@@ -24,10 +24,6 @@ func (handler *Handler) creativeLinks(ctx *gin.Context, input creative.LinksInpu
 	return nil, handler.services.Creative.Links(ctx.Request.Context(), httpapi.CurrentUser(ctx), ctx.Param("id"), input)
 }
 
-func (handler *Handler) creativeEvidence(ctx *gin.Context, input creative.Link) (*httpx.NoData, error) {
-	return nil, handler.services.Creative.Evidence(ctx.Request.Context(), httpapi.CurrentUser(ctx), ctx.Param("id"), input)
-}
-
 func (handler *Handler) creativeRoutes() []httpx.Route {
 	return []httpx.Route{
 		{
@@ -53,12 +49,6 @@ func (handler *Handler) creativeRoutes() []httpx.Route {
 			Path:    "/creative/works/:id/links",
 			Label:   "",
 			Handler: httpx.JSON(handler.creativeLinks),
-		},
-		{
-			Method:  http.MethodPost,
-			Path:    "/creative/works/:id/evidence",
-			Label:   "",
-			Handler: httpx.JSON(handler.creativeEvidence),
 		},
 	}
 }

@@ -28,22 +28,12 @@ func (handler *Handler) creativeReview(ctx *gin.Context, input creative.ReviewIn
 	return nil, handler.services.Creative.Review(ctx.Request.Context(), httpapi.CurrentUser(ctx), ctx.Param("id"), input)
 }
 
-func (handler *Handler) creativeAward(ctx *gin.Context, input creative.LinksInput) (*httpx.NoData, error) {
+func (handler *Handler) creativeAward(ctx *gin.Context, input creative.AwardInput) (*httpx.NoData, error) {
 	return nil, handler.services.Creative.Award(ctx.Request.Context(), httpapi.CurrentUser(ctx), ctx.Param("id"), input)
-}
-
-func (handler *Handler) creativeReturn(ctx *gin.Context, input creative.Link) (*httpx.NoData, error) {
-	return nil, handler.services.Creative.ReturnEvidence(ctx.Request.Context(), httpapi.CurrentUser(ctx), ctx.Param("id"), input)
 }
 
 func (handler *Handler) creativeRoutes() []httpx.Route {
 	return []httpx.Route{
-		{
-			Method:  http.MethodPost,
-			Path:    "/creative/works/:id/return",
-			Label:   "退回点赞截图",
-			Handler: httpx.JSON(handler.creativeReturn),
-		},
 		{
 			Method:  http.MethodGet,
 			Path:    "/creative/tasks",

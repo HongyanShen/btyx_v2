@@ -52,7 +52,6 @@
   line-height: 1.65;
 }
 .action-subject,
-.action-reason,
 #creative-action-error {
   grid-column: 1 / -1;
 }
@@ -63,19 +62,6 @@
   color: #4e455c;
   font-size: 13px;
   overflow-wrap: anywhere;
-}
-.action-reason label {
-  display: block;
-  margin-bottom: 6px;
-  font-weight: 600;
-}
-.action-reason textarea {
-  box-sizing: border-box;
-  width: 100%;
-  font: inherit;
-}
-.action-reason textarea[aria-invalid="true"] {
-  border-color: #ba525d;
 }
 .creative-page input[aria-invalid="true"],
 .creative-page textarea[aria-invalid="true"] {

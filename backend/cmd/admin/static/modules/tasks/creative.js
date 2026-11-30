@@ -101,16 +101,10 @@ document.addEventListener("submit", async (event) => {
       });
     } else if (form.dataset.creativeAction === "award") {
       const inputs = [...form.querySelectorAll("input[data-platform]")];
-      if (inputs.some((input) => !input.dataset.shot || !input.value)) {
-        form.querySelector("output").textContent =
-          "请先收齐截图并逐个平台填写点赞数";
-        return;
-      }
       showCreativeAction(button, async () => {
         await post("/creative/works/" + id + "/award", {
           links: inputs.map((input) => ({
             platform: input.dataset.platform,
-            screenshot: input.dataset.shot,
             likes: Number(input.value),
           })),
         });
@@ -175,18 +169,6 @@ document.addEventListener("click", async (event) => {
   } finally {
     button.disabled = false;
   }
-});
-document.addEventListener("click", (event) => {
-  const button = event.target.closest("[data-return-evidence]");
-  if (!button) return;
-  showCreativeAction(button, async (reason) => {
-    await post("/creative/works/" + button.dataset.work + "/return", {
-      platform: button.dataset.platform,
-      screenshot: button.dataset.shot,
-      reason,
-    });
-    return "截图已退回，已通知分发员补交";
-  });
 });
 const defaultTiers = [
   [3000, 5000, "100"],

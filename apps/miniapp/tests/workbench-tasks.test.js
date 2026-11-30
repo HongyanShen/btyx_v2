@@ -32,15 +32,16 @@ test("两类已领任务按待办、实际截止时间排序，筛选和跳转�
 test("驳回与补材料优先，已提交、已过期和待结算的记录可查看", () => {
   const payout = { ...work, id: "payout", status: "rewarded", earnings: [{ amount_fen: "50" }] };
   const expired = { ...work, id: "old", task: { ...task, ends_at: "2026-11-27T03:00:00Z" } };
-  const linked = { ...work, id: "evidence", status: "linked", links: [{ screenshot: "" }],
+  const linked = { ...work, id: "linked", status: "linked", links: [{ platform: "dy", reason: "历史退回记录" }],
     task: { ...task, reward_at: "2026-11-26T03:00:00Z", reward_until: "2026-11-30T01:00:00Z" } };
   const rejected = { ...work, id: "correct", status: "rejected", reason: "请补上话题" };
   const playback = { ...distribution, status: "pending_settlement", playback_deadline: "2026-12-02T03:00:00Z",
     submissions: [{ platform: "dy", url: "link", status: "approved" }] };
   const cards = workbenchCards([playback], [payout, expired, linked, rejected], now);
-  assert.deepEqual(cards.filter(c => c.actionable).map(c => c.action), ["去修改", "交点赞截图", "去交数据"]);
+  assert.deepEqual(cards.filter(c => c.actionable).map(c => c.action), ["去修改", "去交数据"]);
   assert.equal(cards[0].footer, "请补上话题");
-  assert.equal(cards[2].url, "/subpackages/task/detail/index?id=same&section=screenshots");
+  assert.equal(cards.find(c => c.id === "linked").statusLabel, "点赞待核实");
+  assert.equal(cards[1].url, "/subpackages/task/detail/index?id=same&section=screenshots");
   assert.equal(cards.find(c => c.id === "old").statusLabel, "投稿已截止");
   assert.equal(cards.find(c => c.id === "payout").statusLabel, "奖励待结算");
 });

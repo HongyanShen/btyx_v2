@@ -39,7 +39,7 @@
 }
 .brief-copy, .brief-note, .brief-reminder { color: #6b6494; font-size: 26rpx; line-height: 1.55; }
 .brief-copy { white-space: pre-wrap; overflow-wrap: anywhere; }
-.brief-tags, .work-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10rpx; }
+.brief-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 10rpx; }
 .brief-step {
   display: flex; align-items: center; gap: 10rpx; padding: 8rpx 20rpx 8rpx 8rpx;
   background: #f6f5fa; color: #3b3568; border-radius: 28rpx; font-size: 24rpx;
@@ -113,6 +113,6 @@ button.work-pick {
   border: 1px dashed #c9c4e0; border-radius: 24rpx; color: #3b3568; background: #f6f5fa; font-size: 26rpx;
 }
 .work-input { display: block; width: 100%; height: 150rpx; margin: 10rpx 0 20rpx; padding: 16rpx; border: 1px solid #e2dff0; border-radius: 20rpx; font-size: 26rpx; }
+.work-no-reward { color: #777385; }
 .work-field { margin: 18rpx 0; font-size: 26rpx; }
-.work-actions { margin-top: 10rpx; }
 .work-primary { display: block; width: 100%; margin-top: 20rpx; }

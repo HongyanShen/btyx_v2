@@ -1,10 +1,28 @@
 const { taskView } = require("../../../services/creative-catalog");
 const { beijingDateTime } = require("../../../services/task-progress");
 
+const { formatFen } = require("../../../services/money");
+const { platformLabels } = require("../../../services/labels");
+
 function compactLikes(likes) {
   if (likes >= 10000) return (likes / 10000) + "W";
   if (likes >= 1000) return (likes / 1000) + "K";
   return String(likes);
+}
+
+function rewardRows(work) {
+  let rows = work.links.map((link) => ({ label: platformLabels[link.platform], likes: link.likes }));
+  if (work.task.combined_likes && rows.length > 1) {
+    rows = [{
+      label: rows.map((row) => row.label).join(" + ") + " 合计",
+      likes: rows.reduce((total, row) => total + row.likes, 0),
+    }];
+  }
+  const tiers = [...work.task.tiers].reverse();
+  return rows.map((row) => {
+    const tier = tiers.find((tier) => row.likes >= tier.likes);
+    return { ...row, awarded: !!tier, reward: tier ? "¥" + formatFen(tier.reward_fen) : "未达奖励档" };
+  });
 }
 
 function taskBrief(task) {
@@ -27,4 +45,4 @@ function taskBrief(task) {
   };
 }
 
-module.exports = { taskView, taskBrief };
+module.exports = { taskView, taskBrief, rewardRows };

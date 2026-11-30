@@ -89,11 +89,11 @@ func (s *Service) listWorks(ctx context.Context, query *ent.CreativeWorkQuery) (
 
 		for _, link := range links {
 			w.Links = append(w.Links, Link{
-				Platform:   link.Platform,
-				URL:        link.URL,
-				Screenshot: link.Screenshot,
-				Reason:     link.EvidenceReason,
-				Likes:      link.Likes,
+				PublishedLink: PublishedLink{
+					Platform: link.Platform,
+					URL:      link.URL,
+				},
+				Likes: link.Likes,
 			})
 		}
 

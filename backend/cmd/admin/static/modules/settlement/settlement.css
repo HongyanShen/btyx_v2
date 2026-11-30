@@ -281,6 +281,54 @@
   font-weight: 400;
 }
 
+.settlement-categories {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+
+.settlement-category-options {
+  display: inline-flex;
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 4px;
+  border-radius: 12px;
+  background: #ededf0;
+}
+
+.settlement-category-options a {
+  padding: 6px 14px;
+  border-radius: 9px;
+  color: #666;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.settlement-category-options a[aria-current="page"] {
+  background: white;
+  color: #8b82be;
+  font-weight: 700;
+}
+
+.settlement-category-options a:focus-visible {
+  outline: 2px solid #8b82be;
+  outline-offset: -2px;
+}
+
+.settlement-category-note {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border: 1px solid #bfd3f7;
+  border-radius: 12px;
+  background: #eef4ff;
+  color: #284a8f;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
 .settlement-months {
   display: flex;
   flex-wrap: wrap;

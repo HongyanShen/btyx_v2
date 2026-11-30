@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-func TestCreativeScreenshotRewardAndCredit(t *testing.T) {
+func TestCreativeOperatorRewardAndCredit(t *testing.T) {
 	s := testService(t)
 	ctx := t.Context()
 	now := time.Date(2026, 11, 2, 2, 0, 0, 0, time.UTC)
@@ -84,7 +84,7 @@ func TestCreativeScreenshotRewardAndCredit(t *testing.T) {
 		Revision: 2,
 		Approve:  true,
 	}))
-	links := creative.LinksInput{Links: []creative.Link{{
+	links := creative.LinksInput{Links: []creative.PublishedLink{{
 		Platform: enum.PlatformDouyin,
 		URL:      "https://v.douyin.com/sample/",
 	}, {
@@ -93,41 +93,31 @@ func TestCreativeScreenshotRewardAndCredit(t *testing.T) {
 	}}}
 	must(s.Creative.Links(ctx, uid, work, links))
 	must(s.Creative.Links(ctx, uid, work, links))
-	now = now.Add(25 * time.Hour)
 	first := 6800
 	second := 1200
-	links.Links[0].Likes = &first
-	links.Links[1].Likes = &second
-	for i := range links.Links {
-		links.Links[i].Screenshot = newFile()
-		must(s.Creative.Evidence(ctx, uid, work, links.Links[i]))
+	award := creative.AwardInput{Links: []creative.PlatformLikes{{
+		Platform: enum.PlatformDouyin,
+		Likes:    &first,
+	}, {
+		Platform: enum.PlatformXiaohongshu,
+		Likes:    &second,
+	}}}
+	if s.Creative.Award(ctx, "operator", work, award) == nil {
+		t.Fatal("未到兑奖时间就核定了奖励")
 	}
 
-	now = rewardUntil.Add(time.Minute)
-	late := links.Links[0]
-	late.Screenshot = newFile()
-	if s.Creative.Evidence(ctx, uid, work, late) == nil {
-		t.Fatal("兑奖截止后仍能自行更换截图")
+	now = now.Add(25 * time.Hour)
+	if s.Creative.Award(ctx, "operator", work, creative.AwardInput{Links: award.Links[:1]}) == nil {
+		t.Fatal("漏核一个平台也发放了奖励")
 	}
 
-	returned := links.Links[0]
-	returned.Reason = "请显示完整点赞数和账号"
-	must(s.Creative.ReturnEvidence(ctx, "operator", work, returned))
-	if s.Creative.Award(ctx, "operator", work, links) == nil {
-		t.Fatal("退回截图后仍能核定奖励")
+	must(s.Creative.Award(ctx, "operator", work, award))
+	must(s.Creative.Award(ctx, "operator", work, award))
+	first++
+	if s.Creative.Award(ctx, "operator", work, award) == nil {
+		t.Fatal("已核定的点赞数被覆盖")
 	}
 
-	old := links.Links[0].Screenshot
-	links.Links[0].Screenshot = newFile()
-	must(s.Creative.Evidence(ctx, uid, work, links.Links[0]))
-	stale := links.Links[0]
-	stale.Screenshot = old
-	if s.Creative.Award(ctx, "operator", work, creative.LinksInput{Links: []creative.Link{stale, links.Links[1]}}) == nil {
-		t.Fatal("使用被替换的截图发奖")
-	}
-
-	must(s.Creative.Award(ctx, "operator", work, links))
-	must(s.Creative.Award(ctx, "operator", work, links))
 	balance, err := s.Wallet(ctx, uid)
 	must(err)
 	if balance.PendingFen != "32100" || balance.AvailableFen != "0" {

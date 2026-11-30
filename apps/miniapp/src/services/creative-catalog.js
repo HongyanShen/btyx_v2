@@ -62,12 +62,7 @@ function creativeWorkStatus(work, now = Date.now()) {
     case "pending":
       return { label: "作品审核中", button: "看审核进度" };
     case "linked": {
-      const pending = (work.links || []).filter((link) => link.reason || !link.screenshot);
       const beforeReward = now < Date.parse(work.task.reward_at);
-      const pastDeadline = now > Date.parse(work.task.reward_until);
-      if (pending.length && !beforeReward && (!pastDeadline || pending.some((link) => link.reason))) {
-        return { label: "待补点赞截图", button: "交点赞截图", actionable: true, deadline: work.task.reward_until };
-      }
       return { label: beforeReward ? "等待兑奖" : "点赞待核实", button: "查看进度" };
     }
     case "rewarded": {

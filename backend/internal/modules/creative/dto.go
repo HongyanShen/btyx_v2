@@ -41,12 +41,23 @@ type TaskDTO struct {
 	PublishFen string `json:"publish_fen"`
 }
 
+type PublishedLink struct {
+	Platform enum.Platform `json:"platform"`
+	URL      string        `json:"url"`
+}
+
 type Link struct {
-	Reason     string        `json:"reason,omitempty"`
-	Platform   enum.Platform `json:"platform"`
-	URL        string        `json:"url"`
-	Screenshot string        `json:"screenshot"`
-	Likes      *int          `json:"likes"`
+	PublishedLink
+	Likes *int `json:"likes"`
+}
+
+type PlatformLikes struct {
+	Platform enum.Platform `json:"platform"`
+	Likes    *int          `json:"likes"`
+}
+
+type AwardInput struct {
+	Links []PlatformLikes `json:"links"`
 }
 
 type Earning struct {
@@ -83,7 +94,7 @@ type ReviewInput struct {
 }
 
 type LinksInput struct {
-	Links []Link `json:"links"`
+	Links []PublishedLink `json:"links"`
 }
 
 type Catalog struct {

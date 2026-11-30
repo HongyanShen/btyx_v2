@@ -28,82 +28,53 @@ try {
   await verifyCreativeDateTime(page);
   const task = page
     .getByRole("row")
-    .filter({ hasText: "双平台创作 · 点赞截图验收" });
+    .filter({ hasText: "双平台创作 · 点赞核实验收" });
   const code = await task.locator(".creative-code").innerText();
   assert.match(code, /^RW-[A-Za-z0-9]{4,}$/);
   await page.goto(base + "/creative/works");
-  await page.getByRole("link", { name: "已通过 2", exact: true }).click();
+  await page.getByRole("link", { name: "已通过 1", exact: true }).click();
   const reviewed = page
     .getByRole("row")
-    .filter({ hasText: "双平台创作 · 点赞截图验收" });
+    .filter({ hasText: "双平台创作 · 点赞核实验收" });
   await reviewed.getByRole("link", { name: "待核点赞" }).click();
   const row = page
     .locator("article")
-    .filter({ hasText: "双平台创作 · 点赞截图验收" });
+    .filter({ hasText: "双平台创作 · 点赞核实验收" });
   const panels = row.locator(".creative-platform");
   assert.ok(
     (await row.getByRole("heading").innerText()).startsWith(code + " · "),
   );
   for (const [index, count] of ["6800", "1200"].entries()) {
     const panel = panels.nth(index);
-    await panel.getByRole("button", { name: "查看点赞截图" }).click();
-    const preview = page.getByRole("dialog");
-    await preview.getByRole("button", { name: "放大截图" }).waitFor();
+    const link = panel.getByRole("link", { name: "发布链接" });
+    assert.equal(await link.getAttribute("target"), "_blank");
     assert.equal(
-      await preview.locator("img").evaluate((img) => img.naturalWidth),
-      640,
+      await link.getAttribute("href"),
+      ["https://v.douyin.com/creativeQC/", "https://xhslink.cn/a/creativeQC"][
+        index
+      ],
     );
-    await preview.getByRole("button", { name: "关闭截图" }).click();
     await panel.getByLabel("点赞数").fill(count);
   }
   const evidence = path.resolve(
     import.meta.dirname,
     "../../../../../artifacts/screenshots",
   );
-  const returnedWork = page
-    .locator("article")
-    .filter({ has: page.getByRole("heading", { name: /截图退回验收/ }) });
-  const platform = returnedWork
-    .locator(".creative-platform")
-    .filter({ hasText: "抖音" });
-  const sendBack = platform.getByRole("button", { name: "退回截图" });
-  await sendBack.click();
-  const prompt = page.getByRole("dialog", { name: "退回点赞截图" });
-  await prompt.getByText("截图退回验收 · 抖音", { exact: true }).waitFor();
-  const accept = prompt.getByRole("button", { name: "确认退回" });
-  await accept.click();
-  await prompt
-    .getByRole("alert")
-    .filter({ hasText: "请填写退回原因" })
-    .waitFor();
-  const reason = prompt.getByLabel("退回原因");
-  assert.ok(await reason.evaluate((el) => el === document.activeElement));
-  await reason.fill("请补交能看清点赞数的完整截图");
-  const returnRoute = "**/api/v1/creative/works/*/return";
-  await page.route(
-    returnRoute,
-    (r) => r.fulfill({ status: 503, json: { msg: "提交失败，请重试" } }),
-    { times: 1 },
-  );
-  await accept.click();
-  await prompt.getByRole("alert").filter({ hasText: "提交失败" }).waitFor();
-  assert.equal(await reason.inputValue(), "请补交能看清点赞数的完整截图");
-  await prompt.screenshot({
-    path: path.join(evidence, "creative-return-retry.png"),
-  });
-  await accept.click();
-  await platform
-    .getByText(/待补交截图.*请补交能看清点赞数的完整截图/)
-    .waitFor();
-  await page.getByRole("status").filter({ hasText: "截图已退回" }).waitFor();
-  for (const [index, count] of ["6800", "1200"].entries())
-    await panels.nth(index).getByLabel("点赞数").fill(count);
   await page.screenshot({
     path: path.join(evidence, "1126-manual-review.png"),
   });
   await row.getByRole("button", { name: "核定点赞奖励" }).click();
   const award = page.getByRole("dialog", { name: "核定点赞奖励" });
   await award.getByText(/进入待结算/).waitFor();
+  await page.route(
+    "**/api/v1/creative/works/*/award",
+    (route) =>
+      route.fulfill({ status: 503, json: { msg: "提交失败，请重试" } }),
+    { times: 1 },
+  );
+  await award.getByRole("button", { name: "确认核定" }).click();
+  await award.getByRole("alert").filter({ hasText: "提交失败" }).waitFor();
+  assert.equal(await panels.first().getByLabel("点赞数").inputValue(), "6800");
   await award.getByRole("button", { name: "确认核定" }).click();
   await row.waitFor({ state: "hidden" });
   await page.getByRole("link", { name: "已核奖励" }).click();

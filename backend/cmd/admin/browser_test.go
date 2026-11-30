@@ -206,8 +206,7 @@ func TestAdminBrowser(t *testing.T) {
 		}
 	}
 
-	browserCreativeEvidence(t, ctx, services, account.UserID, member.UserID, "双平台创作 · 点赞截图验收")
-	browserCreativeEvidence(t, ctx, services, account.UserID, member.UserID, "截图退回验收")
+	browserCreativeAward(t, ctx, services, account.UserID, member.UserID, "双平台创作 · 点赞核实验收")
 	for _, script := range []string{"smoke", "verify-task-layout", "verify-creative-evidence"} {
 		t.Run(script, func(t *testing.T) {
 			command := exec.CommandContext(ctx, "node", "browser/"+script+".mjs")
@@ -356,12 +355,12 @@ func browserAssignment(t *testing.T, ctx context.Context, services *business.Ser
 	return assignment
 }
 
-func browserCreativeEvidence(t *testing.T, ctx context.Context, s *business.Service, actor, member, title string) {
+func browserCreativeAward(t *testing.T, ctx context.Context, s *business.Service, actor, member, title string) {
 	t.Helper()
 	when := s.Now().AddDate(0, 0, -10)
 	taskID, err := s.Creative.Create(ctx, actor, creative.TaskInput{
 		Title:        title,
-		Requirements: "提交已发布作品的点赞截图",
+		Requirements: "发布后提交两个平台的作品链接",
 		Platforms:    []enum.Platform{enum.PlatformDouyin, enum.PlatformXiaohongshu},
 		MediaType:    enum.FilePNG,
 		CreationFen:  "4000",
@@ -392,28 +391,6 @@ func browserCreativeEvidence(t *testing.T, ctx context.Context, s *business.Serv
 	}
 
 	for _, platform := range []enum.Platform{enum.PlatformDouyin, enum.PlatformXiaohongshu} {
-		name := "creative-" + string(platform) + ".png"
-		filePath, err := filepath.Abs(filepath.Join("tests", "browser", "fixtures", name))
-		if err != nil {
-			t.Fatal(err)
-		}
-
-		info, err := os.Stat(filePath)
-		if err != nil {
-			t.Fatal(err)
-		}
-
-		snapshot, err := s.Client.FileObject.Create().
-			SetOwnerID(member).
-			SetName(name).
-			SetPath(filePath).
-			SetMediaType(enum.FilePNG).
-			SetSize(info.Size()).
-			Save(ctx)
-		if err != nil {
-			t.Fatal(err)
-		}
-
 		url := "https://v.douyin.com/creativeQC/"
 		if platform == enum.PlatformXiaohongshu {
 			url = "https://xhslink.cn/a/creativeQC"
@@ -423,7 +400,6 @@ func browserCreativeEvidence(t *testing.T, ctx context.Context, s *business.Serv
 			SetWorkID(work.ID).
 			SetPlatform(platform).
 			SetURL(url).
-			SetScreenshot(snapshot.ID).
 			SetCreatedAt(when).
 			Exec(ctx)
 		if err != nil {

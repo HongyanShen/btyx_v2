@@ -31,27 +31,29 @@
   </view>
   <button class="work-primary submit-links" disabled="{{busy}}" bindtap="submitLinks">交链接</button>
 </view>
+<view wx:if="{{work.status === 'linked'}}" id="work-current" class="work-panel">
+  <view class="work-title">已交链接</view>
+  <view class="work-row work-field"><text>创作费 + 发布费</text><text>¥{{work.base.amount}}</text></view>
+  <view class="brief-copy">{{work.base.batch_id ? '已入账' : work.base.date + '（周一）结算'}}</view>
+  <view class="work-row work-field"><text>点赞奖励</text><text>待兑奖</text></view>
+  <view class="brief-copy">{{work.rewardDate}} 起兑奖。作品发布满 {{task.publish_days}} 天后，运营按各平台发布链接核实点赞数。</view>
+</view>
+<view wx:elif="{{work.status === 'rewarded'}}" id="work-current" class="work-panel">
+  <view class="work-title">{{work.paid ? '已结算' : '兑奖结果'}}</view>
+  <view wx:for="{{work.rewardRows}}" wx:key="label" class="work-row work-field {{item.awarded ? '' : 'work-no-reward'}}">
+    <text>{{item.label}}　{{item.likes}} 赞</text><text>{{item.reward}}</text>
+  </view>
+  <view class="work-row work-field"><text>点赞奖励合计</text><text>¥{{work.bonus.amount}}</text></view>
+  <view wx:if="{{work.bonus.amount_fen !== '0'}}" class="brief-copy">{{work.bonus.batch_id ? '已入账' : work.bonus.date + '（周一）待结算'}}</view>
+  <view class="work-row work-field"><text>创作费 + 发布费</text><text>¥{{work.base.amount}}</text></view>
+  <view class="brief-copy">{{work.base.batch_id ? '已入账' : work.base.date + '（周一）待结算'}}</view>
+  <block wx:if="{{work.paid}}">
+    <view class="work-row work-field"><text>合计</text><text>¥{{work.totalAmount}}</text></view>
+    <navigator class="work-primary wallet-link" open-type="switchTab" url="/pages/wallet/index">去收益看看</navigator>
+  </block>
+</view>
 <view wx:if="{{files.length && work.status !== 'draft' && work.status !== 'rejected'}}" class="work-panel">
   <view class="work-title">已提交的作品</view>
   <upload-preview file-ids="{{files}}" local-media="{{localMedia}}" video="{{task.kind === '视频'}}" />
-</view>
-<view wx:if="{{work.links.length}}" id="{{work.status === 'linked' ? 'work-current' : 'work-evidence'}}" class="work-panel">
-  <view class="work-title">{{work.status === 'linked' ? '已交链接 · 点赞截图与兑奖' : '兑奖结果'}}</view>
-  <view wx:for="{{work.links}}" wx:key="platform" class="work-field">
-    <view>{{item.label}}　{{item.likes === null ? '点赞待核实' : item.likes + ' 赞'}}　{{item.reward}}</view>
-    <view wx:if="{{item.reason}}" class="brief-copy">截图退回原因　{{item.reason}}</view>
-    <upload-preview wx:if="{{item.screenshot}}" file-id="{{item.screenshot}}" local-media="{{localMedia}}" />
-    <view class="work-actions">
-      <button wx:if="{{work.status === 'linked'}}" class="brief-link upload-evidence" disabled="{{busy}}" data-platform="{{item.platform}}" bindtap="evidence">{{item.screenshot ? '更换' : '上传'}}点赞截图</button>
-    </view>
-  </view>
-</view>
-<view wx:if="{{work.earnings.length}}" id="{{work.status === 'rewarded' ? 'work-current' : 'work-earnings'}}" class="work-panel">
-  <view class="work-title">{{work.paid ? '已结算' : '奖励明细'}}</view>
-  <view wx:for="{{work.earnings}}" wx:key="likes_reward" class="work-field">
-    <view class="work-row"><text>{{item.likes_reward ? '点赞奖励' : '创作费 + 发布费'}}</text><text>¥{{item.amount}}</text></view>
-    <text class="brief-copy">{{item.amount_fen === '0' ? '未达奖励档' : item.batch_id ? '已入账' : item.date + ' 待结算'}}</text>
-  </view>
-  <navigator wx:if="{{work.paid}}" class="work-primary wallet-link" open-type="switchTab" url="/pages/wallet/index">去收益看看</navigator>
 </view>
 <view wx:if="{{actionError}}" class="brief-error" aria-role="alert">{{actionError}}</view>
