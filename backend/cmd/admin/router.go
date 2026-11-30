@@ -13,6 +13,7 @@ import (
 	"baituber.cn/yanxuan/v2/cmd/admin/operations"
 	"baituber.cn/yanxuan/v2/internal/business"
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
+	"baituber.cn/yanxuan/v2/internal/platform/httpx"
 	"baituber.cn/yanxuan/v2/internal/transport/httpapi"
 	"github.com/gin-gonic/gin"
 )
@@ -38,21 +39,23 @@ func newAdminRouter(services *business.Service, secureCookies bool) (*gin.Engine
 	}
 
 	templates, err := template.New("admin").Funcs(template.FuncMap{
-		"previousPage":     func(page int) int { return page - 1 },
-		"nextPage":         func(page int) int { return page + 1 },
-		"creativeTime":     func(t time.Time) string { return t.In(beijing).Format("2006-01-02 15:04") },
-		"creativeStatus":   creativeStatus,
-		"creativePlatform": func(p enum.Platform) string { return platformNames[p] },
-		"creativeFen":      func(fen string) string { v, _ := decimal.NewFromString(fen); return v.Shift(-2).StringFixed(2) },
-		"distributorLink":  distributorLink,
-		"enrollmentLink":   enrollmentLink,
-		"reviewLink":       reviewLink,
-		"queryEscape":      url.QueryEscape,
-		"watermarkTiles":   func() [48]struct{} { return [48]struct{}{} },
-		"settlementLink":   settlementLink,
-		"marketingLink":    marketingLink,
-		"textBoundary":     func() template.HTML { return "<!---->" },
-		"shortUploadDate":  func(date string) string { return strings.ReplaceAll(date[5:], "-", "/") },
+		"previousPage":       func(page int) int { return page - 1 },
+		"nextPage":           func(page int) int { return page + 1 },
+		"creativeDay":        func(t time.Time) string { return t.In(beijing).Format("01-02") },
+		"creativeReviewTime": func(t time.Time) string { return t.In(beijing).Format("01-02 15:04") },
+		"creativeTime":       func(t time.Time) string { return t.In(beijing).Format("2006-01-02 15:04") },
+		"creativeStatus":     creativeStatus,
+		"creativePlatform":   func(p enum.Platform) string { return platformNames[p] },
+		"creativeFen":        func(fen string) string { v, _ := decimal.NewFromString(fen); return v.Shift(-2).StringFixed(2) },
+		"distributorLink":    distributorLink,
+		"enrollmentLink":     enrollmentLink,
+		"reviewLink":         reviewLink,
+		"queryEscape":        url.QueryEscape,
+		"watermarkTiles":     func() [48]struct{} { return [48]struct{}{} },
+		"settlementLink":     settlementLink,
+		"marketingLink":      marketingLink,
+		"textBoundary":       func() template.HTML { return "<!---->" },
+		"shortUploadDate":    func(date string) string { return strings.ReplaceAll(date[5:], "-", "/") },
 	}).ParseFS(pagesFS, "templates/*/*.html")
 	if err != nil {
 		return nil, err
@@ -68,6 +71,7 @@ func newAdminRouter(services *business.Service, secureCookies bool) (*gin.Engine
 	router.Use(admin.securityHeaders())
 	router.StaticFS("/assets", http.FS(assets))
 	admin.catalog = operations.Register(router, services, admin.apiAuth(), assignablePages(workspacePages))
+	router.GET("/api/v1/navigation/pending", admin.apiAuth(), httpx.Adapt(admin.navigationPending))
 
 	router.GET("/login", admin.loginPage)
 	router.POST("/login", admin.login)

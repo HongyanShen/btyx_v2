@@ -1,9 +1,13 @@
 {{define "marketing-gallery-cover"}}
 <div class="attachment-previews"><div class="attachment-preview-item{{if gt (len .) 1}} attachment-preview-stack{{end}}">
-  <button class="attachment-thumbnail" type="button" aria-label="预览附件 1" data-gallery-cover data-gallery-asset="{{index . 0}}"><span data-gallery-placeholder>预览</span>{{if gt (len .) 1}}<span class="attachment-preview-count" aria-hidden="true">{{len .}}</span>{{end}}
-    {{range .}}<span data-gallery-id="{{.}}" hidden></span>{{end}}
+  <button class="attachment-thumbnail" type="button" aria-label="预览附件 1" data-gallery-cover data-gallery-asset="{{index . 0}}">
+    {{template "marketing-gallery-cover-items" .}}
   </button>
 </div></div>
+{{end}}
+{{define "marketing-gallery-cover-items"}}
+<span data-gallery-placeholder>预览</span>{{if gt (len .) 1}}<span class="attachment-preview-count" aria-hidden="true">{{len .}}</span>{{end}}
+{{range .}}<span data-gallery-id="{{.}}" hidden></span>{{end}}
 {{end}}
 {{define "marketing-gallery-dialog"}}
 <dialog class="server-dialog attachment-preview-dialog marketing-gallery" id="marketing-gallery-dialog" aria-labelledby="marketing-gallery-title" data-allow-local="{{.CanReadLocal}}">

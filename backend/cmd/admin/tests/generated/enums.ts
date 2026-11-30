@@ -71,6 +71,12 @@ export enum AuditPlatform {
   AuditPlatformMiniapp = "miniapp",
 }
 
+export enum CreativeDifficulty {
+  CreativeEasy = "easy",
+  CreativeMedium = "medium",
+  CreativeHard = "hard",
+}
+
 export enum CreativeWorkStatus {
   CreativeDraft = "draft",
   CreativePending = "pending",
@@ -208,6 +214,13 @@ export enum TaskStep {
   StepLinks = "links",
   StepData = "data",
   StepSettle = "settle",
+}
+
+export enum VideoPreviewState {
+  PreviewRunning = "running",
+  PreviewReady = "ready",
+  PreviewFailed = "failed",
+  PreviewDelayed = "delayed",
 }
 
 export enum Visibility {

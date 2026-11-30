@@ -307,6 +307,7 @@ function finishOverview(requests, user = { status: "approved", consented: true }
       "/api/v1/me": user,
       "/api/v1/tasks/today": { has_content: true, price_fen: "825" },
       "/api/v1/assignments": [],
+      "/api/v1/creative/catalog": { online: false, tasks: [], mine: [] },
     }[new URL(req.url).pathname];
     assert.ok(result);
     ok(req, result);
@@ -331,7 +332,7 @@ test("首页首次点击只执行一次，离开首页后取消待跳转", async
   other.followGuide();
   other.onHide();
   await flushRequests();
-  finishOverview(fake.requests.slice(3));
+  finishOverview(fake.requests.slice(4));
   await next;
   assert.equal(fake.navigations.length, 1);
 });
@@ -356,8 +357,8 @@ test("首页刷新时直接打开详情，复用在途或刚完成的查询，�
     detail.onLoad();
     const opened = detail.onShow();
     await flushRequests();
-    assert.equal(fake.requests.length, 6);
-    finishOverview(fake.requests.slice(3));
+    assert.equal(fake.requests.length, 8);
+    finishOverview(fake.requests.slice(4));
     await Promise.all([refresh, opened]);
     assert.equal(detail.data.action, "claim");
 
@@ -365,12 +366,12 @@ test("首页刷新时直接打开详情，复用在途或刚完成的查询，�
     global.getCurrentPages = () => [home, reopened];
     reopened.onLoad();
     await reopened.onShow();
-    assert.equal(fake.requests.length, 6);
+    assert.equal(fake.requests.length, 8);
     assert.equal(reopened.data.price, "8.25");
     const returned = reopened.onShow();
     await flushRequests();
-    assert.equal(fake.requests.length, 9);
-    finishOverview(fake.requests.slice(6), { blocked: true });
+    assert.equal(fake.requests.length, 11);
+    finishOverview(fake.requests.slice(8), { blocked: true });
     await returned;
     assert.equal(reopened.data.actionLabel, "账号已暂停领取");
   } finally {
@@ -394,6 +395,10 @@ test("个人资料在头像返回前可以编辑，迟到的头像保留用户�
   await load;
   await flushRequests();
   assert.equal(profile.data.avatar, "wxfile://new-avatar");
+  let previewed;
+  global.wx.previewImage = (options) => { previewed = options; };
+  await profile.previewAvatar();
+  assert.deepEqual(previewed, { current: "wxfile://new-avatar", urls: ["wxfile://new-avatar"] });
 });
 
 test("详情只复用同一会话、同一业务日内的新鲜首页结果", async () => {

@@ -1,3 +1,27 @@
-<view class="market"><view class="hero"><text>营销分发</text><text>抖音 + 小红书</text></view><view wx:if="{{loading}}">正在加载…</view><view wx:elif="{{error}}">{{error}}<button bindtap="load">重试</button></view><block wx:else>
-<view wx:if="{{creativeOnline}}" class="tabs"><text>分发任务</text><navigator url="/subpackages/task/creative/index">创作任务</navigator></view>
-<view class="card"><text class="title">今日营销分发</text><view>每个平台 {{price?'¥'+price:'—'}}　每天 {{dailyLimit}} 条</view><view>按任务要求使用素材发布，并提交作品链接。</view><view wx:if="{{today}}">今天已领 {{used}} / {{dailyLimit}} 条</view><navigator wx:if="{{today}}" url="/subpackages/task/detail/index?id={{today.id}}">继续已领任务 ›</navigator><navigator wx:if="{{!today || used < dailyLimit}}" class="action" url="/subpackages/task/today/index">{{today && hasContent?'再领一条':'查看任务'}}</navigator><text wx:else>今天 {{dailyLimit}} 条已领满</text></view></block></view>
+<import src="../catalog-header.wxml" />
+<view class="catalog">
+  <template is="marketingHeader" data="{{keyword, creativeTab: false, showTabs: creativeOnline}}" />
+  <view wx:if="{{loading}}" class="loading-card">正在加载…</view>
+  <view wx:elif="{{error}}" class="card" aria-role="alert">{{error}}<button class="secondary-button spaced" bindtap="load">重试</button></view>
+  <view wx:elif="{{gate}}" class="card market-gate">
+    <image class="gate-icon" src="/assets/marketing.png" mode="aspectFit" />
+    <view class="card-title">{{gate.title}}</view>
+    <view class="muted">{{gate.reason ? '原因：' + gate.reason : '抖音 + 小红书都要有号 · 粉丝数不限 · 每天 ' + dailyLimit + ' 条'}}</view>
+    <navigator class="market-pill" url="{{gate.url}}">{{gate.button}}</navigator>
+  </view>
+  <block wx:else>
+    <view class="market-sorts">
+      <view wx:for="{{sorts}}" wx:key="*this" class="market-sort {{sort === item ? 'selected' : ''}}"
+        aria-role="button" data-sort="{{item}}" bindtap="chooseSort">{{item}}</view>
+    </view>
+    <view wx:if="{{matches}}" class="offer-summary market-card" aria-role="link" bindtap="openOffer">
+      <include src="../distribution-summary.wxml" />
+      <view class="market-footer">
+        <view wx:if="{{card.currentURL && card.url !== card.currentURL}}" class="market-progress" aria-role="link" catchtap="openCurrent">{{card.message}} ›</view>
+        <text wx:else class="market-progress">{{card.message}}</text>
+        <view class="market-pill" aria-role="button" hover-class="navigator-hover" catchtap="followCard">{{card.button}}</view>
+      </view>
+    </view>
+    <view wx:else class="empty">没找到和「{{keyword}}」有关的任务</view>
+  </block>
+</view>

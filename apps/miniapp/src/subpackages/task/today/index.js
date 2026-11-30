@@ -13,7 +13,13 @@ const {
   tokenKey,
 } = require("../../../services/session");
 
-function claimAction(user, ready, today, hasContent, dailyLimit, used) {
+function claimAction(user, ready, today, hasContent, dailyLimit, used, distributionBlocked) {
+  if (distributionBlocked) {
+    return today
+      ? { action: "open", actionLabel: "查看今日任务" }
+      : { action: "", actionLabel: "今天已领创作任务" };
+  }
+
   const more = used < dailyLimit;
   if (dailyLimit > 1 && !more) {
     return { action: "", actionLabel: "今天 " + dailyLimit + " 条已领满" };
@@ -112,6 +118,8 @@ Page({
         used = today ? 1 : 0,
         creativeOnline,
         creativeLimit,
+        allowMixedClaims = true,
+        distributionBlocked = false,
       } = await overview;
       if (this.unloaded) {
         return;
@@ -121,13 +129,15 @@ Page({
         user?.status === EnrollmentStatus.EnrollmentApproved &&
         !!user.consented;
       const offerPrice =
-        (used >= dailyLimit && today?.price_fen) ||
+        ((used >= dailyLimit || distributionBlocked) && today?.price_fen) ||
         priceFen ||
         config.marketingReferencePriceFen;
 
       this.setData({
         ...displayPrices(offerPrice),
-        ...claimAction(user, ready, today, hasContent, dailyLimit, used),
+        ...claimAction(user, ready, today, hasContent, dailyLimit, used, distributionBlocked),
+        allowMixedClaims,
+        distributionBlocked,
         dailyLimit,
         used,
         creativeOnline,

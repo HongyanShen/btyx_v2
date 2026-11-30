@@ -50,6 +50,7 @@ func TestProcessRoutersKeepTheirOwnCompleteRouteSurface(t *testing.T) {
 				"GET /api/v1/contents",
 				"GET /api/v1/distribution/settings",
 				"GET /api/v1/marketing-tags",
+				"GET /api/v1/navigation/pending",
 				"GET /api/v1/operators",
 				"GET /api/v1/operators/permissions",
 				"GET /api/v1/settlements",

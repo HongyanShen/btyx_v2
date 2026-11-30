@@ -343,6 +343,13 @@ test("playback page previews uploaded screenshots and reloads them after submiss
       "last_xhs.png",
       "last_xhs.png",
     ]);
+    records[0].date = require("../src/services/marketing-tasks").marketingBusinessDate();
+    records[0].settlement_frequency = "weekly";
+    const currentWeek = createPage();
+    await currentWeek.load();
+    assert.equal(currentWeek.data.current.rows[0].canSubmit, false);
+    assert.equal(currentWeek.data.pendingCount, 0);
+    assert.equal(currentWeek.data.screenshotPreviews["last_dy.png"].src, "https://tos.example/last_dy.png");
   } finally {
     Object.assign(global, previous);
   }

@@ -1,3 +1,5 @@
+@import "../../styles/creative-card.wxss";
+
 .home {
   padding-bottom: 36rpx;
 }
@@ -72,6 +74,22 @@
   background: #f9f6fb;
   color: #675d85;
 }
+
+.resume-panel, .creative-retry {
+  padding: 18rpx 24rpx;
+  border-radius: 20rpx;
+  color: #302851;
+  background: #fff;
+}
+.resume-heading { padding-bottom: 6rpx; font-size: 28rpx; font-weight: 700; }
+.resume-row, .creative-retry { display: flex; align-items: center; gap: 16rpx; }
+.resume-row { min-height: 78rpx; padding: 12rpx 0; border-top: 1rpx solid #eeeaf4; }
+.resume-heading + .resume-row { border-top: none; }
+.resume-title { font-size: 26rpx; font-weight: 650; overflow-wrap: anywhere; }
+.resume-status, .creative-retry { font-size: 23rpx; color: #746b8e; }
+.resume-status { margin-top: 4rpx; }
+.resume-action { flex: none; color: #66558f; font-size: 24rpx; font-weight: 700; }
+.resume-child { padding-left: 18rpx; }
 
 .home-action-pressed {
   opacity: 0.72;

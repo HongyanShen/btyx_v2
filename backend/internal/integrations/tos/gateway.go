@@ -28,8 +28,9 @@ func (t tracedTransport) RoundTrip(ctx context.Context, req *sdk.Request) (*sdk.
 }
 
 type Gateway struct {
-	client   *sdk.ClientV2
-	endpoint string
+	workflows *previewWorkflows
+	client    *sdk.ClientV2
+	endpoint  string
 }
 
 func New(storage config.ObjectStorage) (*Gateway, error) {
@@ -55,7 +56,8 @@ func New(storage config.ObjectStorage) (*Gateway, error) {
 	}
 
 	return &Gateway{
-		client:   client,
-		endpoint: storage.Endpoint,
+		workflows: newPreviewWorkflows(storage),
+		client:    client,
+		endpoint:  storage.Endpoint,
 	}, nil
 }

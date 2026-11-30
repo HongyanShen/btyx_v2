@@ -21,6 +21,8 @@ const (
 	FieldTaskID = "task_id"
 	// FieldLikes holds the string denoting the likes field in the database.
 	FieldLikes = "likes"
+	// FieldUpperLikes holds the string denoting the upper_likes field in the database.
+	FieldUpperLikes = "upper_likes"
 	// FieldRewardFen holds the string denoting the reward_fen field in the database.
 	FieldRewardFen = "reward_fen"
 	// Table holds the table name of the creativetier in the database.
@@ -34,6 +36,7 @@ var Columns = []string{
 	FieldUpdatedAt,
 	FieldTaskID,
 	FieldLikes,
+	FieldUpperLikes,
 	FieldRewardFen,
 }
 
@@ -56,6 +59,8 @@ var (
 	UpdateDefaultUpdatedAt func() time.Time
 	// LikesValidator is a validator for the "likes" field. It is called by the builders before save.
 	LikesValidator func(int) error
+	// UpperLikesValidator is a validator for the "upper_likes" field. It is called by the builders before save.
+	UpperLikesValidator func(int) error
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() string
 	// IDValidator is a validator for the "id" field. It is called by the builders before save.
@@ -88,6 +93,11 @@ func ByTaskID(opts ...sql.OrderTermOption) OrderOption {
 // ByLikes orders the results by the likes field.
 func ByLikes(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldLikes, opts...).ToFunc()
+}
+
+// ByUpperLikes orders the results by the upper_likes field.
+func ByUpperLikes(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldUpperLikes, opts...).ToFunc()
 }
 
 // ByRewardFen orders the results by the reward_fen field.

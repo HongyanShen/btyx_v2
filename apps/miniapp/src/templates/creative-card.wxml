@@ -1,0 +1,20 @@
+<template name="creative-card">
+  <navigator class="catalog-card" url="{{item.url}}" data-task="{{item.id}}" data-work="{{item.workId}}" hover-class="navigator-hover">
+    <view class="catalog-card-head">
+      <view class="catalog-icon"><image src="/assets/marketing-white.png" mode="aspectFit" /></view>
+      <view class="grow">
+        <view class="catalog-title">{{item.title}}</view>
+        <text class="catalog-kind">创作 · {{item.kind}}</text>
+      </view>
+    </view>
+    <view class="catalog-money">
+      <view>创作 + 发布<text class="catalog-amount">¥{{item.baseAmount}}</text></view>
+      <view>{{item.perPlatformReward ? '单平台' : ''}}点赞奖励最高<text class="catalog-amount catalog-reward">¥{{item.maxReward}}</text></view>
+    </view>
+    <view class="catalog-description">{{item.requirements}}</view>
+    <view class="catalog-footer">
+      <text class="catalog-meta">{{item.workLabel ? item.workLabel + ' · ' : ''}}发{{item.platformNames}} · 截止 {{item.deadline}}</text>
+      <text class="catalog-action {{!item.workId && (creativeBlocked || used >= limit) ? 'catalog-action-muted' : ''}}">{{item.workId ? item.workButton : creativeBlocked ? '今天已领分发任务' : used >= limit ? '今日已领满' : '领取任务'}}</text>
+    </view>
+  </navigator>
+</template>

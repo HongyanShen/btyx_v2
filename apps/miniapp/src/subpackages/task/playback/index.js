@@ -81,7 +81,8 @@ Page({
       if (drafts[slot]?.url === url) activeDrafts[slot] = drafts[slot];
     }
 
-    const screenshots = rows.flatMap(({ platforms }) =>
+    const visibleRows = [...weeks.last.rows, ...weeks.older, ...weeks.current.rows];
+    const screenshots = visibleRows.flatMap(({ platforms }) =>
       platforms.map(({ screenshot }) => screenshot).filter(Boolean),
     );
     this.screenshotIds = new Set(screenshots);

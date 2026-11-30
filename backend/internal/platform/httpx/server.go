@@ -6,10 +6,13 @@ import (
 	"net"
 	"net/http"
 	"time"
+
+	"baituber.cn/yanxuan/v2/internal/platform/logging"
 )
 
 func Serve(ctx context.Context, address string, handler http.Handler) error {
 	server := &http.Server{
+		ErrorLog:          logging.HTTPServerErrors(ctx),
 		Addr:              address,
 		Handler:           handler,
 		ReadHeaderTimeout: 5 * time.Second,

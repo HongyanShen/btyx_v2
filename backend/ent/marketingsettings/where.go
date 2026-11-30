@@ -106,6 +106,11 @@ func CreativeLimit(v int) predicate.MarketingSettings {
 	return predicate.MarketingSettings(sql.FieldEQ(FieldCreativeLimit, v))
 }
 
+// AllowMixedClaims applies equality check predicate on the "allow_mixed_claims" field. It's identical to AllowMixedClaimsEQ.
+func AllowMixedClaims(v bool) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldEQ(FieldAllowMixedClaims, v))
+}
+
 // CreativeOnline applies equality check predicate on the "creative_online" field. It's identical to CreativeOnlineEQ.
 func CreativeOnline(v bool) predicate.MarketingSettings {
 	return predicate.MarketingSettings(sql.FieldEQ(FieldCreativeOnline, v))
@@ -434,6 +439,16 @@ func CreativeLimitLT(v int) predicate.MarketingSettings {
 // CreativeLimitLTE applies the LTE predicate on the "creative_limit" field.
 func CreativeLimitLTE(v int) predicate.MarketingSettings {
 	return predicate.MarketingSettings(sql.FieldLTE(FieldCreativeLimit, v))
+}
+
+// AllowMixedClaimsEQ applies the EQ predicate on the "allow_mixed_claims" field.
+func AllowMixedClaimsEQ(v bool) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldEQ(FieldAllowMixedClaims, v))
+}
+
+// AllowMixedClaimsNEQ applies the NEQ predicate on the "allow_mixed_claims" field.
+func AllowMixedClaimsNEQ(v bool) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldNEQ(FieldAllowMixedClaims, v))
 }
 
 // CreativeOnlineEQ applies the EQ predicate on the "creative_online" field.

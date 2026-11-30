@@ -189,6 +189,16 @@ func (admin *admin) saveDispatchControls(ctx *gin.Context) {
 		CreativeOnline: &creativeOnline,
 		Online:         &online,
 	}
+	if raw, exists := ctx.GetPostForm("allow_mixed_claims"); exists {
+		allow, err := strconv.ParseBool(raw)
+		if err != nil {
+			admin.failure(ctx, http.StatusBadRequest, "请选择是否允许同日领取两类任务")
+			return
+		}
+
+		input.AllowMixedClaims = &allow
+	}
+
 	if ctx.PostForm("original_price") != ctx.PostForm("price") {
 		input.PriceFen = &fen
 	}

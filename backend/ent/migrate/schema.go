@@ -237,6 +237,11 @@ var (
 		{Name: "media_type", Type: field.TypeEnum, Enums: []string{"image/jpeg", "image/png", "image/gif", "image/webp", "video/mp4"}},
 		{Name: "copy_text", Type: field.TypeString},
 		{Name: "topics", Type: field.TypeString},
+		{Name: "difficulty", Type: field.TypeEnum, Nullable: true, Enums: []string{"easy", "medium", "hard"}},
+		{Name: "ideas", Type: field.TypeString, Nullable: true},
+		{Name: "restrictions", Type: field.TypeString, Nullable: true},
+		{Name: "material_note", Type: field.TypeString, Nullable: true},
+		{Name: "reward_until", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "timestamptz"}},
 		{Name: "files", Type: field.TypeJSON, Nullable: true},
 		{Name: "platforms", Type: field.TypeJSON},
 		{Name: "creation_fen", Type: field.TypeOther, SchemaType: map[string]string{"postgres": "numeric(24,0)"}},
@@ -268,6 +273,7 @@ var (
 		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
 		{Name: "task_id", Type: field.TypeString},
 		{Name: "likes", Type: field.TypeInt},
+		{Name: "upper_likes", Type: field.TypeInt, Nullable: true},
 		{Name: "reward_fen", Type: field.TypeOther, SchemaType: map[string]string{"postgres": "numeric(24,0)"}},
 	}
 	// CreativeTiersTable holds the schema information for the "creative_tiers" table.
@@ -418,6 +424,7 @@ var (
 		{Name: "online", Type: field.TypeBool, Default: true},
 		{Name: "daily_limit", Type: field.TypeInt, Default: 1},
 		{Name: "creative_limit", Type: field.TypeInt, Default: 1},
+		{Name: "allow_mixed_claims", Type: field.TypeBool, Default: true},
 		{Name: "creative_online", Type: field.TypeBool, Default: true},
 		{Name: "expiry_mode", Type: field.TypeEnum, Enums: []string{"fixed_duration", "end_of_day"}, Default: "fixed_duration"},
 		{Name: "expiry_minutes", Type: field.TypeInt, Default: 60},

@@ -121,6 +121,20 @@ func (_c *MarketingSettingsCreate) SetNillableCreativeLimit(v *int) *MarketingSe
 	return _c
 }
 
+// SetAllowMixedClaims sets the "allow_mixed_claims" field.
+func (_c *MarketingSettingsCreate) SetAllowMixedClaims(v bool) *MarketingSettingsCreate {
+	_c.mutation.SetAllowMixedClaims(v)
+	return _c
+}
+
+// SetNillableAllowMixedClaims sets the "allow_mixed_claims" field if the given value is not nil.
+func (_c *MarketingSettingsCreate) SetNillableAllowMixedClaims(v *bool) *MarketingSettingsCreate {
+	if v != nil {
+		_c.SetAllowMixedClaims(*v)
+	}
+	return _c
+}
+
 // SetCreativeOnline sets the "creative_online" field.
 func (_c *MarketingSettingsCreate) SetCreativeOnline(v bool) *MarketingSettingsCreate {
 	_c.mutation.SetCreativeOnline(v)
@@ -348,6 +362,10 @@ func (_c *MarketingSettingsCreate) defaults() {
 		v := marketingsettings.DefaultCreativeLimit
 		_c.mutation.SetCreativeLimit(v)
 	}
+	if _, ok := _c.mutation.AllowMixedClaims(); !ok {
+		v := marketingsettings.DefaultAllowMixedClaims
+		_c.mutation.SetAllowMixedClaims(v)
+	}
 	if _, ok := _c.mutation.CreativeOnline(); !ok {
 		v := marketingsettings.DefaultCreativeOnline
 		_c.mutation.SetCreativeOnline(v)
@@ -433,6 +451,9 @@ func (_c *MarketingSettingsCreate) check() error {
 		if err := marketingsettings.CreativeLimitValidator(v); err != nil {
 			return &ValidationError{Name: "creative_limit", err: fmt.Errorf(`ent: validator failed for field "MarketingSettings.creative_limit": %w`, err)}
 		}
+	}
+	if _, ok := _c.mutation.AllowMixedClaims(); !ok {
+		return &ValidationError{Name: "allow_mixed_claims", err: errors.New(`ent: missing required field "MarketingSettings.allow_mixed_claims"`)}
 	}
 	if _, ok := _c.mutation.CreativeOnline(); !ok {
 		return &ValidationError{Name: "creative_online", err: errors.New(`ent: missing required field "MarketingSettings.creative_online"`)}
@@ -549,6 +570,10 @@ func (_c *MarketingSettingsCreate) createSpec() (*MarketingSettings, *sqlgraph.C
 	if value, ok := _c.mutation.CreativeLimit(); ok {
 		_spec.SetField(marketingsettings.FieldCreativeLimit, field.TypeInt, value)
 		_node.CreativeLimit = value
+	}
+	if value, ok := _c.mutation.AllowMixedClaims(); ok {
+		_spec.SetField(marketingsettings.FieldAllowMixedClaims, field.TypeBool, value)
+		_node.AllowMixedClaims = value
 	}
 	if value, ok := _c.mutation.CreativeOnline(); ok {
 		_spec.SetField(marketingsettings.FieldCreativeOnline, field.TypeBool, value)
@@ -727,6 +752,18 @@ func (u *MarketingSettingsUpsert) UpdateCreativeLimit() *MarketingSettingsUpsert
 // AddCreativeLimit adds v to the "creative_limit" field.
 func (u *MarketingSettingsUpsert) AddCreativeLimit(v int) *MarketingSettingsUpsert {
 	u.Add(marketingsettings.FieldCreativeLimit, v)
+	return u
+}
+
+// SetAllowMixedClaims sets the "allow_mixed_claims" field.
+func (u *MarketingSettingsUpsert) SetAllowMixedClaims(v bool) *MarketingSettingsUpsert {
+	u.Set(marketingsettings.FieldAllowMixedClaims, v)
+	return u
+}
+
+// UpdateAllowMixedClaims sets the "allow_mixed_claims" field to the value that was provided on create.
+func (u *MarketingSettingsUpsert) UpdateAllowMixedClaims() *MarketingSettingsUpsert {
+	u.SetExcluded(marketingsettings.FieldAllowMixedClaims)
 	return u
 }
 
@@ -1047,6 +1084,20 @@ func (u *MarketingSettingsUpsertOne) AddCreativeLimit(v int) *MarketingSettingsU
 func (u *MarketingSettingsUpsertOne) UpdateCreativeLimit() *MarketingSettingsUpsertOne {
 	return u.Update(func(s *MarketingSettingsUpsert) {
 		s.UpdateCreativeLimit()
+	})
+}
+
+// SetAllowMixedClaims sets the "allow_mixed_claims" field.
+func (u *MarketingSettingsUpsertOne) SetAllowMixedClaims(v bool) *MarketingSettingsUpsertOne {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.SetAllowMixedClaims(v)
+	})
+}
+
+// UpdateAllowMixedClaims sets the "allow_mixed_claims" field to the value that was provided on create.
+func (u *MarketingSettingsUpsertOne) UpdateAllowMixedClaims() *MarketingSettingsUpsertOne {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.UpdateAllowMixedClaims()
 	})
 }
 
@@ -1562,6 +1613,20 @@ func (u *MarketingSettingsUpsertBulk) AddCreativeLimit(v int) *MarketingSettings
 func (u *MarketingSettingsUpsertBulk) UpdateCreativeLimit() *MarketingSettingsUpsertBulk {
 	return u.Update(func(s *MarketingSettingsUpsert) {
 		s.UpdateCreativeLimit()
+	})
+}
+
+// SetAllowMixedClaims sets the "allow_mixed_claims" field.
+func (u *MarketingSettingsUpsertBulk) SetAllowMixedClaims(v bool) *MarketingSettingsUpsertBulk {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.SetAllowMixedClaims(v)
+	})
+}
+
+// UpdateAllowMixedClaims sets the "allow_mixed_claims" field to the value that was provided on create.
+func (u *MarketingSettingsUpsertBulk) UpdateAllowMixedClaims() *MarketingSettingsUpsertBulk {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.UpdateAllowMixedClaims()
 	})
 }
 

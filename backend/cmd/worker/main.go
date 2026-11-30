@@ -24,28 +24,20 @@ func main() {
 		os.Exit(1)
 	}
 
-	logger, closer, err := logging.Open(cfg.Logging, "worker")
+	ctx, closeLogs, err := telemetry.Open(ctx, cfg, "worker")
 	if err != nil {
-		logging.Error(ctx, err).Msg("打开日志文件失败")
+		logging.Error(ctx, err).Msg("初始化日志和链路追踪失败")
 		os.Exit(1)
 	}
 
-	defer closer.Close()
-	ctx = logging.WithLogger(ctx, logger)
-	closeTrace, err := telemetry.Open(ctx, cfg, "worker")
-	if err != nil {
-		logging.Error(ctx, err).Msg("初始化链路追踪失败")
-		os.Exit(1)
-	}
-
-	defer closeTrace()
+	defer closeLogs()
 
 	ctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	services, err := business.New(ctx, cfg)
 	if err != nil {
 		logging.Error(ctx, err).Msg("数据库连接失败")
-		_ = closer.Close()
+		closeLogs()
 		os.Exit(1)
 	}
 
@@ -53,7 +45,7 @@ func main() {
 	payments, err := wechatpay.New(ctx, cfg)
 	if err != nil {
 		logging.Error(ctx, err).Msg("初始化微信支付 SDK 失败")
-		_ = closer.Close()
+		closeLogs()
 		os.Exit(1)
 	}
 
@@ -65,7 +57,7 @@ func main() {
 	notices, err := task.StartNotices(ctx, services)
 	if err != nil {
 		logging.Error(ctx, err).Msg("启动通知队列失败")
-		_ = closer.Close()
+		closeLogs()
 		os.Exit(1)
 	}
 

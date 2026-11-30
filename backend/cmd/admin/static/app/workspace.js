@@ -2,15 +2,22 @@ import "../modules/tasks/creative.js";
 import "../components/date-time-picker.js";
 import { initOperatorPermissions } from "../modules/operators/permissions.js";
 import "../vendor/htmx.js";
+import "./navigation-pending.js";
 import "../modules/settlement/month-selection.js";
 import "../modules/settlement/settings.js";
 import { syncMarketingFilePicker } from "../modules/tasks/marketing-file-state.js";
+import { uploadContentFile } from "../modules/content/content-files.js";
+import {
+  observeMarketingCovers,
+  releaseMarketingCovers,
+} from "../modules/tasks/marketing-covers.js";
 const prototypePages = new Map([
   ["#/admin/realname", "/admin/realname"],
   ["#/admin/mkt-tasks", "/tasks"],
   ["#/admin/mktapps", "/users"],
   ["#/admin/mkt-people", "/users/manage"],
   ["#/admin/mkt-works", "/reviews"],
+  ["#/admin/mkt-cworks", "/creative/works"],
   ["#/admin/mktpay", "/settlements"],
   ["#/admin/mkt-wd", "/withdrawals"],
 ]);
@@ -50,13 +57,7 @@ function initializePage(focusWorkspace = false, openDialogs = true) {
     const toast = workspace.querySelector(".server-toast");
     if (toast) window.setTimeout(() => toast.remove(), 3500);
   }
-  if (workspace?.querySelector("[data-gallery-cover]")) {
-    void import("../modules/tasks/marketing-gallery.js").then(
-      ({ observeMarketingCovers }) => {
-        if (workspace.isConnected) observeMarketingCovers(workspace);
-      },
-    );
-  }
+  if (workspace) observeMarketingCovers(workspace);
   if (!openDialogs) return;
   for (const group of document.querySelectorAll(".operator-choices")) {
     initOperatorPermissions(group);
@@ -100,7 +101,7 @@ function showRequestError(message) {
 function dialogPending(dialog) {
   return (
     dialog.querySelector(
-      ".server-dialog-form.htmx-request, [data-file-widget][aria-busy='true']",
+      ".creative-editor form[data-busy], form[aria-busy='true'], .server-dialog-form.htmx-request, [data-file-widget][aria-busy='true']",
     ) !== null
   );
 }
@@ -276,7 +277,11 @@ document.addEventListener("click", (event) => {
   const remove = target.closest("[data-file-remove]");
   const widget = remove?.closest("[data-file-widget]");
   if (remove && widget && widget.getAttribute("aria-busy") !== "true") {
-    remove.closest("[data-file-item]")?.remove();
+    const item = remove.closest("[data-file-item]");
+    if (item) {
+      releaseMarketingCovers(item);
+      item.remove();
+    }
     syncMarketingFilePicker(widget);
   }
   const expand = target.closest("[data-expand-row]");
@@ -413,13 +418,11 @@ document.addEventListener("change", (event) => {
   )
     return;
   const files = Array.from(picker.files);
-  void import("../modules/content/content-files.js")
-    .then(({ uploadContentFile }) => uploadContentFile(picker, files))
-    .catch((error) =>
-      showRequestError(
-        error instanceof Error ? error.message : "上传失败，请重试",
-      ),
-    );
+  void uploadContentFile(picker, files).catch((error) =>
+    showRequestError(
+      error instanceof Error ? error.message : "上传失败，请重试",
+    ),
+  );
 });
 document.addEventListener("keydown", (event) => {
   if (event.key !== "Enter" || !(event.target instanceof HTMLElement)) return;
@@ -459,8 +462,10 @@ document.addEventListener(
     const trigger = dialogTriggers.get(dialog);
     if (dialog.id === "mobile-menu")
       trigger?.setAttribute("aria-expanded", "false");
-    if (dialog.matches("[data-feedback-dialog], [data-server-dialog]"))
+    if (dialog.matches("[data-feedback-dialog], [data-server-dialog]")) {
+      releaseMarketingCovers(dialog);
       dialog.remove();
+    }
     if (dialog.id === "identity-preview-dialog") {
       const image = dialog.querySelector("img");
       if (image) {

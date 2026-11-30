@@ -57,6 +57,19 @@ Page({
 
   openLogin,
 
+  async previewAvatar() {
+    const id = this.data.user?.avatar_file_id;
+    const local = this.avatarPath;
+    const src = local || (await profilePhotoURL(id));
+    if (this.unloaded || this.avatarPath !== local || this.data.user?.avatar_file_id !== id) return;
+    if (!src) {
+      wx.showToast({ title: "头像未能加载，请重试", icon: "none" });
+      return;
+    }
+    this.setData({ avatar: src });
+    wx.previewImage({ current: src, urls: [src] });
+  },
+
   chooseAvatar(event) {
     const filePath = event.detail.avatarUrl;
     if (!filePath || this.data.saving) return;

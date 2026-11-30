@@ -1,3 +1,4 @@
+import { verifyCreativeTasks } from "./verify-creative-tasks.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -5,7 +6,7 @@ import { chromium } from "playwright-core";
 import { verifyEnrollment } from "./verify-enrollment.mjs";
 import { verifyDateTimePicker } from "./verify-date-time-picker.mjs";
 import { verifyIdentityRecords } from "./verify-identity-records.mjs";
-import { verifyDirectUpload } from "./verify-upload.mjs";
+import { recordVideoFixture, verifyDirectUpload } from "./verify-upload.mjs";
 
 const base = process.env.BTYX_BROWSER_URL;
 const username = process.env.BTYX_BROWSER_USER;
@@ -140,39 +141,17 @@ async function verifyWatermarkStyle(marks, minimumTiles) {
 }
 
 async function verifyVideoWatermark() {
-  const fixture = await page.evaluate(async () => {
-    const canvas = document.createElement("canvas");
-    canvas.width = 320;
-    canvas.height = 180;
-    const drawing = canvas.getContext("2d");
-    const stream = canvas.captureStream(15);
-    const recorder = new MediaRecorder(stream, { mimeType: "video/webm" });
-    const chunks = [];
-    const recorded = new Promise((resolve) => {
-      recorder.addEventListener("dataavailable", (event) =>
-        chunks.push(event.data),
-      );
-      recorder.addEventListener("stop", () => resolve(new Blob(chunks)));
-    });
-    recorder.start();
-    const draw = () => {
-      drawing.fillStyle = "#27446a";
-      drawing.fillRect(0, 0, 320, 180);
-      drawing.fillStyle = "#dedcee";
-      drawing.font = "24px sans-serif";
-      drawing.fillText("Playback preview", 54, 96);
-    };
-    draw();
-    const frames = setInterval(draw, 65);
-    await new Promise((resolve) => setTimeout(resolve, 1300));
-    recorder.stop();
-    clearInterval(frames);
-    stream.getTracks().forEach((track) => track.stop());
-    return Array.from(new Uint8Array(await (await recorded).arrayBuffer()));
+  const videoBytes = await recordVideoFixture(page);
+  await verifyDirectUpload(page, {
+    uploadID: "browser-upload-video",
+    file: {
+      name: "预览验收视频.mp4",
+      mimeType: "video/mp4",
+      buffer: videoBytes,
+    },
   });
-
-  const files = "**/api/v1/files/*/download";
-  const videoURL = "**/qa-video-preview.webm";
+  const files = "**/api/v1/files/*/download*";
+  const videoURL = "**/qa-video-preview.mp4";
   await page.route(files, (route) =>
     route.fulfill({
       json: {
@@ -181,13 +160,16 @@ async function verifyVideoWatermark() {
           name: "预览验收视频.mp4",
           media_type: "video/mp4",
           storage: "tos",
-          url: `${base}/qa-video-preview.webm`,
+          url: `${base}/qa-video-preview.mp4`,
+          preview_state: "ready",
+          poster_url:
+            "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jQa0AAAAASUVORK5CYII=",
         },
       },
     }),
   );
   await page.route(videoURL, (route) =>
-    route.fulfill({ body: Buffer.from(fixture), contentType: "video/webm" }),
+    route.fulfill({ body: videoBytes, contentType: "video/mp4" }),
   );
   try {
     await poolVideoPreview();
@@ -289,6 +271,20 @@ try {
   await summary.click();
   assert.equal(await totalBadge.isVisible(), true);
   assert.equal(await reviewsBadge.isVisible(), false);
+  const pendingRoute = "**/api/v1/navigation/pending";
+  await page.route(pendingRoute, async (route) => {
+    const response = await route.fetch();
+    const json = await response.json();
+    json.data["/creative/works"] = 2;
+    await route.fulfill({ response, json });
+  });
+  const creativeBadges = page.locator('a[href="/creative/works"] .nav-pending');
+  await totalBadge.filter({ hasText: /^7$/ }).waitFor({ timeout: 4000 });
+  assert.deepEqual(await creativeBadges.allTextContents(), ["2", "2"]);
+  assert.equal(await summary.evaluate((el) => el.parentElement.open), false);
+  await page.unroute(pendingRoute);
+  await totalBadge.filter({ hasText: /^5$/ }).waitFor({ timeout: 4000 });
+  assert.equal(await creativeBadges.count(), 0);
   await summary.click();
   assert.equal(await totalBadge.isVisible(), true);
   assert.equal(await reviewsBadge.isVisible(), true);
@@ -324,13 +320,24 @@ try {
     await tagFilter.fill("浏览器验收标签");
     await tagFilter.press("Tab");
     await enrollment.getByText("没有符合筛选条件的报名").waitFor();
+    await enrollment
+      .locator("#admin-workspace.htmx-settling")
+      .waitFor({ state: "hidden" });
     await tagFilter.fill("");
     await tagFilter.press("Tab");
-    await enrollment.getByRole("button", { name: "报名人" }).first().waitFor();
+    await enrollment
+      .getByRole("button", { name: "报名回归用户", exact: true })
+      .waitFor();
     await verifyEnrollment(enrollment, screenshot);
   } finally {
     await enrollment.close();
   }
+
+  await totalBadge.filter({ hasText: /^4$/ }).waitFor({ timeout: 4000 });
+  assert.equal(
+    await marketingGroup.locator('a[href="/users"] .nav-pending').count(),
+    0,
+  );
 
   const cookie = (await page.context().cookies()).find(
     ({ name }) => name === "btyx_admin_web",
@@ -416,6 +423,11 @@ try {
   }
   await page.setViewportSize(settingsViewport);
   await screenshot("1126-settings");
+  const mixedClaims = marketingPolicyForm.getByRole("checkbox", {
+    name: /允许同日领取分发和创作任务/,
+  });
+  assert.equal(await mixedClaims.isChecked(), true);
+  await mixedClaims.uncheck();
   const dispatchSwitch = marketingPolicyForm.getByLabel("开启派单");
   const wasOnline = await dispatchSwitch.isChecked();
   await dispatchSwitch.focus();
@@ -447,6 +459,14 @@ try {
   assert.ok(wrote.status() >= 200 && wrote.status() < 400);
   assert.equal(wrote.request().headers().authorization, undefined);
   assert.ok(new URLSearchParams(wrote.request().postData()).get("csrf"));
+  await page.reload();
+  assert.equal(await mixedClaims.isChecked(), false);
+  await mixedClaims.check();
+  await marketingPolicyForm
+    .getByRole("button", { name: "保存营销设置" })
+    .click();
+  await page.reload();
+  assert.equal(await mixedClaims.isChecked(), true);
   const openHistory = marketingPolicyForm.getByRole("button", {
     name: "修改记录",
   });
@@ -470,25 +490,7 @@ try {
   await page.getByText("分发设置已保存").waitFor();
   assert.equal(await timing.getByLabel("发布链接时限").inputValue(), "13.5");
   await visit("创作任务", "营销分发 · 创作任务");
-  await page.getByText("＋ 新建创作任务", { exact: true }).click();
-  const creativeForm = page.locator("form[data-creative-action=create]");
-  await creativeForm.getByLabel("任务标题").fill("浏览器创作验收");
-  await creativeForm.getByLabel("创作要求").fill("发布图文");
-  await creativeForm.getByLabel("创作费（元）").fill("40");
-  await creativeForm.getByLabel("最低点赞数").fill("3000");
-  await creativeForm.getByLabel("奖励（元）").fill("266");
-  await creativeForm.getByRole("button", { name: "添加档位" }).click();
-  assert.equal(await creativeForm.getByLabel("最低点赞数").count(), 2);
-  await creativeForm.getByRole("button", { name: "删除档位" }).last().click();
-  for (const [name, value] of [
-    ["start", "2026-11-01T00:00"],
-    ["end", "2026-11-30T23:59"],
-    ["reward", "2026-12-04T12:00"],
-  ])
-    await creativeForm.locator('[name="' + name + '"]').fill(value);
-  await creativeForm.getByRole("button", { name: "创建并上架" }).click();
-  await page.getByRole("row").filter({ hasText: "浏览器创作验收" }).waitFor();
-  await screenshot("1126-creative-tasks");
+  await verifyCreativeTasks(page, screenshot, file);
   await visit("创作作品审核", "营销分发 · 创作作品审核");
   await page.getByText("暂无创作作品", { exact: true }).waitFor();
   for (const [menu, title] of destinations.slice(1)) {
@@ -971,6 +973,10 @@ try {
     .filter({ hasText: assignTitle });
   await poolRow.getByRole("button", { name: "修改", exact: true }).click();
   const editContent = page.getByRole("dialog", { name: "修改营销内容" });
+  await editContent
+    .getByRole("button", { name: "预览附件 1" })
+    .locator("img")
+    .evaluate((image) => image.decode());
   assert.equal(
     await editContent.getByLabel("任务标题").inputValue(),
     assignTitle,

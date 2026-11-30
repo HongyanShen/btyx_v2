@@ -29,9 +29,6 @@ export function syncMarketingFilePicker(widget) {
     choice.disabled = busy || items.length > 0;
   items.forEach((item, index) => {
     const preview = item.querySelector("[data-gallery-single]");
-    if (preview) {
-      preview.textContent = `预览附件 ${index + 1}`;
-      preview.setAttribute("aria-label", preview.textContent);
-    }
+    preview?.setAttribute("aria-label", `预览附件 ${index + 1}`);
   });
 }

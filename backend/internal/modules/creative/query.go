@@ -6,6 +6,7 @@ import (
 	"baituber.cn/yanxuan/v2/ent/creativelink"
 	"baituber.cn/yanxuan/v2/ent/creativetask"
 	"baituber.cn/yanxuan/v2/ent/creativework"
+	"baituber.cn/yanxuan/v2/internal/domain/enum"
 	"baituber.cn/yanxuan/v2/internal/modules/task"
 	"context"
 )
@@ -41,6 +42,14 @@ func (s *Service) Works(ctx context.Context, userID string) ([]WorkDTO, error) {
 		query.Where(creativework.UserIDEQ(userID))
 	}
 
+	return s.listWorks(ctx, query)
+}
+
+func (s *Service) WorksByStatus(ctx context.Context, status enum.CreativeWorkStatus) ([]WorkDTO, error) {
+	return s.listWorks(ctx, s.Client.CreativeWork.Query().Where(creativework.StatusEQ(status)))
+}
+
+func (s *Service) listWorks(ctx context.Context, query *ent.CreativeWorkQuery) ([]WorkDTO, error) {
 	rows, err := query.Order(ent.Desc(creativework.FieldCreatedAt)).All(ctx)
 	if err != nil {
 		return nil, err
@@ -118,20 +127,23 @@ func (s *Service) Catalog(ctx context.Context, uid string) (Catalog, error) {
 	}
 
 	out := Catalog{
-		Online: policy.CreativeOnline,
-		Limit:  policy.CreativeLimit,
-		Tasks:  []TaskDTO{},
+		AllowMixedClaims: policy.AllowMixedClaims,
+		Online:           policy.CreativeOnline,
+		Limit:            policy.CreativeLimit,
+		Tasks:            []TaskDTO{},
 	}
 	out.Mine, err = s.Works(ctx, uid)
 	if err != nil {
 		return Catalog{}, err
 	}
 
-	for _, w := range out.Mine {
-		if w.BusinessDate == s.Day() {
-			out.Used++
-		}
+	usage, err := task.LoadDailyUsage(ctx, s.Client, uid, s.Day())
+	if err != nil {
+		return Catalog{}, err
 	}
+
+	out.Used = usage.Creative
+	out.ClaimedDistributionToday = usage.Distribution > 0
 
 	if out.Online {
 		out.Tasks, err = s.Tasks(ctx, true)

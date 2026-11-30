@@ -85,6 +85,11 @@ func Likes(v int) predicate.CreativeTier {
 	return predicate.CreativeTier(sql.FieldEQ(FieldLikes, v))
 }
 
+// UpperLikes applies equality check predicate on the "upper_likes" field. It's identical to UpperLikesEQ.
+func UpperLikes(v int) predicate.CreativeTier {
+	return predicate.CreativeTier(sql.FieldEQ(FieldUpperLikes, v))
+}
+
 // RewardFen applies equality check predicate on the "reward_fen" field. It's identical to RewardFenEQ.
 func RewardFen(v decimal.Decimal) predicate.CreativeTier {
 	return predicate.CreativeTier(sql.FieldEQ(FieldRewardFen, v))
@@ -273,6 +278,56 @@ func LikesLT(v int) predicate.CreativeTier {
 // LikesLTE applies the LTE predicate on the "likes" field.
 func LikesLTE(v int) predicate.CreativeTier {
 	return predicate.CreativeTier(sql.FieldLTE(FieldLikes, v))
+}
+
+// UpperLikesEQ applies the EQ predicate on the "upper_likes" field.
+func UpperLikesEQ(v int) predicate.CreativeTier {
+	return predicate.CreativeTier(sql.FieldEQ(FieldUpperLikes, v))
+}
+
+// UpperLikesNEQ applies the NEQ predicate on the "upper_likes" field.
+func UpperLikesNEQ(v int) predicate.CreativeTier {
+	return predicate.CreativeTier(sql.FieldNEQ(FieldUpperLikes, v))
+}
+
+// UpperLikesIn applies the In predicate on the "upper_likes" field.
+func UpperLikesIn(vs ...int) predicate.CreativeTier {
+	return predicate.CreativeTier(sql.FieldIn(FieldUpperLikes, vs...))
+}
+
+// UpperLikesNotIn applies the NotIn predicate on the "upper_likes" field.
+func UpperLikesNotIn(vs ...int) predicate.CreativeTier {
+	return predicate.CreativeTier(sql.FieldNotIn(FieldUpperLikes, vs...))
+}
+
+// UpperLikesGT applies the GT predicate on the "upper_likes" field.
+func UpperLikesGT(v int) predicate.CreativeTier {
+	return predicate.CreativeTier(sql.FieldGT(FieldUpperLikes, v))
+}
+
+// UpperLikesGTE applies the GTE predicate on the "upper_likes" field.
+func UpperLikesGTE(v int) predicate.CreativeTier {
+	return predicate.CreativeTier(sql.FieldGTE(FieldUpperLikes, v))
+}
+
+// UpperLikesLT applies the LT predicate on the "upper_likes" field.
+func UpperLikesLT(v int) predicate.CreativeTier {
+	return predicate.CreativeTier(sql.FieldLT(FieldUpperLikes, v))
+}
+
+// UpperLikesLTE applies the LTE predicate on the "upper_likes" field.
+func UpperLikesLTE(v int) predicate.CreativeTier {
+	return predicate.CreativeTier(sql.FieldLTE(FieldUpperLikes, v))
+}
+
+// UpperLikesIsNil applies the IsNil predicate on the "upper_likes" field.
+func UpperLikesIsNil() predicate.CreativeTier {
+	return predicate.CreativeTier(sql.FieldIsNull(FieldUpperLikes))
+}
+
+// UpperLikesNotNil applies the NotNil predicate on the "upper_likes" field.
+func UpperLikesNotNil() predicate.CreativeTier {
+	return predicate.CreativeTier(sql.FieldNotNull(FieldUpperLikes))
 }
 
 // RewardFenEQ applies the EQ predicate on the "reward_fen" field.

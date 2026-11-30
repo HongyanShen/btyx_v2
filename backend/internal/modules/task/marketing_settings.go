@@ -17,9 +17,10 @@ import (
 const marketingScope = "marketing"
 
 type MarketingSettingsDTO struct {
-	DailyLimit     int  `json:"daily_limit"`
-	CreativeLimit  int  `json:"creative_limit"`
-	CreativeOnline bool `json:"creative_online"`
+	AllowMixedClaims bool `json:"allow_mixed_claims"`
+	DailyLimit       int  `json:"daily_limit"`
+	CreativeLimit    int  `json:"creative_limit"`
+	CreativeOnline   bool `json:"creative_online"`
 
 	PriceFen      string                   `json:"price_fen"`
 	ExpiryMode    enum.MarketingExpiryMode `json:"expiry_mode"`
@@ -29,9 +30,10 @@ type MarketingSettingsDTO struct {
 }
 
 type MarketingSettingsInput struct {
-	DailyLimit     *int  `json:"daily_limit,omitempty"`
-	CreativeLimit  *int  `json:"creative_limit,omitempty"`
-	CreativeOnline *bool `json:"creative_online,omitempty"`
+	AllowMixedClaims *bool `json:"allow_mixed_claims,omitempty"`
+	DailyLimit       *int  `json:"daily_limit,omitempty"`
+	CreativeLimit    *int  `json:"creative_limit,omitempty"`
+	CreativeOnline   *bool `json:"creative_online,omitempty"`
 
 	PriceFen      *string                   `json:"price_fen,omitempty"`
 	ExpiryMode    *enum.MarketingExpiryMode `json:"expiry_mode,omitempty"`
@@ -40,15 +42,16 @@ type MarketingSettingsInput struct {
 }
 
 type MarketingPolicy struct {
-	DailyLimit      int
-	CreativeLimit   int
-	CreativeOnline  bool
-	PriceFen        decimal.Decimal
-	ExpiryMode      enum.MarketingExpiryMode
-	ExpiryMinutes   int
-	Online          bool
-	Schedule        MarketingSchedule
-	priceOverridden bool
+	AllowMixedClaims bool
+	DailyLimit       int
+	CreativeLimit    int
+	CreativeOnline   bool
+	PriceFen         decimal.Decimal
+	ExpiryMode       enum.MarketingExpiryMode
+	ExpiryMinutes    int
+	Online           bool
+	Schedule         MarketingSchedule
+	priceOverridden  bool
 }
 
 func LoadMarketingPolicy(ctx context.Context, client *ent.Client) (MarketingPolicy, error) {
@@ -57,14 +60,15 @@ func LoadMarketingPolicy(ctx context.Context, client *ent.Client) (MarketingPoli
 		Only(ctx)
 	if ent.IsNotFound(err) {
 		return MarketingPolicy{
-			DailyLimit:     1,
-			CreativeLimit:  1,
-			CreativeOnline: true,
-			PriceFen:       decimal.RequireFromString("750"),
-			ExpiryMode:     enum.MarketingExpiryFixedDuration,
-			ExpiryMinutes:  60,
-			Online:         true,
-			Schedule:       defaultMarketingSchedule(),
+			AllowMixedClaims: true,
+			DailyLimit:       1,
+			CreativeLimit:    1,
+			CreativeOnline:   true,
+			PriceFen:         decimal.RequireFromString("750"),
+			ExpiryMode:       enum.MarketingExpiryFixedDuration,
+			ExpiryMinutes:    60,
+			Online:           true,
+			Schedule:         defaultMarketingSchedule(),
 		}, nil
 	}
 
@@ -73,15 +77,16 @@ func LoadMarketingPolicy(ctx context.Context, client *ent.Client) (MarketingPoli
 	}
 
 	return MarketingPolicy{
-		DailyLimit:      record.DailyLimit,
-		CreativeLimit:   record.CreativeLimit,
-		CreativeOnline:  record.CreativeOnline,
-		PriceFen:        record.PriceFen,
-		ExpiryMode:      record.ExpiryMode,
-		ExpiryMinutes:   record.ExpiryMinutes,
-		Online:          record.Online,
-		Schedule:        marketingSchedule(record),
-		priceOverridden: record.PriceOverridden,
+		AllowMixedClaims: record.AllowMixedClaims,
+		DailyLimit:       record.DailyLimit,
+		CreativeLimit:    record.CreativeLimit,
+		CreativeOnline:   record.CreativeOnline,
+		PriceFen:         record.PriceFen,
+		ExpiryMode:       record.ExpiryMode,
+		ExpiryMinutes:    record.ExpiryMinutes,
+		Online:           record.Online,
+		Schedule:         marketingSchedule(record),
+		priceOverridden:  record.PriceOverridden,
 	}, nil
 }
 
@@ -123,14 +128,15 @@ func marketingSettingsDTO(ctx context.Context, client *ent.Client, policy Market
 	}
 
 	return MarketingSettingsDTO{
-		DailyLimit:     policy.DailyLimit,
-		CreativeLimit:  policy.CreativeLimit,
-		CreativeOnline: policy.CreativeOnline,
-		PriceFen:       policy.PriceFen.String(),
-		ExpiryMode:     policy.ExpiryMode,
-		ExpiryMinutes:  policy.ExpiryMinutes,
-		Online:         policy.Online,
-		PriceChanges:   changes,
+		AllowMixedClaims: policy.AllowMixedClaims,
+		DailyLimit:       policy.DailyLimit,
+		CreativeLimit:    policy.CreativeLimit,
+		CreativeOnline:   policy.CreativeOnline,
+		PriceFen:         policy.PriceFen.String(),
+		ExpiryMode:       policy.ExpiryMode,
+		ExpiryMinutes:    policy.ExpiryMinutes,
+		Online:           policy.Online,
+		PriceChanges:     changes,
 	}, nil
 }
 
@@ -153,7 +159,7 @@ func (s *Service) UpdateMarketingSettings(ctx context.Context, actorID string, i
 }
 
 func (s *Service) updateMarketingPolicy(ctx context.Context, actorID string, input MarketingSettingsInput, schedule *MarketingSchedule) (MarketingPolicy, error) {
-	if input.PriceFen == nil && input.ExpiryMode == nil && input.ExpiryMinutes == nil && input.Online == nil && schedule == nil && input.DailyLimit == nil && input.CreativeLimit == nil && input.CreativeOnline == nil {
+	if input.PriceFen == nil && input.ExpiryMode == nil && input.ExpiryMinutes == nil && input.Online == nil && schedule == nil && input.DailyLimit == nil && input.CreativeLimit == nil && input.CreativeOnline == nil && input.AllowMixedClaims == nil {
 		return MarketingPolicy{}, app.Invalid("请填写要修改的营销设置")
 	}
 
@@ -248,11 +254,16 @@ func (s *Service) updateMarketingPolicy(ctx context.Context, actorID string, inp
 			changes = append(changes, fmt.Sprintf("创作每日名额 %d → %d", record.CreativeLimit, *input.CreativeLimit))
 		}
 
+		if input.AllowMixedClaims != nil && *input.AllowMixedClaims != record.AllowMixedClaims {
+			changes = append(changes, app.AuditFlag("允许同日领取分发和创作任务", *input.AllowMixedClaims))
+		}
+
 		if input.CreativeOnline != nil && *input.CreativeOnline != record.CreativeOnline {
 			changes = append(changes, fmt.Sprintf("创作任务开关 %t → %t", record.CreativeOnline, *input.CreativeOnline))
 		}
 
 		update := tx.MarketingSettings.UpdateOneID(record.ID).
+			SetNillableAllowMixedClaims(input.AllowMixedClaims).
 			SetNillableDailyLimit(input.DailyLimit).
 			SetNillableCreativeLimit(input.CreativeLimit).
 			SetNillableCreativeOnline(input.CreativeOnline).

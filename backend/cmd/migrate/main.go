@@ -7,6 +7,7 @@ import (
 	"baituber.cn/yanxuan/v2/internal/platform/config"
 	"baituber.cn/yanxuan/v2/internal/platform/database"
 	"baituber.cn/yanxuan/v2/internal/platform/logging"
+	"baituber.cn/yanxuan/v2/internal/platform/telemetry"
 )
 
 func main() {
@@ -17,18 +18,17 @@ func main() {
 		os.Exit(1)
 	}
 
-	logger, closer, err := logging.Open(cfg.Logging, "migrate")
+	ctx, closeLogs, err := telemetry.Open(ctx, cfg, "migrate")
 	if err != nil {
-		logging.Error(ctx, err).Msg("打开日志文件失败")
+		logging.Error(ctx, err).Msg("初始化日志和链路追踪失败")
 		os.Exit(1)
 	}
 
-	defer closer.Close()
-	ctx = logging.WithLogger(ctx, logger)
+	defer closeLogs()
 
 	if err := database.Migrate(ctx, cfg); err != nil {
 		logging.Error(ctx, err).Msg("Ent migration failed")
-		_ = closer.Close()
+		closeLogs()
 		os.Exit(1)
 	}
 

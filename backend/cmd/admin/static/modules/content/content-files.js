@@ -1,4 +1,5 @@
 import { upload } from "../../api/files.js";
+import { observeMarketingCovers } from "../tasks/marketing-covers.js";
 import { syncMarketingFilePicker } from "../tasks/marketing-file-state.js";
 export async function uploadContentFile(picker, files) {
   const widget = picker.closest("[data-file-widget]");
@@ -10,7 +11,7 @@ export async function uploadContentFile(picker, files) {
   const images = ["image/jpeg", "image/png", "image/gif", "image/webp"];
   const limit = media === "images" ? 9 : 1;
   if (
-    media &&
+    (media === "images" || media === "video") &&
     (files.length + list.children.length > limit ||
       files.some((file) =>
         media === "images"
@@ -37,7 +38,7 @@ export async function uploadContentFile(picker, files) {
     if (widget.isConnected) {
       let count = 0;
       let failure = "";
-      for (const result of results) {
+      for (const [index, result] of results.entries()) {
         if (result.status === "fulfilled") {
           list.append(
             attachmentItem(
@@ -45,6 +46,7 @@ export async function uploadContentFile(picker, files) {
               list.children.length + 1,
               widget.dataset.canDownload === "true",
               !!media,
+              media === "mixed" ? files[index].name : "",
             ),
           );
           count++;
@@ -55,13 +57,16 @@ export async function uploadContentFile(picker, files) {
               : "上传失败，请重试";
         }
       }
+      if (media) observeMarketingCovers(list);
+      const unit = media === "images" ? "张" : "个";
       status.textContent = failure
         ? files.length === 1
           ? failure
-          : `已上传 ${count} 张，${files.length - count} 张失败。${failure}`
+          : `已上传 ${count} ${unit}，${files.length - count} ${unit}失败。${failure}`
         : count === 1
           ? "文件已上传"
-          : `已上传 ${count} 张图片`;
+          : `已上传 ${count} ${unit}${media === "images" ? "图片" : "文件"}`;
+      if (media === "mixed" && !failure) status.hidden = true;
     }
   } catch (error) {
     status.textContent =
@@ -74,7 +79,7 @@ export async function uploadContentFile(picker, files) {
     syncMarketingFilePicker(widget);
   }
 }
-function attachmentItem(id, number, canDownload, gallery) {
+function attachmentItem(id, number, canDownload, gallery, filename) {
   const row = document.createElement("div");
   row.setAttribute("data-file-item", "");
   const reference = document.createElement("input");
@@ -86,16 +91,39 @@ function attachmentItem(id, number, canDownload, gallery) {
   remove.className = "server-plain-button";
   remove.setAttribute("data-file-remove", "");
   remove.textContent = "移除";
+  if (filename) remove.setAttribute("aria-label", `移除 ${filename}`);
   const attachment = canDownload
     ? document.createElement("button")
     : document.createElement("span");
   if (attachment instanceof HTMLButtonElement) {
     attachment.type = "button";
-    attachment.className = "server-plain-button";
-    if (gallery) attachment.dataset.gallerySingle = id;
-    else attachment.dataset.fileDownload = id;
+    if (gallery) {
+      attachment.className = "attachment-thumbnail";
+      attachment.dataset.gallerySingle = id;
+      attachment.setAttribute(
+        "aria-label",
+        filename ? `预览 ${filename}` : `预览附件 ${number}`,
+      );
+      if (filename) attachment.title = filename;
+      const placeholder = document.createElement("span");
+      placeholder.dataset.galleryPlaceholder = "";
+      placeholder.textContent = "预览";
+      attachment.append(placeholder);
+    } else {
+      attachment.className = "server-plain-button";
+      attachment.dataset.fileDownload = id;
+      attachment.textContent = `查看附件 ${number}`;
+    }
+  } else {
+    attachment.textContent = filename || `附件 ${number}`;
   }
-  attachment.textContent = `${canDownload ? (gallery ? "预览附件" : "查看附件") : "附件"} ${number}`;
-  row.append(reference, attachment, remove);
+  row.append(reference, attachment);
+  if (filename && canDownload) {
+    const caption = document.createElement("span");
+    caption.textContent = filename;
+    caption.title = filename;
+    row.append(caption);
+  }
+  row.append(remove);
   return row;
 }

@@ -1,12 +1,53 @@
 const { loadMarketingTasks } = require("../../../services/marketing-tasks");
+const { marketingTaskStatus } = require("../../../services/marketing-task-status");
+const { EnrollmentStatus } = require("../../../services/generated/enums");
 const { formatFen } = require("../../../services/money");
+const { marketingReferencePriceFen } = require("../../../services/config");
+
+const offerURL = "/subpackages/task/today/index";
+
+function distributionCard({ user, today, hasContent, distributionBlocked, dailyLimit = 1, used = 0 }) {
+  const mayClaim = user?.status === EnrollmentStatus.EnrollmentApproved && user.consented &&
+    !user.blocked && !distributionBlocked && used < dailyLimit && hasContent;
+  if (today) {
+    const status = marketingTaskStatus(today);
+    const section = status.section ? "&section=" + status.section : "";
+    const currentURL = "/subpackages/task/detail/index?id=" + encodeURIComponent(today.id) + section;
+    return mayClaim
+      ? { message: `今天已领 ${used} / ${dailyLimit} 条`, button: "再领一条", url: offerURL, currentURL }
+      : { ...status, url: currentURL, currentURL };
+  }
+
+  let message = `每天 ${dailyLimit} 条`;
+  if (user?.blocked) message = "账号已暂停领取";
+  else if (distributionBlocked) message = "今天已领创作任务，当天只能选一类";
+  else if (used >= dailyLimit) message = `今天 ${dailyLimit} 条已领满`;
+  else if (!user?.consented) message = "确认当前协议后可领取";
+  else if (!hasContent) message = "暂无可领取任务";
+  return { message, button: mayClaim ? "领取任务" : "查看详情", url: offerURL };
+}
+
+function enrollmentGate(user) {
+  const url = "/subpackages/member/enrollment/index";
+  if (!user) return { title: "报名后才能看到营销任务", button: "去登录", url: "/subpackages/member/login/index" };
+  if (user.status === EnrollmentStatus.EnrollmentPending)
+    return { title: "报名审核中", button: "查看进度", url };
+  if (user.status === EnrollmentStatus.EnrollmentRejected)
+    return { title: "报名没通过", reason: user.reason, button: "修改资料，重新报名", url };
+  if (user.status !== EnrollmentStatus.EnrollmentApproved)
+    return { title: "报名后才能看到营销任务", button: "报名成为分发员", url };
+  return null;
+}
+
 Page({
   data: {
     loading: true,
     error: "",
-    dailyLimit: 1,
-    used: 0,
     creativeOnline: false,
+    keyword: "",
+    matches: true,
+    sort: "收益高",
+    sorts: ["收益高", "最新", "名额多"],
   },
   onShow() {
     return this.load();
@@ -15,21 +56,49 @@ Page({
     return this.load().finally(() => wx.stopPullDownRefresh());
   },
   async load() {
+    const revision = this.loadRevision = (this.loadRevision || 0) + 1;
     try {
-      const o = await loadMarketingTasks();
+      const overview = await loadMarketingTasks();
+      if (revision !== this.loadRevision) return;
+      const { today, user, priceFen, creativeOnline, dailyLimit = 1 } = overview;
+      const card = distributionCard(overview);
+      this.searchText = ["今日营销分发", "图文 视频 素材 抖音 小红书 发布链接", today?.title,
+        today?.task_code, today?.body, card.message, card.button].join(" ").toLowerCase();
       this.setData({
-        dailyLimit: o.dailyLimit || 1,
-        used: o.used || 0,
-        today: o.today || null,
-        creativeOnline: o.creativeOnline,
-        price: o.priceFen ? formatFen(o.priceFen) : "",
-        hasContent: o.hasContent,
+        card,
+        gate: today ? null : enrollmentGate(user),
+        dailyLimit,
+        creativeOnline: !!creativeOnline,
+        price: today && card.url === card.currentURL
+          ? today.price : formatFen(priceFen || marketingReferencePriceFen),
+        matches: this.match(this.data.keyword),
         error: "",
+        loading: false,
       });
-    } catch (e) {
-      this.setData({ error: e.message });
-    } finally {
-      this.setData({ loading: false });
+    } catch (error) {
+      if (revision === this.loadRevision) this.setData({ error: error.message, loading: false });
     }
+  },
+  match(keyword) {
+    return (this.searchText || "").includes(keyword.trim().toLowerCase());
+  },
+  search(event) {
+    const keyword = event.detail.value;
+    this.setData({ keyword, matches: this.match(keyword) });
+  },
+  clearSearch() {
+    this.setData({ keyword: "", matches: true });
+  },
+  chooseSort(event) {
+    this.setData({ sort: event.currentTarget.dataset.sort });
+  },
+  openOffer() {
+    wx.navigateTo({ url: offerURL });
+  },
+  followCard() {
+    wx.navigateTo({ url: this.data.card.url });
+  },
+  openCurrent() {
+    wx.navigateTo({ url: this.data.card.currentURL });
   },
 });

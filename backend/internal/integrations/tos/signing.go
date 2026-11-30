@@ -67,9 +67,12 @@ func (gateway *Gateway) SignUpload(ctx context.Context, request objectstore.Uplo
 }
 
 func (gateway *Gateway) SignDownload(ctx context.Context, reference objectstore.Reference, lifetime time.Duration) (string, error) {
-	query := map[string]string{
+	return gateway.signRead(reference, lifetime, map[string]string{
 		"response-cache-control": "private, no-store",
-	}
+	})
+}
+
+func (gateway *Gateway) signRead(reference objectstore.Reference, lifetime time.Duration, query map[string]string) (string, error) {
 	if reference.VersionID != "" {
 		query["versionId"] = reference.VersionID
 	}

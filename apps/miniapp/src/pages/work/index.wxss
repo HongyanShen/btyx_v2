@@ -217,4 +217,8 @@
   margin-top: 24rpx;
 }
 
-.creative-work-entry{padding:24rpx 32rpx;background:white;color:#453967;font-weight:600}
+.work-card-header .grow,
+.work-card-footer .grow {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

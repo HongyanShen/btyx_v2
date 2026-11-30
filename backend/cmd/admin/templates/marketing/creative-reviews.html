@@ -1,0 +1,54 @@
+{{define "creative-reviews"}}
+<h2 class="work-review-title">营销分发 · 创作作品审核</h2>
+<p class="creative-intro">分发员领了创作任务后交的作品（还没发布）。通过后他才去发布、交链接；驳回要写原因，他改好可以重新提交，不限次数。</p>
+<nav class="work-review-tabs" aria-label="作品审核状态">
+  <a href="?state=pending" {{if eq .Filter "pending"}}aria-current="page"{{end}}>待审核 {{index .Counts "pending"}}</a>
+  <a href="?state=approved" {{if or (eq .Filter "approved") .Evidence}}aria-current="page"{{end}}>已通过 {{index .Counts "approved"}}</a>
+  <a href="?state=rejected" {{if eq .Filter "rejected"}}aria-current="page"{{end}}>已驳回 {{index .Counts "rejected"}}</a>
+  <a href="?state=all" {{if eq .Filter "all"}}aria-current="page"{{end}}>全部 {{index .Counts "all"}}</a>
+</nav>
+{{if or .Evidence (and (eq .Filter "approved") (or (index .Counts "linked") (index .Counts "rewarded")))}}
+<nav class="work-review-evidence" aria-label="点赞奖励"><a href="?state=linked" {{if eq .Filter "linked"}}aria-current="page"{{end}}>待核点赞</a><a href="?state=rewarded" {{if eq .Filter "rewarded"}}aria-current="page"{{end}}>已核奖励</a></nav>{{end}}
+{{if .Evidence}}{{template "creative-evidence" .}}{{else}}
+<div class="creative-scroll work-review-scroll"><table class="marketing-table work-review-table" aria-label="创作作品审核">
+  <thead><tr><th>提交时间</th><th>分发员</th><th>任务</th><th>作品</th><th>发布文案</th><th>第几次</th><th>状态</th><th>操作</th></tr></thead>
+  <tbody>{{range .ReviewRows}}
+    <tr>
+      <td>{{if .SubmittedAt.IsZero}}—{{else}}<time datetime="{{.SubmittedAt.Format "2006-01-02T15:04:05Z07:00"}}" title="{{creativeTime .SubmittedAt}}">{{creativeReviewTime .SubmittedAt}}</time>{{end}}</td>
+      <td>{{or .Distributor "—"}}</td><td>{{or .TaskTitle "—"}}</td>
+      <td>{{if .Files}}{{if $.CanFiles}}
+        <div class="attachment-previews"><div class="attachment-preview-item{{if gt (len .Files) 1}} attachment-preview-stack{{end}}">
+          <button class="attachment-thumbnail" type="button" aria-label="预览作品 {{template "creative-work-file-name" .}}" title="{{template "creative-work-file-name" .}}" data-gallery-cover data-gallery-asset="{{index .Files 0}}">
+            {{template "marketing-gallery-cover-items" .Files}}
+          </button>
+        </div></div>
+      {{else}}<span>{{template "creative-work-file-name" .}}</span>{{end}}{{else}}—{{end}}</td>
+      <td>{{or .CopyText "—"}}</td><td>第 {{.Revision}} 次</td>
+      <td>{{if eq .Status "pending"}}<span class="work-review-badge pending">待审核</span>{{else if eq .Status "rejected"}}<span class="work-review-badge rejected">已驳回</span>{{with .Reason}}<small>{{.}}</small>{{end}}{{else}}<span class="work-review-badge approved">已通过</span>{{end}}</td>
+      <td>{{if and $.CanReview (eq .Status "pending")}}<form class="work-review-actions" data-creative-action="review" data-id="{{.ID}}" data-revision="{{.Revision}}">
+        <button type="submit" class="work-review-button" value="approve" title="通过后分发员即可发布并提交链接">通过</button>
+        <button type="button" class="work-review-button secondary" data-reject-work data-action-title="驳回创作作品" data-accept="确认驳回" data-subject="{{or .Distributor "—"}} · {{or .TaskTitle "—"}} · 第 {{.Revision}} 次提交">驳回</button>
+        <output role="status"></output></form>
+      {{else if eq .Status "linked"}}<a class="work-review-file" href="?state=linked#work-{{.ID}}">待核点赞</a>{{else if eq .Status "rewarded"}}<a class="work-review-file" href="?state=rewarded#work-{{.ID}}">已核奖励</a>{{else}}<span class="creative-note">—</span>{{end}}</td>
+    </tr>
+  {{else}}<tr><td colspan="8" class="creative-note">暂无创作作品</td></tr>{{end}}</tbody>
+</table></div>
+{{if .CanReview}}{{template "creative-reject-dialog" .}}{{end}}
+{{if .CanFiles}}{{template "marketing-gallery-dialog" .}}{{end}}
+{{end}}{{end}}
+
+{{define "creative-work-file-name"}}{{if gt (len .Files) 1}}{{if eq .MediaType "video/mp4"}}视频 {{len .Files}} 个{{else}}图文 {{len .Files}} 张{{end}}{{else}}{{or .FileName "作品附件"}}{{end}}{{end}}
+
+{{define "creative-reject-dialog"}}
+<dialog class="server-dialog work-reject-dialog" id="creative-reject-dialog" aria-labelledby="work-reject-title" aria-describedby="work-reject-subject">
+  <form novalidate>
+    <h3 id="work-reject-title">驳回创作作品</h3>
+    <p id="work-reject-subject" data-action-subject></p>
+    <label class="creative-sr" for="work-reject-reason">驳回原因</label>
+    <input id="work-reject-reason" name="reason" placeholder="驳回原因，分发员会在小程序里看到" required aria-describedby="work-reject-error">
+    {{if .Demo}}<button type="button" class="work-reject-example" data-reject-example>（演示）填一个示例</button>{{end}}
+    <p role="alert" id="work-reject-error" hidden></p>
+    <footer><button type="button" class="work-review-button secondary" data-close-dialog>取消</button><button type="submit" class="work-review-button danger">确认驳回</button></footer>
+  </form>
+</dialog>
+{{end}}

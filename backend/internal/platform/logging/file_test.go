@@ -55,7 +55,9 @@ func TestFileLoggingAutomaticallyRotatesCompressesAndCleansOldFiles(t *testing.T
 		}
 
 		if len(archives) == 1 {
-			if _, err := os.Stat(expired); os.IsNotExist(err) {
+			// Lumberjack creates the gzip file before writing its footer and removes the source last.
+			_, sourceErr := os.Stat(strings.TrimSuffix(archives[0], ".gz"))
+			if _, err := os.Stat(expired); os.IsNotExist(err) && os.IsNotExist(sourceErr) {
 				break
 			}
 		}

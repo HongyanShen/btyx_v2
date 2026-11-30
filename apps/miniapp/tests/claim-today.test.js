@@ -12,6 +12,7 @@ test("首页第二步打开领取前详情，只在详情确认后提交并以�
   const toasts = [];
   let user = { status: "approved", consented: true };
   let hasContent = true;
+  let quota = {};
   let assignments = [];
   let page;
   let pendingClaim;
@@ -46,8 +47,9 @@ test("首页第二步打开领取前详情，只在详情确认后提交并以�
       }
       const data = {
         "/api/v1/me": user,
-        "/api/v1/tasks/today": { has_content: hasContent, price_fen: "825" },
+        "/api/v1/tasks/today": { has_content: hasContent, price_fen: "825", ...quota },
         "/api/v1/assignments": assignments,
+        "/api/v1/creative/catalog": { online: false, tasks: [], mine: [] },
       }[requestedPath];
       assert.ok(data, `unexpected API path: ${requestedPath}`);
       options.success({ statusCode: 200, data: { code: 0, data } });
@@ -115,6 +117,16 @@ test("首页第二步打开领取前详情，只在详情确认后提交并以�
     assert.equal(detail.data.twoPlatformPrice, "16.50");
     assert.equal(detail.data.actionLabel, "领取今日任务");
 
+    quota = { daily_limit: 2, used: 0, allow_mixed_claims: false, claimed_creative_today: true };
+    await home.load();
+    await detail.onShow();
+    assert.equal(home.data.distributionBlocked, true);
+    assert.equal(detail.data.actionLabel, "今天已领创作任务");
+    await detail.followAction();
+    assert.equal(requests.length, 0);
+    quota = {};
+    await detail.onShow();
+
     const first = detail.followAction();
     await detail.followAction();
     assert.equal(requests.length, 1);
@@ -164,7 +176,7 @@ test("首页第二步打开领取前详情，只在详情确认后提交并以�
     assert.equal(assignmentReads.length, 1);
     await home.load();
     assert.equal(home.data.today.id, "allocated");
-    assert.equal(home.data.guide.label, "第三步：把任务做完，交链接");
+    assert.equal(home.data.guide.label, "第三步：继续做任务");
 
     await detail.onShow();
     assert.equal(detail.data.actionLabel, "查看今日任务");

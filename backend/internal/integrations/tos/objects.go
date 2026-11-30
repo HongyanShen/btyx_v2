@@ -5,6 +5,7 @@ import (
 	"io"
 	"mime"
 
+	"baituber.cn/yanxuan/v2/internal/domain/enum"
 	"baituber.cn/yanxuan/v2/internal/platform/objectstore"
 	sdk "github.com/volcengine/ve-tos-golang-sdk/v2/tos"
 	sdkenum "github.com/volcengine/ve-tos-golang-sdk/v2/tos/enum"
@@ -45,6 +46,10 @@ func (gateway *Gateway) ReadPrefix(ctx context.Context, reference objectstore.Re
 }
 
 func (gateway *Gateway) Copy(ctx context.Context, request objectstore.CopyRequest) (objectstore.Metadata, error) {
+	if request.MediaType == enum.FileMP4 {
+		return gateway.completeVideoUpload(ctx, request)
+	}
+
 	result, err := gateway.client.CopyObject(ctx, &sdk.CopyObjectInput{
 		Bucket:             request.Destination.Bucket,
 		Key:                request.Destination.Key,

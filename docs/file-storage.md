@@ -50,7 +50,9 @@ sequenceDiagram
 - 上传凭证有效期 10 分钟，限制为一个确切 Bucket/Key、私有 ACL、确切 MIME 及声明的文件字节数。仅支持 25MB 以内的 JPEG/PNG/GIF/WEBP/MP4；每用户最多 20 个未过期的待确认上传。
 - `POST /api/v1/files/:id/complete`：只允许上传者调用。服务端以 HEAD 和文件前512字节检测核对，不相信前端“上传成功”的声明。文件头检测不是完整媒体解码或病毒扫描。
 - 确认成功前，文件不能用于素材、任务版本或截图引用，也不能签发读取地址。
-- `GET /api/v1/files/:id/download` 认证和权限检查后返回 `{storage,name,media_type,url,expires_at}`。管理后台使用文件类型和签名地址显示图片及视频预览。签名地址仅在内存使用，响应禁止缓存。
+- 对 MP4，确认接口让 TOS 以已核验的 ETag 为条件，将原片在桶内复制为一个分片，再完成正式对象的分片上传。`CompleteMultipartUpload` 会触发 `objects/` 下的自动转码。浏览器只上传一次。
+- `GET /api/v1/files/:id/download` 鉴权后返回原件的短期下载地址。后台预览使用同一接口的 `?view=preview`。TOS 工作流将 `objects/<id>.mp4` 转为同级目录下的 `previews/<id>.mp4`（H.264）。只有确认产物可读后，接口才返回 `preview_state=ready`、播放地址 `url` 和 JPEG 封面地址 `poster_url`。
+- 转码中每 3 秒查询一次。工作流明确失败或取消时显示「转码失败」。工作流明细不可读时，以预览对象判断就绪。新上传的文件先显示「转码中」，超过 10 分钟仍未生成则显示「预览尚未就绪」并降低查询频率。
 
 前端不使用业务 Axios 客户端向 TOS 上传，避免鉴权拦截器泄露业务 token。TOS 请求也不携带浏览器业务 Cookie。直传超时、响应丢失或重复上传冲突时，仍向后端尝试确认已有对象，确认成功才返回文件 ID。
 

@@ -1,13 +1,15 @@
 const { request } = require("../../services/request");
 const {
   hasSession,
+  isCurrentSession,
   openLogin,
   pendingSession,
+  tokenKey,
 } = require("../../services/session");
 const { EnrollmentStatus } = require("../../services/generated/enums");
 const {
   activePlaybackRows,
-  workCard,
+  workbenchCards,
   workTabs,
   playbackWeeks,
 } = require("../../services/work-view");
@@ -37,7 +39,10 @@ Page({
 
   onHide() {
     this.visible = false;
+    this.refreshing = null;
+    this.loadVersion = (this.loadVersion || 0) + 1;
     clearInterval(this.deadlineTimer);
+    clearTimeout(this.creativeTimer);
   },
 
   onUnload() {
@@ -50,25 +55,37 @@ Page({
 
   async load() {
     if (this.refreshing) return this.refreshing;
-    this.refreshing = this.loadRecords().finally(() => {
-      this.refreshing = null;
+    const version = this.loadVersion = (this.loadVersion || 0) + 1;
+    this.refreshing = this.loadRecords(version).finally(() => {
+      if (version === this.loadVersion) this.refreshing = null;
     });
     return this.refreshing;
   },
 
-  async loadRecords() {
+  async loadRecords(version) {
     clearInterval(this.deadlineTimer);
+    clearTimeout(this.creativeTimer);
     this.setData({ loading: true, error: "" });
     try {
       await pendingSession();
+      if (version !== this.loadVersion) return;
       this.setData({ signedIn: hasSession() });
       if (!hasSession()) return;
 
-      const [records, user] = await Promise.all([
+      const token = wx.getStorageSync(tokenKey);
+      const [distribution, creative, member] = await Promise.allSettled([
         request("/assignments"),
+        request("/creative/catalog"),
         request("/me"),
       ]);
-      this.records = [...records];
+      if (version !== this.loadVersion) return;
+      if (!isCurrentSession(token)) throw new Error("登录状态已变化，请重试");
+      this.records = distribution.value || [];
+      this.works = creative.value?.mine || [];
+      const failed = [];
+      if (distribution.status === "rejected") failed.push("分发任务");
+      if (creative.status === "rejected") failed.push("创作任务");
+      if (member.status === "rejected") failed.push("账号信息");
       const weeks = playbackWeeks(this.records);
       const next = activePlaybackRows(weeks)
         .filter(({ pending, deadline, late }) => pending && deadline && !late)
@@ -80,34 +97,33 @@ Page({
           : "查看各任务的截图截止时间";
 
       this.setData({
-        tabs: workTabs(this.records.map(workCard).filter(Boolean)),
+        error: failed.length ? failed.join("、") + "加载失败，请重试" : "",
         showPlayback:
-          user.status === EnrollmentStatus.EnrollmentApproved &&
+          member.value?.status === EnrollmentStatus.EnrollmentApproved &&
           (weeks.last.rows.length > 0 ||
             weeks.current.rows.length > 0 ||
             weeks.older.length > 0),
         pendingTasks: weeks.pendingTasks,
         playbackMessage,
       });
-      this.filter();
-
-      const hasActiveDeadline = () =>
-        this.records.some((record) => {
-          const deadline = taskDeadline(record);
-          return deadline && deadline.remaining !== "等待系统确认";
-        });
-      if (this.visible && hasActiveDeadline()) {
-        this.deadlineTimer = setInterval(() => {
-          if (hasActiveDeadline()) this.filter();
-          else this.load();
-        }, 1000);
+      this.updateCards();
+      if (this.visible) {
+        this.startCountdowns();
+        this.scheduleCreativeUpdate();
       }
     } catch (error) {
+      if (version !== this.loadVersion) return;
+      this.cards = [];
+      this.works = [];
+      this.records = [];
+      this.setData({ tasks: [], tabs: workTabs([]), showPlayback: false });
       if (hasSession()) this.setData({ error: error.message });
       else this.setData({ signedIn: false });
     } finally {
-      if (!hasSession()) {
+      if (version === this.loadVersion && !hasSession()) {
         this.records = [];
+        this.works = [];
+        this.cards = [];
         this.setData({
           tasks: [],
           selected: "",
@@ -115,7 +131,7 @@ Page({
           showPlayback: false,
         });
       }
-      this.setData({ loading: false });
+      if (version === this.loadVersion) this.setData({ loading: false });
     }
   },
 
@@ -152,11 +168,52 @@ Page({
     this.filter();
   },
 
+  updateCards() {
+    this.cards = workbenchCards(this.records, this.works);
+    this.setData({ tabs: workTabs(this.cards) });
+    this.filter();
+  },
+
+  startCountdowns() {
+    const now = Date.now();
+    const active = this.records.filter(record => Date.parse(record.expires_at) > now && taskDeadline(record, now));
+    if (!active.length) return;
+    const nextExpiry = Math.min(...active.map(record => Date.parse(record.expires_at)));
+    this.deadlineTimer = setInterval(() => {
+      if (Date.now() >= nextExpiry) {
+        this.load();
+        return;
+      }
+      const patch = {};
+      this.data.tasks.forEach((card, index) => {
+        if (!card.deadline) return;
+        const current = taskDeadline({ expires_at: card.sortDeadline });
+        if (current) patch[`tasks[${index}].deadline.remaining`] = current.remaining;
+      });
+      if (Object.keys(patch).length) this.setData(patch);
+    }, 1000);
+  },
+
+  scheduleCreativeUpdate() {
+    const now = Date.now();
+    let next = Infinity;
+    for (const { task, status } of this.works) {
+      const times = status === "linked"
+        ? [Date.parse(task.reward_at), Date.parse(task.reward_until) + 1]
+        : [Date.parse(task.ends_at)];
+      for (const time of times) if (time > now && time < next) next = time;
+    }
+    if (Number.isFinite(next)) {
+      this.creativeTimer = setTimeout(() => {
+        this.updateCards();
+        this.scheduleCreativeUpdate();
+      }, Math.min(next - now, 2147483647));
+    }
+  },
+
   filter() {
     const { selected } = this.data;
-    const tasks = (this.records || [])
-      .map(workCard)
-      .filter((task) => task && (!selected || task.status === selected));
+    const tasks = (this.cards || []).filter(task => !selected || task.status === selected);
     this.setData({ tasks });
   },
 
@@ -165,10 +222,8 @@ Page({
   },
 
   open(event) {
-    this.navigate(
-      "/subpackages/task/detail/index?id=" +
-        encodeURIComponent(event.currentTarget.dataset.id),
-    );
+    const { url } = event.currentTarget.dataset;
+    if (url && !this.data.loading && hasSession()) this.navigate(url);
   },
 
   navigate(url) {

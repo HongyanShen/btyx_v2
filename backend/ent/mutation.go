@@ -6591,6 +6591,11 @@ type CreativeTaskMutation struct {
 	media_type        *enum.FileMediaType
 	copy_text         *string
 	topics            *string
+	difficulty        *enum.CreativeDifficulty
+	ideas             *string
+	restrictions      *string
+	material_note     *string
+	reward_until      *time.Time
 	files             *[]string
 	appendfiles       []string
 	platforms         *[]enum.Platform
@@ -7058,6 +7063,251 @@ func (m *CreativeTaskMutation) ResetTopics() {
 	m.topics = nil
 }
 
+// SetDifficulty sets the "difficulty" field.
+func (m *CreativeTaskMutation) SetDifficulty(ed enum.CreativeDifficulty) {
+	m.difficulty = &ed
+}
+
+// Difficulty returns the value of the "difficulty" field in the mutation.
+func (m *CreativeTaskMutation) Difficulty() (r enum.CreativeDifficulty, exists bool) {
+	v := m.difficulty
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDifficulty returns the old "difficulty" field's value of the CreativeTask entity.
+// If the CreativeTask object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CreativeTaskMutation) OldDifficulty(ctx context.Context) (v enum.CreativeDifficulty, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDifficulty is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDifficulty requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDifficulty: %w", err)
+	}
+	return oldValue.Difficulty, nil
+}
+
+// ClearDifficulty clears the value of the "difficulty" field.
+func (m *CreativeTaskMutation) ClearDifficulty() {
+	m.difficulty = nil
+	m.clearedFields[creativetask.FieldDifficulty] = struct{}{}
+}
+
+// DifficultyCleared returns if the "difficulty" field was cleared in this mutation.
+func (m *CreativeTaskMutation) DifficultyCleared() bool {
+	_, ok := m.clearedFields[creativetask.FieldDifficulty]
+	return ok
+}
+
+// ResetDifficulty resets all changes to the "difficulty" field.
+func (m *CreativeTaskMutation) ResetDifficulty() {
+	m.difficulty = nil
+	delete(m.clearedFields, creativetask.FieldDifficulty)
+}
+
+// SetIdeas sets the "ideas" field.
+func (m *CreativeTaskMutation) SetIdeas(s string) {
+	m.ideas = &s
+}
+
+// Ideas returns the value of the "ideas" field in the mutation.
+func (m *CreativeTaskMutation) Ideas() (r string, exists bool) {
+	v := m.ideas
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldIdeas returns the old "ideas" field's value of the CreativeTask entity.
+// If the CreativeTask object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CreativeTaskMutation) OldIdeas(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldIdeas is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldIdeas requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldIdeas: %w", err)
+	}
+	return oldValue.Ideas, nil
+}
+
+// ClearIdeas clears the value of the "ideas" field.
+func (m *CreativeTaskMutation) ClearIdeas() {
+	m.ideas = nil
+	m.clearedFields[creativetask.FieldIdeas] = struct{}{}
+}
+
+// IdeasCleared returns if the "ideas" field was cleared in this mutation.
+func (m *CreativeTaskMutation) IdeasCleared() bool {
+	_, ok := m.clearedFields[creativetask.FieldIdeas]
+	return ok
+}
+
+// ResetIdeas resets all changes to the "ideas" field.
+func (m *CreativeTaskMutation) ResetIdeas() {
+	m.ideas = nil
+	delete(m.clearedFields, creativetask.FieldIdeas)
+}
+
+// SetRestrictions sets the "restrictions" field.
+func (m *CreativeTaskMutation) SetRestrictions(s string) {
+	m.restrictions = &s
+}
+
+// Restrictions returns the value of the "restrictions" field in the mutation.
+func (m *CreativeTaskMutation) Restrictions() (r string, exists bool) {
+	v := m.restrictions
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRestrictions returns the old "restrictions" field's value of the CreativeTask entity.
+// If the CreativeTask object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CreativeTaskMutation) OldRestrictions(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRestrictions is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRestrictions requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRestrictions: %w", err)
+	}
+	return oldValue.Restrictions, nil
+}
+
+// ClearRestrictions clears the value of the "restrictions" field.
+func (m *CreativeTaskMutation) ClearRestrictions() {
+	m.restrictions = nil
+	m.clearedFields[creativetask.FieldRestrictions] = struct{}{}
+}
+
+// RestrictionsCleared returns if the "restrictions" field was cleared in this mutation.
+func (m *CreativeTaskMutation) RestrictionsCleared() bool {
+	_, ok := m.clearedFields[creativetask.FieldRestrictions]
+	return ok
+}
+
+// ResetRestrictions resets all changes to the "restrictions" field.
+func (m *CreativeTaskMutation) ResetRestrictions() {
+	m.restrictions = nil
+	delete(m.clearedFields, creativetask.FieldRestrictions)
+}
+
+// SetMaterialNote sets the "material_note" field.
+func (m *CreativeTaskMutation) SetMaterialNote(s string) {
+	m.material_note = &s
+}
+
+// MaterialNote returns the value of the "material_note" field in the mutation.
+func (m *CreativeTaskMutation) MaterialNote() (r string, exists bool) {
+	v := m.material_note
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMaterialNote returns the old "material_note" field's value of the CreativeTask entity.
+// If the CreativeTask object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CreativeTaskMutation) OldMaterialNote(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMaterialNote is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMaterialNote requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMaterialNote: %w", err)
+	}
+	return oldValue.MaterialNote, nil
+}
+
+// ClearMaterialNote clears the value of the "material_note" field.
+func (m *CreativeTaskMutation) ClearMaterialNote() {
+	m.material_note = nil
+	m.clearedFields[creativetask.FieldMaterialNote] = struct{}{}
+}
+
+// MaterialNoteCleared returns if the "material_note" field was cleared in this mutation.
+func (m *CreativeTaskMutation) MaterialNoteCleared() bool {
+	_, ok := m.clearedFields[creativetask.FieldMaterialNote]
+	return ok
+}
+
+// ResetMaterialNote resets all changes to the "material_note" field.
+func (m *CreativeTaskMutation) ResetMaterialNote() {
+	m.material_note = nil
+	delete(m.clearedFields, creativetask.FieldMaterialNote)
+}
+
+// SetRewardUntil sets the "reward_until" field.
+func (m *CreativeTaskMutation) SetRewardUntil(t time.Time) {
+	m.reward_until = &t
+}
+
+// RewardUntil returns the value of the "reward_until" field in the mutation.
+func (m *CreativeTaskMutation) RewardUntil() (r time.Time, exists bool) {
+	v := m.reward_until
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRewardUntil returns the old "reward_until" field's value of the CreativeTask entity.
+// If the CreativeTask object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CreativeTaskMutation) OldRewardUntil(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRewardUntil is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRewardUntil requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRewardUntil: %w", err)
+	}
+	return oldValue.RewardUntil, nil
+}
+
+// ClearRewardUntil clears the value of the "reward_until" field.
+func (m *CreativeTaskMutation) ClearRewardUntil() {
+	m.reward_until = nil
+	m.clearedFields[creativetask.FieldRewardUntil] = struct{}{}
+}
+
+// RewardUntilCleared returns if the "reward_until" field was cleared in this mutation.
+func (m *CreativeTaskMutation) RewardUntilCleared() bool {
+	_, ok := m.clearedFields[creativetask.FieldRewardUntil]
+	return ok
+}
+
+// ResetRewardUntil resets all changes to the "reward_until" field.
+func (m *CreativeTaskMutation) ResetRewardUntil() {
+	m.reward_until = nil
+	delete(m.clearedFields, creativetask.FieldRewardUntil)
+}
+
 // SetFiles sets the "files" field.
 func (m *CreativeTaskMutation) SetFiles(s []string) {
 	m.files = &s
@@ -7516,7 +7766,7 @@ func (m *CreativeTaskMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *CreativeTaskMutation) Fields() []string {
-	fields := make([]string, 0, 19)
+	fields := make([]string, 0, 24)
 	if m.created_at != nil {
 		fields = append(fields, creativetask.FieldCreatedAt)
 	}
@@ -7543,6 +7793,21 @@ func (m *CreativeTaskMutation) Fields() []string {
 	}
 	if m.topics != nil {
 		fields = append(fields, creativetask.FieldTopics)
+	}
+	if m.difficulty != nil {
+		fields = append(fields, creativetask.FieldDifficulty)
+	}
+	if m.ideas != nil {
+		fields = append(fields, creativetask.FieldIdeas)
+	}
+	if m.restrictions != nil {
+		fields = append(fields, creativetask.FieldRestrictions)
+	}
+	if m.material_note != nil {
+		fields = append(fields, creativetask.FieldMaterialNote)
+	}
+	if m.reward_until != nil {
+		fields = append(fields, creativetask.FieldRewardUntil)
 	}
 	if m.files != nil {
 		fields = append(fields, creativetask.FieldFiles)
@@ -7600,6 +7865,16 @@ func (m *CreativeTaskMutation) Field(name string) (ent.Value, bool) {
 		return m.CopyText()
 	case creativetask.FieldTopics:
 		return m.Topics()
+	case creativetask.FieldDifficulty:
+		return m.Difficulty()
+	case creativetask.FieldIdeas:
+		return m.Ideas()
+	case creativetask.FieldRestrictions:
+		return m.Restrictions()
+	case creativetask.FieldMaterialNote:
+		return m.MaterialNote()
+	case creativetask.FieldRewardUntil:
+		return m.RewardUntil()
 	case creativetask.FieldFiles:
 		return m.Files()
 	case creativetask.FieldPlatforms:
@@ -7647,6 +7922,16 @@ func (m *CreativeTaskMutation) OldField(ctx context.Context, name string) (ent.V
 		return m.OldCopyText(ctx)
 	case creativetask.FieldTopics:
 		return m.OldTopics(ctx)
+	case creativetask.FieldDifficulty:
+		return m.OldDifficulty(ctx)
+	case creativetask.FieldIdeas:
+		return m.OldIdeas(ctx)
+	case creativetask.FieldRestrictions:
+		return m.OldRestrictions(ctx)
+	case creativetask.FieldMaterialNote:
+		return m.OldMaterialNote(ctx)
+	case creativetask.FieldRewardUntil:
+		return m.OldRewardUntil(ctx)
 	case creativetask.FieldFiles:
 		return m.OldFiles(ctx)
 	case creativetask.FieldPlatforms:
@@ -7738,6 +8023,41 @@ func (m *CreativeTaskMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetTopics(v)
+		return nil
+	case creativetask.FieldDifficulty:
+		v, ok := value.(enum.CreativeDifficulty)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDifficulty(v)
+		return nil
+	case creativetask.FieldIdeas:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetIdeas(v)
+		return nil
+	case creativetask.FieldRestrictions:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRestrictions(v)
+		return nil
+	case creativetask.FieldMaterialNote:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMaterialNote(v)
+		return nil
+	case creativetask.FieldRewardUntil:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRewardUntil(v)
 		return nil
 	case creativetask.FieldFiles:
 		v, ok := value.([]string)
@@ -7866,6 +8186,21 @@ func (m *CreativeTaskMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *CreativeTaskMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(creativetask.FieldDifficulty) {
+		fields = append(fields, creativetask.FieldDifficulty)
+	}
+	if m.FieldCleared(creativetask.FieldIdeas) {
+		fields = append(fields, creativetask.FieldIdeas)
+	}
+	if m.FieldCleared(creativetask.FieldRestrictions) {
+		fields = append(fields, creativetask.FieldRestrictions)
+	}
+	if m.FieldCleared(creativetask.FieldMaterialNote) {
+		fields = append(fields, creativetask.FieldMaterialNote)
+	}
+	if m.FieldCleared(creativetask.FieldRewardUntil) {
+		fields = append(fields, creativetask.FieldRewardUntil)
+	}
 	if m.FieldCleared(creativetask.FieldFiles) {
 		fields = append(fields, creativetask.FieldFiles)
 	}
@@ -7883,6 +8218,21 @@ func (m *CreativeTaskMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *CreativeTaskMutation) ClearField(name string) error {
 	switch name {
+	case creativetask.FieldDifficulty:
+		m.ClearDifficulty()
+		return nil
+	case creativetask.FieldIdeas:
+		m.ClearIdeas()
+		return nil
+	case creativetask.FieldRestrictions:
+		m.ClearRestrictions()
+		return nil
+	case creativetask.FieldMaterialNote:
+		m.ClearMaterialNote()
+		return nil
+	case creativetask.FieldRewardUntil:
+		m.ClearRewardUntil()
+		return nil
 	case creativetask.FieldFiles:
 		m.ClearFiles()
 		return nil
@@ -7920,6 +8270,21 @@ func (m *CreativeTaskMutation) ResetField(name string) error {
 		return nil
 	case creativetask.FieldTopics:
 		m.ResetTopics()
+		return nil
+	case creativetask.FieldDifficulty:
+		m.ResetDifficulty()
+		return nil
+	case creativetask.FieldIdeas:
+		m.ResetIdeas()
+		return nil
+	case creativetask.FieldRestrictions:
+		m.ResetRestrictions()
+		return nil
+	case creativetask.FieldMaterialNote:
+		m.ResetMaterialNote()
+		return nil
+	case creativetask.FieldRewardUntil:
+		m.ResetRewardUntil()
 		return nil
 	case creativetask.FieldFiles:
 		m.ResetFiles()
@@ -8006,19 +8371,21 @@ func (m *CreativeTaskMutation) ResetEdge(name string) error {
 // CreativeTierMutation represents an operation that mutates the CreativeTier nodes in the graph.
 type CreativeTierMutation struct {
 	config
-	op            Op
-	typ           string
-	id            *string
-	created_at    *time.Time
-	updated_at    *time.Time
-	task_id       *string
-	likes         *int
-	addlikes      *int
-	reward_fen    *decimal.Decimal
-	clearedFields map[string]struct{}
-	done          bool
-	oldValue      func(context.Context) (*CreativeTier, error)
-	predicates    []predicate.CreativeTier
+	op             Op
+	typ            string
+	id             *string
+	created_at     *time.Time
+	updated_at     *time.Time
+	task_id        *string
+	likes          *int
+	addlikes       *int
+	upper_likes    *int
+	addupper_likes *int
+	reward_fen     *decimal.Decimal
+	clearedFields  map[string]struct{}
+	done           bool
+	oldValue       func(context.Context) (*CreativeTier, error)
+	predicates     []predicate.CreativeTier
 }
 
 var _ ent.Mutation = (*CreativeTierMutation)(nil)
@@ -8289,6 +8656,76 @@ func (m *CreativeTierMutation) ResetLikes() {
 	m.addlikes = nil
 }
 
+// SetUpperLikes sets the "upper_likes" field.
+func (m *CreativeTierMutation) SetUpperLikes(i int) {
+	m.upper_likes = &i
+	m.addupper_likes = nil
+}
+
+// UpperLikes returns the value of the "upper_likes" field in the mutation.
+func (m *CreativeTierMutation) UpperLikes() (r int, exists bool) {
+	v := m.upper_likes
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpperLikes returns the old "upper_likes" field's value of the CreativeTier entity.
+// If the CreativeTier object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CreativeTierMutation) OldUpperLikes(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpperLikes is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpperLikes requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpperLikes: %w", err)
+	}
+	return oldValue.UpperLikes, nil
+}
+
+// AddUpperLikes adds i to the "upper_likes" field.
+func (m *CreativeTierMutation) AddUpperLikes(i int) {
+	if m.addupper_likes != nil {
+		*m.addupper_likes += i
+	} else {
+		m.addupper_likes = &i
+	}
+}
+
+// AddedUpperLikes returns the value that was added to the "upper_likes" field in this mutation.
+func (m *CreativeTierMutation) AddedUpperLikes() (r int, exists bool) {
+	v := m.addupper_likes
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearUpperLikes clears the value of the "upper_likes" field.
+func (m *CreativeTierMutation) ClearUpperLikes() {
+	m.upper_likes = nil
+	m.addupper_likes = nil
+	m.clearedFields[creativetier.FieldUpperLikes] = struct{}{}
+}
+
+// UpperLikesCleared returns if the "upper_likes" field was cleared in this mutation.
+func (m *CreativeTierMutation) UpperLikesCleared() bool {
+	_, ok := m.clearedFields[creativetier.FieldUpperLikes]
+	return ok
+}
+
+// ResetUpperLikes resets all changes to the "upper_likes" field.
+func (m *CreativeTierMutation) ResetUpperLikes() {
+	m.upper_likes = nil
+	m.addupper_likes = nil
+	delete(m.clearedFields, creativetier.FieldUpperLikes)
+}
+
 // SetRewardFen sets the "reward_fen" field.
 func (m *CreativeTierMutation) SetRewardFen(d decimal.Decimal) {
 	m.reward_fen = &d
@@ -8359,7 +8796,7 @@ func (m *CreativeTierMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *CreativeTierMutation) Fields() []string {
-	fields := make([]string, 0, 5)
+	fields := make([]string, 0, 6)
 	if m.created_at != nil {
 		fields = append(fields, creativetier.FieldCreatedAt)
 	}
@@ -8371,6 +8808,9 @@ func (m *CreativeTierMutation) Fields() []string {
 	}
 	if m.likes != nil {
 		fields = append(fields, creativetier.FieldLikes)
+	}
+	if m.upper_likes != nil {
+		fields = append(fields, creativetier.FieldUpperLikes)
 	}
 	if m.reward_fen != nil {
 		fields = append(fields, creativetier.FieldRewardFen)
@@ -8391,6 +8831,8 @@ func (m *CreativeTierMutation) Field(name string) (ent.Value, bool) {
 		return m.TaskID()
 	case creativetier.FieldLikes:
 		return m.Likes()
+	case creativetier.FieldUpperLikes:
+		return m.UpperLikes()
 	case creativetier.FieldRewardFen:
 		return m.RewardFen()
 	}
@@ -8410,6 +8852,8 @@ func (m *CreativeTierMutation) OldField(ctx context.Context, name string) (ent.V
 		return m.OldTaskID(ctx)
 	case creativetier.FieldLikes:
 		return m.OldLikes(ctx)
+	case creativetier.FieldUpperLikes:
+		return m.OldUpperLikes(ctx)
 	case creativetier.FieldRewardFen:
 		return m.OldRewardFen(ctx)
 	}
@@ -8449,6 +8893,13 @@ func (m *CreativeTierMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetLikes(v)
 		return nil
+	case creativetier.FieldUpperLikes:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpperLikes(v)
+		return nil
 	case creativetier.FieldRewardFen:
 		v, ok := value.(decimal.Decimal)
 		if !ok {
@@ -8467,6 +8918,9 @@ func (m *CreativeTierMutation) AddedFields() []string {
 	if m.addlikes != nil {
 		fields = append(fields, creativetier.FieldLikes)
 	}
+	if m.addupper_likes != nil {
+		fields = append(fields, creativetier.FieldUpperLikes)
+	}
 	return fields
 }
 
@@ -8477,6 +8931,8 @@ func (m *CreativeTierMutation) AddedField(name string) (ent.Value, bool) {
 	switch name {
 	case creativetier.FieldLikes:
 		return m.AddedLikes()
+	case creativetier.FieldUpperLikes:
+		return m.AddedUpperLikes()
 	}
 	return nil, false
 }
@@ -8493,6 +8949,13 @@ func (m *CreativeTierMutation) AddField(name string, value ent.Value) error {
 		}
 		m.AddLikes(v)
 		return nil
+	case creativetier.FieldUpperLikes:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddUpperLikes(v)
+		return nil
 	}
 	return fmt.Errorf("unknown CreativeTier numeric field %s", name)
 }
@@ -8500,7 +8963,11 @@ func (m *CreativeTierMutation) AddField(name string, value ent.Value) error {
 // ClearedFields returns all nullable fields that were cleared during this
 // mutation.
 func (m *CreativeTierMutation) ClearedFields() []string {
-	return nil
+	var fields []string
+	if m.FieldCleared(creativetier.FieldUpperLikes) {
+		fields = append(fields, creativetier.FieldUpperLikes)
+	}
+	return fields
 }
 
 // FieldCleared returns a boolean indicating if a field with the given name was
@@ -8513,6 +8980,11 @@ func (m *CreativeTierMutation) FieldCleared(name string) bool {
 // ClearField clears the value of the field with the given name. It returns an
 // error if the field is not defined in the schema.
 func (m *CreativeTierMutation) ClearField(name string) error {
+	switch name {
+	case creativetier.FieldUpperLikes:
+		m.ClearUpperLikes()
+		return nil
+	}
 	return fmt.Errorf("unknown CreativeTier nullable field %s", name)
 }
 
@@ -8531,6 +9003,9 @@ func (m *CreativeTierMutation) ResetField(name string) error {
 		return nil
 	case creativetier.FieldLikes:
 		m.ResetLikes()
+		return nil
+	case creativetier.FieldUpperLikes:
+		m.ResetUpperLikes()
 		return nil
 	case creativetier.FieldRewardFen:
 		m.ResetRewardFen()
@@ -13170,6 +13645,7 @@ type MarketingSettingsMutation struct {
 	adddaily_limit               *int
 	creative_limit               *int
 	addcreative_limit            *int
+	allow_mixed_claims           *bool
 	creative_online              *bool
 	expiry_mode                  *enum.MarketingExpiryMode
 	expiry_minutes               *int
@@ -13623,6 +14099,42 @@ func (m *MarketingSettingsMutation) AddedCreativeLimit() (r int, exists bool) {
 func (m *MarketingSettingsMutation) ResetCreativeLimit() {
 	m.creative_limit = nil
 	m.addcreative_limit = nil
+}
+
+// SetAllowMixedClaims sets the "allow_mixed_claims" field.
+func (m *MarketingSettingsMutation) SetAllowMixedClaims(b bool) {
+	m.allow_mixed_claims = &b
+}
+
+// AllowMixedClaims returns the value of the "allow_mixed_claims" field in the mutation.
+func (m *MarketingSettingsMutation) AllowMixedClaims() (r bool, exists bool) {
+	v := m.allow_mixed_claims
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAllowMixedClaims returns the old "allow_mixed_claims" field's value of the MarketingSettings entity.
+// If the MarketingSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MarketingSettingsMutation) OldAllowMixedClaims(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAllowMixedClaims is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAllowMixedClaims requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAllowMixedClaims: %w", err)
+	}
+	return oldValue.AllowMixedClaims, nil
+}
+
+// ResetAllowMixedClaims resets all changes to the "allow_mixed_claims" field.
+func (m *MarketingSettingsMutation) ResetAllowMixedClaims() {
+	m.allow_mixed_claims = nil
 }
 
 // SetCreativeOnline sets the "creative_online" field.
@@ -14175,7 +14687,7 @@ func (m *MarketingSettingsMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *MarketingSettingsMutation) Fields() []string {
-	fields := make([]string, 0, 19)
+	fields := make([]string, 0, 20)
 	if m.created_at != nil {
 		fields = append(fields, marketingsettings.FieldCreatedAt)
 	}
@@ -14199,6 +14711,9 @@ func (m *MarketingSettingsMutation) Fields() []string {
 	}
 	if m.creative_limit != nil {
 		fields = append(fields, marketingsettings.FieldCreativeLimit)
+	}
+	if m.allow_mixed_claims != nil {
+		fields = append(fields, marketingsettings.FieldAllowMixedClaims)
 	}
 	if m.creative_online != nil {
 		fields = append(fields, marketingsettings.FieldCreativeOnline)
@@ -14257,6 +14772,8 @@ func (m *MarketingSettingsMutation) Field(name string) (ent.Value, bool) {
 		return m.DailyLimit()
 	case marketingsettings.FieldCreativeLimit:
 		return m.CreativeLimit()
+	case marketingsettings.FieldAllowMixedClaims:
+		return m.AllowMixedClaims()
 	case marketingsettings.FieldCreativeOnline:
 		return m.CreativeOnline()
 	case marketingsettings.FieldExpiryMode:
@@ -14304,6 +14821,8 @@ func (m *MarketingSettingsMutation) OldField(ctx context.Context, name string) (
 		return m.OldDailyLimit(ctx)
 	case marketingsettings.FieldCreativeLimit:
 		return m.OldCreativeLimit(ctx)
+	case marketingsettings.FieldAllowMixedClaims:
+		return m.OldAllowMixedClaims(ctx)
 	case marketingsettings.FieldCreativeOnline:
 		return m.OldCreativeOnline(ctx)
 	case marketingsettings.FieldExpiryMode:
@@ -14390,6 +14909,13 @@ func (m *MarketingSettingsMutation) SetField(name string, value ent.Value) error
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetCreativeLimit(v)
+		return nil
+	case marketingsettings.FieldAllowMixedClaims:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAllowMixedClaims(v)
 		return nil
 	case marketingsettings.FieldCreativeOnline:
 		v, ok := value.(bool)
@@ -14639,6 +15165,9 @@ func (m *MarketingSettingsMutation) ResetField(name string) error {
 		return nil
 	case marketingsettings.FieldCreativeLimit:
 		m.ResetCreativeLimit()
+		return nil
+	case marketingsettings.FieldAllowMixedClaims:
+		m.ResetAllowMixedClaims()
 		return nil
 	case marketingsettings.FieldCreativeOnline:
 		m.ResetCreativeOnline()

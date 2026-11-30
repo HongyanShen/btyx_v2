@@ -1,13 +1,11 @@
-const { request } = require("./request");
+const { materialTicket } = require("./files");
 
 async function profilePhotoURL(fileID) {
   if (!fileID) return "";
 
   try {
-    const ticket = await request(
-      `/files/${encodeURIComponent(fileID)}/download`,
-    );
-    return ticket.url || "";
+    const ticket = await materialTicket(fileID);
+    return ticket.previewPath || ticket.url || "";
   } catch {
     return "";
   }

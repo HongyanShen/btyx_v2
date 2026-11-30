@@ -41,13 +41,27 @@ func (s *Service) Create(ctx context.Context, actor string, in TaskInput) (strin
 		return "", app.Invalid("请检查投稿和兑奖时间")
 	}
 
+	if in.RewardUntil != nil && !in.RewardUntil.After(in.RewardAt) {
+		return "", app.Invalid("兑奖截止须晚于兑奖开始")
+	}
+
+	if in.Difficulty != "" && in.Difficulty.Label() == "" {
+		return "", app.Invalid("请选择有效的创作难度")
+	}
+
 	last := 0
+	previousUpper := 0
 	for _, tier := range in.Tiers {
 		amount, err := money.ParseFen(tier.RewardFen)
 		if err != nil || !amount.IsPositive() || tier.Likes <= last {
 			return "", app.Invalid("点赞门槛须递增，奖励须大于零")
 		}
 
+		if (tier.UpperLikes != 0 && tier.UpperLikes <= tier.Likes) || (previousUpper != 0 && previousUpper != tier.Likes) {
+			return "", app.Invalid("请检查点赞区间，相邻档位的边界须一致")
+		}
+
+		previousUpper = tier.UpperLikes
 		last = tier.Likes
 	}
 
@@ -72,7 +86,7 @@ func (s *Service) Create(ctx context.Context, actor string, in TaskInput) (strin
 			return "", err
 		}
 
-		record, err := tx.CreativeTask.Create().
+		create := tx.CreativeTask.Create().
 			SetDisplayNumber(number).
 			SetCreatorID(actor).
 			SetTitle(in.Title).
@@ -89,18 +103,30 @@ func (s *Service) Create(ctx context.Context, actor string, in TaskInput) (strin
 			SetStartsAt(in.StartsAt).
 			SetEndsAt(in.EndsAt).
 			SetRewardAt(in.RewardAt).
-			Save(ctx)
+			SetNillableRewardUntil(in.RewardUntil).
+			SetIdeas(in.Ideas).
+			SetRestrictions(in.Restrictions).
+			SetMaterialNote(in.MaterialNote)
+		if in.Difficulty != "" {
+			create.SetDifficulty(in.Difficulty)
+		}
+
+		record, err := create.Save(ctx)
 		if err != nil {
 			return "", err
 		}
 
 		for _, tier := range in.Tiers {
 			amount, _ := money.ParseFen(tier.RewardFen)
-			if err := tx.CreativeTier.Create().
+			createTier := tx.CreativeTier.Create().
 				SetTaskID(record.ID).
 				SetLikes(tier.Likes).
-				SetRewardFen(amount).
-				Exec(ctx); err != nil {
+				SetRewardFen(amount)
+			if tier.UpperLikes != 0 {
+				createTier.SetUpperLikes(tier.UpperLikes)
+			}
+
+			if err := createTier.Exec(ctx); err != nil {
 				return "", err
 			}
 		}
@@ -176,14 +202,16 @@ func (s *Service) Claim(ctx context.Context, uid, id, key string) (string, error
 			return "", app.Conflict("创作任务暂不可领取")
 		}
 
-		used, err := tx.CreativeWork.Query().
-			Where(creativework.UserIDEQ(uid), creativework.BusinessDateEQ(day)).
-			Count(ctx)
+		usage, err := task.LoadDailyUsage(ctx, tx.Client(), uid, day)
 		if err != nil {
 			return "", err
 		}
 
-		if used >= policy.CreativeLimit {
+		if !policy.AllowMixedClaims && usage.Distribution > 0 {
+			return "", app.Conflict("今天已领分发任务，不能再领创作任务")
+		}
+
+		if usage.Creative >= policy.CreativeLimit {
 			return "", app.Conflict("今天的创作名额已领满")
 		}
 
@@ -228,6 +256,11 @@ func taskDTO(ctx context.Context, c *ent.Client, t *ent.CreativeTask) (TaskDTO, 
 		PublishFen: t.PublishFen.String(),
 		TaskInput: TaskInput{
 			Title:         t.Title,
+			Difficulty:    t.Difficulty,
+			Ideas:         t.Ideas,
+			Restrictions:  t.Restrictions,
+			MaterialNote:  t.MaterialNote,
+			RewardUntil:   t.RewardUntil,
 			Requirements:  t.Requirements,
 			CopyText:      t.CopyText,
 			Topics:        t.Topics,
@@ -244,8 +277,9 @@ func taskDTO(ctx context.Context, c *ent.Client, t *ent.CreativeTask) (TaskDTO, 
 	}
 	for _, tier := range tiers {
 		out.Tiers = append(out.Tiers, Tier{
-			Likes:     tier.Likes,
-			RewardFen: tier.RewardFen.String(),
+			Likes:      tier.Likes,
+			UpperLikes: tier.UpperLikes,
+			RewardFen:  tier.RewardFen.String(),
 		})
 	}
 

@@ -38,6 +38,16 @@ type CreativeTask struct {
 	CopyText string `json:"copy_text,omitempty"`
 	// Topics holds the value of the "topics" field.
 	Topics string `json:"topics,omitempty"`
+	// Difficulty holds the value of the "difficulty" field.
+	Difficulty enum.CreativeDifficulty `json:"difficulty,omitempty"`
+	// Ideas holds the value of the "ideas" field.
+	Ideas string `json:"ideas,omitempty"`
+	// Restrictions holds the value of the "restrictions" field.
+	Restrictions string `json:"restrictions,omitempty"`
+	// MaterialNote holds the value of the "material_note" field.
+	MaterialNote string `json:"material_note,omitempty"`
+	// RewardUntil holds the value of the "reward_until" field.
+	RewardUntil *time.Time `json:"reward_until,omitempty"`
 	// Files holds the value of the "files" field.
 	Files []string `json:"files,omitempty"`
 	// Platforms holds the value of the "platforms" field.
@@ -74,9 +84,9 @@ func (*CreativeTask) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case creativetask.FieldDisplayNumber, creativetask.FieldPublishDays:
 			values[i] = new(sql.NullInt64)
-		case creativetask.FieldID, creativetask.FieldCreatorID, creativetask.FieldTitle, creativetask.FieldRequirements, creativetask.FieldMediaType, creativetask.FieldCopyText, creativetask.FieldTopics:
+		case creativetask.FieldID, creativetask.FieldCreatorID, creativetask.FieldTitle, creativetask.FieldRequirements, creativetask.FieldMediaType, creativetask.FieldCopyText, creativetask.FieldTopics, creativetask.FieldDifficulty, creativetask.FieldIdeas, creativetask.FieldRestrictions, creativetask.FieldMaterialNote:
 			values[i] = new(sql.NullString)
-		case creativetask.FieldCreatedAt, creativetask.FieldUpdatedAt, creativetask.FieldStartsAt, creativetask.FieldEndsAt, creativetask.FieldRewardAt:
+		case creativetask.FieldCreatedAt, creativetask.FieldUpdatedAt, creativetask.FieldRewardUntil, creativetask.FieldStartsAt, creativetask.FieldEndsAt, creativetask.FieldRewardAt:
 			values[i] = new(sql.NullTime)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -152,6 +162,37 @@ func (_m *CreativeTask) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field topics", values[i])
 			} else if value.Valid {
 				_m.Topics = value.String
+			}
+		case creativetask.FieldDifficulty:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field difficulty", values[i])
+			} else if value.Valid {
+				_m.Difficulty = enum.CreativeDifficulty(value.String)
+			}
+		case creativetask.FieldIdeas:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field ideas", values[i])
+			} else if value.Valid {
+				_m.Ideas = value.String
+			}
+		case creativetask.FieldRestrictions:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field restrictions", values[i])
+			} else if value.Valid {
+				_m.Restrictions = value.String
+			}
+		case creativetask.FieldMaterialNote:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field material_note", values[i])
+			} else if value.Valid {
+				_m.MaterialNote = value.String
+			}
+		case creativetask.FieldRewardUntil:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field reward_until", values[i])
+			} else if value.Valid {
+				_m.RewardUntil = new(time.Time)
+				*_m.RewardUntil = value.Time
 			}
 		case creativetask.FieldFiles:
 			if value, ok := values[i].(*[]byte); !ok {
@@ -279,6 +320,23 @@ func (_m *CreativeTask) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("topics=")
 	builder.WriteString(_m.Topics)
+	builder.WriteString(", ")
+	builder.WriteString("difficulty=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Difficulty))
+	builder.WriteString(", ")
+	builder.WriteString("ideas=")
+	builder.WriteString(_m.Ideas)
+	builder.WriteString(", ")
+	builder.WriteString("restrictions=")
+	builder.WriteString(_m.Restrictions)
+	builder.WriteString(", ")
+	builder.WriteString("material_note=")
+	builder.WriteString(_m.MaterialNote)
+	builder.WriteString(", ")
+	if v := _m.RewardUntil; v != nil {
+		builder.WriteString("reward_until=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
 	builder.WriteString(", ")
 	builder.WriteString("files=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Files))

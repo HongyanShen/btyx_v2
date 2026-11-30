@@ -1,59 +1,22 @@
+<template name="identity-side">
+  <view class="photo-side">
+    <button wx:if="{{src || fileId}}" class="photo-tile photo-tile-confirmed" data-side="{{side}}"
+      bindtap="previewPhoto" aria-label="预览身份证{{label}}">
+      <image wx:if="{{src}}" class="photo-preview" src="{{src}}" mode="aspectFill"
+        data-side="{{side}}" data-src="{{src}}" binderror="photoError" />
+      <text wx:else class="photo-label">点此加载{{label}}</text>
+    </button>
+    <button wx:else class="photo-tile" data-side="{{side}}" disabled="{{locked}}" bindtap="choosePhoto">
+      <text class="photo-label">{{uploading ? '上传中…' : '＋ 身份证' + label}}</text>
+      <text class="photo-caption">拍照或从相册选</text>
+    </button>
+    <button wx:if="{{src || fileId}}" class="photo-replace" data-side="{{side}}"
+      disabled="{{locked}}" bindtap="choosePhoto">{{uploading ? '处理中…' : '更换' + label}}</button>
+  </view>
+</template>
 <view class="photo-grid">
-  <button
-    class="photo-tile {{disabled || busy ? 'photo-tile-disabled' : ''}} {{retainedFront && !front && !savedFront && busy !== 'front' ? 'photo-tile-confirmed' : ''}}"
-    data-side="front"
-    disabled="{{disabled || !!busy}}"
-    bindtap="choosePhoto"
-    aria-label="上传或更换身份证人像面"
-  >
-    <image
-      wx:if="{{front || savedFront}}"
-      class="photo-preview"
-      src="{{front || savedFront}}"
-      mode="aspectFill"
-    />
-    <view wx:elif="{{busy === 'front'}}" class="photo-label"
-      >人像面上传中…</view
-    >
-    <block wx:elif="{{retainedFront}}">
-      <text class="photo-label">✓ 人像面已上传</text>
-      <text class="photo-caption">点击重新上传</text>
-    </block>
-    <block wx:else>
-      <text class="photo-label">＋ 身份证人像面</text>
-      <text class="photo-caption">拍照或从相册选</text>
-    </block>
-    <text wx:if="{{front || savedFront}}" class="photo-action"
-      >{{recognizing ? '识别中…' : busy === 'front' ? '上传中…' :
-      '更换人像面'}}</text
-    >
-  </button>
-  <button
-    class="photo-tile {{disabled || busy ? 'photo-tile-disabled' : ''}} {{retainedBack && !back && !savedBack && busy !== 'back' ? 'photo-tile-confirmed' : ''}}"
-    data-side="back"
-    disabled="{{disabled || !!busy}}"
-    bindtap="choosePhoto"
-    aria-label="上传或更换身份证国徽面"
-  >
-    <image
-      wx:if="{{back || savedBack}}"
-      class="photo-preview"
-      src="{{back || savedBack}}"
-      mode="aspectFill"
-    />
-    <view wx:elif="{{busy === 'back'}}" class="photo-label">国徽面上传中…</view>
-    <block wx:elif="{{retainedBack}}">
-      <text class="photo-label">✓ 国徽面已上传</text>
-      <text class="photo-caption">点击重新上传</text>
-    </block>
-    <block wx:else>
-      <text class="photo-label">＋ 身份证国徽面</text>
-      <text class="photo-caption">拍照或从相册选</text>
-    </block>
-    <text wx:if="{{back || savedBack}}" class="photo-action"
-      >{{busy === 'back' ? '上传中…' : '更换国徽面'}}</text
-    >
-  </button>
+  <template is="identity-side" data="{{side: 'front', label: '人像面', src: front, fileId: frontId, locked: disabled || !!busy, uploading: busy === 'front'}}" />
+  <template is="identity-side" data="{{side: 'back', label: '国徽面', src: back, fileId: backId, locked: disabled || !!busy, uploading: busy === 'back'}}" />
 </view>
 <view wx:if="{{uploadError}}" class="photo-error">{{uploadError}}</view>
 <view wx:if="{{recognitionError}}" class="photo-error">

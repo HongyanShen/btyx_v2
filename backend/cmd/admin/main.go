@@ -24,26 +24,18 @@ func main() {
 		os.Exit(1)
 	}
 
-	logger, closer, err := logging.Open(cfg.Logging, "admin")
+	ctx, closeLogs, err := telemetry.Open(ctx, cfg, "admin")
 	if err != nil {
-		logging.Error(ctx, err).Msg("打开日志文件失败")
+		logging.Error(ctx, err).Msg("初始化日志和链路追踪失败")
 		os.Exit(1)
 	}
 
-	ctx = logging.WithLogger(ctx, logger)
-	closeTrace, err := telemetry.Open(ctx, cfg, "admin")
-	if err != nil {
-		logging.Error(ctx, err).Msg("初始化链路追踪失败")
-		os.Exit(1)
-	}
-
-	defer closeTrace()
 	err = serve(ctx, cfg)
 	if err != nil {
 		logging.Error(ctx, err).Msg("HTMX 管理后台启动失败")
 	}
 
-	_ = closer.Close()
+	closeLogs()
 	if err != nil {
 		os.Exit(1)
 	}

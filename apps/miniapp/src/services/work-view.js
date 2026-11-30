@@ -1,12 +1,15 @@
 const {
   AssignmentSource,
   AssignmentStatus,
+  FileMediaType,
   SettlementFrequency,
   SubmissionStatus,
+  TaskStep,
 } = require("./generated/enums");
 const { platformLabels, sourceLabels } = require("./labels");
 const { marketingBusinessDate } = require("./marketing-tasks");
-const { beijingDateTime, isClosed, taskDeadline } = require("./task-progress");
+const { beijingDateTime, isClosed, taskDeadline, taskProgress } = require("./task-progress");
+const { creativeWorkStatus } = require("./creative-catalog");
 
 const statusDetails = {
   ready: ["待执行", "brand", "去做任务"],
@@ -22,6 +25,7 @@ const statusDetails = {
   [AssignmentStatus.AssignmentSettled]: ["已结算", "neutral", "已完成"],
   [AssignmentStatus.AssignmentExpired]: ["已失效", "neutral", "已结束"],
   playback: ["待交数据", "warning", "去交数据"],
+  reward: ["待兑奖", "warning", "查看进度"],
 };
 
 function platformText(platforms) {
@@ -47,7 +51,7 @@ function playbackPlatforms(task) {
   );
 }
 
-function workCard(task) {
+function workCard(task, now = Date.now()) {
   if (task.status === AssignmentStatus.AssignmentRevoked) return null;
 
   const submissions = task.submissions || [];
@@ -106,23 +110,99 @@ function workCard(task) {
     quietAction: ["待审核", "已通过", "已结算", "不予结算", "已失效"].includes(
       statusLabel,
     ),
-    deadline: workDeadline(task),
+    deadline: workDeadline(task, now),
     dueDate:
       status === AssignmentStatus.AssignmentExpired ? "已过" : task.due_date,
   };
 }
 
-function workDeadline(task) {
-  const deadline = taskDeadline(task);
+function workDeadline(task, now) {
+  const deadline = taskDeadline(task, now);
   if (!deadline) return null;
 
   const expiresToday =
     marketingBusinessDate(Date.parse(task.expires_at)) ===
-    marketingBusinessDate();
+    marketingBusinessDate(now);
   return {
     ...deadline,
     time: expiresToday ? "今天 " + deadline.time.slice(6) : deadline.time,
   };
+}
+
+function distributionCard(task, now) {
+  const card = workCard(task, now);
+  if (!card) return null;
+  if (card.status === AssignmentStatus.AssignmentPendingReview) {
+    const linksStep = task.steps?.find(step => step.key === TaskStep.StepLinks);
+    const linksDone = linksStep?.done ?? task.platforms.every(platform =>
+      task.submissions?.some(row => row.platform === platform && (row.url || row.status === SubmissionStatus.SubmissionInvalid)));
+    if (!linksDone) {
+      card.status = AssignmentStatus.AssignmentInProgress;
+    } else if (playbackPlatforms(task).some(row => !row.screenshot)) {
+      card.status = "playback";
+      card.playback = true;
+    }
+    [card.statusLabel, card.tone, card.action] = statusDetails[card.status];
+  }
+  if (card.status === AssignmentStatus.AssignmentInProgress) {
+    const step = taskProgress(task).items.findIndex(item => item.state === "current");
+    card.action = ["拿内容和要求", "去发布", "交发布链接"][step] || card.action;
+  }
+  const actionable = card.playback || card.status === AssignmentStatus.AssignmentRejected ||
+    card.status === AssignmentStatus.AssignmentInProgress || card.status === "ready";
+  const deadline = card.playback ? task.playback_deadline : card.deadline && task.expires_at;
+  if (card.playback) card.dueDate = beijingDateTime(deadline);
+  return {
+    ...card, key: "distribution-" + task.id, typeLabel: "分发任务",
+    title: task.title || card.title, actionable, quietAction: !actionable,
+    sortDeadline: deadline || (task.due_date && !card.playback ? task.due_date + "T23:59:59+08:00" : ""),
+    date: task.date || "",
+    url: "/subpackages/task/detail/index?id=" + encodeURIComponent(task.id) +
+      (card.playback ? "&section=screenshots" : ""),
+  };
+}
+
+function creativeCard(work, now) {
+  const state = creativeWorkStatus(work, now);
+  const linked = work.status === "linked";
+  const expired = !linked && state.actionable && Date.parse(state.deadline) <= now;
+  const statuses = {
+    draft: AssignmentStatus.AssignmentInProgress, approved: AssignmentStatus.AssignmentInProgress,
+    pending: AssignmentStatus.AssignmentPendingReview, rejected: AssignmentStatus.AssignmentRejected,
+    linked: state.actionable ? "playback" : "reward",
+    rewarded: state.paid ? AssignmentStatus.AssignmentSettled : AssignmentStatus.AssignmentPendingSettlement,
+  };
+  const status = expired ? AssignmentStatus.AssignmentExpired : statuses[work.status];
+  const actionable = !!state.actionable && !expired;
+  const date = work.business_date || "";
+  return {
+    key: "creative-" + work.id, id: work.id, title: work.task.title,
+    typeLabel: "创作 · " + (work.task.media_type === FileMediaType.FileMP4 ? "视频" : "图文"),
+    platformText: platformText(work.task.platforms), status,
+    statusLabel: expired ? "投稿已截止" : state.label, tone: statusDetails[status]?.[1] || "neutral",
+    action: expired ? "查看作品" : state.button, footer: work.reason || (date && "领取于 " + date),
+    dueDate: beijingDateTime(state.deadline), sortDeadline: state.deadline || "", date,
+    actionable, quietAction: !actionable,
+    url: "/subpackages/task/creative/index?work=" + encodeURIComponent(work.id) + "&focus=action",
+  };
+}
+
+const closedStatuses = new Set([AssignmentStatus.AssignmentExpired, AssignmentStatus.AssignmentSettled,
+  AssignmentStatus.AssignmentNotPayable]);
+
+function workbenchCards(assignments, works, now = Date.now()) {
+  const cards = assignments.map(task => distributionCard(task, now)).filter(Boolean)
+    .concat(works.map(work => creativeCard(work, now)));
+  return cards.sort((a, b) => {
+    if (a.actionable !== b.actionable) return a.actionable ? -1 : 1;
+    if (a.actionable) {
+      const deadlineA = Date.parse(a.sortDeadline) || Infinity;
+      const deadlineB = Date.parse(b.sortDeadline) || Infinity;
+      if (deadlineA !== deadlineB) return deadlineA - deadlineB;
+    }
+    return Number(closedStatuses.has(a.status)) - Number(closedStatuses.has(b.status)) ||
+      b.date.localeCompare(a.date);
+  });
 }
 
 function workTabs(cards) {
@@ -132,7 +212,7 @@ function workTabs(cards) {
     { value: "", label: "全部", count: cards.length },
     ...Object.entries(statusDetails).map(([value, [label]]) => ({
       value,
-      label,
+      label: value === AssignmentStatus.AssignmentPendingSettlement ? "待结算" : label,
       count: counts[value] || 0,
     })),
   ];
@@ -236,6 +316,7 @@ function activePlaybackRows(weeks) {
 module.exports = {
   isPlaybackReviewed,
   workCard,
+  workbenchCards,
   workTabs,
   playbackWeeks,
   activePlaybackRows,

@@ -35,7 +35,9 @@ func TestCreativeScreenshotRewardAndCredit(t *testing.T) {
 		must(err)
 		return row.ID
 	}
+	rewardUntil := now.Add(26 * time.Hour)
 	in := creative.TaskInput{
+		RewardUntil:  &rewardUntil,
 		Title:        "双平台创作",
 		Requirements: "按主题发布",
 		MediaType:    enum.FilePNG,
@@ -99,6 +101,13 @@ func TestCreativeScreenshotRewardAndCredit(t *testing.T) {
 	for i := range links.Links {
 		links.Links[i].Screenshot = newFile()
 		must(s.Creative.Evidence(ctx, uid, work, links.Links[i]))
+	}
+
+	now = rewardUntil.Add(time.Minute)
+	late := links.Links[0]
+	late.Screenshot = newFile()
+	if s.Creative.Evidence(ctx, uid, work, late) == nil {
+		t.Fatal("兑奖截止后仍能自行更换截图")
 	}
 
 	returned := links.Links[0]

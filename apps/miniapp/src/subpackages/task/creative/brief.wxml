@@ -1,0 +1,76 @@
+<view class="brief-hero">
+  <text class="brief-chip">创作 · {{task.kind}} · 发 {{task.platformNames}}{{task.difficultyLabel ? ' · 难度' + task.difficultyLabel : ''}}</text>
+  <view class="brief-title">{{task.title}}</view>
+  <view class="brief-money">
+    <view>创作费<text>¥{{task.fee}}</text></view>
+    <view>发布费<text>¥{{task.rate}} × {{task.platforms.length}}</text></view>
+    <view>{{task.perPlatformReward ? '单平台点赞最高' : '点赞奖励最高'}}<text class="brief-high">¥{{task.maxReward}}</text></view>
+  </view>
+</view>
+<view class="brief-panel">
+  <view class="brief-heading">要做什么</view>
+  <view class="brief-tags">
+    <view wx:for="{{briefSteps}}" wx:key="*this" class="brief-step"><text>{{index + 1}}</text>{{item}}</view>
+  </view>
+  <view class="brief-heading">参与方式</view>
+  <view class="brief-copy">{{task.requirements}}</view>
+  <block wx:if="{{task.copy_text}}">
+    <view class="brief-heading">文案</view>
+    <view class="brief-copy">{{task.copy_text}}</view>
+  </block>
+  <block wx:if="{{brief.topics.length}}">
+    <view class="brief-heading">必带话题</view>
+    <view class="brief-tags">
+      <text wx:for="{{brief.topics}}" wx:key="*this" class="brief-tag">{{item}}</text>
+      <button class="brief-link copy-topics" bindtap="copyTopics">{{copiedTopics === brief.clipboardText ? '已复制' : '复制话题'}}</button>
+    </view>
+    <view wx:if="{{manualCopy}}" class="brief-manual">
+      <view>长按下方话题可手动复制</view>
+      <text class="manual-topics" user-select="{{true}}" selectable="{{true}}">{{brief.clipboardText}}</text>
+    </view>
+  </block>
+  <block wx:if="{{brief.ideas.length}}">
+    <view class="brief-heading">内容建议</view>
+    <view class="brief-tags"><text wx:for="{{brief.ideas}}" wx:key="*this" class="brief-tag brief-idea">{{item}}</text></view>
+  </block>
+  <block wx:if="{{task.material_note || task.files.length}}">
+    <view class="brief-heading">可用素材</view>
+    <view wx:if="{{task.material_note}}" class="brief-copy">{{task.material_note}}</view>
+    <view wx:for="{{task.files}}" wx:key="*this" class="brief-file">
+      <text>{{materialNames[item] || '参考素材 ' + (index + 1)}}</text>
+      <button class="brief-link download-material" disabled="{{!!savingFile}}" data-id="{{item}}" bindtap="save">{{savingFile === item ? '下载中…' : savedFiles[item] ? '再次下载' : '下载'}}</button>
+    </view>
+  </block>
+</view>
+<view class="brief-panel">
+  <view class="brief-heading">奖励机制</view>
+  <view wx:for="{{brief.ladder}}" wx:key="likes" class="brief-tier">
+    <view class="brief-track">
+      <view class="brief-fill" style="width:calc(100% * {{item.reward_fen}} / {{task.maxFen}})"></view>
+      <text>点赞 {{item.range}}</text>
+    </view>
+    <text class="brief-tier-amount">¥{{item.amount}}</text>
+  </view>
+  <view class="brief-note"><text wx:if="{{task.platforms.length > 1}}">{{task.combined_likes ? '两个平台点赞加起来对档。' : '每个平台各自对档。'}}</text>作品发布满 {{task.publish_days}} 天，按兑奖时的点赞数对档发奖。另有创作费 ¥{{task.fee}} 和每个平台发布费 ¥{{task.rate}}，交齐链接后计入待结算。</view>
+</view>
+<view class="brief-panel">
+  <view class="brief-heading">活动时间</view>
+  <view class="brief-dates">
+    <view><text>投稿时间</text><view>{{brief.startsAt}}</view><view>至 {{brief.endsAt}}</view></view>
+    <text>→</text>
+    <view><text>兑奖时间</text><view>{{brief.rewardAt}}</view><view wx:if="{{brief.rewardUntil}}">至 {{brief.rewardUntil}}</view><view wx:else>起可兑奖</view></view>
+  </view>
+  <view class="brief-note">创作费、发布费和已核定的点赞奖励，分别计入下一周一的结算。</view>
+  <block wx:if="{{task.restrictions}}">
+    <view class="brief-heading">注意</view>
+    <view class="brief-copy">{{task.restrictions}}</view>
+  </block>
+</view>
+<view class="brief-reminder">创作任务每天可领 {{limit}} 个 · 领了要在投稿截止前交作品</view>
+<view class="brief-footer">
+  <view wx:if="{{actionError}}" class="brief-error" aria-role="alert">{{actionError}}</view>
+  <view class="brief-bar">
+    <view class="brief-total">创作 + 发布<text>¥{{task.baseAmount}}</text></view>
+    <button class="brief-claim" loading="{{busy}}" bindtap="claim" disabled="{{busy || (!work && (!online || creativeBlocked || used >= limit))}}">{{work ? '去做（' + work.label + '）' : !online ? '暂停领取' : creativeBlocked ? '今天已领分发任务' : used >= limit ? '今日创作名额已领满' : '领取任务'}}</button>
+  </view>
+</view>

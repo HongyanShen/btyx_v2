@@ -64,6 +64,20 @@ func (_c *CreativeTierCreate) SetLikes(v int) *CreativeTierCreate {
 	return _c
 }
 
+// SetUpperLikes sets the "upper_likes" field.
+func (_c *CreativeTierCreate) SetUpperLikes(v int) *CreativeTierCreate {
+	_c.mutation.SetUpperLikes(v)
+	return _c
+}
+
+// SetNillableUpperLikes sets the "upper_likes" field if the given value is not nil.
+func (_c *CreativeTierCreate) SetNillableUpperLikes(v *int) *CreativeTierCreate {
+	if v != nil {
+		_c.SetUpperLikes(*v)
+	}
+	return _c
+}
+
 // SetRewardFen sets the "reward_fen" field.
 func (_c *CreativeTierCreate) SetRewardFen(v decimal.Decimal) *CreativeTierCreate {
 	_c.mutation.SetRewardFen(v)
@@ -152,6 +166,11 @@ func (_c *CreativeTierCreate) check() error {
 			return &ValidationError{Name: "likes", err: fmt.Errorf(`ent: validator failed for field "CreativeTier.likes": %w`, err)}
 		}
 	}
+	if v, ok := _c.mutation.UpperLikes(); ok {
+		if err := creativetier.UpperLikesValidator(v); err != nil {
+			return &ValidationError{Name: "upper_likes", err: fmt.Errorf(`ent: validator failed for field "CreativeTier.upper_likes": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.RewardFen(); !ok {
 		return &ValidationError{Name: "reward_fen", err: errors.New(`ent: missing required field "CreativeTier.reward_fen"`)}
 	}
@@ -211,6 +230,10 @@ func (_c *CreativeTierCreate) createSpec() (*CreativeTier, *sqlgraph.CreateSpec)
 	if value, ok := _c.mutation.Likes(); ok {
 		_spec.SetField(creativetier.FieldLikes, field.TypeInt, value)
 		_node.Likes = value
+	}
+	if value, ok := _c.mutation.UpperLikes(); ok {
+		_spec.SetField(creativetier.FieldUpperLikes, field.TypeInt, value)
+		_node.UpperLikes = value
 	}
 	if value, ok := _c.mutation.RewardFen(); ok {
 		_spec.SetField(creativetier.FieldRewardFen, field.TypeOther, value)
@@ -307,6 +330,30 @@ func (u *CreativeTierUpsert) UpdateLikes() *CreativeTierUpsert {
 // AddLikes adds v to the "likes" field.
 func (u *CreativeTierUpsert) AddLikes(v int) *CreativeTierUpsert {
 	u.Add(creativetier.FieldLikes, v)
+	return u
+}
+
+// SetUpperLikes sets the "upper_likes" field.
+func (u *CreativeTierUpsert) SetUpperLikes(v int) *CreativeTierUpsert {
+	u.Set(creativetier.FieldUpperLikes, v)
+	return u
+}
+
+// UpdateUpperLikes sets the "upper_likes" field to the value that was provided on create.
+func (u *CreativeTierUpsert) UpdateUpperLikes() *CreativeTierUpsert {
+	u.SetExcluded(creativetier.FieldUpperLikes)
+	return u
+}
+
+// AddUpperLikes adds v to the "upper_likes" field.
+func (u *CreativeTierUpsert) AddUpperLikes(v int) *CreativeTierUpsert {
+	u.Add(creativetier.FieldUpperLikes, v)
+	return u
+}
+
+// ClearUpperLikes clears the value of the "upper_likes" field.
+func (u *CreativeTierUpsert) ClearUpperLikes() *CreativeTierUpsert {
+	u.SetNull(creativetier.FieldUpperLikes)
 	return u
 }
 
@@ -419,6 +466,34 @@ func (u *CreativeTierUpsertOne) AddLikes(v int) *CreativeTierUpsertOne {
 func (u *CreativeTierUpsertOne) UpdateLikes() *CreativeTierUpsertOne {
 	return u.Update(func(s *CreativeTierUpsert) {
 		s.UpdateLikes()
+	})
+}
+
+// SetUpperLikes sets the "upper_likes" field.
+func (u *CreativeTierUpsertOne) SetUpperLikes(v int) *CreativeTierUpsertOne {
+	return u.Update(func(s *CreativeTierUpsert) {
+		s.SetUpperLikes(v)
+	})
+}
+
+// AddUpperLikes adds v to the "upper_likes" field.
+func (u *CreativeTierUpsertOne) AddUpperLikes(v int) *CreativeTierUpsertOne {
+	return u.Update(func(s *CreativeTierUpsert) {
+		s.AddUpperLikes(v)
+	})
+}
+
+// UpdateUpperLikes sets the "upper_likes" field to the value that was provided on create.
+func (u *CreativeTierUpsertOne) UpdateUpperLikes() *CreativeTierUpsertOne {
+	return u.Update(func(s *CreativeTierUpsert) {
+		s.UpdateUpperLikes()
+	})
+}
+
+// ClearUpperLikes clears the value of the "upper_likes" field.
+func (u *CreativeTierUpsertOne) ClearUpperLikes() *CreativeTierUpsertOne {
+	return u.Update(func(s *CreativeTierUpsert) {
+		s.ClearUpperLikes()
 	})
 }
 
@@ -700,6 +775,34 @@ func (u *CreativeTierUpsertBulk) AddLikes(v int) *CreativeTierUpsertBulk {
 func (u *CreativeTierUpsertBulk) UpdateLikes() *CreativeTierUpsertBulk {
 	return u.Update(func(s *CreativeTierUpsert) {
 		s.UpdateLikes()
+	})
+}
+
+// SetUpperLikes sets the "upper_likes" field.
+func (u *CreativeTierUpsertBulk) SetUpperLikes(v int) *CreativeTierUpsertBulk {
+	return u.Update(func(s *CreativeTierUpsert) {
+		s.SetUpperLikes(v)
+	})
+}
+
+// AddUpperLikes adds v to the "upper_likes" field.
+func (u *CreativeTierUpsertBulk) AddUpperLikes(v int) *CreativeTierUpsertBulk {
+	return u.Update(func(s *CreativeTierUpsert) {
+		s.AddUpperLikes(v)
+	})
+}
+
+// UpdateUpperLikes sets the "upper_likes" field to the value that was provided on create.
+func (u *CreativeTierUpsertBulk) UpdateUpperLikes() *CreativeTierUpsertBulk {
+	return u.Update(func(s *CreativeTierUpsert) {
+		s.UpdateUpperLikes()
+	})
+}
+
+// ClearUpperLikes clears the value of the "upper_likes" field.
+func (u *CreativeTierUpsertBulk) ClearUpperLikes() *CreativeTierUpsertBulk {
+	return u.Update(func(s *CreativeTierUpsert) {
+		s.ClearUpperLikes()
 	})
 }
 

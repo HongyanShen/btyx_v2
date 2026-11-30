@@ -3,12 +3,13 @@
   gap: 20rpx;
 }
 
+.photo-side { flex: 1 1 0; min-width: 0; }
+
 .photo-tile {
   box-sizing: border-box;
   position: relative;
   display: flex;
-  flex: 1 1 0;
-  width: 0;
+  width: 100%;
   min-width: 0;
   max-width: none;
   min-height: 168rpx;
@@ -30,11 +31,6 @@
 .photo-tile::after,
 .photo-retry::after {
   border: 0;
-}
-
-.photo-tile.photo-tile-disabled {
-  background: #f4f2f9;
-  color: #82769f;
 }
 
 .photo-tile.photo-tile-confirmed {
@@ -62,16 +58,16 @@
   height: 100%;
 }
 
-.photo-action {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  padding: 6rpx;
-  background: rgba(45, 38, 84, 0.72);
-  color: #fff;
-  font-size: 21rpx;
+.photo-replace {
+  width: 100%;
+  margin: 6rpx 0 0;
+  padding: 0;
+  background: transparent;
+  color: #655692;
+  font-size: 23rpx;
+  line-height: 56rpx;
 }
+.photo-replace::after { border: 0; }
 
 .photo-error {
   margin-top: 12rpx;

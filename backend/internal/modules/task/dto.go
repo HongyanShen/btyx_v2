@@ -53,10 +53,12 @@ type PoolExpiryDTO struct {
 }
 
 type TodayAvailabilityDTO struct {
-	DailyLimit     int  `json:"daily_limit"`
-	CreativeLimit  int  `json:"creative_limit"`
-	CreativeOnline bool `json:"creative_online"`
-	Used           int  `json:"used"`
+	AllowMixedClaims     bool `json:"allow_mixed_claims"`
+	ClaimedCreativeToday bool `json:"claimed_creative_today"`
+	DailyLimit           int  `json:"daily_limit"`
+	CreativeLimit        int  `json:"creative_limit"`
+	CreativeOnline       bool `json:"creative_online"`
+	Used                 int  `json:"used"`
 
 	HasContent      bool   `json:"has_content"`
 	PriceFen        string `json:"price_fen"`

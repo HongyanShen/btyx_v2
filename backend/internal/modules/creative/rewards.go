@@ -47,6 +47,10 @@ func (s *Service) Evidence(ctx context.Context, uid, id string, in Link) error {
 			return app.Conflict("尚未到兑奖时间或未满发布天数")
 		}
 
+		if t.RewardUntil != nil && s.Now().After(*t.RewardUntil) && link.EvidenceReason == "" {
+			return app.Conflict("已过兑奖截止时间")
+		}
+
 		if err := requireFile(ctx, tx, in.Screenshot, uid, false); err != nil {
 			return err
 		}

@@ -681,6 +681,11 @@
   padding: 4px 0;
 }
 
+.attachment-previews [data-file-item] {
+  flex-direction: column;
+  gap: 4px;
+}
+
 .server-error {
   padding: 52px 24px;
   text-align: center;

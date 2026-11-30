@@ -66,6 +66,9 @@ try {
         expected,
       value,
     );
+    await page
+      .locator("#admin-workspace.htmx-settling")
+      .waitFor({ state: "hidden" });
     if (value === "RW-????") {
       await page.getByText("没有符合筛选的内容").waitFor();
     } else if (value) {

@@ -1,0 +1,15 @@
+<view wx:if="{{items.length}}" class="media-grid">
+  <block wx:for="{{items}}" wx:key="id">
+    <view wx:if="{{video && item.src}}" class="media-video-item">
+      <video id="clip-{{index}}" class="media-video" src="{{item.src}}" poster="{{item.poster || ''}}"
+        object-fit="contain" controls="{{true}}" show-fullscreen-btn="{{true}}" data-id="{{item.id}}" data-src="{{item.src}}"
+        binderror="mediaError" aria-label="播放上传的视频" />
+      <button class="media-open" data-id="{{item.id}}" bindtap="openVideo">全屏预览</button>
+    </view>
+    <image wx:elif="{{item.src}}" class="media-image" src="{{item.src}}" mode="aspectFill"
+      data-id="{{item.id}}" data-src="{{item.src}}" bindtap="openImage" binderror="mediaError"
+      aria-role="button" aria-label="预览第 {{index + 1}} 张图片" />
+    <button wx:else class="media-placeholder {{video ? 'wide' : ''}}" disabled="{{item.loading}}"
+      data-id="{{item.id}}" bindtap="retry">{{item.loading ? '加载中…' : item.hint || '重试预览'}}</button>
+  </block>
+</view>

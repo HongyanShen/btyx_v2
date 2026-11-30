@@ -13,6 +13,7 @@ import (
 	"baituber.cn/yanxuan/v2/ent/migrate"
 	_ "baituber.cn/yanxuan/v2/ent/runtime"
 	"baituber.cn/yanxuan/v2/internal/platform/config"
+	"baituber.cn/yanxuan/v2/internal/platform/logging"
 	"baituber.cn/yanxuan/v2/internal/platform/telemetry"
 	"entgo.io/ent/dialect"
 	entsql "entgo.io/ent/dialect/sql"
@@ -56,7 +57,7 @@ func Migrate(ctx context.Context, c config.Config) error {
 		return fmt.Errorf("invalid schema")
 	}
 
-	db, err := sql.Open("postgres", c.DSN(false))
+	db, err := telemetry.OpenPostgres(c.DSN(false))
 	if err != nil {
 		return err
 	}
@@ -114,7 +115,10 @@ func Migrate(ctx context.Context, c config.Config) error {
 		return err
 	}
 
-	migrator, err := rivermigrate.New(riverdatabasesql.New(schemaDB), &rivermigrate.Config{Schema: c.Schema})
+	migrator, err := rivermigrate.New(riverdatabasesql.New(schemaDB), &rivermigrate.Config{
+		Schema: c.Schema,
+		Logger: logging.RiverLogger(ctx),
+	})
 	if err != nil {
 		return err
 	}

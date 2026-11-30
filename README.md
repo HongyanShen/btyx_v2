@@ -21,7 +21,7 @@ IDE 可直接打开项目根目录；根目录的 `go.work` 引用 `backend` 模
 
 - 运营后台位于 http://127.0.0.1:8083，使用运营账号的用户名和密码登录。超级管理员在「通用管理 → 运营账号」创建普通账号、配置页面与接口权限、重置密码或停用账号。首次初始化成功后可清除 `.env` 中的两个初始化字段。旧共享口令及其会话已退役。
 - 小程序 API：`127.0.0.1:8081`；后台任务独立进程。
-- 日志：`artifacts/logs/admin.log`、`miniapi.log`、`worker.log`，逐行 JSON 并按大小自动轮换、压缩及清理。配置及请求追踪见 [日志说明](docs/logging.md)。停止本项目进程：`./scripts/stop.ps1`。
+- 日志：`artifacts/logs/admin.log`、`miniapi.log`、`worker.log`，每个进程把业务、SQL、外部 HTTP 调用和任务链路写入自己的逐行 JSON 日志，按大小轮换、压缩及清理。配置及请求追踪见 [日志说明](docs/logging.md)。停止本项目进程：`./scripts/stop.ps1`。
 - 再次启动可使用 `./scripts/start.ps1 -SkipBuild` 复用已有二进制。修改管理后台模板、脚本或样式后，重新编译并启动 `admin`。
 
 微信开发者工具导入 `apps/miniapp/`。目前采用游客 AppID 与本机地址；提供真实配置后替换项目 AppID、合法域名与 `src/services/config.js`。本地演示登录仅在开发者工具显式开启，不会在真实微信登录失败后自动降级。发布前关闭 `DEMO_ENABLED` 和 `allowLocalDemo`，开启项目域名校验。
@@ -39,7 +39,7 @@ Pop-Location
 
 打开 [htmx 管理后台](http://127.0.0.1:8083)，使用现有运营账号登录。按 Ctrl+C 停止该进程。页面、静态资源和同源管理接口由 `cmd/admin` 提供。Go 模板位于 `backend/cmd/admin/templates/`，按功能模块组织。htmx 在同源请求中接收页面片段。
 
-JavaScript、CSS 和第三方浏览器库位于 `backend/cmd/admin/static/`，通过 `/assets/` 由 `admin` 同源提供。独立部署时静态资源随二进制发布。设置 `ADMIN_WEB_ADDR` 可以修改监听地址。正式站点使用 HTTPS，并设置 `ADMIN_WEB_SECURE_COOKIE=true`。该进程独立写入 `artifacts/logs/admin.log`。
+JavaScript、CSS 和第三方浏览器库位于 `backend/cmd/admin/static/`，通过 `/assets/` 由 `admin` 同源提供。独立部署时静态资源随二进制发布。设置 `ADMIN_WEB_ADDR` 可以修改监听地址。正式站点使用 HTTPS，并设置 `ADMIN_WEB_SECURE_COOKIE=true`。请求、业务操作、SQL 和外部调用均写入 `artifacts/logs/admin.log`。
 
 ## 目录
 

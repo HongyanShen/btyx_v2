@@ -7,6 +7,7 @@ import (
 
 	"baituber.cn/yanxuan/v2/ent"
 	"baituber.cn/yanxuan/v2/ent/assignment"
+	"baituber.cn/yanxuan/v2/ent/creativework"
 	"baituber.cn/yanxuan/v2/ent/schema/mixin"
 	"baituber.cn/yanxuan/v2/ent/task"
 	"baituber.cn/yanxuan/v2/ent/taskversion"
@@ -17,22 +18,47 @@ import (
 
 var errPoolCandidateChanged = errors.New("content pool candidate changed")
 
-// DailyQuotaSlot runs after the caller locks the recipient's user row.
-func DailyQuotaSlot(ctx context.Context, tx *ent.Tx, userID, day string, limit int) (string, error) {
-	used, err := dailyQuotaUsed(ctx, tx.Client(), userID, day)
-	if err != nil || used >= limit {
-		return "", err
+type DailyUsage struct {
+	Distribution int
+	Creative     int
+}
+
+// Claims and reissues must lock the recipient's user row before reading usage.
+func LoadDailyUsage(ctx context.Context, client *ent.Client, userID, day string) (DailyUsage, error) {
+	distribution, err := client.Assignment.Query().
+		Where(assignment.UserIDEQ(userID), assignment.BusinessDateEQ(day), assignment.QuotaKeyNotNil()).
+		Count(ctx)
+	if err != nil {
+		return DailyUsage{}, err
 	}
 
-	if used == 0 {
+	creative, err := client.CreativeWork.Query().
+		Where(creativework.UserIDEQ(userID), creativework.BusinessDateEQ(day)).
+		Count(ctx)
+	if err != nil {
+		return DailyUsage{}, err
+	}
+
+	return DailyUsage{
+		Distribution: distribution,
+		Creative:     creative,
+	}, nil
+}
+
+func (usage DailyUsage) DistributionSlot(userID, day string, policy MarketingPolicy) (string, error) {
+	if !policy.AllowMixedClaims && usage.Creative > 0 {
+		return "", app.Conflict("今天已领创作任务，不能再领分发任务")
+	}
+
+	if usage.Distribution >= policy.DailyLimit {
+		return "", app.Conflict("今天已领取或被指派任务，名额已满")
+	}
+
+	if usage.Distribution == 0 {
 		return userID + ":" + day, nil
 	}
 
 	return userID + ":" + day + ":" + app.NewID(), nil
-}
-
-func dailyQuotaUsed(ctx context.Context, client *ent.Client, userID, day string) (int, error) {
-	return client.Assignment.Query().Where(assignment.UserIDEQ(userID), assignment.BusinessDateEQ(day), assignment.QuotaKeyNotNil()).Count(ctx)
 }
 
 func (s *Service) TodayAvailability(ctx context.Context) (TodayAvailabilityDTO, error) {
@@ -46,24 +72,29 @@ func (s *Service) UserTodayAvailability(ctx context.Context, userID string) (Tod
 	}
 
 	result := TodayAvailabilityDTO{
-		DailyLimit:      policy.DailyLimit,
-		CreativeLimit:   policy.CreativeLimit,
-		CreativeOnline:  policy.CreativeOnline,
-		PriceFen:        policy.PriceFen.String(),
-		SettlementLabel: policy.Schedule.SettlementLabel(),
+		AllowMixedClaims: policy.AllowMixedClaims,
+		DailyLimit:       policy.DailyLimit,
+		CreativeLimit:    policy.CreativeLimit,
+		CreativeOnline:   policy.CreativeOnline,
+		PriceFen:         policy.PriceFen.String(),
+		SettlementLabel:  policy.Schedule.SettlementLabel(),
 	}
+	day := s.Day()
 	if userID != "" {
-		result.Used, err = dailyQuotaUsed(ctx, s.Client, userID, s.Day())
+		usage, err := LoadDailyUsage(ctx, s.Client, userID, day)
 		if err != nil {
 			return TodayAvailabilityDTO{}, err
 		}
+
+		result.Used = usage.Distribution
+		result.ClaimedCreativeToday = usage.Creative > 0
 	}
 
 	if !policy.Online {
 		return result, nil
 	}
 
-	available, err := unallocatedVersions(s.Client, s.Day()).Exist(ctx)
+	available, err := unallocatedVersions(s.Client, day).Exist(ctx)
 	result.HasContent = available
 	return result, err
 }

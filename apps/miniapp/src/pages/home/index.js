@@ -12,6 +12,7 @@ const {
 } = require("../../services/marketing-tasks");
 const { formatFen } = require("../../services/money");
 const { homeGuide, marketingTaskStatus } = require("./guide");
+const { homeTasks } = require("./tasks");
 const config = require("../../services/config");
 
 Page({
@@ -22,6 +23,12 @@ Page({
     hasContent: false,
     user: null,
     guide: homeGuide(null),
+    distributionGuide: homeGuide(null),
+    groups: [],
+    claimed: [],
+    available: [],
+    expanded: "",
+    creativeError: "",
     today: null,
     referencePrice: formatFen(config.marketingReferencePriceFen),
     localDemo: false,
@@ -35,10 +42,14 @@ Page({
   },
 
   onShow() {
+    if (this.wasHidden && this.overview && !this.overview.completedAt) this.overview = null;
+    this.wasHidden = false;
+    this.setData({ confirmingGuide: true });
     return this.load();
   },
 
   onHide() {
+    this.wasHidden = true;
     if (this.data.guidePending) this.setData({ guidePending: false });
   },
 
@@ -74,27 +85,40 @@ Page({
         user: null,
         today: null,
         guide: homeGuide(null),
+        distributionGuide: homeGuide(null),
+        groups: [], claimed: [], available: [], expanded: "", creativeError: "",
       });
     }
     this.setData({ error: "" });
     const overview = {
       token: wx.getStorageSync(tokenKey) || "",
       date: marketingBusinessDate(),
-      pending: loadMarketingTasks(),
+      pending: loadMarketingTasks({ includeCreative: true }),
     };
     this.overview = overview;
 
     try {
-      const { user, hasContent, today, priceFen, dailyLimit = 1, used = today ? 1 : 0, creativeOnline } = await overview.pending;
+      const { user, hasContent, today, priceFen, dailyLimit = 1, used = today ? 1 : 0,
+        creativeOnline, distributionBlocked = false, assignments, creativeCatalog, creativeError } = await overview.pending;
       if (this.overview !== overview) return;
 
       overview.token = wx.getStorageSync(tokenKey) || "";
       overview.completedAt = Date.now();
+      const { groups, claimed, available } = homeTasks(assignments, creativeCatalog);
       this.setData({
         loading: false,
+        confirmingGuide: false,
         user,
-        dailyLimit,used,creativeOnline,
-        guide: homeGuide(user, today),
+        dailyLimit, used, creativeOnline,
+        distributionBlocked,
+        distributionGuide: homeGuide(user, today, distributionBlocked),
+        guide: homeGuide(user, today, distributionBlocked, groups),
+        groups, claimed, available,
+        expanded: groups.some((group) => group.kind === this.data.expanded && group.rows.length > 1) ? this.data.expanded : "",
+        creativeError: creativeError || "",
+        creativeUsed: creativeCatalog?.used || 0,
+        creativeLimit: creativeCatalog?.limit ?? 1,
+        creativeBlocked: creativeCatalog?.allow_mixed_claims === false && !!creativeCatalog.claimed_distribution_today,
         today: today
           ? { ...today, cardStatus: marketingTaskStatus(today) }
           : null,
@@ -111,10 +135,13 @@ Page({
       this.overview = null;
       this.setData({
         loading: false,
+        confirmingGuide: false,
         guidePending: false,
         error: error.message,
         user: null,
         guide: homeGuide(null),
+        distributionGuide: homeGuide(null),
+        groups: [], claimed: [], available: [], expanded: "", creativeError: "",
         today: null,
         hasContent: false,
         localDemo: canUseLocalDemo(),
@@ -169,7 +196,7 @@ Page({
   },
 
   followGuide() {
-    if (this.data.loading) {
+    if (this.data.loading || this.data.confirmingGuide) {
       this.setData({ guidePending: true });
       return;
     }
@@ -179,7 +206,32 @@ Page({
       return;
     }
 
-    switch (this.data.guide.action) {
+    if (this.data.guide.action === "resume") {
+      const [first] = this.data.groups;
+      if (this.data.groups.length === 1 && !this.data.creativeError) {
+        if (first.rows.length === 1) {
+          wx.navigateTo({ url: first.rows[0].url });
+          return;
+        }
+        this.setData({ expanded: first.kind });
+      }
+      wx.nextTick(() => wx.pageScrollTo({ selector: "#home-resume", duration: 180 }));
+      return;
+    }
+    this.followDistribution();
+  },
+
+  toggleGroup(event) {
+    const { kind } = event.currentTarget.dataset;
+    this.setData({ expanded: this.data.expanded === kind ? "" : kind });
+  },
+
+  selectStep(event) {
+    if (event.currentTarget.dataset.step === 3 && this.data.guide.action === "resume") this.followGuide();
+  },
+
+  followDistribution() {
+    switch (this.data.distributionGuide.action) {
       case "enrollment":
         this.goEnrollment();
         break;
@@ -191,6 +243,9 @@ Page({
         break;
       case "tasks":
         this.openTodayTask();
+        break;
+      case "creative":
+        wx.navigateTo({ url: "/subpackages/task/creative/index?mine=1" });
         break;
       case "blocked":
         this.marketing();

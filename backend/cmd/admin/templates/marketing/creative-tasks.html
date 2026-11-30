@@ -1,0 +1,46 @@
+{{define "creative-task-list"}}
+<h2>营销分发 · 创作任务</h2>
+<p class="creative-intro">给出创作要求，分发员自己做内容、发到自己的号。每人每天可领 {{.DailyLimit}} 个创作任务。<br>分发员领取 → 交作品 → <b>「创作作品审核」</b>里审 → 通过后发布、交链接 → 到兑奖时间按点赞数对档 → 结算</p>
+{{if .CanCreate}}<button type="button" class="server-button server-primary creative-new" data-creative-create>＋ 新建创作任务</button>
+{{template "creative-editor" .}}{{end}}
+<div class="creative-scroll"><table class="marketing-table creative-tasks-table">
+  <thead><tr><th>ID</th><th>任务</th><th>平台</th><th>费用</th><th>点赞奖励</th><th>投稿 / 兑奖</th><th>已领</th><th>状态</th><th>操作</th></tr></thead>
+  <tbody>{{range .Tasks}}
+    <tr><td class="creative-code">{{.TaskCode}}</td>
+      <td><strong>{{.Title}}</strong><small>{{template "creative-kind" .}}{{with .Difficulty.Label}} · 难度{{.}}{{end}}</small></td>
+      <td>{{template "creative-platform-names" .}}{{if gt (len .Platforms) 1}}<small>{{if .CombinedLikes}}点赞加起来对档{{else}}点赞各自对档{{end}}</small>{{end}}</td>
+      <td>创作 ¥{{creativeFen .CreationFen}}<br>发布 ¥{{$.PriceYuan}} × {{len .Platforms}}</td>
+      <td>{{len .Tiers}} 档{{with .Tiers}} · {{(index . 0).Likes}} 赞起{{end}}<br>最高 ¥{{creativeFen .MaxRewardFen}}</td>
+      <td>投稿 {{template "creative-period" .}}<br>兑奖 {{template "creative-reward-period" .}}<small>发布满 {{.PublishDays}} 天</small></td>
+      <td>{{.Claimed}} 人</td><td><span class="creative-state {{if .Online}}is-online{{end}}">{{if .Online}}上架{{else}}下架{{end}}</span></td>
+      <td><div class="creative-row-actions">{{if $.CanVisibility}}<form data-creative-action="visibility" data-id="{{.ID}}" data-online="{{if .Online}}false{{else}}true{{end}}">
+        <button class="server-button {{if not .Online}}server-primary{{else}}creative-secondary{{end}}" data-subject="{{.Title}}"
+          {{if .Online}}data-action-title="下架创作任务" data-confirm="下架后，分发员无法再领取此任务。已领取的任务可以继续完成。" data-accept="确认下架" data-caution{{else}}data-action-title="上架创作任务" data-confirm="上架后，分发员可在小程序中查看并领取此任务。" data-accept="确认上架"{{end}}>{{if .Online}}下架{{else}}上架{{end}}</button><output role="status"></output></form>{{end}}
+        <button type="button" class="creative-link" data-creative-preview="creative-preview-{{.ID}}">看用户端</button></div></td></tr>
+  {{else}}<tr><td colspan="9" class="marketing-empty-cell">暂无创作任务</td></tr>{{end}}</tbody>
+</table></div>
+{{range .Tasks}}
+<dialog id="creative-preview-{{.ID}}" class="server-dialog creative-preview" aria-labelledby="creative-preview-title-{{.ID}}">
+  <header><b>用户端预览</b><button type="button" class="creative-close" aria-label="关闭预览" data-close-dialog>×</button></header>
+  <div class="server-dialog-body"><section class="creative-preview-hero"><small>创作 · {{template "creative-kind" .}} · {{template "creative-platform-names" .}}{{with .Difficulty.Label}} · 难度{{.}}{{end}}</small><h3 id="creative-preview-title-{{.ID}}">{{.Title}}</h3>
+    <div class="creative-amounts"><span>创作费<b>¥{{creativeFen .CreationFen}}</b></span><span>发布费<b>¥{{$.PriceYuan}} × {{len .Platforms}}</b></span><span>点赞奖励最高<b>¥{{creativeFen .MaxRewardFen}}</b></span></div>
+  </section>
+  <section><h4>要做什么</h4><ol class="creative-steps"><li>领取任务</li><li>交作品给运营审</li><li>审核通过后发布</li><li>交发布链接</li></ol><h4>参与方式</h4><p>{{.Requirements}}</p>
+    <h4>文案要求</h4><p>{{if .CopyText}}{{.CopyText}}{{else}}文案内容不限{{end}}</p>
+    {{with .Topics}}<h4>必带话题</h4><p>{{.}} <button type="button" class="creative-link" data-copy-topics="{{.}}">复制话题</button></p>{{end}}
+    {{with .Ideas}}<h4>内容建议</h4><p>{{.}}</p>{{end}}
+    <h4>可用素材</h4>{{with .MaterialNote}}<p>{{.}}</p>{{end}}{{if not (or .MaterialNote .Files)}}<p>没有附素材</p>{{end}}
+    {{if and $.CanFiles .Files}}{{template "marketing-gallery-cover" .Files}}{{end}}
+    {{if $.CanFiles}}{{range $i, $file := .Files}}<button type="button" class="server-button" data-creative-file="{{$file}}">下载素材 {{nextPage $i}}</button>{{end}}{{end}}</section>
+  <section><h4>奖励机制</h4>{{$max := .MaxRewardFen}}<div class="creative-ladder">{{range .Tiers}}<div class="creative-reward-line"><progress aria-hidden="true" value="{{.RewardFen}}" max="{{$max}}"></progress><span>{{.Likes}}{{if .UpperLikes}} – {{.UpperLikes}}{{end}} 赞{{if not .UpperLikes}}起{{end}}</span><b>¥{{creativeFen .RewardFen}}</b></div>{{end}}</div>
+    <p>发布满 {{.PublishDays}} 天以上才算。{{if gt (len .Platforms) 1}}{{if .CombinedLikes}}两个平台点赞加起来对档{{else}}每个平台各自对档、奖励相加{{end}}。{{end}}超过最高档仍按最高档发。</p></section>
+  <section><h4>活动时间</h4><p>投稿　{{creativeTime .StartsAt}} 至 {{creativeTime .EndsAt}}<br>兑奖　{{creativeTime .RewardAt}}{{with .RewardUntil}} 至 {{creativeTime .}}{{end}}（北京时间）</p>
+    {{with .Restrictions}}<h4>禁止事项</h4><p>{{.}}</p>{{end}}</section>
+  </div>
+</dialog>{{end}}
+{{if .CanFiles}}{{template "marketing-gallery-dialog" .}}{{end}}
+{{end}}
+{{define "creative-kind"}}{{if eq .MediaType "video/mp4"}}视频{{else}}图文{{end}}{{end}}
+{{define "creative-platform-names"}}{{range $i, $p := .Platforms}}{{if $i}} + {{end}}{{creativePlatform $p}}{{end}}{{end}}
+{{define "creative-period"}}{{creativeDay .StartsAt}} – {{creativeDay .EndsAt}}{{end}}
+{{define "creative-reward-period"}}{{creativeDay .RewardAt}}{{with .RewardUntil}} – {{creativeDay .}}{{end}}{{end}}

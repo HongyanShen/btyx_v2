@@ -31,6 +31,8 @@ func (MarketingSettings) Fields() []ent.Field {
 
 		field.Int("creative_limit").Positive().Default(1),
 
+		field.Bool("allow_mixed_claims").Default(true),
+
 		field.Bool("creative_online").Default(true),
 
 		field.Enum("expiry_mode").

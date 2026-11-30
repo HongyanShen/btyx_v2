@@ -44,6 +44,7 @@ Page({
     platforms: [],
     links: {},
     screenshots: {},
+    localMedia: {},
     screenshotsOpen: false,
     saving: "",
     uploading: "",
@@ -410,7 +411,7 @@ Page({
         ...this.drafts[platform.key],
         screenshot: id,
       };
-      this.setData({ [`screenshots.${platform.key}`]: id });
+      this.setData({ [`screenshots.${platform.key}`]: id, [`localMedia.${id}`]: { src: path } });
       wx.showToast({ title: "截图已上传，请提交", icon: "none" });
     } catch (error) {
       wx.showToast({ title: error.message, icon: "none" });

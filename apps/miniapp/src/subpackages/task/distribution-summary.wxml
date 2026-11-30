@@ -1,0 +1,23 @@
+<view class="offer-heading">
+  <view class="offer-icon">
+    <image class="offer-icon-image" src="/assets/marketing-white.png" mode="aspectFit" />
+  </view>
+  <view class="offer-heading-text">
+    <view class="offer-title">今日营销分发</view>
+    <text class="offer-tag">营销分发</text>
+  </view>
+  <view class="offer-stats">
+    <view>
+      <view>每个平台</view>
+      <view wx:if="{{loading}}" class="skeleton-value" aria-label="正在加载单价"></view>
+      <text wx:else class="offer-stat-value">¥{{price}}</text>
+    </view>
+    <view>
+      <view>每天</view>
+      <text class="offer-stat-value">{{dailyLimit || 1}} 条</text>
+    </view>
+  </view>
+</view>
+<view class="offer-description">
+  报名并通过审核后，即可查看任务。平台会提供视频或图文素材，并注明发布要求。按要求发布到抖音、小红书（大多数任务需要两个平台都发），提交发布链接即可结算。
+</view>

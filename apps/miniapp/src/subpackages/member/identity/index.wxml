@@ -41,8 +41,8 @@
           <identity-photos
             id="identity-photos"
             disabled="{{submitting}}"
-            saved-front="{{document.front_file_id === user.identity_document.front_file_id ? savedPhotos.front : ''}}"
-            saved-back="{{document.back_file_id === user.identity_document.back_file_id ? savedPhotos.back : ''}}"
+            front-id="{{document.front_file_id}}"
+            back-id="{{document.back_file_id}}"
             bind:photo="photoChanged"
             bind:busy="photoBusy"
             bind:recognize="identityRecognized"

@@ -1,3 +1,4 @@
+<import src="/templates/creative-card.wxml" />
 <view class="home">
   <view class="home-hero">
     <view class="welcome">欢迎来到白兔严选</view>
@@ -5,7 +6,7 @@
     <view class="welcome">官方授权 · 现成货盘 · 不用会剪</view>
 
     <view class="onboarding-steps">
-      <view wx:for="{{guide.steps}}" wx:key="label" class="onboarding-step {{item.done ? 'onboarding-done' : ''}}">
+      <view wx:for="{{guide.steps}}" wx:key="label" data-step="{{index + 1}}" bindtap="selectStep" aria-role="{{index === 2 && guide.action === 'resume' ? 'button' : ''}}" class="onboarding-step {{item.done ? 'onboarding-done' : ''}}">
         <view class="onboarding-mark">{{item.done ? '✓' : index + 1}}</view>
         <view class="onboarding-label">
           <text class="onboarding-line">{{item.label}}</text>
@@ -13,6 +14,31 @@
         </view>
       </view>
     </view>
+    <view wx:if="{{guide.action === 'resume' && !confirmingGuide}}" id="home-resume" class="resume-panel">
+      <view class="resume-heading">{{guide.label}}</view>
+      <block wx:for="{{groups}}" wx:for-item="group" wx:key="kind">
+        <navigator wx:if="{{group.rows.length === 1}}" class="resume-row" data-kind="{{group.kind}}" url="{{group.rows[0].url}}" hover-class="home-action-pressed">
+          <view class="grow"><view class="resume-title">{{group.label}} · {{group.rows[0].title}}</view><view class="resume-status">{{group.rows[0].message}}</view></view>
+          <text class="resume-action">{{group.rows[0].button}} ›</text>
+        </navigator>
+        <block wx:else>
+          <view class="resume-row" aria-role="button" aria-expanded="{{expanded === group.kind}}" data-kind="{{group.kind}}" bindtap="toggleGroup">
+            <view class="resume-title grow">{{group.label}} · {{group.rows.length}} 条进行中</view>
+            <text class="resume-action">{{expanded === group.kind ? '收起' : '查看任务'}} {{expanded === group.kind ? '⌃' : '›'}}</text>
+          </view>
+          <block wx:if="{{expanded === group.kind}}">
+            <navigator wx:for="{{group.rows}}" wx:key="id" class="resume-row resume-child" url="{{item.url}}" hover-class="home-action-pressed">
+              <view class="grow"><view class="resume-title">{{item.title}}</view><view class="resume-status">{{item.message}}</view></view>
+              <text class="resume-action">{{item.button}} ›</text>
+            </navigator>
+          </block>
+        </block>
+      </block>
+      <view wx:if="{{creativeError}}" class="resume-row" aria-role="button" bindtap="load">
+        <text class="grow resume-status">创作任务加载失败</text><text class="resume-action">重试 ›</text>
+      </view>
+    </view>
+    <block wx:else>
     <view
       class="guide-button {{loading ? 'guide-loading' : ''}}"
       aria-role="button"
@@ -20,8 +46,9 @@
       hover-class="home-action-pressed"
       hover-stay-time="80"
     >
-      {{guidePending ? '正在确认入口…' : loading ? '查看报名与任务' : error ? '重新加载' : guide.label}}
+      {{guidePending ? '正在确认入口…' : loading || confirmingGuide ? '查看报名与任务' : error ? '重新加载' : guide.label}}
     </view>
+    </block>
   </view>
 
   <view class="home-body">
@@ -29,6 +56,7 @@
       <view
         wx:for="{{entries}}"
         wx:key="key"
+        id="entry-{{item.key}}"
         class="entry {{item.soon ? 'entry-soon' : ''}}"
         aria-role="button"
         bindtap="{{item.soon ? 'soon' : 'marketing'}}"
@@ -59,13 +87,14 @@
       </view>
     </view>
 
+    <template wx:for="{{claimed}}" wx:key="workId" is="creative-card" data="{{item, creativeBlocked, used: creativeUsed, limit: creativeLimit}}" />
     <view id="marketing" class="card marketing-card">
       <view class="marketing-header">
         <view class="marketing-icon">
           <image src="/assets/marketing-white.png" mode="aspectFit" />
         </view>
         <view class="grow">
-          <view class="marketing-title">{{!user || guide.action === 'enrollment' ? '营销分发员招募' : '今日营销分发'}}</view>
+          <view class="marketing-title">{{!user || distributionGuide.action === 'enrollment' ? '营销分发员招募' : '今日营销分发'}}</view>
           <text class="marketing-tag">营销分发</text>
         </view>
         <view class="marketing-stats">
@@ -87,16 +116,20 @@
         <view>{{error}}</view>
         <button wx:if="{{localDemo}}" class="secondary-button small-button spaced" bindtap="demoLogin">本地联调登录</button>
       </view>
-      <view wx:elif="{{guide.action === 'blocked'}}" class="home-feedback">账号已暂停领取。已发布的任务仍可在工作台查看。</view>
-      <view wx:elif="{{today && used < dailyLimit && hasContent && !user.blocked && user.consented}}" class="marketing-footer"><view class="grow marketing-status">今天已领 {{used}} / {{dailyLimit}} 条</view><button class="marketing-pill" bindtap="openTodayTask">再领一条</button></view>
+      <view wx:elif="{{distributionGuide.action === 'blocked'}}" class="home-feedback">账号已暂停领取。已发布的任务仍可在工作台查看。</view>
+      <view wx:elif="{{today && !distributionBlocked && used < dailyLimit && hasContent && !user.blocked && user.consented}}" class="marketing-footer"><view class="grow marketing-status">今天已领 {{used}} / {{dailyLimit}} 条</view><button class="marketing-pill" bindtap="openTodayTask">再领一条</button></view>
       <view wx:elif="{{today}}" class="marketing-footer">
         <view class="grow marketing-status">{{today.cardStatus.message}}</view>
         <view class="marketing-pill" aria-role="button" bindtap="openAssignment" hover-class="home-action-pressed">{{today.cardStatus.button}}</view>
       </view>
-      <view wx:elif="{{!loading && guide.action !== 'tasks'}}" class="marketing-footer">
+      <view wx:elif="{{!loading && distributionGuide.action === 'creative'}}" class="marketing-footer">
+        <view class="grow marketing-status">今天已领创作任务</view>
+        <button class="marketing-pill" bindtap="followDistribution">查看创作任务</button>
+      </view>
+      <view wx:elif="{{!loading && distributionGuide.action !== 'tasks'}}" class="marketing-footer">
         <view class="grow marketing-status">审核通过后可领取</view>
-        <view class="marketing-pill" aria-role="button" bindtap="followGuide" hover-class="home-action-pressed">
-          {{guide.action === 'login' ? '去登录' : guide.action === 'agreement' ? '去确认协议' : user.status === 'pending' ? '查看审核' : '查看报名'}}
+        <view class="marketing-pill" aria-role="button" bindtap="followDistribution" hover-class="home-action-pressed">
+          {{distributionGuide.action === 'login' ? '去登录' : distributionGuide.action === 'agreement' ? '去确认协议' : user.status === 'pending' ? '查看审核' : '查看报名'}}
         </view>
       </view>
       <view wx:elif="{{!loading}}" class="marketing-footer">
@@ -106,5 +139,10 @@
       <button wx:if="{{localDemo && !error}}" class="secondary-button small-button spaced" bindtap="demoLogin">本地联调登录</button>
     </view>
 
+    <template wx:for="{{available}}" wx:key="id" is="creative-card" data="{{item, creativeBlocked, used: creativeUsed, limit: creativeLimit}}" />
+    <view wx:if="{{creativeError}}" class="creative-retry">
+      <text class="grow">创作任务加载失败</text>
+      <view aria-role="button" bindtap="load" class="resume-action">重新加载 ›</view>
+    </view>
   </view>
 </view>

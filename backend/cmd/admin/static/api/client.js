@@ -21,7 +21,11 @@ client.interceptors.response.use(undefined, (error) => {
     ) {
       window.dispatchEvent(new Event("access-forbidden"));
     }
-    throw new Error(error.response?.data?.msg ?? "请求失败，请稍后重试");
+    const failure = new Error(
+      error.response?.data?.msg ?? "请求失败，请稍后重试",
+    );
+    failure.status = error.response?.status;
+    throw failure;
   }
   throw error;
 });

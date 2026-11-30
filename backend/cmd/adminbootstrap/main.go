@@ -8,6 +8,7 @@ import (
 	"baituber.cn/yanxuan/v2/internal/platform/app"
 	"baituber.cn/yanxuan/v2/internal/platform/config"
 	"baituber.cn/yanxuan/v2/internal/platform/logging"
+	"baituber.cn/yanxuan/v2/internal/platform/telemetry"
 )
 
 func main() {
@@ -24,6 +25,13 @@ func bootstrap(ctx context.Context) bool {
 		return false
 	}
 
+	ctx, closeLogs, err := telemetry.Open(ctx, cfg, "adminbootstrap")
+	if err != nil {
+		logging.Error(ctx, err).Msg("初始化日志和链路追踪失败")
+		return false
+	}
+
+	defer closeLogs()
 	if cfg.BootstrapAdminUsername == "" || cfg.BootstrapAdminPassword == "" {
 		logging.Error(ctx, nil).Msg("请在本地配置填写 BOOTSTRAP_ADMIN_USERNAME 和 BOOTSTRAP_ADMIN_PASSWORD")
 		return false

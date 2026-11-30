@@ -29,6 +29,9 @@ func (handler *fileHandler) completeUpload(ctx *gin.Context) (files.DTO, error) 
 
 func (handler *fileHandler) download(ctx *gin.Context) (files.DownloadDTO, error) {
 	ctx.Header("Cache-Control", "private, no-store")
+	if ctx.Query("view") == "preview" {
+		return handler.service.Preview(ctx.Request.Context(), CurrentUser(ctx), handler.role, ctx.Param("id"))
+	}
 
 	return handler.service.Download(ctx.Request.Context(), CurrentUser(ctx), handler.role, ctx.Param("id"))
 }

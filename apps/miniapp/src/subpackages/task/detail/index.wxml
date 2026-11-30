@@ -217,6 +217,7 @@
                   <text>{{item.label}}发布链接</text>
                   <text wx:if="{{item.status}}" class="execution-status {{item.rejected ? 'execution-rejected' : ''}}">{{item.status}}</text>
                 </view>
+                <upload-preview wx:if="{{!screenshotsOpen && item.submittedScreenshot}}" file-id="{{item.submittedScreenshot}}" local-media="{{localMedia}}" />
                 <view wx:if="{{item.reason}}" class="execution-note">原因：{{item.reason}}</view>
                 <button
                   wx:if="{{item.reissued}}"
@@ -261,6 +262,7 @@
                 <block wx:for="{{platforms}}" wx:key="key">
                   <view wx:if="{{item.showPlayback}}" class="execution-screenshot-row">
                     <text class="execution-link-label">{{item.label}}</text>
+                    <upload-preview wx:if="{{screenshots[item.key]}}" file-id="{{screenshots[item.key]}}" local-media="{{localMedia}}" />
                     <button
                       wx:if="{{!item.readOnly}}"
                       class="execution-outline"

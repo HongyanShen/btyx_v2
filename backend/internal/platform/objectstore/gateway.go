@@ -20,6 +20,16 @@ type Metadata struct {
 	VersionID string
 }
 
+type VideoPreview struct {
+	State     enum.VideoPreviewState
+	URL       string
+	PosterURL string
+}
+
+type VideoPreviewer interface {
+	VideoPreview(context.Context, Reference, time.Time, time.Duration) (VideoPreview, error)
+}
+
 type UploadRequest struct {
 	Object    Reference
 	Size      int64

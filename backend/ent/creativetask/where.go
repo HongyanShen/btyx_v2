@@ -106,6 +106,26 @@ func Topics(v string) predicate.CreativeTask {
 	return predicate.CreativeTask(sql.FieldEQ(FieldTopics, v))
 }
 
+// Ideas applies equality check predicate on the "ideas" field. It's identical to IdeasEQ.
+func Ideas(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldEQ(FieldIdeas, v))
+}
+
+// Restrictions applies equality check predicate on the "restrictions" field. It's identical to RestrictionsEQ.
+func Restrictions(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldEQ(FieldRestrictions, v))
+}
+
+// MaterialNote applies equality check predicate on the "material_note" field. It's identical to MaterialNoteEQ.
+func MaterialNote(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldEQ(FieldMaterialNote, v))
+}
+
+// RewardUntil applies equality check predicate on the "reward_until" field. It's identical to RewardUntilEQ.
+func RewardUntil(v time.Time) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldEQ(FieldRewardUntil, v))
+}
+
 // CreationFen applies equality check predicate on the "creation_fen" field. It's identical to CreationFenEQ.
 func CreationFen(v decimal.Decimal) predicate.CreativeTask {
 	return predicate.CreativeTask(sql.FieldEQ(FieldCreationFen, v))
@@ -619,6 +639,321 @@ func TopicsEqualFold(v string) predicate.CreativeTask {
 // TopicsContainsFold applies the ContainsFold predicate on the "topics" field.
 func TopicsContainsFold(v string) predicate.CreativeTask {
 	return predicate.CreativeTask(sql.FieldContainsFold(FieldTopics, v))
+}
+
+// DifficultyEQ applies the EQ predicate on the "difficulty" field.
+func DifficultyEQ(v enum.CreativeDifficulty) predicate.CreativeTask {
+	vc := v
+	return predicate.CreativeTask(sql.FieldEQ(FieldDifficulty, vc))
+}
+
+// DifficultyNEQ applies the NEQ predicate on the "difficulty" field.
+func DifficultyNEQ(v enum.CreativeDifficulty) predicate.CreativeTask {
+	vc := v
+	return predicate.CreativeTask(sql.FieldNEQ(FieldDifficulty, vc))
+}
+
+// DifficultyIn applies the In predicate on the "difficulty" field.
+func DifficultyIn(vs ...enum.CreativeDifficulty) predicate.CreativeTask {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.CreativeTask(sql.FieldIn(FieldDifficulty, v...))
+}
+
+// DifficultyNotIn applies the NotIn predicate on the "difficulty" field.
+func DifficultyNotIn(vs ...enum.CreativeDifficulty) predicate.CreativeTask {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.CreativeTask(sql.FieldNotIn(FieldDifficulty, v...))
+}
+
+// DifficultyIsNil applies the IsNil predicate on the "difficulty" field.
+func DifficultyIsNil() predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldIsNull(FieldDifficulty))
+}
+
+// DifficultyNotNil applies the NotNil predicate on the "difficulty" field.
+func DifficultyNotNil() predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldNotNull(FieldDifficulty))
+}
+
+// IdeasEQ applies the EQ predicate on the "ideas" field.
+func IdeasEQ(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldEQ(FieldIdeas, v))
+}
+
+// IdeasNEQ applies the NEQ predicate on the "ideas" field.
+func IdeasNEQ(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldNEQ(FieldIdeas, v))
+}
+
+// IdeasIn applies the In predicate on the "ideas" field.
+func IdeasIn(vs ...string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldIn(FieldIdeas, vs...))
+}
+
+// IdeasNotIn applies the NotIn predicate on the "ideas" field.
+func IdeasNotIn(vs ...string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldNotIn(FieldIdeas, vs...))
+}
+
+// IdeasGT applies the GT predicate on the "ideas" field.
+func IdeasGT(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldGT(FieldIdeas, v))
+}
+
+// IdeasGTE applies the GTE predicate on the "ideas" field.
+func IdeasGTE(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldGTE(FieldIdeas, v))
+}
+
+// IdeasLT applies the LT predicate on the "ideas" field.
+func IdeasLT(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldLT(FieldIdeas, v))
+}
+
+// IdeasLTE applies the LTE predicate on the "ideas" field.
+func IdeasLTE(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldLTE(FieldIdeas, v))
+}
+
+// IdeasContains applies the Contains predicate on the "ideas" field.
+func IdeasContains(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldContains(FieldIdeas, v))
+}
+
+// IdeasHasPrefix applies the HasPrefix predicate on the "ideas" field.
+func IdeasHasPrefix(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldHasPrefix(FieldIdeas, v))
+}
+
+// IdeasHasSuffix applies the HasSuffix predicate on the "ideas" field.
+func IdeasHasSuffix(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldHasSuffix(FieldIdeas, v))
+}
+
+// IdeasIsNil applies the IsNil predicate on the "ideas" field.
+func IdeasIsNil() predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldIsNull(FieldIdeas))
+}
+
+// IdeasNotNil applies the NotNil predicate on the "ideas" field.
+func IdeasNotNil() predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldNotNull(FieldIdeas))
+}
+
+// IdeasEqualFold applies the EqualFold predicate on the "ideas" field.
+func IdeasEqualFold(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldEqualFold(FieldIdeas, v))
+}
+
+// IdeasContainsFold applies the ContainsFold predicate on the "ideas" field.
+func IdeasContainsFold(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldContainsFold(FieldIdeas, v))
+}
+
+// RestrictionsEQ applies the EQ predicate on the "restrictions" field.
+func RestrictionsEQ(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldEQ(FieldRestrictions, v))
+}
+
+// RestrictionsNEQ applies the NEQ predicate on the "restrictions" field.
+func RestrictionsNEQ(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldNEQ(FieldRestrictions, v))
+}
+
+// RestrictionsIn applies the In predicate on the "restrictions" field.
+func RestrictionsIn(vs ...string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldIn(FieldRestrictions, vs...))
+}
+
+// RestrictionsNotIn applies the NotIn predicate on the "restrictions" field.
+func RestrictionsNotIn(vs ...string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldNotIn(FieldRestrictions, vs...))
+}
+
+// RestrictionsGT applies the GT predicate on the "restrictions" field.
+func RestrictionsGT(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldGT(FieldRestrictions, v))
+}
+
+// RestrictionsGTE applies the GTE predicate on the "restrictions" field.
+func RestrictionsGTE(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldGTE(FieldRestrictions, v))
+}
+
+// RestrictionsLT applies the LT predicate on the "restrictions" field.
+func RestrictionsLT(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldLT(FieldRestrictions, v))
+}
+
+// RestrictionsLTE applies the LTE predicate on the "restrictions" field.
+func RestrictionsLTE(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldLTE(FieldRestrictions, v))
+}
+
+// RestrictionsContains applies the Contains predicate on the "restrictions" field.
+func RestrictionsContains(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldContains(FieldRestrictions, v))
+}
+
+// RestrictionsHasPrefix applies the HasPrefix predicate on the "restrictions" field.
+func RestrictionsHasPrefix(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldHasPrefix(FieldRestrictions, v))
+}
+
+// RestrictionsHasSuffix applies the HasSuffix predicate on the "restrictions" field.
+func RestrictionsHasSuffix(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldHasSuffix(FieldRestrictions, v))
+}
+
+// RestrictionsIsNil applies the IsNil predicate on the "restrictions" field.
+func RestrictionsIsNil() predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldIsNull(FieldRestrictions))
+}
+
+// RestrictionsNotNil applies the NotNil predicate on the "restrictions" field.
+func RestrictionsNotNil() predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldNotNull(FieldRestrictions))
+}
+
+// RestrictionsEqualFold applies the EqualFold predicate on the "restrictions" field.
+func RestrictionsEqualFold(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldEqualFold(FieldRestrictions, v))
+}
+
+// RestrictionsContainsFold applies the ContainsFold predicate on the "restrictions" field.
+func RestrictionsContainsFold(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldContainsFold(FieldRestrictions, v))
+}
+
+// MaterialNoteEQ applies the EQ predicate on the "material_note" field.
+func MaterialNoteEQ(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldEQ(FieldMaterialNote, v))
+}
+
+// MaterialNoteNEQ applies the NEQ predicate on the "material_note" field.
+func MaterialNoteNEQ(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldNEQ(FieldMaterialNote, v))
+}
+
+// MaterialNoteIn applies the In predicate on the "material_note" field.
+func MaterialNoteIn(vs ...string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldIn(FieldMaterialNote, vs...))
+}
+
+// MaterialNoteNotIn applies the NotIn predicate on the "material_note" field.
+func MaterialNoteNotIn(vs ...string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldNotIn(FieldMaterialNote, vs...))
+}
+
+// MaterialNoteGT applies the GT predicate on the "material_note" field.
+func MaterialNoteGT(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldGT(FieldMaterialNote, v))
+}
+
+// MaterialNoteGTE applies the GTE predicate on the "material_note" field.
+func MaterialNoteGTE(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldGTE(FieldMaterialNote, v))
+}
+
+// MaterialNoteLT applies the LT predicate on the "material_note" field.
+func MaterialNoteLT(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldLT(FieldMaterialNote, v))
+}
+
+// MaterialNoteLTE applies the LTE predicate on the "material_note" field.
+func MaterialNoteLTE(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldLTE(FieldMaterialNote, v))
+}
+
+// MaterialNoteContains applies the Contains predicate on the "material_note" field.
+func MaterialNoteContains(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldContains(FieldMaterialNote, v))
+}
+
+// MaterialNoteHasPrefix applies the HasPrefix predicate on the "material_note" field.
+func MaterialNoteHasPrefix(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldHasPrefix(FieldMaterialNote, v))
+}
+
+// MaterialNoteHasSuffix applies the HasSuffix predicate on the "material_note" field.
+func MaterialNoteHasSuffix(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldHasSuffix(FieldMaterialNote, v))
+}
+
+// MaterialNoteIsNil applies the IsNil predicate on the "material_note" field.
+func MaterialNoteIsNil() predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldIsNull(FieldMaterialNote))
+}
+
+// MaterialNoteNotNil applies the NotNil predicate on the "material_note" field.
+func MaterialNoteNotNil() predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldNotNull(FieldMaterialNote))
+}
+
+// MaterialNoteEqualFold applies the EqualFold predicate on the "material_note" field.
+func MaterialNoteEqualFold(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldEqualFold(FieldMaterialNote, v))
+}
+
+// MaterialNoteContainsFold applies the ContainsFold predicate on the "material_note" field.
+func MaterialNoteContainsFold(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldContainsFold(FieldMaterialNote, v))
+}
+
+// RewardUntilEQ applies the EQ predicate on the "reward_until" field.
+func RewardUntilEQ(v time.Time) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldEQ(FieldRewardUntil, v))
+}
+
+// RewardUntilNEQ applies the NEQ predicate on the "reward_until" field.
+func RewardUntilNEQ(v time.Time) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldNEQ(FieldRewardUntil, v))
+}
+
+// RewardUntilIn applies the In predicate on the "reward_until" field.
+func RewardUntilIn(vs ...time.Time) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldIn(FieldRewardUntil, vs...))
+}
+
+// RewardUntilNotIn applies the NotIn predicate on the "reward_until" field.
+func RewardUntilNotIn(vs ...time.Time) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldNotIn(FieldRewardUntil, vs...))
+}
+
+// RewardUntilGT applies the GT predicate on the "reward_until" field.
+func RewardUntilGT(v time.Time) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldGT(FieldRewardUntil, v))
+}
+
+// RewardUntilGTE applies the GTE predicate on the "reward_until" field.
+func RewardUntilGTE(v time.Time) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldGTE(FieldRewardUntil, v))
+}
+
+// RewardUntilLT applies the LT predicate on the "reward_until" field.
+func RewardUntilLT(v time.Time) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldLT(FieldRewardUntil, v))
+}
+
+// RewardUntilLTE applies the LTE predicate on the "reward_until" field.
+func RewardUntilLTE(v time.Time) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldLTE(FieldRewardUntil, v))
+}
+
+// RewardUntilIsNil applies the IsNil predicate on the "reward_until" field.
+func RewardUntilIsNil() predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldIsNull(FieldRewardUntil))
+}
+
+// RewardUntilNotNil applies the NotNil predicate on the "reward_until" field.
+func RewardUntilNotNil() predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldNotNull(FieldRewardUntil))
 }
 
 // FilesIsNil applies the IsNil predicate on the "files" field.

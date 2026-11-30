@@ -1,6 +1,6 @@
 # 后端日志与请求追踪
 
-所有应用日志为逐行 JSON，包含 `time`、`level`、`process`、`request_id` 和 `message`。业务代码必须使用 `logging.Info(ctx)` 或 `logging.Warn(ctx)`；异常使用 `logging.Error(ctx, err)`。禁止直接使用全局 Zerolog 或标准库日志，生产导入检查会拒绝这些用法。
+每个进程写一个逐行 JSON 文件。每行含 `time`、`level`、`process` 和 `message`，请求和任务上下文另有 `request_id`。业务代码必须使用 `logging.Info(ctx)` 或 `logging.Warn(ctx)`；异常使用 `logging.Error(ctx, err)`。禁止直接使用全局 Zerolog 或标准库日志，生产导入检查会拒绝这些用法。
 
 ```go
 logging.Info(ctx).
@@ -37,9 +37,17 @@ LOG_MAX_AGE_DAYS=14
 LOG_COMPRESS=true
 ```
 
-应用分别写入 `admin.log`、`miniapi.log`、`worker.log`；迁移和示例数据命令写入 `migrate.log`、`seed.log`。文件由 [lumberjack v2.2.1](https://github.com/natefinch/lumberjack/tree/v2.2.1) 按大小自动轮换，旧文件带 UTC 时间戳并可压缩为 `.log.gz`。启动或轮换时按备份数量和保留天数清理；这些设置不是每日定时分割。不同实例应使用各自日志目录，避免多个进程实例同时写入同一文件。
+应用分别写入 `admin.log`、`miniapi.log`、`worker.log`；迁移、示例数据和管理员初始化命令分别写入 `migrate.log`、`seed.log`、`adminbootstrap.log`。文件由 [lumberjack v2.2.1](https://github.com/natefinch/lumberjack/tree/v2.2.1) 按大小自动轮换，旧文件带 UTC 时间戳并可压缩为 `.log.gz`。启动或轮换时按备份数量和保留天数清理；这些设置不是每日定时分割。不同实例应使用各自日志目录，避免多个进程实例同时写入同一文件。
 
 目录不可创建、目标不是普通文件、文件不可写或保留策略无效时，进程启动失败，不假装日志已经落盘。配置尚未读入或日志文件无法打开时，启动错误仅输出到标准错误；本地启动脚本会保存为对应 `.err.log`。正常应用日志直接写入轮换文件，不再复制到无限增长的 stdout 重定向文件。
+
+在项目根目录用 PowerShell 实时查看一个进程的全部日志。
+
+```powershell
+Get-Content .\artifacts\logs\admin.log -Encoding UTF8 -Tail 100 -Wait
+```
+
+小程序 API 使用 `miniapi.log`，后台任务使用 `worker.log`。数据库调用标记为 `kind=sql`，查询文本在 `db.query.text`。外部 HTTP 调用标记为 `kind=http_client`，记录操作名、耗时和可用的 HTTP 状态码。当前使用 PostgreSQL，项目没有 Redis 客户端。
 
 ## 后台任务
 
@@ -53,9 +61,9 @@ LOG_COMPRESS=true
 
 在 Windows 项目根目录运行 `./scripts/start-jaeger.ps1` 启动本地 Jaeger 和查询入口。三个应用进程从本地 `.env` 读取 `TRACE_OTLP_ENDPOINT=http://127.0.0.1:4318/v1/traces`，修改后重新启动应用。Jaeger 仅监听本机，链路在 `artifacts/jaeger/data` 保存 7 天。查询覆盖接入后导出的数据，刚完成的请求或异步任务需等批量导出后再查。
 
-用响应头 `X-Request-ID` 找到访问日志，再按其中的 `trace_id` 查询同一业务请求的 SQL、外部 HTTP 和异步任务。三个进程分别批量写入 `LOG_DIR/<进程>.trace.jsonl`，沿用日志轮换策略。配置 `TRACE_OTLP_ENDPOINT`（如 `http://127.0.0.1:4318/v1/traces`）可同时导出到 OTLP HTTP 收集器。`TRACE_SAMPLE_RATIO` 范围为 0～1，默认 1，worker 继承来源的采样决定。批量导出在进程强制退出或导出器长期阻塞时可能缺少 span，业务审计和通知状态以数据库记录为准。
+用响应头 `X-Request-ID` 找到访问日志，再按其中的 `trace_id` 查询同一业务请求的 SQL、外部 HTTP 和异步任务。操作结束时，链路记录立即写入 `LOG_DIR/<进程>.log`，和该进程的业务日志共用写入器。旧版本生成的 `.trace.jsonl` 可用于查阅历史。配置 `TRACE_OTLP_ENDPOINT`（如 `http://127.0.0.1:4318/v1/traces`）可同时导出到 OTLP HTTP 收集器。`TRACE_SAMPLE_RATIO` 控制远端采样，范围为 0～1，默认 1。即使取 0，本地仍记录 SQL 和远程调用。worker 向远端导出时继承来源的采样决定。远端批量导出在进程强制退出或导出器长期阻塞时可能缺少 span，业务审计和通知状态以数据库记录为准。
 
-HTTP span 记录路由模板或已知的服务操作、状态及耗时。数据库 span 记录操作类型和耗时。对于单条业务查询或写入，`db.query.text` 保留表名、列名和 `$1` 等绑定占位符，字面量显示为 `?`，注释被移除。驱动参数不会写入链路。多语句、管理命令、超过 64 KiB 或无法安全分词的语句只记录操作和耗时。该字段同时写入本地 trace 文件和 Jaeger，仅对更新后采集的请求生效。空闲轮询没有业务父 span 时不导出 SQL。微信通知的每次执行有独立消费 span，记录尝试次数和排队时长。外部 HTTP 调用保留进程内的父子关系，不向微信、腾讯云和 TOS 转发内部追踪标识。
+HTTP span 记录路由模板或已知的服务操作、状态及耗时。数据库 span 记录操作类型和耗时。对于单条业务查询或写入，`db.query.text` 保留表名、列名和 `$1` 等绑定占位符，字面量显示为 `?`，注释被移除。驱动参数不会写入链路。多语句、管理命令、超过 64 KiB 或无法安全分词的语句只记录操作和耗时。该字段写入本地进程日志，采样命中的业务链路也导出到 Jaeger。没有业务父 span 的后台 SQL 轮询只写入进程日志。微信通知的每次执行有独立消费 span，记录尝试次数和排队时长。外部 HTTP 调用保留进程内的父子关系，不向微信、腾讯云和 TOS 转发内部追踪标识。
 
 上线前用独立的 `cmd/migrate` 增加 `jobs.trace_parent` 字段，再启动新版 API 和 worker。
 

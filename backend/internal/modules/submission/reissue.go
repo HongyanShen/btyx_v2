@@ -129,7 +129,7 @@ func (s *Service) Reissue(ctx context.Context, actorID, id string, platform enum
 
 		allocatedAt := s.Now()
 		day := app.BusinessDay(allocatedAt)
-		quotaKey, err := tasks.DailyQuotaSlot(ctx, tx, assignmentRecord.UserID, day, policy.DailyLimit)
+		usage, err := tasks.LoadDailyUsage(ctx, tx.Client(), assignmentRecord.UserID, day)
 		if err != nil {
 			return "", err
 		}
@@ -148,7 +148,8 @@ func (s *Service) Reissue(ctx context.Context, actorID, id string, platform enum
 			SetExpiresAt(policy.Deadline(allocatedAt)).
 			SetRequestKey(requestKey).
 			SetActorID(actorID)
-		if quotaKey != "" {
+		// Reissues consume a regular slot when available and can proceed when full.
+		if quotaKey, quotaErr := usage.DistributionSlot(assignmentRecord.UserID, day, policy); quotaErr == nil {
 			createAssignment.SetQuotaKey(quotaKey)
 		}
 

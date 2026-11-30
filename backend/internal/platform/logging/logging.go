@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"sync/atomic"
 
 	"github.com/rs/zerolog"
 	"github.com/segmentio/ksuid"
@@ -20,7 +21,20 @@ type scope struct {
 	requestID string
 }
 
-var fallback = newScope(New(os.Stdout, "backend"), ksuid.New().String())
+var fallback atomic.Pointer[scope]
+
+func init() {
+	fallback.Store(newScope(New(os.Stdout, "backend"), ksuid.New().String()))
+}
+
+// UseProcessLogger also routes library callbacks with no request context to the process file.
+func UseProcessLogger(logger zerolog.Logger) func() {
+	process := newScope(logger, ksuid.New().String())
+	previous := fallback.Swap(process)
+	return func() {
+		fallback.CompareAndSwap(process, previous)
+	}
+}
 
 func New(writer io.Writer, process string) zerolog.Logger {
 	return zerolog.New(zerolog.SyncWriter(writer)).
@@ -49,6 +63,15 @@ func WithRequestID(ctx context.Context, requestID string) context.Context {
 
 func RequestID(ctx context.Context) string {
 	return current(ctx).requestID
+}
+
+// ContextRequestID is empty for work started outside an application request or job context.
+func ContextRequestID(ctx context.Context) string {
+	if attached, ok := ctx.Value(contextKey{}).(*scope); ok {
+		return attached.requestID
+	}
+
+	return ""
 }
 
 func From(ctx context.Context) *zerolog.Logger {
@@ -99,7 +122,7 @@ func current(ctx context.Context) *scope {
 		return attached
 	}
 
-	return fallback
+	return fallback.Load()
 }
 
 func newScope(base zerolog.Logger, requestID string) *scope {

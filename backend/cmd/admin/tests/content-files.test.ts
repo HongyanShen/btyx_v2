@@ -93,3 +93,19 @@ it("按已有图片数量校验剩余名额", async () => {
   expect(selected()).toEqual([...existing, "ninth-photo"]);
   expect(picker.disabled).toBe(true);
 });
+
+it("移除前一张附件后，更新预览序号并保留已加载的小图", () => {
+  const { widget } = attachmentPicker(["first", "second"]);
+  const [first, second] = widget.querySelectorAll("[data-file-item]");
+  const preview = document.createElement("button");
+  preview.dataset.gallerySingle = "second";
+  preview.setAttribute("aria-label", "预览附件 2");
+  const image = document.createElement("img");
+  preview.append(image);
+  second.append(preview);
+
+  first.remove();
+  syncMarketingFilePicker(widget);
+  expect(getByRole(widget, "button", { name: "预览附件 1" })).toBe(preview);
+  expect(preview.querySelector("img")).toBe(image);
+});

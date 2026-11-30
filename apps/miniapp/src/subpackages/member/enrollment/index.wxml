@@ -71,8 +71,8 @@
           <identity-photos
             id="identity-photos"
             disabled="{{submitting || agreementLoading}}"
-            retained-front="{{rejected && !!user.enrollment_document.front_file_id}}"
-            retained-back="{{rejected && !!user.enrollment_document.back_file_id}}"
+            front-id="{{document.front_file_id}}"
+            back-id="{{document.back_file_id}}"
             bind:photo="photoChanged"
             bind:busy="photoBusy"
             bind:recognize="identityRecognized"

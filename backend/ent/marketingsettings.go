@@ -35,6 +35,8 @@ type MarketingSettings struct {
 	DailyLimit int `json:"daily_limit,omitempty"`
 	// CreativeLimit holds the value of the "creative_limit" field.
 	CreativeLimit int `json:"creative_limit,omitempty"`
+	// AllowMixedClaims holds the value of the "allow_mixed_claims" field.
+	AllowMixedClaims bool `json:"allow_mixed_claims,omitempty"`
 	// CreativeOnline holds the value of the "creative_online" field.
 	CreativeOnline bool `json:"creative_online,omitempty"`
 	// ExpiryMode holds the value of the "expiry_mode" field.
@@ -67,7 +69,7 @@ func (*MarketingSettings) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case marketingsettings.FieldPriceFen:
 			values[i] = new(decimal.Decimal)
-		case marketingsettings.FieldPriceOverridden, marketingsettings.FieldOnline, marketingsettings.FieldCreativeOnline:
+		case marketingsettings.FieldPriceOverridden, marketingsettings.FieldOnline, marketingsettings.FieldAllowMixedClaims, marketingsettings.FieldCreativeOnline:
 			values[i] = new(sql.NullBool)
 		case marketingsettings.FieldDailyLimit, marketingsettings.FieldCreativeLimit, marketingsettings.FieldExpiryMinutes, marketingsettings.FieldSettlementWeekday, marketingsettings.FieldSettlementMonthDay, marketingsettings.FieldSettlementDelayMinutes, marketingsettings.FieldPlaybackCutoffMinutes, marketingsettings.FieldPlaybackDeferralPeriods:
 			values[i] = new(sql.NullInt64)
@@ -143,6 +145,12 @@ func (_m *MarketingSettings) assignValues(columns []string, values []any) error 
 				return fmt.Errorf("unexpected type %T for field creative_limit", values[i])
 			} else if value.Valid {
 				_m.CreativeLimit = int(value.Int64)
+			}
+		case marketingsettings.FieldAllowMixedClaims:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field allow_mixed_claims", values[i])
+			} else if value.Valid {
+				_m.AllowMixedClaims = value.Bool
 			}
 		case marketingsettings.FieldCreativeOnline:
 			if value, ok := values[i].(*sql.NullBool); !ok {
@@ -269,6 +277,9 @@ func (_m *MarketingSettings) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("creative_limit=")
 	builder.WriteString(fmt.Sprintf("%v", _m.CreativeLimit))
+	builder.WriteString(", ")
+	builder.WriteString("allow_mixed_claims=")
+	builder.WriteString(fmt.Sprintf("%v", _m.AllowMixedClaims))
 	builder.WriteString(", ")
 	builder.WriteString("creative_online=")
 	builder.WriteString(fmt.Sprintf("%v", _m.CreativeOnline))

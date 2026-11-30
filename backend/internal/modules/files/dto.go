@@ -26,11 +26,13 @@ type UploadTicket struct {
 }
 
 type DownloadDTO struct {
-	Storage   enum.FileStorage   `json:"storage"`
-	Name      string             `json:"name"`
-	MediaType enum.FileMediaType `json:"media_type"`
-	URL       string             `json:"url"`
-	ExpiresAt *time.Time         `json:"expires_at"`
+	PreviewState enum.VideoPreviewState `json:"preview_state,omitempty"`
+	PosterURL    string                 `json:"poster_url,omitempty"`
+	Storage      enum.FileStorage       `json:"storage"`
+	Name         string                 `json:"name"`
+	MediaType    enum.FileMediaType     `json:"media_type"`
+	URL          string                 `json:"url"`
+	ExpiresAt    *time.Time             `json:"expires_at"`
 }
 
 func toDTO(record *ent.FileObject) DTO {

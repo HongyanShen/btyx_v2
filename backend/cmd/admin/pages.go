@@ -378,7 +378,19 @@ func (admin *admin) workspace(ctx *gin.Context, page workspacePage) workspaceDat
 	account := currentOperator(ctx)
 
 	groups := navigation(account, page.Path)
-	admin.addPendingCounts(ctx, account, groups)
+	counts, err := admin.pendingCounts(ctx, groups)
+	if err != nil {
+		logging.Error(ctx.Request.Context(), err).Msg("读取菜单待办数失败")
+	}
+
+	for i, group := range groups {
+		for j, entry := range group.Entries {
+			count := counts[entry.Path]
+			group.Entries[j].Pending = count
+			groups[i].Pending += count
+		}
+	}
+
 	return workspaceData{
 		Title: page.Label,
 		Path:  page.Path,

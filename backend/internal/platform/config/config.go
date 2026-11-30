@@ -27,6 +27,7 @@ type Config struct {
 	UploadDir              string
 	WechatAppID            string
 	WechatAppSecret        string
+	WechatMiniprogramState string
 	IdentityOCRSecretID    string
 	IdentityOCRSecretKey   string
 	Demo                   bool
@@ -46,6 +47,7 @@ func Load(path string) (Config, error) {
 	v.AutomaticEnv()
 	v.SetDefault("ADMIN_WEB_ADDR", "127.0.0.1:8083")
 	v.SetDefault("ADMIN_WEB_SECURE_COOKIE", false)
+	v.SetDefault("WECHAT_MINIPROGRAM_STATE", "formal")
 	v.SetDefault("TOS_OBJECT_PREFIX", "btyx-v2/dev/")
 	v.SetDefault("TRACE_SAMPLE_RATIO", 1.0)
 	v.SetDefault("LOG_DIR", "artifacts/logs")
@@ -76,6 +78,7 @@ func Load(path string) (Config, error) {
 		UploadDir:              v.GetString("UPLOAD_DIR"),
 		WechatAppID:            v.GetString("WECHAT_APP_ID"),
 		WechatAppSecret:        v.GetString("WECHAT_APP_SECRET"),
+		WechatMiniprogramState: v.GetString("WECHAT_MINIPROGRAM_STATE"),
 		IdentityOCRSecretID:    v.GetString("TENCENT_OCR_SECRET_ID"),
 		IdentityOCRSecretKey:   v.GetString("TENCENT_OCR_SECRET_KEY"),
 	}
@@ -85,6 +88,12 @@ func Load(path string) (Config, error) {
 
 	if !SchemaName.MatchString(c.Schema) {
 		return c, fmt.Errorf("数据库 schema 必须使用 btyx_ 前缀及安全字符")
+	}
+
+	switch c.WechatMiniprogramState {
+	case "developer", "trial", "formal":
+	default:
+		return c, fmt.Errorf("WECHAT_MINIPROGRAM_STATE 必须是 developer、trial 或 formal")
 	}
 
 	if (c.IdentityOCRSecretID == "") != (c.IdentityOCRSecretKey == "") {

@@ -71,6 +71,12 @@ const AuditPlatform = Object.freeze({
   AuditPlatformMiniapp: "miniapp",
 });
 
+const CreativeDifficulty = Object.freeze({
+  CreativeEasy: "easy",
+  CreativeMedium: "medium",
+  CreativeHard: "hard",
+});
+
 const CreativeWorkStatus = Object.freeze({
   CreativeDraft: "draft",
   CreativePending: "pending",
@@ -210,6 +216,13 @@ const TaskStep = Object.freeze({
   StepSettle: "settle",
 });
 
+const VideoPreviewState = Object.freeze({
+  PreviewRunning: "running",
+  PreviewReady: "ready",
+  PreviewFailed: "failed",
+  PreviewDelayed: "delayed",
+});
+
 const Visibility = Object.freeze({
   VisibilityUnchecked: "unchecked",
   VisibilityManualVerified: "manual_verified",
@@ -245,6 +258,7 @@ module.exports = Object.freeze({
   AssignmentStatus,
   AuditAction,
   AuditPlatform,
+  CreativeDifficulty,
   CreativeWorkStatus,
   DeliveryState,
   EnrollmentAge,
@@ -264,6 +278,7 @@ module.exports = Object.freeze({
   SubmissionStatus,
   SubscriptionResult,
   TaskStep,
+  VideoPreviewState,
   Visibility,
   WechatTransferState,
   WithdrawalStatus,

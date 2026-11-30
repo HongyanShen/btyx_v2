@@ -31,6 +31,8 @@ const (
 	FieldDailyLimit = "daily_limit"
 	// FieldCreativeLimit holds the string denoting the creative_limit field in the database.
 	FieldCreativeLimit = "creative_limit"
+	// FieldAllowMixedClaims holds the string denoting the allow_mixed_claims field in the database.
+	FieldAllowMixedClaims = "allow_mixed_claims"
 	// FieldCreativeOnline holds the string denoting the creative_online field in the database.
 	FieldCreativeOnline = "creative_online"
 	// FieldExpiryMode holds the string denoting the expiry_mode field in the database.
@@ -68,6 +70,7 @@ var Columns = []string{
 	FieldOnline,
 	FieldDailyLimit,
 	FieldCreativeLimit,
+	FieldAllowMixedClaims,
 	FieldCreativeOnline,
 	FieldExpiryMode,
 	FieldExpiryMinutes,
@@ -110,6 +113,8 @@ var (
 	DefaultCreativeLimit int
 	// CreativeLimitValidator is a validator for the "creative_limit" field. It is called by the builders before save.
 	CreativeLimitValidator func(int) error
+	// DefaultAllowMixedClaims holds the default value on creation for the "allow_mixed_claims" field.
+	DefaultAllowMixedClaims bool
 	// DefaultCreativeOnline holds the default value on creation for the "creative_online" field.
 	DefaultCreativeOnline bool
 	// DefaultExpiryMinutes holds the default value on creation for the "expiry_minutes" field.
@@ -204,6 +209,11 @@ func ByDailyLimit(opts ...sql.OrderTermOption) OrderOption {
 // ByCreativeLimit orders the results by the creative_limit field.
 func ByCreativeLimit(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldCreativeLimit, opts...).ToFunc()
+}
+
+// ByAllowMixedClaims orders the results by the allow_mixed_claims field.
+func ByAllowMixedClaims(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAllowMixedClaims, opts...).ToFunc()
 }
 
 // ByCreativeOnline orders the results by the creative_online field.

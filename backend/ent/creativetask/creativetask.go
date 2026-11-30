@@ -33,6 +33,16 @@ const (
 	FieldCopyText = "copy_text"
 	// FieldTopics holds the string denoting the topics field in the database.
 	FieldTopics = "topics"
+	// FieldDifficulty holds the string denoting the difficulty field in the database.
+	FieldDifficulty = "difficulty"
+	// FieldIdeas holds the string denoting the ideas field in the database.
+	FieldIdeas = "ideas"
+	// FieldRestrictions holds the string denoting the restrictions field in the database.
+	FieldRestrictions = "restrictions"
+	// FieldMaterialNote holds the string denoting the material_note field in the database.
+	FieldMaterialNote = "material_note"
+	// FieldRewardUntil holds the string denoting the reward_until field in the database.
+	FieldRewardUntil = "reward_until"
 	// FieldFiles holds the string denoting the files field in the database.
 	FieldFiles = "files"
 	// FieldPlatforms holds the string denoting the platforms field in the database.
@@ -69,6 +79,11 @@ var Columns = []string{
 	FieldMediaType,
 	FieldCopyText,
 	FieldTopics,
+	FieldDifficulty,
+	FieldIdeas,
+	FieldRestrictions,
+	FieldMaterialNote,
+	FieldRewardUntil,
 	FieldFiles,
 	FieldPlatforms,
 	FieldCreationFen,
@@ -117,6 +132,16 @@ func MediaTypeValidator(mt enum.FileMediaType) error {
 		return nil
 	default:
 		return fmt.Errorf("creativetask: invalid enum value for media_type field: %q", mt)
+	}
+}
+
+// DifficultyValidator is a validator for the "difficulty" field enum values. It is called by the builders before save.
+func DifficultyValidator(d enum.CreativeDifficulty) error {
+	switch d {
+	case "easy", "medium", "hard":
+		return nil
+	default:
+		return fmt.Errorf("creativetask: invalid enum value for difficulty field: %q", d)
 	}
 }
 
@@ -171,6 +196,31 @@ func ByCopyText(opts ...sql.OrderTermOption) OrderOption {
 // ByTopics orders the results by the topics field.
 func ByTopics(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldTopics, opts...).ToFunc()
+}
+
+// ByDifficulty orders the results by the difficulty field.
+func ByDifficulty(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDifficulty, opts...).ToFunc()
+}
+
+// ByIdeas orders the results by the ideas field.
+func ByIdeas(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldIdeas, opts...).ToFunc()
+}
+
+// ByRestrictions orders the results by the restrictions field.
+func ByRestrictions(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRestrictions, opts...).ToFunc()
+}
+
+// ByMaterialNote orders the results by the material_note field.
+func ByMaterialNote(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldMaterialNote, opts...).ToFunc()
+}
+
+// ByRewardUntil orders the results by the reward_until field.
+func ByRewardUntil(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRewardUntil, opts...).ToFunc()
 }
 
 // ByCreationFen orders the results by the creation_fen field.

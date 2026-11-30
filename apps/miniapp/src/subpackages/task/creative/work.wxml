@@ -1,0 +1,57 @@
+<view class="work-panel work-overview" bindtap="showBrief" aria-role="link">
+  <view class="work-row"><text class="work-title">{{task.title}}</text><text class="work-more">看要求 ›</text></view>
+  <view class="brief-copy">{{task.kind}} · 发 {{task.platformNames}} · 领取于 {{work.business_date}}</view>
+  <text wx:if="{{stage < 4}}" class="work-deadline">投稿截止 {{task.end}}，截止前要交作品并发布、交链接</text>
+</view>
+<view class="work-steps">
+  <view wx:for="{{steps}}" wx:key="*this" class="work-step {{index < stage ? 'done' : index === stage ? (work.status === 'rejected' ? 'rejected' : 'active') : ''}}">
+    <text>{{index < stage ? '✓' : index + 1}}</text>{{item}}
+  </view>
+</view>
+<view wx:if="{{work.status === 'rejected'}}" id="work-current" class="work-panel work-rejection">
+  <view class="work-title">作品被驳回</view><view class="brief-copy">{{work.reason}}</view>
+</view>
+<view wx:if="{{work.status === 'draft' || work.status === 'rejected'}}" id="{{work.status === 'draft' ? 'work-current' : 'work-upload'}}" class="work-panel">
+  <view class="work-title">上传作品</view>
+  <view class="brief-copy">上传{{task.kind === '视频' ? '剪好的视频' : '要发的图片'}}，审核通过后再发布。</view>
+  <upload-preview file-ids="{{files}}" local-media="{{localMedia}}" video="{{task.kind === '视频'}}" />
+  <button class="work-pick" bindtap="selectFiles" disabled="{{busy}}">{{files.length ? '已选 ' + files.length + ' 个作品（点击重选）' : '＋ 选择' + (task.kind === '视频' ? '视频' : '图片')}}</button>
+  <view class="brief-copy">发布文案{{task.topics ? '（带上必带话题 ' + task.topics + '）' : ''}}</view>
+  <textarea class="work-input" value="{{copy}}" placeholder="写要发的文案和话题" bindinput="editCopy" maxlength="-1" />
+  <button class="work-primary submit-work" disabled="{{busy}}" bindtap="submit">{{work.status === 'rejected' ? '重新提交审核' : '提交审核'}}</button>
+</view>
+<view wx:elif="{{work.status === 'pending'}}" id="work-current" class="work-panel">
+  <view class="work-title">作品审核中</view><view class="brief-copy">运营审核通过后，再去发布。</view>
+</view>
+<view wx:elif="{{work.status === 'approved'}}" id="work-current" class="work-panel">
+  <view class="work-title">审核通过，可以发布了</view><view class="brief-copy">按审核通过的作品和文案，发到{{task.platformNames}}，再交发布链接。</view>
+  <view wx:for="{{platformRows}}" wx:key="id" class="work-field">
+    <text>{{item.label}}</text>
+    <textarea class="work-input" data-platform="{{item.id}}" value="{{urls[item.id]}}" placeholder="粘贴{{item.label}}分享内容" bindinput="editUrl" maxlength="-1" />
+  </view>
+  <button class="work-primary submit-links" disabled="{{busy}}" bindtap="submitLinks">交链接</button>
+</view>
+<view wx:if="{{files.length && work.status !== 'draft' && work.status !== 'rejected'}}" class="work-panel">
+  <view class="work-title">已提交的作品</view>
+  <upload-preview file-ids="{{files}}" local-media="{{localMedia}}" video="{{task.kind === '视频'}}" />
+</view>
+<view wx:if="{{work.links.length}}" id="{{work.status === 'linked' ? 'work-current' : 'work-evidence'}}" class="work-panel">
+  <view class="work-title">{{work.status === 'linked' ? '已交链接 · 点赞截图与兑奖' : '兑奖结果'}}</view>
+  <view wx:for="{{work.links}}" wx:key="platform" class="work-field">
+    <view>{{item.label}}　{{item.likes === null ? '点赞待核实' : item.likes + ' 赞'}}　{{item.reward}}</view>
+    <view wx:if="{{item.reason}}" class="brief-copy">截图退回原因　{{item.reason}}</view>
+    <upload-preview wx:if="{{item.screenshot}}" file-id="{{item.screenshot}}" local-media="{{localMedia}}" />
+    <view class="work-actions">
+      <button wx:if="{{work.status === 'linked'}}" class="brief-link upload-evidence" disabled="{{busy}}" data-platform="{{item.platform}}" bindtap="evidence">{{item.screenshot ? '更换' : '上传'}}点赞截图</button>
+    </view>
+  </view>
+</view>
+<view wx:if="{{work.earnings.length}}" id="{{work.status === 'rewarded' ? 'work-current' : 'work-earnings'}}" class="work-panel">
+  <view class="work-title">{{work.paid ? '已结算' : '奖励明细'}}</view>
+  <view wx:for="{{work.earnings}}" wx:key="likes_reward" class="work-field">
+    <view class="work-row"><text>{{item.likes_reward ? '点赞奖励' : '创作费 + 发布费'}}</text><text>¥{{item.amount}}</text></view>
+    <text class="brief-copy">{{item.amount_fen === '0' ? '未达奖励档' : item.batch_id ? '已入账' : item.date + ' 待结算'}}</text>
+  </view>
+  <navigator wx:if="{{work.paid}}" class="work-primary wallet-link" open-type="switchTab" url="/pages/wallet/index">去收益看看</navigator>
+</view>
+<view wx:if="{{actionError}}" class="brief-error" aria-role="alert">{{actionError}}</view>

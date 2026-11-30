@@ -1,0 +1,63 @@
+{{define "creative-editor"}}
+<dialog class="server-dialog creative-editor" aria-labelledby="creative-editor-title" data-close-guard>
+  <header>
+    <div><h3 id="creative-editor-title">新建创作任务</h3>
+      <p class="creative-note">上架后所有分发员都能在小程序「创作任务」里看到、自己领（每人每天 {{.DailyLimit}} 个）</p>
+    </div>
+    <button type="button" class="creative-close" aria-label="关闭" data-close-dialog>×</button>
+  </header>
+  <form data-creative-action="create" novalidate>
+    <div class="creative-fields">
+      <label for="creative-title">任务标题</label><input id="creative-title" name="title" required>
+      <label for="creative-type">类型</label><div><select id="creative-type" name="media_type"><option value="video/mp4">视频</option><option value="image/jpeg">图文</option></select></div>
+      <span id="creative-platforms">发布平台</span>
+      <div class="creative-inline" role="group" aria-labelledby="creative-platforms">
+        <label><input type="checkbox" name="platforms" value="dy" checked> 抖音</label>
+        <label><input type="checkbox" name="platforms" value="xhs"> 小红书</label>
+        <small>每个任务自己定，可以只发抖音</small>
+      </div>
+      <label for="creative-fee">创作费</label>
+      <div class="creative-inline creative-fee">¥ <input name="fee" id="creative-fee" inputmode="decimal" value="20" required><small>按任务难度定</small>
+        <label for="creative-difficulty">难度</label><select id="creative-difficulty" name="difficulty"><option value="easy">简单</option><option value="medium">中等</option><option value="hard">较难</option></select>
+      </div>
+      <span>发布费</span><div>每个平台 ¥{{.PriceYuan}}（和分发一样，在「营销设置」里改）</div>
+      <label for="creative-how">参与方式</label><div class="creative-long-text"><textarea id="creative-how" name="requirements" required placeholder="说明分发员需要完成的创作和发布步骤"></textarea></div>
+      <label for="creative-copy">文案要求</label><div class="creative-long-text"><textarea id="creative-copy" name="copy_text" placeholder="选填，留空表示文案内容不限"></textarea></div>
+      <label for="creative-topics">必带话题</label><div><input id="creative-topics" name="topics"><small>多个话题用空格隔开</small></div>
+      <label for="creative-ideas">内容建议</label><div><input id="creative-ideas" name="ideas"><small>多条建议用顿号隔开</small></div>
+      <label for="creative-restrictions">禁止事项</label><input id="creative-restrictions" name="restrictions" value="禁止刷赞；禁止用 AI 工具生成；禁止恶意投稿">
+      {{if .CanUpload}}<span id="creative-material-label">可用素材</span>
+      <div class="creative-material" role="group" aria-labelledby="creative-material-label" data-file-widget data-media="mixed" data-can-download="{{.CanFiles}}">
+        <label class="server-button creative-attach">上传素材<input type="file" data-file-picker multiple accept="image/jpeg,image/png,image/gif,image/webp,video/mp4" aria-label="上传素材"></label>
+        <small data-file-status role="status" hidden></small>
+        <div class="attachment-previews" data-file-list></div>
+      </div>{{end}}
+      <span id="creative-tiers-label">点赞奖励档位</span>
+      <div data-creative-tiers role="group" aria-labelledby="creative-tiers-label">
+        <table class="creative-tiers-table"><thead><tr><th>点赞从</th><th>到</th><th>奖励（元）</th><th></th></tr></thead><tbody></tbody></table>
+        <template data-tier-template><tr data-creative-tier>
+          <td><input name="tier_likes" type="number" min="1" aria-label="点赞从" required></td>
+          <td><input name="tier_upper" type="number" min="1" aria-label="到" required></td>
+          <td><input name="tier_reward" inputmode="decimal" aria-label="奖励（元）" required></td>
+          <td><button type="button" class="creative-delete" data-remove-tier>删除</button></td>
+        </tr></template>
+        <button type="button" class="server-button creative-secondary" data-add-tier>＋ 加一档</button>
+        <small>最高一档的“到”只是显示用，超过也按这一档发</small>
+      </div>
+      <span data-like-mode hidden>两个平台都发时</span><div class="creative-inline" data-like-mode hidden>
+        <label><input type="radio" name="like_mode" value="separate" checked> 每个平台各自对档、奖励相加</label>
+        <label><input type="radio" name="like_mode" value="combined"> 两个平台点赞加起来对档</label>
+      </div>
+      <label for="creative-days">发布满几天</label><div class="creative-inline"><input type="number" min="1" max="3660" id="creative-days" name="days" value="3" required> 天以上才算</div>
+      <span>投稿时间</span><div class="creative-dates">
+        <label><span class="creative-sr">投稿开始（北京时间）</span><admin-datetime><input name="start" type="datetime-local" value="{{.Start}}" required></admin-datetime></label> 至
+        <label><span class="creative-sr">投稿截止（北京时间）</span><admin-datetime><input name="end" type="datetime-local" value="{{.End}}" required></admin-datetime></label>
+      </div>
+      <span>兑奖时间</span><div><div class="creative-dates">
+        <label><span class="creative-sr">兑奖时间（北京时间）</span><admin-datetime><input name="reward" type="datetime-local" value="{{.RewardStart}}" required></admin-datetime></label> 至
+        <label><span class="creative-sr">兑奖截止（北京时间）</span><admin-datetime><input name="reward_end" type="datetime-local" value="{{.RewardEnd}}" required></admin-datetime></label>
+      </div><small>按北京时间对档，奖励按营销结算设置入账</small></div>
+    </div>
+    <footer><output role="status"></output><button type="button" class="server-button creative-secondary" data-close-dialog>取消</button><button type="submit" class="server-button server-primary">新建并上架</button></footer>
+  </form>
+</dialog>{{end}}

@@ -1,0 +1,118 @@
+.brief {
+  padding: 0 28rpx calc(166rpx + env(safe-area-inset-bottom));
+}
+.brief-hero {
+  margin: 0 -28rpx 24rpx;
+  padding: 28rpx 36rpx 32rpx;
+  border-radius: 0 0 44rpx 44rpx;
+  background: linear-gradient(180deg, #e9e5f7, #f6f5fa);
+}
+.brief-chip, .brief-tag {
+  display: inline-block;
+  border-radius: 12rpx;
+  overflow-wrap: anywhere;
+}
+.brief-chip { padding: 4rpx 16rpx; background: #fff; font-size: 22rpx; }
+.brief-title { margin-top: 20rpx; font-size: 38rpx; font-weight: 800; line-height: 1.35; overflow-wrap: anywhere; }
+.brief-money { display: flex; gap: 16rpx; margin-top: 28rpx; }
+.brief-money > view {
+  flex: 1; min-width: 0; padding: 16rpx 20rpx; border-radius: 24rpx;
+  background: white; color: #6b6494; font-size: 22rpx;
+}
+.brief-money text, .brief-total text {
+  display: block; margin-top: 4rpx; color: #2d2654; font-size: 32rpx;
+  font-weight: 700; line-height: 1.35; overflow-wrap: anywhere;
+}
+.brief-money .brief-high { color: #e5484d; font-size: 38rpx; }
+.brief-panel, .work-panel, .work-steps {
+  margin-bottom: 24rpx; padding: 28rpx; border-radius: 32rpx;
+  background: #fff; box-shadow: 0 2rpx 4rpx rgba(45,38,84,.05), 0 8rpx 28rpx rgba(45,38,84,.04);
+}
+.brief-heading {
+  display: flex; align-items: center; gap: 12rpx; margin: 32rpx 0 16rpx;
+  font-size: 28rpx; font-weight: 800;
+}
+.brief-heading:first-child { margin-top: 0; }
+.brief-heading::before {
+  content: ""; width: 8rpx; height: 28rpx; border-radius: 4rpx;
+  background: linear-gradient(135deg,#8b82be,#7b72aa);
+}
+.brief-copy, .brief-note, .brief-reminder { color: #6b6494; font-size: 26rpx; line-height: 1.55; }
+.brief-copy { white-space: pre-wrap; overflow-wrap: anywhere; }
+.brief-tags, .work-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10rpx; }
+.brief-step {
+  display: flex; align-items: center; gap: 10rpx; padding: 8rpx 20rpx 8rpx 8rpx;
+  background: #f6f5fa; color: #3b3568; border-radius: 28rpx; font-size: 24rpx;
+}
+.brief-step text {
+  width: 36rpx; line-height: 36rpx; border-radius: 50%; text-align: center;
+  background: linear-gradient(135deg,#8b82be,#7b72aa); color: #fff; font-size: 22rpx;
+}
+.brief-tag { padding: 4rpx 12rpx; color: #3b3568; background: #f0edf8; font-size: 24rpx; }
+.brief-idea { background: #f6f5fa; }
+.brief-manual { margin-top: 12rpx; padding: 14rpx 18rpx; border-radius: 16rpx; background: #f6f5fa; color: #6b6494; font-size: 24rpx; }
+.manual-topics { display: block; padding-top: 8rpx; color: #2d2654; white-space: pre-wrap; overflow-wrap: anywhere; }
+button.brief-link {
+  flex: none; width: auto; margin: 0; padding: 4rpx 12rpx; border: 1px solid #e2dff0;
+  border-radius: 16rpx; background: white; color: #756ba5; font-size: 23rpx; line-height: 1.5;
+}
+.brief-file, .brief-tier, .brief-dates, .brief-bar, .work-row {
+  display: flex; align-items: center; gap: 16rpx;
+}
+.brief-file, .work-row { justify-content: space-between; }
+.brief-file { padding: 12rpx 0; font-size: 26rpx; overflow-wrap: anywhere; }
+.brief-tier { margin: 10rpx 0; }
+.brief-track {
+  position: relative; flex: 1; min-width: 0; overflow: hidden;
+  border-radius: 26rpx; background: #f6f5fa;
+}
+.brief-fill {
+  position: absolute; top: 0; bottom: 0; left: 0; min-width: 28%; max-width: 100%;
+  border-radius: 26rpx; background: linear-gradient(90deg,#ffe3e3,#ffb8b8);
+}
+.brief-track text { position: relative; padding: 0 20rpx; color: #3b3568; font-size: 25rpx; line-height: 52rpx; }
+.brief-tier-amount {
+  min-width: 116rpx; max-width: 45%; text-align: right; overflow-wrap: anywhere;
+  color: #e5484d; font-size: 30rpx; font-weight: 700;
+}
+.brief-note { margin-top: 16rpx; font-size: 24rpx; }
+.brief-dates > view { flex: 1; min-width: 0; padding: 16rpx 20rpx; border-radius: 20rpx; background: #f6f5fa; }
+.brief-dates > view > view { font-size: 24rpx; font-weight: 650; line-height: 1.5; }
+.brief-dates text { color: #9d97b8; font-size: 22rpx; }
+.brief-reminder { text-align: center; font-size: 24rpx; }
+.brief-footer {
+  position: fixed; z-index: 2; left: 0; right: 0; bottom: 0;
+  padding: 20rpx 28rpx calc(24rpx + env(safe-area-inset-bottom));
+  border-top: 1rpx solid #e2dff0; background: white;
+}
+.brief-total { max-width: 42%; color: #9d97b8; font-size: 22rpx; }
+.brief-total text { color: #3b3568; font-size: 36rpx; }
+button.brief-claim, .work-primary {
+  margin: 0; padding: 0 18rpx; border-radius: 48rpx; text-align: center; line-height: 88rpx;
+  color: #fff; background: linear-gradient(135deg,#8b82be,#7b72aa); font-size: 30rpx; font-weight: 700;
+}
+button.brief-claim { flex: 1; min-width: 0; }
+button.brief-claim[disabled], button.work-primary[disabled] { background: #e2dff0; color: #6b6494; }
+.brief-error { padding: 14rpx 20rpx; margin-bottom: 14rpx; border-radius: 14rpx; color: #a13943; background: #fff0f0; font-size: 26rpx; }
+.work-title { font-size: 30rpx; font-weight: 700; overflow-wrap: anywhere; }
+.work-more { flex: none; font-size: 24rpx; color: #3b3568; }
+.work-panel .brief-copy { margin: 8rpx 0; }
+.work-deadline { display: inline-block; margin-top: 6rpx; padding: 8rpx 16rpx; border-radius: 16rpx; background: #fff6e6; color: #8a4b12; font-size: 24rpx; }
+.work-steps { display: flex; padding: 24rpx 10rpx; }
+.work-step { flex: 1; min-width: 0; text-align: center; color: #9d97b8; font-size: 20rpx; }
+.work-step text { display: block; width: 44rpx; line-height: 44rpx; margin: 0 auto 8rpx; background: #e2dff0; border-radius: 50%; font-size: 22rpx; }
+.work-step.active { color: #3b3568; font-weight: 700; }
+.work-step.active text { background: #3b3568; color: white; }
+.work-step.done { color: #2b8a3e; }
+.work-step.done text { background: #2b8a3e; color: white; }
+.work-step.rejected { color: #c23030; }
+.work-step.rejected text { background: #e5484d; color: white; }
+.work-rejection { background: #fff5f5; color: #c23030; }
+button.work-pick {
+  width: 100%; padding: 32rpx 24rpx; margin: 16rpx 0; line-height: 1.5;
+  border: 1px dashed #c9c4e0; border-radius: 24rpx; color: #3b3568; background: #f6f5fa; font-size: 26rpx;
+}
+.work-input { display: block; width: 100%; height: 150rpx; margin: 10rpx 0 20rpx; padding: 16rpx; border: 1px solid #e2dff0; border-radius: 20rpx; font-size: 26rpx; }
+.work-field { margin: 18rpx 0; font-size: 26rpx; }
+.work-actions { margin-top: 10rpx; }
+.work-primary { display: block; width: 100%; margin-top: 20rpx; }

@@ -21,6 +21,8 @@ func (CreativeTier) Fields() []ent.Field {
 
 		field.Int("likes").Positive(),
 
+		field.Int("upper_likes").Positive().Optional(),
+
 		field.Other("reward_fen", decimal.Decimal{}).SchemaType(map[string]string{dialect.Postgres: "numeric(24,0)"}),
 	}
 }

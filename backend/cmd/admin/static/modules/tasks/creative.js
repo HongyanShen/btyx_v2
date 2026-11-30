@@ -1,5 +1,14 @@
 import { post } from "../../api/client.js";
-import { upload, download } from "../../api/files.js";
+import { download } from "../../api/files.js";
+import { releaseMarketingCovers } from "./marketing-covers.js";
+import {
+  finishCreativeAction,
+  showCreativeAction,
+  showCreativeSuccess,
+  showFileError,
+} from "./creative-feedback.js";
+
+showCreativeSuccess();
 
 function fen(raw) {
   const value = String(raw).trim();
@@ -11,30 +20,63 @@ function fen(raw) {
 
 async function createTask(data) {
   const amounts = data.getAll("tier_reward");
-  const tiers = data.getAll("tier_likes").map((likes, i) => ({
-    likes: Number(likes),
-    reward_fen: fen(amounts[i]),
-  }));
-  const files = [];
-  for (const file of data.getAll("materials")) {
-    if (file.size) files.push(await upload(file));
-  }
-  return post("/creative/tasks", {
-    title: data.get("title"),
-    requirements: data.get("requirements"),
-    copy_text: data.get("copy_text"),
-    topics: data.get("topics"),
-    media_type: data.get("media_type"),
-    files,
-    platforms: data.getAll("platforms"),
-    creation_fen: fen(data.get("fee")),
-    tiers,
-    combined_likes: data.has("combined"),
-    publish_days: Number(data.get("days")),
-    starts_at: data.get("start") + ":00+08:00",
-    ends_at: data.get("end") + ":00+08:00",
-    reward_at: data.get("reward") + ":00+08:00",
+  const uppers = data.getAll("tier_upper");
+  const tiers = data.getAll("tier_likes").map((value, index) => {
+    const likes = Number(value);
+    const upper = Number(uppers[index]);
+    const reward = fen(amounts[index]);
+    if (upper <= likes || (index && Number(uppers[index - 1]) !== likes))
+      throw new Error("请检查点赞区间，相邻档位的边界须一致");
+    if (reward === "0") throw new Error("奖励须大于零");
+    return { likes, upper_likes: upper, reward_fen: reward };
   });
+  const start = data.get("start"),
+    end = data.get("end");
+  const reward = data.get("reward"),
+    rewardEnd = data.get("reward_end");
+  if (start >= end || reward < end || rewardEnd <= reward)
+    throw new Error("请检查投稿和兑奖时间，兑奖须在投稿截止后，截止须晚于开始");
+  const fee = fen(data.get("fee"));
+  const platforms = data.getAll("platforms");
+  return post("/creative/tasks", {
+    title: data.get("title").trim(),
+    requirements: data.get("requirements").trim(),
+    copy_text: data.get("copy_text").trim() || "文案内容不限",
+    topics: data.get("topics").trim(),
+    difficulty: data.get("difficulty"),
+    ideas: data.get("ideas").trim(),
+    restrictions: data.get("restrictions").trim(),
+    media_type: data.get("media_type"),
+    files: data.getAll("files"),
+    platforms,
+    creation_fen: fee,
+    tiers,
+    combined_likes:
+      platforms.length > 1 && data.get("like_mode") === "combined",
+    publish_days: Number(data.get("days")),
+    starts_at: start + ":00+08:00",
+    ends_at: end + ":00+08:00",
+    reward_at: reward + ":00+08:00",
+    reward_until: rewardEnd + ":00+08:00",
+  });
+}
+
+function validateFields(form, fields) {
+  const invalid = Array.from(fields).find(
+    (field) => field.willValidate && !field.validity.valid,
+  );
+  if (!invalid) return true;
+  const label =
+    invalid.getAttribute("aria-label") ||
+    invalid.labels?.[0]?.textContent.trim() ||
+    "此项";
+  const output = form.querySelector("output");
+  output.textContent = invalid.validity.valueMissing
+    ? "请填写" + label
+    : label + "，" + invalid.validationMessage;
+  invalid.setAttribute("aria-invalid", "true");
+  invalid.focus();
+  return false;
 }
 
 document.addEventListener("submit", async (event) => {
@@ -42,35 +84,29 @@ document.addEventListener("submit", async (event) => {
   if (!form) return;
   event.preventDefault();
   const button = event.submitter;
-  if (form.dataset.busy || !button) return;
-  if (button.dataset.confirm && !window.confirm(button.dataset.confirm)) return;
-  const output = form.querySelector("output");
-  const data = new FormData(form);
-  form.dataset.busy = "true";
-  button.disabled = true;
-  output.textContent = "正在提交";
-  const id = form.dataset.id;
-  try {
-    switch (form.dataset.creativeAction) {
-      case "create":
-        await createTask(data);
-        break;
-      case "visibility":
-        await post("/creative/tasks/" + id + "/visibility", {
-          online: form.dataset.online === "true",
-        });
-        break;
-      case "review":
-        await post("/creative/works/" + id + "/review", {
-          revision: Number(form.dataset.revision),
-          approve: button.value === "approve",
-          reason: button.value === "approve" ? "" : data.get("reason"),
-        });
-        break;
-      case "award": {
-        const inputs = [...form.querySelectorAll("input[data-platform]")];
-        if (inputs.some((input) => !input.dataset.shot || !input.value))
-          throw new Error("请先收齐截图并逐个平台填写点赞数");
+  if (
+    form.dataset.busy ||
+    !button ||
+    form.querySelector('[data-file-widget][aria-busy="true"]')
+  )
+    return;
+  if (!validateFields(form, form.elements)) return;
+  if (button.dataset.confirm) {
+    const id = form.dataset.id;
+    if (form.dataset.creativeAction === "visibility") {
+      const online = form.dataset.online === "true";
+      showCreativeAction(button, async () => {
+        await post("/creative/tasks/" + id + "/visibility", { online });
+        return online ? "创作任务已上架" : "创作任务已下架";
+      });
+    } else if (form.dataset.creativeAction === "award") {
+      const inputs = [...form.querySelectorAll("input[data-platform]")];
+      if (inputs.some((input) => !input.dataset.shot || !input.value)) {
+        form.querySelector("output").textContent =
+          "请先收齐截图并逐个平台填写点赞数";
+        return;
+      }
+      showCreativeAction(button, async () => {
         await post("/creative/works/" + id + "/award", {
           links: inputs.map((input) => ({
             platform: input.dataset.platform,
@@ -78,60 +114,200 @@ document.addEventListener("submit", async (event) => {
             likes: Number(input.value),
           })),
         });
-        break;
-      }
+        return "点赞奖励已核定，已进入待结算";
+      });
     }
-    location.reload();
+    return;
+  }
+  const output = form.querySelector("output");
+  const data = new FormData(form);
+  const widget = form.querySelector("[data-file-widget]");
+  if (widget) widget.inert = true;
+  form.dataset.busy = "true";
+  button.disabled = true;
+  const reject = form.querySelector("[data-reject-work]");
+  if (reject) reject.disabled = true;
+  output.textContent = "正在提交";
+  const id = form.dataset.id;
+  try {
+    if (form.dataset.creativeAction === "create") {
+      await createTask(data);
+      finishCreativeAction("创作任务已新建并上架");
+    } else if (form.dataset.creativeAction === "review") {
+      await post("/creative/works/" + id + "/review", {
+        revision: Number(form.dataset.revision),
+        approve: true,
+        reason: "",
+      });
+      finishCreativeAction("已通过，分发员可以发布了");
+    }
   } catch (error) {
     output.textContent = error.message;
   } finally {
+    if (widget) widget.inert = false;
     delete form.dataset.busy;
     button.disabled = false;
+    if (reject) reject.disabled = false;
   }
+});
+document.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-reject-work]");
+  if (!button || button.disabled) return;
+  const { id, revision } = button.form.dataset;
+  showCreativeAction(button, async (reason) => {
+    await post("/creative/works/" + id + "/review", {
+      revision: Number(revision),
+      approve: false,
+      reason,
+    });
+    return "已驳回，分发员能看到原因";
+  });
 });
 document.addEventListener("click", async (event) => {
   const button = event.target.closest("[data-creative-file]");
-  if (!button) return;
+  if (!button || button.disabled) return;
+  button.parentElement.querySelector(".file-feedback")?.remove();
+  button.disabled = true;
   try {
     await download(button.dataset.creativeFile);
   } catch (error) {
-    window.alert(error.message);
+    showFileError(button, error.message);
+  } finally {
+    button.disabled = false;
   }
 });
-document.addEventListener("click", async (e) => {
-  const b = e.target.closest("[data-return-evidence]");
-  if (!b) return;
-  const reason = window.prompt("请输入退回原因，分发员将收到补交截图通知。");
-  if (!reason?.trim()) return;
-  b.disabled = true;
-  try {
-    await post("/creative/works/" + b.dataset.work + "/return", {
-      platform: b.dataset.platform,
-      screenshot: b.dataset.shot,
+document.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-return-evidence]");
+  if (!button) return;
+  showCreativeAction(button, async (reason) => {
+    await post("/creative/works/" + button.dataset.work + "/return", {
+      platform: button.dataset.platform,
+      screenshot: button.dataset.shot,
       reason,
     });
-    location.reload();
-  } catch (error) {
-    window.alert(error.message);
-    b.disabled = false;
+    return "截图已退回，已通知分发员补交";
+  });
+});
+const defaultTiers = [
+  [3000, 5000, "100"],
+  [5000, 10000, "266"],
+  [10000, 50000, "466"],
+  [50000, 100000, "888"],
+  [100000, 300000, "1500"],
+];
+
+function appendTier(group, values) {
+  const row = group.querySelector("template").content.cloneNode(true);
+  const fields = row.querySelectorAll("input");
+  fields.forEach((field, index) => {
+    field.value = values[index];
+  });
+  group.querySelector("tbody").append(row);
+}
+
+function openEditor(dialog) {
+  const form = dialog.querySelector("form");
+  form.reset();
+  for (const field of form.querySelectorAll('[aria-invalid="true"]'))
+    field.removeAttribute("aria-invalid");
+  form.querySelector("output").textContent = "";
+  const group = form.querySelector("[data-creative-tiers]");
+  group.querySelector("tbody").replaceChildren();
+  for (const tier of defaultTiers) appendTier(group, tier);
+  for (const field of form.querySelectorAll("[data-like-mode]"))
+    field.hidden = true;
+  const list = form.querySelector("[data-file-list]");
+  if (list) {
+    releaseMarketingCovers(list);
+    list.replaceChildren();
+    form.querySelector("[data-file-status]").hidden = true;
+  }
+  dialog.showModal();
+  dialog.querySelector(".creative-fields").scrollTop = 0;
+}
+
+document.addEventListener("click", async (event) => {
+  const target = event.target;
+  const preview = target.closest("[data-creative-preview]");
+  if (preview) {
+    document.getElementById(preview.dataset.creativePreview).showModal();
+    return;
+  }
+  const copy = target.closest("[data-copy-topics]");
+  if (copy) {
+    try {
+      await navigator.clipboard.writeText(copy.dataset.copyTopics);
+      copy.textContent = "已复制";
+    } catch {
+      copy.textContent = "请选择话题文字复制";
+    }
+    return;
+  }
+  if (target.closest("[data-creative-create]")) {
+    openEditor(document.querySelector(".creative-editor"));
+    return;
+  }
+  const editor = target.closest(".creative-editor");
+  if (!editor || editor.querySelector("form").dataset.busy) return;
+  const form = editor.querySelector("form");
+  const group = target.closest("[data-creative-tiers]");
+  if (!group) return;
+  const rows = group.querySelectorAll("tbody tr");
+  const last = rows[rows.length - 1];
+  if (target.closest("[data-add-tier]")) {
+    if (!validateFields(form, last.querySelectorAll("input"))) return;
+    try {
+      const upper = last.querySelector("[name=tier_upper]").valueAsNumber;
+      const cents =
+        BigInt(fen(last.querySelector("[name=tier_reward]").value)) + 10000n;
+      const remainder = cents % 100n;
+      const amount =
+        String(cents / 100n) +
+        (remainder ? "." + String(remainder).padStart(2, "0") : "");
+      appendTier(group, [upper, upper * 2, amount]);
+      group.querySelector("tbody tr:last-child input").focus();
+      form.querySelector("output").textContent = "";
+    } catch (error) {
+      form.querySelector("output").textContent = error.message;
+    }
+  } else if (target.closest("[data-remove-tier]")) {
+    if (rows.length === 1) {
+      form.querySelector("output").textContent = "至少留 1 档";
+      return;
+    }
+    const row = target.closest("tr");
+    if (row.previousElementSibling && row.nextElementSibling) {
+      row.previousElementSibling.querySelector("[name=tier_upper]").value =
+        row.nextElementSibling.querySelector("[name=tier_likes]").value;
+    }
+    row.remove();
+    form.querySelector("output").textContent = "";
   }
 });
-document.addEventListener("click", (e) => {
-  if (e.target.closest("[data-creative-create]"))
-    document.querySelector(".creative-editor").showModal();
+
+document.addEventListener("change", (event) => {
+  const field = event.target;
+  const form = field.closest(".creative-editor form");
+  if (!form) return;
+  if (field.name === "platforms") {
+    const platforms = [...form.querySelectorAll("[name=platforms]")];
+    if (!platforms.some((box) => box.checked))
+      platforms.find((box) => box !== field).checked = true;
+    for (const element of form.querySelectorAll("[data-like-mode]"))
+      element.hidden = !platforms.every((box) => box.checked);
+  } else if (field.name === "tier_upper") {
+    const next = field.closest("tr").nextElementSibling;
+    if (next) next.querySelector("[name=tier_likes]").value = field.value;
+  } else if (field.name === "tier_likes") {
+    const previous = field.closest("tr").previousElementSibling;
+    if (previous)
+      previous.querySelector("[name=tier_upper]").value = field.value;
+  }
 });
 
-document.addEventListener("click", (event) => {
-  const group = event.target.closest("[data-creative-tiers]");
-  if (!group) return;
-  if (event.target.closest("[data-add-tier]")) {
-    const row = group.querySelector("[data-creative-tier]").cloneNode(true);
-    for (const input of row.querySelectorAll("input")) input.value = "";
-    group.insertBefore(row, group.querySelector("[data-add-tier]"));
-    row.querySelector("input").focus();
-  } else if (event.target.closest("[data-remove-tier]")) {
-    event.target.closest("[data-creative-tier]").remove();
-  } else return;
-  const buttons = group.querySelectorAll("[data-remove-tier]");
-  for (const button of buttons) button.disabled = buttons.length === 1;
+document.addEventListener("input", (event) => {
+  const form = event.target.closest("form[data-creative-action]");
+  if (form && event.target.validity?.valid)
+    event.target.removeAttribute("aria-invalid");
+  if (form && !form.dataset.busy) form.querySelector("output").textContent = "";
 });

@@ -62,6 +62,8 @@ export interface Content {
 }
 
 export interface CreativeCatalog {
+  "allow_mixed_claims": boolean;
+  "claimed_distribution_today": boolean;
   "tasks": CreativeTaskDTO[];
   "mine": CreativeWorkDTO[];
   "online": boolean;
@@ -101,6 +103,11 @@ export interface CreativeSubmitInput {
 }
 
 export interface CreativeTaskDTO {
+  "difficulty"?: Enums.CreativeDifficulty;
+  "ideas"?: string;
+  "restrictions"?: string;
+  "material_note"?: string;
+  "reward_until"?: string | null;
   "title": string;
   "requirements": string;
   "copy_text": string;
@@ -122,6 +129,11 @@ export interface CreativeTaskDTO {
 }
 
 export interface CreativeTaskInput {
+  "difficulty"?: Enums.CreativeDifficulty;
+  "ideas"?: string;
+  "restrictions"?: string;
+  "material_note"?: string;
+  "reward_until"?: string | null;
   "title": string;
   "requirements": string;
   "copy_text": string;
@@ -139,6 +151,7 @@ export interface CreativeTaskInput {
 }
 
 export interface CreativeTier {
+  "upper_likes"?: number;
   "likes": number;
   "reward_fen": string;
 }
@@ -205,6 +218,8 @@ export interface Feedback {
 }
 
 export interface FileDownload {
+  "preview_state"?: Enums.VideoPreviewState;
+  "poster_url"?: string;
   "storage": Enums.FileStorage;
   "name": string;
   "media_type": Enums.FileMediaType;
@@ -307,6 +322,7 @@ export interface MarketingSchedule {
 }
 
 export interface MarketingSettings {
+  "allow_mixed_claims": boolean;
   "daily_limit": number;
   "creative_limit": number;
   "creative_online": boolean;
@@ -318,6 +334,7 @@ export interface MarketingSettings {
 }
 
 export interface MarketingSettingsInput {
+  "allow_mixed_claims"?: boolean | null;
   "daily_limit"?: number | null;
   "creative_limit"?: number | null;
   "creative_online"?: boolean | null;

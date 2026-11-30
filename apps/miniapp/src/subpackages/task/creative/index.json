@@ -1,1 +1,6 @@
-{"navigationBarTitleText":"创作任务","enablePullDownRefresh":true}
+{
+  "navigationBarTitleText": "创作任务",
+  "navigationBarBackgroundColor": "#ffffff",
+  "enablePullDownRefresh": true,
+  "usingComponents": { "upload-preview": "../components/upload-preview/index" }
+}

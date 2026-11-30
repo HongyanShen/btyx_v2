@@ -1,0 +1,203 @@
+.work-review-title {
+  margin: 0 0 14px;
+  font-size: 20px;
+  line-height: 1.45;
+}
+.work-review-title + .creative-intro {
+  margin: -6px 0 12px;
+}
+.work-review-tabs,
+.work-review-evidence {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 0 0 10px;
+  font-size: 14px;
+  line-height: 20px;
+}
+.work-review-tabs a,
+.work-review-evidence a {
+  color: #2d2654;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.work-review-tabs a[aria-current],
+.work-review-evidence a[aria-current] {
+  color: #3b3568;
+  font-weight: 700;
+}
+.work-review-evidence {
+  font-size: 12px;
+}
+.work-review-tabs a:hover,
+.work-review-evidence a:hover,
+.work-review-file:hover {
+  text-decoration: underline;
+}
+.creative-scroll.work-review-scroll {
+  margin: 0;
+}
+.work-review-table {
+  line-height: 1.45;
+}
+.work-review-table th,
+.work-review-table td:is(:first-child, :nth-child(6)) {
+  white-space: nowrap;
+}
+.work-review-table thead th {
+  color: #666;
+  background: #f9f9fb;
+}
+.work-review-table td:nth-child(3) {
+  min-width: 110px;
+}
+.work-review-table td:nth-child(5) {
+  max-width: 170px;
+  font-size: 12px;
+  white-space: pre-line;
+}
+.work-review-table td:last-child:not([colspan]) {
+  min-width: 150px;
+}
+.work-review-file {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #8b82be;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.work-review-table small {
+  display: block;
+  max-width: 185px;
+  margin-top: 2px;
+  color: #777;
+  font-size: 12px;
+  white-space: pre-line;
+}
+.work-review-badge {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.work-review-badge.pending {
+  color: #b07800;
+  background: #fff6db;
+}
+.work-review-badge.approved {
+  color: #1e9e50;
+  background: #e6f7ec;
+}
+.work-review-badge.rejected {
+  color: #666;
+  background: #f0f0f2;
+}
+.work-review-table .work-review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  margin: 0;
+}
+.work-review-actions output {
+  flex-basis: 100%;
+  color: #a3373b;
+  font-size: 12px;
+}
+.work-review-actions output:empty {
+  display: none;
+}
+.work-review-button {
+  border: 0;
+  border-radius: 6px;
+  padding: 5px 10px;
+  background: #8b82be;
+  color: white;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.45;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.work-review-button.secondary {
+  background: #eee;
+  color: #333;
+}
+.work-review-button.danger {
+  background: #d33;
+}
+.work-review-button:hover {
+  filter: brightness(0.95);
+}
+.work-review-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.server-dialog.work-reject-dialog {
+  width: min(420px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 20px 22px;
+  border: 0;
+  border-radius: 12px;
+  box-shadow: 0 10px 40px #0003;
+  overflow-y: auto;
+  font-size: 14px;
+}
+.work-reject-dialog::backdrop {
+  background: #0006;
+}
+.work-reject-dialog form {
+  display: block;
+  margin: 0;
+}
+.work-reject-dialog h3 {
+  margin: 0;
+  font-size: 16px;
+}
+#work-reject-subject {
+  margin: 10px 0;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.work-reject-dialog input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 31px;
+  padding: 5px 8px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  color: #222;
+  font-size: 13px;
+}
+.work-reject-example {
+  display: block;
+  padding: 3px 8px;
+  border: 1px dashed #aca3db;
+  border-radius: 5px;
+  color: #635597;
+  background: #f5f2ff;
+  font-size: 12px;
+  cursor: pointer;
+}
+#work-reject-error {
+  margin: 6px 0 0;
+  color: #bd3030;
+  font-size: 12px;
+}
+.work-reject-dialog footer {
+  margin-top: 14px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+}

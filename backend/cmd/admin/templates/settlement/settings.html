@@ -14,6 +14,15 @@
     <div class="settings-panel">
       <section class="settings-group">
         <div class="settings-caption">
+          <h3 id="shared-quota-title">{{template "settings-icon" "dispatch"}}领取规则</h3>
+        </div>
+        <fieldset aria-labelledby="shared-quota-title" {{if not .CanEdit}}disabled{{end}}>
+          <label><span>允许同日领取分发和创作任务<small>关闭后，每人当天只能领其中一类，各类每日名额按下方设置。</small></span><input type="checkbox" name="allow_mixed_claims" value="true" {{if .AllowMixedClaims}}checked{{end}}></label>
+          <input type="hidden" name="allow_mixed_claims" value="false">
+        </fieldset>
+      </section>
+      <section class="settings-group">
+        <div class="settings-caption">
           <h3 id="dispatch-title">{{template "settings-icon" "dispatch"}}分发任务</h3>
           <p>关闭派单后暂停领取和手动指派，已分配任务仍可继续。</p>
         </div>

@@ -121,6 +121,106 @@ func (_u *CreativeTaskUpdate) SetNillableTopics(v *string) *CreativeTaskUpdate {
 	return _u
 }
 
+// SetDifficulty sets the "difficulty" field.
+func (_u *CreativeTaskUpdate) SetDifficulty(v enum.CreativeDifficulty) *CreativeTaskUpdate {
+	_u.mutation.SetDifficulty(v)
+	return _u
+}
+
+// SetNillableDifficulty sets the "difficulty" field if the given value is not nil.
+func (_u *CreativeTaskUpdate) SetNillableDifficulty(v *enum.CreativeDifficulty) *CreativeTaskUpdate {
+	if v != nil {
+		_u.SetDifficulty(*v)
+	}
+	return _u
+}
+
+// ClearDifficulty clears the value of the "difficulty" field.
+func (_u *CreativeTaskUpdate) ClearDifficulty() *CreativeTaskUpdate {
+	_u.mutation.ClearDifficulty()
+	return _u
+}
+
+// SetIdeas sets the "ideas" field.
+func (_u *CreativeTaskUpdate) SetIdeas(v string) *CreativeTaskUpdate {
+	_u.mutation.SetIdeas(v)
+	return _u
+}
+
+// SetNillableIdeas sets the "ideas" field if the given value is not nil.
+func (_u *CreativeTaskUpdate) SetNillableIdeas(v *string) *CreativeTaskUpdate {
+	if v != nil {
+		_u.SetIdeas(*v)
+	}
+	return _u
+}
+
+// ClearIdeas clears the value of the "ideas" field.
+func (_u *CreativeTaskUpdate) ClearIdeas() *CreativeTaskUpdate {
+	_u.mutation.ClearIdeas()
+	return _u
+}
+
+// SetRestrictions sets the "restrictions" field.
+func (_u *CreativeTaskUpdate) SetRestrictions(v string) *CreativeTaskUpdate {
+	_u.mutation.SetRestrictions(v)
+	return _u
+}
+
+// SetNillableRestrictions sets the "restrictions" field if the given value is not nil.
+func (_u *CreativeTaskUpdate) SetNillableRestrictions(v *string) *CreativeTaskUpdate {
+	if v != nil {
+		_u.SetRestrictions(*v)
+	}
+	return _u
+}
+
+// ClearRestrictions clears the value of the "restrictions" field.
+func (_u *CreativeTaskUpdate) ClearRestrictions() *CreativeTaskUpdate {
+	_u.mutation.ClearRestrictions()
+	return _u
+}
+
+// SetMaterialNote sets the "material_note" field.
+func (_u *CreativeTaskUpdate) SetMaterialNote(v string) *CreativeTaskUpdate {
+	_u.mutation.SetMaterialNote(v)
+	return _u
+}
+
+// SetNillableMaterialNote sets the "material_note" field if the given value is not nil.
+func (_u *CreativeTaskUpdate) SetNillableMaterialNote(v *string) *CreativeTaskUpdate {
+	if v != nil {
+		_u.SetMaterialNote(*v)
+	}
+	return _u
+}
+
+// ClearMaterialNote clears the value of the "material_note" field.
+func (_u *CreativeTaskUpdate) ClearMaterialNote() *CreativeTaskUpdate {
+	_u.mutation.ClearMaterialNote()
+	return _u
+}
+
+// SetRewardUntil sets the "reward_until" field.
+func (_u *CreativeTaskUpdate) SetRewardUntil(v time.Time) *CreativeTaskUpdate {
+	_u.mutation.SetRewardUntil(v)
+	return _u
+}
+
+// SetNillableRewardUntil sets the "reward_until" field if the given value is not nil.
+func (_u *CreativeTaskUpdate) SetNillableRewardUntil(v *time.Time) *CreativeTaskUpdate {
+	if v != nil {
+		_u.SetRewardUntil(*v)
+	}
+	return _u
+}
+
+// ClearRewardUntil clears the value of the "reward_until" field.
+func (_u *CreativeTaskUpdate) ClearRewardUntil() *CreativeTaskUpdate {
+	_u.mutation.ClearRewardUntil()
+	return _u
+}
+
 // SetFiles sets the "files" field.
 func (_u *CreativeTaskUpdate) SetFiles(v []string) *CreativeTaskUpdate {
 	_u.mutation.SetFiles(v)
@@ -318,6 +418,11 @@ func (_u *CreativeTaskUpdate) check() error {
 			return &ValidationError{Name: "media_type", err: fmt.Errorf(`ent: validator failed for field "CreativeTask.media_type": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Difficulty(); ok {
+		if err := creativetask.DifficultyValidator(v); err != nil {
+			return &ValidationError{Name: "difficulty", err: fmt.Errorf(`ent: validator failed for field "CreativeTask.difficulty": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.PublishDays(); ok {
 		if err := creativetask.PublishDaysValidator(v); err != nil {
 			return &ValidationError{Name: "publish_days", err: fmt.Errorf(`ent: validator failed for field "CreativeTask.publish_days": %w`, err)}
@@ -358,6 +463,36 @@ func (_u *CreativeTaskUpdate) sqlSave(ctx context.Context) (_node int, err error
 	}
 	if value, ok := _u.mutation.Topics(); ok {
 		_spec.SetField(creativetask.FieldTopics, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Difficulty(); ok {
+		_spec.SetField(creativetask.FieldDifficulty, field.TypeEnum, value)
+	}
+	if _u.mutation.DifficultyCleared() {
+		_spec.ClearField(creativetask.FieldDifficulty, field.TypeEnum)
+	}
+	if value, ok := _u.mutation.Ideas(); ok {
+		_spec.SetField(creativetask.FieldIdeas, field.TypeString, value)
+	}
+	if _u.mutation.IdeasCleared() {
+		_spec.ClearField(creativetask.FieldIdeas, field.TypeString)
+	}
+	if value, ok := _u.mutation.Restrictions(); ok {
+		_spec.SetField(creativetask.FieldRestrictions, field.TypeString, value)
+	}
+	if _u.mutation.RestrictionsCleared() {
+		_spec.ClearField(creativetask.FieldRestrictions, field.TypeString)
+	}
+	if value, ok := _u.mutation.MaterialNote(); ok {
+		_spec.SetField(creativetask.FieldMaterialNote, field.TypeString, value)
+	}
+	if _u.mutation.MaterialNoteCleared() {
+		_spec.ClearField(creativetask.FieldMaterialNote, field.TypeString)
+	}
+	if value, ok := _u.mutation.RewardUntil(); ok {
+		_spec.SetField(creativetask.FieldRewardUntil, field.TypeTime, value)
+	}
+	if _u.mutation.RewardUntilCleared() {
+		_spec.ClearField(creativetask.FieldRewardUntil, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Files(); ok {
 		_spec.SetField(creativetask.FieldFiles, field.TypeJSON, value)
@@ -512,6 +647,106 @@ func (_u *CreativeTaskUpdateOne) SetNillableTopics(v *string) *CreativeTaskUpdat
 	if v != nil {
 		_u.SetTopics(*v)
 	}
+	return _u
+}
+
+// SetDifficulty sets the "difficulty" field.
+func (_u *CreativeTaskUpdateOne) SetDifficulty(v enum.CreativeDifficulty) *CreativeTaskUpdateOne {
+	_u.mutation.SetDifficulty(v)
+	return _u
+}
+
+// SetNillableDifficulty sets the "difficulty" field if the given value is not nil.
+func (_u *CreativeTaskUpdateOne) SetNillableDifficulty(v *enum.CreativeDifficulty) *CreativeTaskUpdateOne {
+	if v != nil {
+		_u.SetDifficulty(*v)
+	}
+	return _u
+}
+
+// ClearDifficulty clears the value of the "difficulty" field.
+func (_u *CreativeTaskUpdateOne) ClearDifficulty() *CreativeTaskUpdateOne {
+	_u.mutation.ClearDifficulty()
+	return _u
+}
+
+// SetIdeas sets the "ideas" field.
+func (_u *CreativeTaskUpdateOne) SetIdeas(v string) *CreativeTaskUpdateOne {
+	_u.mutation.SetIdeas(v)
+	return _u
+}
+
+// SetNillableIdeas sets the "ideas" field if the given value is not nil.
+func (_u *CreativeTaskUpdateOne) SetNillableIdeas(v *string) *CreativeTaskUpdateOne {
+	if v != nil {
+		_u.SetIdeas(*v)
+	}
+	return _u
+}
+
+// ClearIdeas clears the value of the "ideas" field.
+func (_u *CreativeTaskUpdateOne) ClearIdeas() *CreativeTaskUpdateOne {
+	_u.mutation.ClearIdeas()
+	return _u
+}
+
+// SetRestrictions sets the "restrictions" field.
+func (_u *CreativeTaskUpdateOne) SetRestrictions(v string) *CreativeTaskUpdateOne {
+	_u.mutation.SetRestrictions(v)
+	return _u
+}
+
+// SetNillableRestrictions sets the "restrictions" field if the given value is not nil.
+func (_u *CreativeTaskUpdateOne) SetNillableRestrictions(v *string) *CreativeTaskUpdateOne {
+	if v != nil {
+		_u.SetRestrictions(*v)
+	}
+	return _u
+}
+
+// ClearRestrictions clears the value of the "restrictions" field.
+func (_u *CreativeTaskUpdateOne) ClearRestrictions() *CreativeTaskUpdateOne {
+	_u.mutation.ClearRestrictions()
+	return _u
+}
+
+// SetMaterialNote sets the "material_note" field.
+func (_u *CreativeTaskUpdateOne) SetMaterialNote(v string) *CreativeTaskUpdateOne {
+	_u.mutation.SetMaterialNote(v)
+	return _u
+}
+
+// SetNillableMaterialNote sets the "material_note" field if the given value is not nil.
+func (_u *CreativeTaskUpdateOne) SetNillableMaterialNote(v *string) *CreativeTaskUpdateOne {
+	if v != nil {
+		_u.SetMaterialNote(*v)
+	}
+	return _u
+}
+
+// ClearMaterialNote clears the value of the "material_note" field.
+func (_u *CreativeTaskUpdateOne) ClearMaterialNote() *CreativeTaskUpdateOne {
+	_u.mutation.ClearMaterialNote()
+	return _u
+}
+
+// SetRewardUntil sets the "reward_until" field.
+func (_u *CreativeTaskUpdateOne) SetRewardUntil(v time.Time) *CreativeTaskUpdateOne {
+	_u.mutation.SetRewardUntil(v)
+	return _u
+}
+
+// SetNillableRewardUntil sets the "reward_until" field if the given value is not nil.
+func (_u *CreativeTaskUpdateOne) SetNillableRewardUntil(v *time.Time) *CreativeTaskUpdateOne {
+	if v != nil {
+		_u.SetRewardUntil(*v)
+	}
+	return _u
+}
+
+// ClearRewardUntil clears the value of the "reward_until" field.
+func (_u *CreativeTaskUpdateOne) ClearRewardUntil() *CreativeTaskUpdateOne {
+	_u.mutation.ClearRewardUntil()
 	return _u
 }
 
@@ -725,6 +960,11 @@ func (_u *CreativeTaskUpdateOne) check() error {
 			return &ValidationError{Name: "media_type", err: fmt.Errorf(`ent: validator failed for field "CreativeTask.media_type": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Difficulty(); ok {
+		if err := creativetask.DifficultyValidator(v); err != nil {
+			return &ValidationError{Name: "difficulty", err: fmt.Errorf(`ent: validator failed for field "CreativeTask.difficulty": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.PublishDays(); ok {
 		if err := creativetask.PublishDaysValidator(v); err != nil {
 			return &ValidationError{Name: "publish_days", err: fmt.Errorf(`ent: validator failed for field "CreativeTask.publish_days": %w`, err)}
@@ -782,6 +1022,36 @@ func (_u *CreativeTaskUpdateOne) sqlSave(ctx context.Context) (_node *CreativeTa
 	}
 	if value, ok := _u.mutation.Topics(); ok {
 		_spec.SetField(creativetask.FieldTopics, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Difficulty(); ok {
+		_spec.SetField(creativetask.FieldDifficulty, field.TypeEnum, value)
+	}
+	if _u.mutation.DifficultyCleared() {
+		_spec.ClearField(creativetask.FieldDifficulty, field.TypeEnum)
+	}
+	if value, ok := _u.mutation.Ideas(); ok {
+		_spec.SetField(creativetask.FieldIdeas, field.TypeString, value)
+	}
+	if _u.mutation.IdeasCleared() {
+		_spec.ClearField(creativetask.FieldIdeas, field.TypeString)
+	}
+	if value, ok := _u.mutation.Restrictions(); ok {
+		_spec.SetField(creativetask.FieldRestrictions, field.TypeString, value)
+	}
+	if _u.mutation.RestrictionsCleared() {
+		_spec.ClearField(creativetask.FieldRestrictions, field.TypeString)
+	}
+	if value, ok := _u.mutation.MaterialNote(); ok {
+		_spec.SetField(creativetask.FieldMaterialNote, field.TypeString, value)
+	}
+	if _u.mutation.MaterialNoteCleared() {
+		_spec.ClearField(creativetask.FieldMaterialNote, field.TypeString)
+	}
+	if value, ok := _u.mutation.RewardUntil(); ok {
+		_spec.SetField(creativetask.FieldRewardUntil, field.TypeTime, value)
+	}
+	if _u.mutation.RewardUntilCleared() {
+		_spec.ClearField(creativetask.FieldRewardUntil, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Files(); ok {
 		_spec.SetField(creativetask.FieldFiles, field.TypeJSON, value)

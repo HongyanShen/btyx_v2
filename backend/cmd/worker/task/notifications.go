@@ -94,7 +94,8 @@ func (w *reminderWorker) Work(ctx context.Context, job *river.Job[reminderArgs])
 }
 
 func StartNotices(ctx context.Context, s *business.Service) (*noticeClient, error) {
-	return startNoticeWorkers(ctx, s, wechatmini.NewPhoneClient(s.Config.WechatAppID, s.Config.WechatAppSecret))
+	sender := wechatmini.NewCardSender(s.Config.WechatAppID, s.Config.WechatAppSecret, s.Config.WechatMiniprogramState)
+	return startNoticeWorkers(ctx, s, sender)
 }
 
 func startNoticeWorkers(ctx context.Context, s *business.Service, sender notification.Sender) (*noticeClient, error) {
@@ -108,6 +109,7 @@ func startNoticeWorkers(ctx context.Context, s *business.Service, sender notific
 	}
 
 	cfg.MaxConns = 1
+	cfg.ConnConfig.Tracer = telemetry.ListenerTracer{}
 	listener, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
 		return nil, err
@@ -121,6 +123,7 @@ func startNoticeWorkers(ctx context.Context, s *business.Service, sender notific
 	river.AddWorker(workers, &reminderWorker{services: s})
 	periodic := river.NewPeriodicJob(river.PeriodicInterval(time.Minute), func() (river.JobArgs, *river.InsertOpts) { return reminderArgs{RequestID: business.NewID()}, nil }, &river.PeriodicJobOpts{RunOnStart: true})
 	client, err := river.NewClient(riverdatabasesql.NewWithPgxListener(s.DB, listener), &river.Config{
+		Logger:            logging.RiverLogger(ctx),
 		Schema:            s.Config.Schema,
 		FetchPollInterval: time.Minute,
 		Queues:            map[string]river.QueueConfig{river.QueueDefault: {MaxWorkers: 4}},

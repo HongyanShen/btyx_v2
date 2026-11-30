@@ -36,6 +36,16 @@ func (CreativeTask) Fields() []ent.Field {
 
 		field.String("topics"),
 
+		field.Enum("difficulty").GoType(enum.CreativeDifficulty("")).Optional(),
+
+		field.String("ideas").Optional(),
+
+		field.String("restrictions").Optional(),
+
+		field.String("material_note").Optional(),
+
+		field.Time("reward_until").SchemaType(map[string]string{dialect.Postgres: "timestamptz"}).Optional().Nillable(),
+
 		field.JSON("files", []string{}).Optional(),
 
 		field.JSON("platforms", []enum.Platform{}),

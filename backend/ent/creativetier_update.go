@@ -70,6 +70,33 @@ func (_u *CreativeTierUpdate) AddLikes(v int) *CreativeTierUpdate {
 	return _u
 }
 
+// SetUpperLikes sets the "upper_likes" field.
+func (_u *CreativeTierUpdate) SetUpperLikes(v int) *CreativeTierUpdate {
+	_u.mutation.ResetUpperLikes()
+	_u.mutation.SetUpperLikes(v)
+	return _u
+}
+
+// SetNillableUpperLikes sets the "upper_likes" field if the given value is not nil.
+func (_u *CreativeTierUpdate) SetNillableUpperLikes(v *int) *CreativeTierUpdate {
+	if v != nil {
+		_u.SetUpperLikes(*v)
+	}
+	return _u
+}
+
+// AddUpperLikes adds value to the "upper_likes" field.
+func (_u *CreativeTierUpdate) AddUpperLikes(v int) *CreativeTierUpdate {
+	_u.mutation.AddUpperLikes(v)
+	return _u
+}
+
+// ClearUpperLikes clears the value of the "upper_likes" field.
+func (_u *CreativeTierUpdate) ClearUpperLikes() *CreativeTierUpdate {
+	_u.mutation.ClearUpperLikes()
+	return _u
+}
+
 // SetRewardFen sets the "reward_fen" field.
 func (_u *CreativeTierUpdate) SetRewardFen(v decimal.Decimal) *CreativeTierUpdate {
 	_u.mutation.SetRewardFen(v)
@@ -132,6 +159,11 @@ func (_u *CreativeTierUpdate) check() error {
 			return &ValidationError{Name: "likes", err: fmt.Errorf(`ent: validator failed for field "CreativeTier.likes": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.UpperLikes(); ok {
+		if err := creativetier.UpperLikesValidator(v); err != nil {
+			return &ValidationError{Name: "upper_likes", err: fmt.Errorf(`ent: validator failed for field "CreativeTier.upper_likes": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -158,6 +190,15 @@ func (_u *CreativeTierUpdate) sqlSave(ctx context.Context) (_node int, err error
 	}
 	if value, ok := _u.mutation.AddedLikes(); ok {
 		_spec.AddField(creativetier.FieldLikes, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.UpperLikes(); ok {
+		_spec.SetField(creativetier.FieldUpperLikes, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedUpperLikes(); ok {
+		_spec.AddField(creativetier.FieldUpperLikes, field.TypeInt, value)
+	}
+	if _u.mutation.UpperLikesCleared() {
+		_spec.ClearField(creativetier.FieldUpperLikes, field.TypeInt)
 	}
 	if value, ok := _u.mutation.RewardFen(); ok {
 		_spec.SetField(creativetier.FieldRewardFen, field.TypeOther, value)
@@ -220,6 +261,33 @@ func (_u *CreativeTierUpdateOne) SetNillableLikes(v *int) *CreativeTierUpdateOne
 // AddLikes adds value to the "likes" field.
 func (_u *CreativeTierUpdateOne) AddLikes(v int) *CreativeTierUpdateOne {
 	_u.mutation.AddLikes(v)
+	return _u
+}
+
+// SetUpperLikes sets the "upper_likes" field.
+func (_u *CreativeTierUpdateOne) SetUpperLikes(v int) *CreativeTierUpdateOne {
+	_u.mutation.ResetUpperLikes()
+	_u.mutation.SetUpperLikes(v)
+	return _u
+}
+
+// SetNillableUpperLikes sets the "upper_likes" field if the given value is not nil.
+func (_u *CreativeTierUpdateOne) SetNillableUpperLikes(v *int) *CreativeTierUpdateOne {
+	if v != nil {
+		_u.SetUpperLikes(*v)
+	}
+	return _u
+}
+
+// AddUpperLikes adds value to the "upper_likes" field.
+func (_u *CreativeTierUpdateOne) AddUpperLikes(v int) *CreativeTierUpdateOne {
+	_u.mutation.AddUpperLikes(v)
+	return _u
+}
+
+// ClearUpperLikes clears the value of the "upper_likes" field.
+func (_u *CreativeTierUpdateOne) ClearUpperLikes() *CreativeTierUpdateOne {
+	_u.mutation.ClearUpperLikes()
 	return _u
 }
 
@@ -298,6 +366,11 @@ func (_u *CreativeTierUpdateOne) check() error {
 			return &ValidationError{Name: "likes", err: fmt.Errorf(`ent: validator failed for field "CreativeTier.likes": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.UpperLikes(); ok {
+		if err := creativetier.UpperLikesValidator(v); err != nil {
+			return &ValidationError{Name: "upper_likes", err: fmt.Errorf(`ent: validator failed for field "CreativeTier.upper_likes": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -341,6 +414,15 @@ func (_u *CreativeTierUpdateOne) sqlSave(ctx context.Context) (_node *CreativeTi
 	}
 	if value, ok := _u.mutation.AddedLikes(); ok {
 		_spec.AddField(creativetier.FieldLikes, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.UpperLikes(); ok {
+		_spec.SetField(creativetier.FieldUpperLikes, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedUpperLikes(); ok {
+		_spec.AddField(creativetier.FieldUpperLikes, field.TypeInt, value)
+	}
+	if _u.mutation.UpperLikesCleared() {
+		_spec.ClearField(creativetier.FieldUpperLikes, field.TypeInt)
 	}
 	if value, ok := _u.mutation.RewardFen(); ok {
 		_spec.SetField(creativetier.FieldRewardFen, field.TypeOther, value)

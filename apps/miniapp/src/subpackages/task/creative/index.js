@@ -2,42 +2,32 @@ const { marketingBusinessDate } = require("../../../services/marketing-tasks");
 const day = (value) => marketingBusinessDate(Date.parse(value));
 const { request, post, newKey } = require("../../../services/request");
 const { formatFen } = require("../../../services/money");
+const { platformLabels } = require("../../../services/labels");
+const { taskView, taskBrief } = require("./presentation");
 const {
   chooseImage,
   upload,
   saveMaterial,
-  materialTicket,
 } = require("../../../services/files");
 const { publicationLink } = require("../detail/presentation");
-const labels = {
-  draft: "已领取",
-  pending: "待审作品",
-  rejected: "已驳回",
-  approved: "可以发布",
-  linked: "待核点赞",
-  rewarded: "奖励已核定",
-};
-const platformName = (p) => (p === "dy" ? "抖音" : "小红书");
-function taskView(t) {
+const { catalogCard, creativeWorkStatus } = require("../../../services/creative-catalog");
+const platformName = (p) => platformLabels[p];
+function filteredCatalog(catalog, keyword) {
+  const query = keyword.trim().toLowerCase();
+  const matches = (task) => [task.title, task.kind, task.requirements, task.platformNames]
+    .some((field) => field.toLowerCase().includes(query));
   return {
-    ...t,
-    fee: formatFen(t.creation_fen),
-    rate: formatFen(t.publish_fen),
-    platformNames: t.platforms.map(platformName).join("、"),
-    tiers: t.tiers.map((x) => ({ ...x, amount: formatFen(x.reward_fen) })),
-    start: day(t.starts_at),
-    end: day(t.ends_at),
-    award: day(t.reward_at),
+    tasks: catalog.tasks.filter(matches),
+    mine: catalog.mine.filter((work) => matches(work.task)),
   };
 }
 function workView(w) {
-  const paid =
-    w.status === "rewarded" &&
-    (w.earnings || []).every((e) => e.amount_fen === "0" || e.batch_id);
+  const { paid = false, label } = creativeWorkStatus(w);
   return {
     ...w,
     task: taskView(w.task),
-    label: paid ? "已结算" : labels[w.status],
+    label,
+    paid,
     links: (w.links || []).map((l) => {
       const tier =
         l.likes === null || w.task.combined_likes
@@ -73,17 +63,32 @@ Page({
     mine: [],
     tasks: [],
     files: [],
+    localMedia: {},
     copy: "",
     urls: {},
     platformRows: [],
     mineOnly: false,
+    catalogPage: false,
+    briefPage: false,
+    briefSteps: ["领取任务", "交作品给运营审", "审核通过后发布", "交发布链接"],
+    materialNames: {},
+    savedFiles: {},
+    savingFile: "",
+    copiedTopics: "",
+    manualCopy: false,
+    keyword: "",
     steps: [],
   },
   onLoad(query) {
     this.query = query;
-    this.setData({ mineOnly: query.mine === "1" });
+    this.focusAction = !!query.work && query.focus === "action";
+    const mineOnly = query.mine === "1";
+    const catalogPage = !mineOnly && !query.task && !query.work;
+    this.setData({ mineOnly, catalogPage, briefPage: !!query.task && !query.work });
   },
   onShow() {
+    const title = this.data.catalogPage ? "营销分发" : this.data.briefPage ? "创作任务" : "我的创作任务";
+    wx.setNavigationBarTitle({ title });
     return this.load();
   },
   onPullDownRefresh() {
@@ -101,24 +106,38 @@ Page({
       const t = w?.task || tasks.find((t) => t.id === this.query.task) || null;
       if ((this.query.work || this.query.task) && !t)
         throw new Error("任务已下架或无法访问");
+      let rows = { tasks: [], mine: this.data.mineOnly ? mine : [] };
+      if (this.data.catalogPage) {
+        const worksByTask = new Map(mine.map((work) => [work.task.id, work]));
+        this.catalog = {
+          tasks: tasks.map((task) => {
+            const work = worksByTask.get(task.id);
+            return catalogCard(work?.task || task, work);
+          }),
+          mine: mine.filter((work) => !work.paid),
+        };
+        rows = filteredCatalog(this.catalog, this.data.keyword);
+      }
       this.setData({
-        tasks,
-        mine,
+        ...rows,
         work: w,
         task: t,
+        brief: this.data.briefPage && t ? taskBrief(t) : null,
         online: catalog.online,
         limit: catalog.limit,
         used: catalog.used,
+        allowMixedClaims: catalog.allow_mixed_claims !== false,
+        creativeBlocked: catalog.allow_mixed_claims === false && !!catalog.claimed_distribution_today,
         error: "",
         platformRows: (t?.platforms || []).map((p) => ({
           id: p,
           label: platformName(p),
         })),
-        steps: ["领取", "交作品", "审核作品", "发布交链接", "兑奖", "结算"],
-        stage: w
+        steps: ["领取", "交作品审核", "审核通过", "发布交链接", "兑奖", "结算"],
+        stage: w?.paid ? 6 : w
           ? {
               draft: 1,
-              pending: 2,
+              pending: 1,
               rejected: 1,
               approved: 3,
               linked: 4,
@@ -126,6 +145,7 @@ Page({
             }[w.status]
           : 0,
       });
+      if (this.data.briefPage && t?.files?.length) this.loadMaterialNames(t.files);
       if (w && this.loadedRevision !== w.id + ":" + w.revision) {
         this.setData({ files: w.files || [], copy: w.copy_text || "" });
         this.loadedRevision = w.id + ":" + w.revision;
@@ -133,8 +153,59 @@ Page({
     } catch (e) {
       this.setData({ error: e.message });
     } finally {
-      this.setData({ loading: false });
+      this.setData({ loading: false }, () => {
+        if (this.focusAction && this.data.work && !this.data.error) {
+          this.focusAction = false;
+          wx.pageScrollTo({ selector: "#work-current", duration: 0 });
+        }
+      });
     }
+  },
+  async loadMaterialNames(ids) {
+    await Promise.all(ids.filter((id) => !this.data.materialNames[id]).map(async (id) => {
+      try {
+        const ticket = await request("/files/" + id + "/download");
+        if (ticket.name) this.setData({ ["materialNames." + id]: ticket.name });
+      } catch {
+        // The download button retries with a fresh ticket.
+      }
+    }));
+  },
+  copyTopics() {
+    const topics = this.data.brief.clipboardText;
+    wx.setClipboardData({
+      data: topics,
+      success: () => this.setData({ copiedTopics: topics, manualCopy: false }),
+      fail: () => this.setData({ copiedTopics: "", manualCopy: true }),
+    });
+  },
+  openRelated(key, id) {
+    const pages = getCurrentPages();
+    const previous = pages[pages.length - 2];
+    if (previous?.route === "subpackages/task/creative/index" && previous.options?.[key] === id) {
+      wx.navigateBack();
+      return;
+    }
+    wx.navigateTo({
+      url: "/subpackages/task/creative/index?" + key + "=" + encodeURIComponent(id),
+      fail: () => wx.showToast({ title: "页面打开失败，请重试", icon: "none" }),
+    });
+  },
+  showBrief() {
+    this.openRelated("task", this.data.task.id);
+  },
+  openWork() {
+    this.openRelated("work", this.data.work.id);
+  },
+  search(e) {
+    this.filter(e.detail.value);
+  },
+  clearSearch() {
+    this.filter("");
+  },
+  filter(keyword) {
+    const rows = this.catalog ? filteredCatalog(this.catalog, keyword) : {};
+    this.setData({ keyword, ...rows });
   },
   select(e) {
     const { task, work } = e.currentTarget.dataset;
@@ -157,13 +228,16 @@ Page({
     }
   },
   claim() {
+    if (this.data.work) return this.openWork();
+    if (!this.data.online || this.data.creativeBlocked || this.data.used >= this.data.limit) return;
     return this.act(async () => {
       this.key = this.key || newKey();
-      this.query.work = await post(
+      const id = await post(
         "/creative/tasks/" + this.data.task.id + "/claim",
         {},
         this.key,
       );
+      this.openRelated("work", id);
     });
   },
   editCopy(e) {
@@ -189,10 +263,13 @@ Page({
         }),
       );
       const ids = [];
+      const localMedia = {};
       for (const file of selected.tempFiles) {
-        ids.push(await upload(file.tempFilePath));
+        const id = await upload(file.tempFilePath);
+        ids.push(id);
+        localMedia[id] = { src: file.tempFilePath, poster: file.thumbTempFilePath || "" };
       }
-      this.setData({ files: ids });
+      this.setData({ files: ids, localMedia });
     } catch (e) {
       this.setData({ actionError: e.message });
     } finally {
@@ -201,6 +278,7 @@ Page({
   },
   submit() {
     return this.act(async () => {
+      if (!this.data.files.length || !this.data.copy.trim()) throw new Error("请提交作品和发布文案");
       if (wx.requestSubscribeMessage) await subscribe("creative");
       return post("/creative/works/" + this.data.work.id + "/submit", {
         revision: this.data.work.revision,
@@ -225,27 +303,27 @@ Page({
     const platform = e.currentTarget.dataset.platform;
     return this.act(async () => {
       if (wx.requestSubscribeMessage) await subscribe("creative");
-      const screenshot = await upload(await chooseImage());
+      const src = await chooseImage();
+      const screenshot = await upload(src);
       await post("/creative/works/" + this.data.work.id + "/evidence", {
         platform,
         screenshot,
       });
+      this.setData({ ["localMedia." + screenshot]: { src } });
     });
   },
-  async preview(e) {
-    try {
-      const ticket = await materialTicket(e.currentTarget.dataset.id);
-      const src = ticket.previewPath || ticket.url;
-      wx.previewImage({ urls: [src] });
-    } catch (e) {
-      this.setData({ actionError: e.message });
-    }
-  },
   async save(e) {
+    const id = e.currentTarget.dataset.id;
+    if (this.data.savingFile) return;
+    this.setData({ savingFile: id, actionError: "" });
     try {
-      await saveMaterial(e.currentTarget.dataset.id);
+      await saveMaterial(id);
+      this.setData({ ["savedFiles." + id]: true });
+      wx.showToast({ title: "已保存到相册", icon: "success" });
     } catch (e) {
-      this.setData({ actionError: e.message });
+      wx.showToast({ title: e.message, icon: "none" });
+    } finally {
+      this.setData({ savingFile: "" });
     }
   },
   distribution() {
@@ -257,6 +335,6 @@ Page({
       ].includes(pages[pages.length - 2]?.route)
     )
       wx.navigateBack();
-    else wx.redirectTo({ url: "/subpackages/task/today/index" });
+    else wx.redirectTo({ url: "/subpackages/task/market/index" });
   },
 });

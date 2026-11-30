@@ -92,8 +92,21 @@ export function upload(file) {
   inFlight.set(file, pending);
   return pending;
 }
-export async function attachmentSource(id, allowLocal = true) {
-  const ticket = await get(`/files/${id}/download`);
+const previewRequests = new Map();
+
+function previewTicket(id) {
+  if (previewRequests.has(id)) return previewRequests.get(id);
+  const request = get(`/files/${id}/download?view=preview`).finally(() =>
+    previewRequests.delete(id),
+  );
+  previewRequests.set(id, request);
+  return request;
+}
+
+export async function attachmentSource(id, allowLocal = true, preview = false) {
+  const ticket = await (preview
+    ? previewTicket(id)
+    : get(`/files/${id}/download`));
   if (ticket.storage !== "local") {
     return {
       ...ticket,

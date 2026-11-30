@@ -1,5 +1,6 @@
 {
   "navigationBarTitleText": "我的任务",
   "navigationBarBackgroundColor": "#ffffff",
-  "navigationBarTextStyle": "black"
+  "navigationBarTextStyle": "black",
+  "usingComponents": { "upload-preview": "../components/upload-preview/index" }
 }

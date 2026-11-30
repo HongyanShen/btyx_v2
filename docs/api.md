@@ -33,7 +33,7 @@
 | POST /enrollment | 提交 `{douyin,xhs,agreement_id}`，其中 `xhs` 填写小红书号，`agreement_id` 填写报名人刚确认的协议版本。报名与协议确认一并保存，版本已更新或尚未发布时返回 409。未实名时额外提交识别的 `name,identity` 及照片 `front_file_id,back_file_id`。驳回后重新报名须传当前已驳回报名的 `previous_enrollment_id`，服务端创建新的待审核记录。沿用这次驳回报名的人像面时可以只传两张照片的 ID。提交时自动核验实名资料，审核通过后完成实名认证 |
 | GET /agreement | 当前协议 `{id,title,body,body_html?}`。富文本版本同时返回可供旧客户端显示的纯文本；历史纯文本原样展示。尚未发布时返回 409 |
 | POST /agreement/consent | `{agreement_id}`；版本变更返回 409 |
-| GET /tasks/today | `{has_content,price_fen,settlement_label}`，表示当前可领取状态、每平台参考单价和结算时间说明 |
+| GET /tasks/today | 返回内容可用状态、单价、结算说明及每日名额。`allow_mixed_claims` 为 false 且 `claimed_creative_today` 为 true 时，当天不能再领分发任务 |
 | POST /tasks/claim | 空对象，要求 Idempotency-Key。后端按当前分发员标签选一条，返回任务详情快照 |
 | GET /assignments | 本人任务，含五步进度及平台记录。`published_on` 为平台首次交链接的北京时间日期。`playback_deadline` 和 `playback_settlement_at` 分别为截图截止及当前补交预计开放入账的时间。已提交截图的平台可从 `settlement_eligible_at` 读取保存的开放入账时间。 |
 | GET /assignments/:id | 本人任务详情及领取时的要求/价格快照 |
@@ -61,6 +61,7 @@
 | 方法 / 路径 | 输入 / 行为 |
 | --- | --- |
 | GET /users | 分发员资料、实名与报名状态。已报名用户返回 `enrollment_updated_at` |
+| GET /navigation/pending | 当前运营账号可见菜单的待办数，按页面路径返回，例如 `{"/users":1,"/reviews":0}`。后台页面可见时每秒查询一次 |
 | GET /users?view=enrollments | 按报名返回已提交的记录，包括报名编号 `enrollment_id`、提交时间、证件上传状态和人工复核项。报名人的 `name` 为该次留存的脱敏姓名，`nickname` 为提交时的昵称。历史记录缺少相应快照时返回空值。传 `page` 启用页码分页，每页 30 条，响应头 `X-Total-Count` 返回筛选后总条数。可同时传 `status`（`pending`、`approved` 或 `rejected`）和 `tag`（标签键），两项取交集。省略 `page` 时可用 `before` 传上一页最后一条的报名编号 |
 | GET /users?view=enrollments&page=1&photos=1 | 需同时具备 `GET /users` 和 `GET /users/:id/enrollment-documents` 权限。对本页报名人返回 `enrollment_photo_previews`，含两分钟有效的 `front_url` 和 `back_url`。缺少的一侧返回空串。点击缩略图后通过单个报名资料接口获取新的大图签名 |
 | GET /identity-verifications | 只读实名认证记录，包含成功和失败原因。可用上页的 `next_before` 作为 `before` 加载更早的记录 |
@@ -78,7 +79,7 @@
 | POST /contents | `{title,body,project,files,tags}`，文件须为已确认的运营素材 |
 | POST /contents/:id/tags | `{tags,previous_tags}`，替换素材标签。提交空列表可解除全部绑定，`previous_tags` 用于防止覆盖并发编辑 |
 | GET /tasks | 营销内容，含当前版本、上传时间 `uploaded_at`、素材类型 `media_types`、当前分配及进度 `allocation`、队首标记 `next_in_queue` 和最近失效记录 `last_expiry` |
-| GET /marketing-settings | `{price_fen,expiry_mode,expiry_minutes,online,price_changes}`，含最近 5 条单价修改记录 |
+| GET /marketing-settings | 返回分发和创作设置及最近 5 条单价修改记录。`allow_mixed_claims` 表示是否允许同日领取两类任务，默认 true，可单独通过 POST /marketing-settings 更新 |
 | POST /marketing-settings | 部分更新 `price_fen`、`online` 或失效规则。固定时长使用 `expiry_mode: "fixed_duration"` 和 `expiry_minutes`（30～1440 分钟，以 30 分钟为单位）。当天截止只提交 `expiry_mode: "end_of_day"`，保留上次的固定时长。旧客户端单独提交 `expiry_minutes` 时按固定时长处理。价格和截止规则用于后续分配 |
 | POST /tasks | `{title,body,project,files,price_fen,platforms,tags,deadline}`，同时保存素材及上架的任务 V1。省略单价使用营销设置。兼容传入已有素材的 `content_id` |
 | GET /tasks/:id/versions | 不可变版本记录及创建人 |
@@ -121,6 +122,6 @@
 
 ## 1126 营销创作任务
 
-小程序 GET /api/v1/creative/catalog 返回可领取任务、自己的作品、当天领取数量和独立名额。POST /creative/tasks/:id/claim 使用幂等键，POST /creative/works/:id/submit 携带作品文件 ID、文案与修订号，/links 提交指定平台链接，/evidence 提交对应平台的已确认截图。以上相对路径均位于 /api/v1。
+小程序 GET /api/v1/creative/catalog 返回可领取任务、自己的作品、当天领取数量和创作名额。`allow_mixed_claims` 为 false 且 `claimed_distribution_today` 为 true 时，当天不能再新领创作任务。POST /creative/tasks/:id/claim 使用幂等键，POST /creative/works/:id/submit 携带作品文件 ID、文案与修订号，/links 提交指定平台链接，/evidence 提交对应平台的已确认截图。以上相对路径均位于 /api/v1。
 
 后台在相同前缀下以独立的运营账号权限访问 GET/POST /creative/tasks、POST /creative/tasks/:id/visibility、GET /creative/works 和 POST /creative/works/:id/review、/return、/award。核定点赞须逐平台传入已核对的截图 ID 和整数点赞数。确认入账沿用现有结算预览、期间核对、账本及可提现余额接口。

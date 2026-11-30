@@ -206,7 +206,8 @@ func TestAdminBrowser(t *testing.T) {
 		}
 	}
 
-	browserCreativeEvidence(t, ctx, services, account.UserID, member.UserID)
+	browserCreativeEvidence(t, ctx, services, account.UserID, member.UserID, "双平台创作 · 点赞截图验收")
+	browserCreativeEvidence(t, ctx, services, account.UserID, member.UserID, "截图退回验收")
 	for _, script := range []string{"smoke", "verify-task-layout", "verify-creative-evidence"} {
 		t.Run(script, func(t *testing.T) {
 			command := exec.CommandContext(ctx, "node", "browser/"+script+".mjs")
@@ -355,11 +356,11 @@ func browserAssignment(t *testing.T, ctx context.Context, services *business.Ser
 	return assignment
 }
 
-func browserCreativeEvidence(t *testing.T, ctx context.Context, s *business.Service, actor, member string) {
+func browserCreativeEvidence(t *testing.T, ctx context.Context, s *business.Service, actor, member, title string) {
 	t.Helper()
 	when := s.Now().AddDate(0, 0, -10)
 	taskID, err := s.Creative.Create(ctx, actor, creative.TaskInput{
-		Title:        "双平台创作 · 点赞截图验收",
+		Title:        title,
 		Requirements: "提交已发布作品的点赞截图",
 		Platforms:    []enum.Platform{enum.PlatformDouyin, enum.PlatformXiaohongshu},
 		MediaType:    enum.FilePNG,

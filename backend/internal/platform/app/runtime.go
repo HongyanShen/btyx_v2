@@ -15,6 +15,7 @@ import (
 	"baituber.cn/yanxuan/v2/ent/hook"
 	"baituber.cn/yanxuan/v2/internal/platform/config"
 	"baituber.cn/yanxuan/v2/internal/platform/database"
+	"baituber.cn/yanxuan/v2/internal/platform/logging"
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/riverdriver/riverdatabasesql"
 	"github.com/segmentio/ksuid"
@@ -51,6 +52,7 @@ func Open(ctx context.Context, c config.Config) (*Runtime, error) {
 	// Keep insert notifications responsive across independent transactions.
 	// The consumer has its own fetch cooldown to coalesce concurrent wakeups.
 	queue, err := river.NewClient(riverdatabasesql.New(db), &river.Config{
+		Logger:        logging.RiverLogger(ctx),
 		Schema:        c.Schema,
 		FetchCooldown: river.FetchCooldownMin,
 	})

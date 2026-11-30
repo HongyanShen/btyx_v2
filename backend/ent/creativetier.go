@@ -26,6 +26,8 @@ type CreativeTier struct {
 	TaskID string `json:"task_id,omitempty"`
 	// Likes holds the value of the "likes" field.
 	Likes int `json:"likes,omitempty"`
+	// UpperLikes holds the value of the "upper_likes" field.
+	UpperLikes int `json:"upper_likes,omitempty"`
 	// RewardFen holds the value of the "reward_fen" field.
 	RewardFen    decimal.Decimal `json:"reward_fen,omitempty"`
 	selectValues sql.SelectValues
@@ -38,7 +40,7 @@ func (*CreativeTier) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case creativetier.FieldRewardFen:
 			values[i] = new(decimal.Decimal)
-		case creativetier.FieldLikes:
+		case creativetier.FieldLikes, creativetier.FieldUpperLikes:
 			values[i] = new(sql.NullInt64)
 		case creativetier.FieldID, creativetier.FieldTaskID:
 			values[i] = new(sql.NullString)
@@ -88,6 +90,12 @@ func (_m *CreativeTier) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field likes", values[i])
 			} else if value.Valid {
 				_m.Likes = int(value.Int64)
+			}
+		case creativetier.FieldUpperLikes:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field upper_likes", values[i])
+			} else if value.Valid {
+				_m.UpperLikes = int(value.Int64)
 			}
 		case creativetier.FieldRewardFen:
 			if value, ok := values[i].(*decimal.Decimal); !ok {
@@ -142,6 +150,9 @@ func (_m *CreativeTier) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("likes=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Likes))
+	builder.WriteString(", ")
+	builder.WriteString("upper_likes=")
+	builder.WriteString(fmt.Sprintf("%v", _m.UpperLikes))
 	builder.WriteString(", ")
 	builder.WriteString("reward_fen=")
 	builder.WriteString(fmt.Sprintf("%v", _m.RewardFen))

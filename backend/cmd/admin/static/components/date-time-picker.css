@@ -147,6 +147,8 @@ admin-datetime:has(.datetime-display)::after {
 }
 .datetime-days button {
   position: relative;
+  justify-self: stretch;
+  text-align: center;
   height: 31px;
   padding: 0;
 }
@@ -180,14 +182,17 @@ admin-datetime:has(.datetime-display)::after {
   gap: 4px;
 }
 .datetime-time select {
-  height: 30px;
-  padding-inline: 6px;
+  box-sizing: border-box;
+  min-width: 54px;
+  height: 32px;
+  padding: 0 6px;
   border: 1px solid #e1dce8;
   border-radius: 6px;
   background: #faf9fc;
   font-weight: 500;
 }
 .datetime-actions {
+  justify-content: flex-end;
   gap: 4px;
   padding-top: 10px;
 }

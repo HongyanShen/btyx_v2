@@ -64,7 +64,7 @@ function openCalendar(field, title) {
       <select aria-label="小时"></select><b aria-hidden="true">:</b><select aria-label="分钟"></select>
     </div></div>
     <div class="datetime-actions">
-      <button type="button" data-action="clear">清空</button>
+      ${field.required ? "" : '<button type="button" data-action="clear">清空</button>'}
       <button type="button" data-action="now">此刻</button>
       <button type="button" data-action="confirm">确定</button>
     </div>`;
@@ -80,6 +80,7 @@ function openCalendar(field, title) {
   function setTime(value) {
     hours.value = value.slice(11, 13);
     minutes.value = value.slice(14, 16);
+    hours.disabled = minutes.disabled = !value;
   }
   setTime(initial);
   const week = panel.querySelector(".datetime-week");
@@ -146,18 +147,22 @@ function openCalendar(field, title) {
       month = next;
       render();
     } else if (button.dataset.day) {
+      if (!selected) setTime(initial);
       selected = button.dataset.day;
       showDay(selected);
+    } else if (button.dataset.action === "clear") {
+      selected = "";
+      setTime("");
+      render();
     } else if (button.dataset.action === "now") {
       const current = beijingNow();
       selected = current.slice(0, 10);
       setTime(current);
       showDay(selected);
-    } else {
-      const value =
-        button.dataset.action === "clear"
-          ? ""
-          : selected + "T" + hours.value + ":" + minutes.value;
+    } else if (button.dataset.action === "confirm") {
+      const value = selected
+        ? selected + "T" + hours.value + ":" + minutes.value
+        : "";
       if (field.value !== value) {
         field.value = value;
         field.dispatchEvent(new Event("input", { bubbles: true }));
@@ -201,7 +206,9 @@ class AdminDateTime extends HTMLElement {
     display.setAttribute("aria-hidden", "true");
     this.append(display);
     const refresh = () => {
-      display.dataset.text = field.value.replace("T", " ") || "选择日期和时间";
+      const text = field.value.replace("T", " ");
+      field.title = text ? text + "（北京时间）" : "";
+      display.dataset.text = text || "选择日期和时间";
       display.toggleAttribute("data-empty", !field.value);
     };
     refresh();

@@ -1,0 +1,316 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { mockDirectUpload, recordVideoFixture } from "./verify-upload.mjs";
+
+async function chooseMaterial(page, dialog, file) {
+  const chooser = page.waitForEvent("filechooser");
+  await dialog.getByLabel("上传素材", { exact: true }).click();
+  await (await chooser).setFiles(file);
+}
+
+export async function verifyCreativeTasks(page, screenshot, fileID) {
+  const nativeDialogs = [];
+  const dismissUnexpected = async (dialog) => {
+    nativeDialogs.push(dialog.type());
+    await dialog.dismiss();
+  };
+  page.on("dialog", dismissUnexpected);
+  const open = page.getByRole("button", { name: "＋ 新建创作任务" });
+  const dialog = page.getByRole("dialog", { name: "新建创作任务" });
+  const submit = dialog.getByRole("button", { name: "新建并上架" });
+  const rows = dialog.locator("[data-creative-tier]");
+  await open.click();
+  assert.equal(await dialog.locator('input[name="material_note"]').count(), 0);
+  const materials = dialog.getByRole("group", { name: "可用素材" });
+  assert.equal(await materials.innerText(), "上传素材");
+  assert.equal(await materials.locator('input[type="file"]').count(), 1);
+  assert.equal(
+    await dialog.getByRole("button", { name: /演示|示例/ }).count(),
+    0,
+  );
+  assert.doesNotMatch(await dialog.innerText(), /例：/);
+  assert.equal(await dialog.getByPlaceholder(/^例：/).count(), 0);
+  assert.equal(
+    await dialog.getByLabel("创作费", { exact: true }).inputValue(),
+    "20",
+  );
+  assert.equal(await rows.count(), 5);
+  assert.deepEqual(
+    await rows
+      .locator('[name="tier_reward"]')
+      .evaluateAll((fields) => fields.map((x) => x.value)),
+    ["100", "266", "466", "888", "1500"],
+  );
+  await dialog.getByText(/每个平台 ¥8.15/).waitFor();
+  const viewport = page.viewportSize();
+  await page.setViewportSize({ width: 1360, height: 1330 });
+  await screenshot("creative-editor", dialog);
+  await submit.click();
+  await dialog
+    .getByRole("status")
+    .filter({ hasText: "请填写任务标题" })
+    .waitFor();
+  assert.ok(
+    await dialog
+      .getByLabel("任务标题")
+      .evaluate((e) => e.validity.valueMissing && document.activeElement === e),
+  );
+  await dialog.getByLabel("任务标题").fill("未提交的草稿");
+  const video = {
+    name: "参考片段.mp4",
+    mimeType: "video/mp4",
+    buffer: await recordVideoFixture(page),
+  };
+  const videoUpload = await mockDirectUpload(page, {
+    uploadID: "creative-video",
+    file: video,
+  });
+  await chooseMaterial(page, dialog, video);
+  const cover = materials.getByRole("button", { name: "预览 参考片段.mp4" });
+  await cover.getByText("转码中").waitFor();
+  await cover.click();
+  const gallery = page.getByRole("dialog", { name: "附件预览" });
+  await gallery.getByText("转码中").waitFor();
+  videoUpload.markReady();
+  const player = gallery.getByLabel(video.name);
+  await player.waitFor();
+  await player.evaluate(async (el) => {
+    el.muted = true;
+    await el.play();
+  });
+  await gallery.getByRole("button", { name: "全屏播放" }).click();
+  await gallery.getByRole("button", { name: "退出全屏" }).click();
+  await gallery.getByRole("button", { name: "关闭" }).click();
+  await materials.getByRole("button", { name: "移除 参考片段.mp4" }).click();
+  assert.equal(await materials.locator('input[name="files"]').count(), 0);
+  await chooseMaterial(page, dialog, video);
+  await cover.waitFor();
+  await dialog.getByRole("button", { name: "取消" }).click();
+  await open.click();
+  assert.equal(await materials.innerText(), "上传素材");
+  assert.equal(await materials.locator('input[name="files"]').count(), 0);
+  await videoUpload.dispose();
+  assert.equal(await dialog.getByLabel("任务标题").inputValue(), "");
+  await dialog.getByRole("button", { name: "关闭", exact: true }).click();
+  await open.click();
+  await dialog.getByLabel("抖音", { exact: true }).uncheck();
+  assert.ok(await dialog.getByLabel("小红书", { exact: true }).isChecked());
+  assert.equal(await dialog.getByText("两个平台都发时").isVisible(), false);
+  await dialog.getByLabel("抖音", { exact: true }).check();
+  await dialog.getByLabel("每个平台各自对档、奖励相加").check();
+  await dialog.getByLabel("两个平台点赞加起来对档").check();
+  await dialog.getByLabel("类型", { exact: true }).selectOption("image/jpeg");
+  await dialog.getByLabel("难度", { exact: true }).selectOption("medium");
+  await dialog.getByRole("button", { name: "＋ 加一档" }).click();
+  assert.equal(await rows.count(), 6);
+  assert.equal(await rows.last().getByLabel("奖励（元）").inputValue(), "1600");
+  await rows.last().getByRole("button", { name: "删除" }).click();
+  while ((await rows.count()) > 1)
+    await rows.nth(1).getByRole("button", { name: "删除" }).click();
+  await rows.first().getByRole("button", { name: "删除" }).click();
+  await dialog.getByText("至少留 1 档").waitFor();
+  await dialog.getByRole("button", { name: "＋ 加一档" }).click();
+  await rows.first().getByLabel("到", { exact: true }).fill("8000");
+  await rows.first().getByLabel("到", { exact: true }).press("Tab");
+  assert.equal(await rows.last().getByLabel("点赞从").inputValue(), "8000");
+
+  await dialog.getByLabel("任务标题").fill("浏览器创作验收");
+  await dialog.getByLabel("参与方式").fill("使用提供的素材剪辑视频");
+  await dialog.getByLabel("文案要求").fill("请在发布文案中带上指定话题");
+  await dialog.getByLabel("必带话题").fill("#冬日新歌 #卡点");
+  await dialog.getByLabel("内容建议").fill("卡点、歌词字幕、冬日氛围");
+  await dialog.getByLabel("创作费", { exact: true }).fill("40.25");
+  await rows.first().getByLabel("奖励（元）").fill("266.50");
+  await dialog.getByLabel("发布满几天").fill("4");
+  await chooseMaterial(page, dialog, {
+    name: "不支持.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("text"),
+  });
+  await materials.getByText(/仅支持 JPG/).waitFor();
+  assert.equal(await materials.locator('input[name="files"]').count(), 0);
+  const photo = {
+    name: "冬日参考.png",
+    mimeType: "image/png",
+    buffer: await readFile(
+      new URL("./fixtures/creative-dy.png", import.meta.url),
+    ),
+  };
+  const confirmation = Promise.withResolvers();
+  const photoUpload = await mockDirectUpload(page, {
+    uploadID: fileID,
+    file: photo,
+    beforeConfirm: () => confirmation.promise,
+  });
+  await chooseMaterial(page, dialog, photo);
+  try {
+    await materials.getByText("正在上传并确认…").waitFor();
+    assert.ok(await submit.isDisabled());
+    assert.equal(await materials.locator('input[name="files"]').count(), 0);
+    await dialog.getByRole("button", { name: "取消" }).click();
+    assert.ok(await dialog.isVisible());
+  } finally {
+    confirmation.resolve();
+  }
+  const thumbnail = materials.getByRole("button", {
+    name: "预览 冬日参考.png",
+  });
+  await thumbnail.scrollIntoViewIfNeeded();
+  await thumbnail.locator("img").evaluate((el) => el.decode());
+  await materials.getByText(photo.name, { exact: true }).waitFor();
+  assert.ok(await submit.isEnabled());
+  await screenshot("creative-material-uploaded", dialog);
+  await thumbnail.click();
+  await gallery
+    .getByRole("img", { name: photo.name })
+    .evaluate((el) => el.decode());
+  await screenshot("creative-material-preview", gallery);
+  await gallery.getByRole("button", { name: "关闭" }).click();
+
+  const dates = {
+    start: "2026-11-01T00:00",
+    end: "2026-11-30T23:59",
+    reward: "2026-12-04T12:00",
+    reward_end: "2026-12-03T23:59",
+  };
+  for (const [name, value] of Object.entries(dates))
+    await dialog.locator('[name="' + name + '"]').fill(value);
+  await submit.click();
+  await dialog
+    .getByRole("status")
+    .filter({ hasText: "请检查投稿和兑奖时间" })
+    .waitFor();
+  await dialog.locator('[name="reward_end"]').fill("2026-12-06T23:59");
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    const scroller = dialog.locator(".creative-fields");
+    await scroller.evaluate((e) => {
+      e.scrollTop = e.scrollHeight;
+    });
+    assert.ok(await scroller.evaluate((e) => e.scrollWidth <= e.clientWidth));
+    const box = await submit.boundingBox();
+    assert.ok(
+      box &&
+        box.x >= 0 &&
+        box.x + box.width <= width &&
+        box.y + box.height <= 844,
+    );
+    if (width === 390) await screenshot("creative-editor-mobile", dialog);
+  }
+  await page.setViewportSize(viewport);
+  const response = page.waitForResponse(
+    (r) =>
+      r.url().endsWith("/api/v1/creative/tasks") &&
+      r.request().method() === "POST",
+  );
+  await submit.click();
+  const saved = await response;
+  assert.equal(saved.status(), 200);
+  assert.deepEqual(saved.request().postDataJSON().files, [fileID]);
+  assert.deepEqual(photoUpload.sequence, ["metadata", "tos", "confirmed"]);
+  const row = page.getByRole("row").filter({ hasText: "浏览器创作验收" });
+  await row.waitFor();
+  assert.match(await row.innerText(), /图文 · 难度中等/);
+  assert.match(await row.innerText(), /点赞加起来对档/);
+  assert.match(await row.innerText(), /40.25/);
+  assert.match(await row.innerText(), /0 人/);
+  await row.getByRole("button", { name: "看用户端" }).click();
+  const preview = page.getByRole("dialog", { name: "浏览器创作验收" });
+  await preview
+    .getByText("卡点、歌词字幕、冬日氛围", { exact: true })
+    .waitFor();
+  await preview.getByText(/禁止刷赞；禁止用 AI 工具生成/).waitFor();
+  await preview.getByText(/2026-12-06 23:59/).waitFor();
+  await preview.getByRole("button", { name: "预览附件 1" }).click();
+  await gallery
+    .getByRole("img", { name: photo.name })
+    .evaluate((el) => el.decode());
+  await gallery.getByRole("button", { name: "关闭" }).click();
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await preview.getByRole("button", { name: "复制话题" }).click();
+  assert.equal(
+    await page.evaluate(() => navigator.clipboard.readText()),
+    "#冬日新歌 #卡点",
+  );
+  const downloadRoute = "**/api/v1/files/" + fileID + "/download";
+  const downloadFailure = async (route) => {
+    return route.fulfill({
+      status: 503,
+      json: { msg: "暂时无法获取素材，请稍后重试" },
+    });
+  };
+  await page.route(downloadRoute, (route) =>
+    route.fulfill({
+      json: {
+        code: 0,
+        data: {
+          storage: "tos",
+          url: new URL("/fixture-creative.png", page.url()).href,
+        },
+      },
+    }),
+  );
+  await page
+    .context()
+    .route("**/fixture-creative.png", (route) =>
+      route.fulfill({ body: "fixture", contentType: "text/plain" }),
+    );
+  await page.route(downloadRoute, downloadFailure, { times: 2 });
+  await preview.getByRole("button", { name: "下载素材 1" }).click();
+  await preview
+    .getByRole("alert")
+    .filter({ hasText: "暂时无法获取素材" })
+    .waitFor();
+  await screenshot("creative-file-notice", preview);
+  await preview.getByRole("button", { name: "关闭提示" }).click();
+  await preview.getByRole("button", { name: "下载素材 1" }).click();
+  const tab = page.waitForEvent("popup");
+  await preview.getByRole("button", { name: "重试", exact: true }).click();
+  const opened = await tab;
+  await opened.waitForURL("**/fixture-creative.png");
+  await opened.close();
+  await page.unroute(downloadRoute);
+  await screenshot("creative-preview", preview);
+  await preview.getByRole("button", { name: "关闭预览" }).click();
+  await photoUpload.dispose();
+  await row.getByRole("button", { name: "下架", exact: true }).click();
+  const hideTask = page.getByRole("dialog", { name: "下架创作任务" });
+  await hideTask.getByText("浏览器创作验收", { exact: true }).waitFor();
+  await screenshot("creative-action-confirm", hideTask);
+  await hideTask.getByRole("button", { name: "取消" }).click();
+  assert.equal(await row.locator(".creative-state").innerText(), "上架");
+  const viewportBeforeConfirm = page.viewportSize();
+  await page.setViewportSize({ width: 320, height: 568 });
+  await row.getByRole("button", { name: "下架", exact: true }).click();
+  const bounds = await hideTask.boundingBox();
+  assert.ok(bounds && bounds.x >= 0 && bounds.x + bounds.width <= 320);
+  await page.keyboard.press("Escape");
+  assert.equal(await hideTask.isVisible(), false);
+  assert.ok(
+    await row
+      .getByRole("button", { name: "下架", exact: true })
+      .evaluate((el) => el === document.activeElement),
+  );
+  await page.setViewportSize(viewportBeforeConfirm);
+  for (const [action, state] of [
+    ["下架", "下架"],
+    ["上架", "上架"],
+  ]) {
+    await row.getByRole("button", { name: action, exact: true }).click();
+    await page
+      .getByRole("dialog", { name: action + "创作任务" })
+      .getByRole("button", { name: "确认" + action })
+      .click();
+    await row
+      .locator(".creative-state")
+      .filter({ hasText: new RegExp("^" + state + "$") })
+      .waitFor();
+    await page
+      .getByRole("status")
+      .filter({ hasText: "创作任务已" + state })
+      .waitFor();
+  }
+  await screenshot("1126-creative-tasks");
+  page.off("dialog", dismissUnexpected);
+  assert.deepEqual(nativeDialogs, []);
+}

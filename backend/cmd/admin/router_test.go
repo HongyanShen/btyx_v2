@@ -64,6 +64,7 @@ func TestAdminRendersPagesAndRepliesInPostgres(t *testing.T) {
 
 	request("GET", "/reviews", "", nil, http.StatusSeeOther)
 	request("GET", "/api/v1/auth/me", "", nil, http.StatusUnauthorized)
+	request("GET", "/api/v1/navigation/pending", "", nil, http.StatusUnauthorized)
 	request("POST", "/api/v1/auth/login", "", nil, http.StatusNotFound)
 	request("GET", "/workspace.html", "", nil, http.StatusNotFound)
 	loginPage := request("GET", "/login", "", nil, http.StatusOK)
@@ -108,6 +109,13 @@ func TestAdminRendersPagesAndRepliesInPostgres(t *testing.T) {
 	}
 
 	response = request("GET", "/feedback", "", nil, http.StatusOK)
+	badges := func() string {
+		return request("GET", "/api/v1/navigation/pending", "", nil, http.StatusOK).Body.String()
+	}
+	if !strings.Contains(badges(), `"/feedback":1`) {
+		t.Fatal("new feedback must appear in navigation counts")
+	}
+
 	page := response.Body.String()
 	if !strings.Contains(page, "<!doctype html>") || !strings.Contains(page, "htmx-test") ||
 		!strings.Contains(page, "&lt;script&gt;测试反馈&lt;/script&gt;") || strings.Contains(page, session.Value) ||
@@ -193,6 +201,10 @@ func TestAdminRendersPagesAndRepliesInPostgres(t *testing.T) {
 	}
 	request("POST", replyPath, "reply=invalid", nil, http.StatusForbidden)
 	request("POST", replyPath, form.Encode(), map[string]string{"HX-Request": "true"}, http.StatusOK)
+	if !strings.Contains(badges(), `"/feedback":0`) {
+		t.Fatal("reply must clear the feedback count")
+	}
+
 	feedbacks, err = service.Feedbacks(ctx, user.UserID, user.Role)
 	if err != nil || feedbacks[0].Reply != "已核实" {
 		t.Fatalf("reply was not saved: %v", err)
@@ -223,6 +235,10 @@ func TestAdminRendersPagesAndRepliesInPostgres(t *testing.T) {
 	session = response.Result().Cookies()[0]
 	request("GET", "/audits", "", nil, http.StatusOK)
 	request("GET", "/feedback", "", nil, http.StatusForbidden)
+	if !strings.Contains(badges(), `"data":{}`) {
+		t.Fatal("audit-only operator must not receive other menus' counts")
+	}
+
 	enabled := false
 	for _, test := range []struct {
 		pages     bool

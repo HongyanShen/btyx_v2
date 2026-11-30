@@ -95,6 +95,76 @@ func (_c *CreativeTaskCreate) SetTopics(v string) *CreativeTaskCreate {
 	return _c
 }
 
+// SetDifficulty sets the "difficulty" field.
+func (_c *CreativeTaskCreate) SetDifficulty(v enum.CreativeDifficulty) *CreativeTaskCreate {
+	_c.mutation.SetDifficulty(v)
+	return _c
+}
+
+// SetNillableDifficulty sets the "difficulty" field if the given value is not nil.
+func (_c *CreativeTaskCreate) SetNillableDifficulty(v *enum.CreativeDifficulty) *CreativeTaskCreate {
+	if v != nil {
+		_c.SetDifficulty(*v)
+	}
+	return _c
+}
+
+// SetIdeas sets the "ideas" field.
+func (_c *CreativeTaskCreate) SetIdeas(v string) *CreativeTaskCreate {
+	_c.mutation.SetIdeas(v)
+	return _c
+}
+
+// SetNillableIdeas sets the "ideas" field if the given value is not nil.
+func (_c *CreativeTaskCreate) SetNillableIdeas(v *string) *CreativeTaskCreate {
+	if v != nil {
+		_c.SetIdeas(*v)
+	}
+	return _c
+}
+
+// SetRestrictions sets the "restrictions" field.
+func (_c *CreativeTaskCreate) SetRestrictions(v string) *CreativeTaskCreate {
+	_c.mutation.SetRestrictions(v)
+	return _c
+}
+
+// SetNillableRestrictions sets the "restrictions" field if the given value is not nil.
+func (_c *CreativeTaskCreate) SetNillableRestrictions(v *string) *CreativeTaskCreate {
+	if v != nil {
+		_c.SetRestrictions(*v)
+	}
+	return _c
+}
+
+// SetMaterialNote sets the "material_note" field.
+func (_c *CreativeTaskCreate) SetMaterialNote(v string) *CreativeTaskCreate {
+	_c.mutation.SetMaterialNote(v)
+	return _c
+}
+
+// SetNillableMaterialNote sets the "material_note" field if the given value is not nil.
+func (_c *CreativeTaskCreate) SetNillableMaterialNote(v *string) *CreativeTaskCreate {
+	if v != nil {
+		_c.SetMaterialNote(*v)
+	}
+	return _c
+}
+
+// SetRewardUntil sets the "reward_until" field.
+func (_c *CreativeTaskCreate) SetRewardUntil(v time.Time) *CreativeTaskCreate {
+	_c.mutation.SetRewardUntil(v)
+	return _c
+}
+
+// SetNillableRewardUntil sets the "reward_until" field if the given value is not nil.
+func (_c *CreativeTaskCreate) SetNillableRewardUntil(v *time.Time) *CreativeTaskCreate {
+	if v != nil {
+		_c.SetRewardUntil(*v)
+	}
+	return _c
+}
+
 // SetFiles sets the "files" field.
 func (_c *CreativeTaskCreate) SetFiles(v []string) *CreativeTaskCreate {
 	_c.mutation.SetFiles(v)
@@ -269,6 +339,11 @@ func (_c *CreativeTaskCreate) check() error {
 	if _, ok := _c.mutation.Topics(); !ok {
 		return &ValidationError{Name: "topics", err: errors.New(`ent: missing required field "CreativeTask.topics"`)}
 	}
+	if v, ok := _c.mutation.Difficulty(); ok {
+		if err := creativetask.DifficultyValidator(v); err != nil {
+			return &ValidationError{Name: "difficulty", err: fmt.Errorf(`ent: validator failed for field "CreativeTask.difficulty": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.Platforms(); !ok {
 		return &ValidationError{Name: "platforms", err: errors.New(`ent: missing required field "CreativeTask.platforms"`)}
 	}
@@ -377,6 +452,26 @@ func (_c *CreativeTaskCreate) createSpec() (*CreativeTask, *sqlgraph.CreateSpec)
 	if value, ok := _c.mutation.Topics(); ok {
 		_spec.SetField(creativetask.FieldTopics, field.TypeString, value)
 		_node.Topics = value
+	}
+	if value, ok := _c.mutation.Difficulty(); ok {
+		_spec.SetField(creativetask.FieldDifficulty, field.TypeEnum, value)
+		_node.Difficulty = value
+	}
+	if value, ok := _c.mutation.Ideas(); ok {
+		_spec.SetField(creativetask.FieldIdeas, field.TypeString, value)
+		_node.Ideas = value
+	}
+	if value, ok := _c.mutation.Restrictions(); ok {
+		_spec.SetField(creativetask.FieldRestrictions, field.TypeString, value)
+		_node.Restrictions = value
+	}
+	if value, ok := _c.mutation.MaterialNote(); ok {
+		_spec.SetField(creativetask.FieldMaterialNote, field.TypeString, value)
+		_node.MaterialNote = value
+	}
+	if value, ok := _c.mutation.RewardUntil(); ok {
+		_spec.SetField(creativetask.FieldRewardUntil, field.TypeTime, value)
+		_node.RewardUntil = &value
 	}
 	if value, ok := _c.mutation.Files(); ok {
 		_spec.SetField(creativetask.FieldFiles, field.TypeJSON, value)
@@ -551,6 +646,96 @@ func (u *CreativeTaskUpsert) SetTopics(v string) *CreativeTaskUpsert {
 // UpdateTopics sets the "topics" field to the value that was provided on create.
 func (u *CreativeTaskUpsert) UpdateTopics() *CreativeTaskUpsert {
 	u.SetExcluded(creativetask.FieldTopics)
+	return u
+}
+
+// SetDifficulty sets the "difficulty" field.
+func (u *CreativeTaskUpsert) SetDifficulty(v enum.CreativeDifficulty) *CreativeTaskUpsert {
+	u.Set(creativetask.FieldDifficulty, v)
+	return u
+}
+
+// UpdateDifficulty sets the "difficulty" field to the value that was provided on create.
+func (u *CreativeTaskUpsert) UpdateDifficulty() *CreativeTaskUpsert {
+	u.SetExcluded(creativetask.FieldDifficulty)
+	return u
+}
+
+// ClearDifficulty clears the value of the "difficulty" field.
+func (u *CreativeTaskUpsert) ClearDifficulty() *CreativeTaskUpsert {
+	u.SetNull(creativetask.FieldDifficulty)
+	return u
+}
+
+// SetIdeas sets the "ideas" field.
+func (u *CreativeTaskUpsert) SetIdeas(v string) *CreativeTaskUpsert {
+	u.Set(creativetask.FieldIdeas, v)
+	return u
+}
+
+// UpdateIdeas sets the "ideas" field to the value that was provided on create.
+func (u *CreativeTaskUpsert) UpdateIdeas() *CreativeTaskUpsert {
+	u.SetExcluded(creativetask.FieldIdeas)
+	return u
+}
+
+// ClearIdeas clears the value of the "ideas" field.
+func (u *CreativeTaskUpsert) ClearIdeas() *CreativeTaskUpsert {
+	u.SetNull(creativetask.FieldIdeas)
+	return u
+}
+
+// SetRestrictions sets the "restrictions" field.
+func (u *CreativeTaskUpsert) SetRestrictions(v string) *CreativeTaskUpsert {
+	u.Set(creativetask.FieldRestrictions, v)
+	return u
+}
+
+// UpdateRestrictions sets the "restrictions" field to the value that was provided on create.
+func (u *CreativeTaskUpsert) UpdateRestrictions() *CreativeTaskUpsert {
+	u.SetExcluded(creativetask.FieldRestrictions)
+	return u
+}
+
+// ClearRestrictions clears the value of the "restrictions" field.
+func (u *CreativeTaskUpsert) ClearRestrictions() *CreativeTaskUpsert {
+	u.SetNull(creativetask.FieldRestrictions)
+	return u
+}
+
+// SetMaterialNote sets the "material_note" field.
+func (u *CreativeTaskUpsert) SetMaterialNote(v string) *CreativeTaskUpsert {
+	u.Set(creativetask.FieldMaterialNote, v)
+	return u
+}
+
+// UpdateMaterialNote sets the "material_note" field to the value that was provided on create.
+func (u *CreativeTaskUpsert) UpdateMaterialNote() *CreativeTaskUpsert {
+	u.SetExcluded(creativetask.FieldMaterialNote)
+	return u
+}
+
+// ClearMaterialNote clears the value of the "material_note" field.
+func (u *CreativeTaskUpsert) ClearMaterialNote() *CreativeTaskUpsert {
+	u.SetNull(creativetask.FieldMaterialNote)
+	return u
+}
+
+// SetRewardUntil sets the "reward_until" field.
+func (u *CreativeTaskUpsert) SetRewardUntil(v time.Time) *CreativeTaskUpsert {
+	u.Set(creativetask.FieldRewardUntil, v)
+	return u
+}
+
+// UpdateRewardUntil sets the "reward_until" field to the value that was provided on create.
+func (u *CreativeTaskUpsert) UpdateRewardUntil() *CreativeTaskUpsert {
+	u.SetExcluded(creativetask.FieldRewardUntil)
+	return u
+}
+
+// ClearRewardUntil clears the value of the "reward_until" field.
+func (u *CreativeTaskUpsert) ClearRewardUntil() *CreativeTaskUpsert {
+	u.SetNull(creativetask.FieldRewardUntil)
 	return u
 }
 
@@ -835,6 +1020,111 @@ func (u *CreativeTaskUpsertOne) SetTopics(v string) *CreativeTaskUpsertOne {
 func (u *CreativeTaskUpsertOne) UpdateTopics() *CreativeTaskUpsertOne {
 	return u.Update(func(s *CreativeTaskUpsert) {
 		s.UpdateTopics()
+	})
+}
+
+// SetDifficulty sets the "difficulty" field.
+func (u *CreativeTaskUpsertOne) SetDifficulty(v enum.CreativeDifficulty) *CreativeTaskUpsertOne {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.SetDifficulty(v)
+	})
+}
+
+// UpdateDifficulty sets the "difficulty" field to the value that was provided on create.
+func (u *CreativeTaskUpsertOne) UpdateDifficulty() *CreativeTaskUpsertOne {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.UpdateDifficulty()
+	})
+}
+
+// ClearDifficulty clears the value of the "difficulty" field.
+func (u *CreativeTaskUpsertOne) ClearDifficulty() *CreativeTaskUpsertOne {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.ClearDifficulty()
+	})
+}
+
+// SetIdeas sets the "ideas" field.
+func (u *CreativeTaskUpsertOne) SetIdeas(v string) *CreativeTaskUpsertOne {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.SetIdeas(v)
+	})
+}
+
+// UpdateIdeas sets the "ideas" field to the value that was provided on create.
+func (u *CreativeTaskUpsertOne) UpdateIdeas() *CreativeTaskUpsertOne {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.UpdateIdeas()
+	})
+}
+
+// ClearIdeas clears the value of the "ideas" field.
+func (u *CreativeTaskUpsertOne) ClearIdeas() *CreativeTaskUpsertOne {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.ClearIdeas()
+	})
+}
+
+// SetRestrictions sets the "restrictions" field.
+func (u *CreativeTaskUpsertOne) SetRestrictions(v string) *CreativeTaskUpsertOne {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.SetRestrictions(v)
+	})
+}
+
+// UpdateRestrictions sets the "restrictions" field to the value that was provided on create.
+func (u *CreativeTaskUpsertOne) UpdateRestrictions() *CreativeTaskUpsertOne {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.UpdateRestrictions()
+	})
+}
+
+// ClearRestrictions clears the value of the "restrictions" field.
+func (u *CreativeTaskUpsertOne) ClearRestrictions() *CreativeTaskUpsertOne {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.ClearRestrictions()
+	})
+}
+
+// SetMaterialNote sets the "material_note" field.
+func (u *CreativeTaskUpsertOne) SetMaterialNote(v string) *CreativeTaskUpsertOne {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.SetMaterialNote(v)
+	})
+}
+
+// UpdateMaterialNote sets the "material_note" field to the value that was provided on create.
+func (u *CreativeTaskUpsertOne) UpdateMaterialNote() *CreativeTaskUpsertOne {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.UpdateMaterialNote()
+	})
+}
+
+// ClearMaterialNote clears the value of the "material_note" field.
+func (u *CreativeTaskUpsertOne) ClearMaterialNote() *CreativeTaskUpsertOne {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.ClearMaterialNote()
+	})
+}
+
+// SetRewardUntil sets the "reward_until" field.
+func (u *CreativeTaskUpsertOne) SetRewardUntil(v time.Time) *CreativeTaskUpsertOne {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.SetRewardUntil(v)
+	})
+}
+
+// UpdateRewardUntil sets the "reward_until" field to the value that was provided on create.
+func (u *CreativeTaskUpsertOne) UpdateRewardUntil() *CreativeTaskUpsertOne {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.UpdateRewardUntil()
+	})
+}
+
+// ClearRewardUntil clears the value of the "reward_until" field.
+func (u *CreativeTaskUpsertOne) ClearRewardUntil() *CreativeTaskUpsertOne {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.ClearRewardUntil()
 	})
 }
 
@@ -1308,6 +1598,111 @@ func (u *CreativeTaskUpsertBulk) SetTopics(v string) *CreativeTaskUpsertBulk {
 func (u *CreativeTaskUpsertBulk) UpdateTopics() *CreativeTaskUpsertBulk {
 	return u.Update(func(s *CreativeTaskUpsert) {
 		s.UpdateTopics()
+	})
+}
+
+// SetDifficulty sets the "difficulty" field.
+func (u *CreativeTaskUpsertBulk) SetDifficulty(v enum.CreativeDifficulty) *CreativeTaskUpsertBulk {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.SetDifficulty(v)
+	})
+}
+
+// UpdateDifficulty sets the "difficulty" field to the value that was provided on create.
+func (u *CreativeTaskUpsertBulk) UpdateDifficulty() *CreativeTaskUpsertBulk {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.UpdateDifficulty()
+	})
+}
+
+// ClearDifficulty clears the value of the "difficulty" field.
+func (u *CreativeTaskUpsertBulk) ClearDifficulty() *CreativeTaskUpsertBulk {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.ClearDifficulty()
+	})
+}
+
+// SetIdeas sets the "ideas" field.
+func (u *CreativeTaskUpsertBulk) SetIdeas(v string) *CreativeTaskUpsertBulk {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.SetIdeas(v)
+	})
+}
+
+// UpdateIdeas sets the "ideas" field to the value that was provided on create.
+func (u *CreativeTaskUpsertBulk) UpdateIdeas() *CreativeTaskUpsertBulk {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.UpdateIdeas()
+	})
+}
+
+// ClearIdeas clears the value of the "ideas" field.
+func (u *CreativeTaskUpsertBulk) ClearIdeas() *CreativeTaskUpsertBulk {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.ClearIdeas()
+	})
+}
+
+// SetRestrictions sets the "restrictions" field.
+func (u *CreativeTaskUpsertBulk) SetRestrictions(v string) *CreativeTaskUpsertBulk {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.SetRestrictions(v)
+	})
+}
+
+// UpdateRestrictions sets the "restrictions" field to the value that was provided on create.
+func (u *CreativeTaskUpsertBulk) UpdateRestrictions() *CreativeTaskUpsertBulk {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.UpdateRestrictions()
+	})
+}
+
+// ClearRestrictions clears the value of the "restrictions" field.
+func (u *CreativeTaskUpsertBulk) ClearRestrictions() *CreativeTaskUpsertBulk {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.ClearRestrictions()
+	})
+}
+
+// SetMaterialNote sets the "material_note" field.
+func (u *CreativeTaskUpsertBulk) SetMaterialNote(v string) *CreativeTaskUpsertBulk {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.SetMaterialNote(v)
+	})
+}
+
+// UpdateMaterialNote sets the "material_note" field to the value that was provided on create.
+func (u *CreativeTaskUpsertBulk) UpdateMaterialNote() *CreativeTaskUpsertBulk {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.UpdateMaterialNote()
+	})
+}
+
+// ClearMaterialNote clears the value of the "material_note" field.
+func (u *CreativeTaskUpsertBulk) ClearMaterialNote() *CreativeTaskUpsertBulk {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.ClearMaterialNote()
+	})
+}
+
+// SetRewardUntil sets the "reward_until" field.
+func (u *CreativeTaskUpsertBulk) SetRewardUntil(v time.Time) *CreativeTaskUpsertBulk {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.SetRewardUntil(v)
+	})
+}
+
+// UpdateRewardUntil sets the "reward_until" field to the value that was provided on create.
+func (u *CreativeTaskUpsertBulk) UpdateRewardUntil() *CreativeTaskUpsertBulk {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.UpdateRewardUntil()
+	})
+}
+
+// ClearRewardUntil clears the value of the "reward_until" field.
+func (u *CreativeTaskUpsertBulk) ClearRewardUntil() *CreativeTaskUpsertBulk {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.ClearRewardUntil()
 	})
 }
 

@@ -1,0 +1,18 @@
+<template name="marketingHeader">
+  <view class="catalog-search">
+    <icon type="search" size="17" color="#9d97b8" />
+    <input class="catalog-input" value="{{keyword}}" placeholder="搜任务 / 商品 / 达人"
+      aria-label="{{creativeTab ? '搜索创作任务' : '搜索分发任务'}}" confirm-type="search" bindinput="search" />
+    <text wx:if="{{keyword}}" class="catalog-clear" aria-role="button" aria-label="清空搜索" bindtap="clearSearch">×</text>
+  </view>
+  <view class="catalog-banner">
+    <view class="catalog-banner-title">营销分发</view>
+    <text>抖音 + 小红书</text>
+  </view>
+  <view wx:if="{{showTabs}}" class="catalog-tabs">
+    <view wx:if="{{creativeTab}}" class="catalog-tab" aria-role="button" bindtap="distribution">分发任务</view>
+    <view wx:else class="catalog-tab catalog-tab-active">分发任务</view>
+    <view wx:if="{{creativeTab}}" class="catalog-tab catalog-tab-active">创作任务</view>
+    <navigator wx:else class="catalog-tab creative-tab-link" url="/subpackages/task/creative/index">创作任务</navigator>
+  </view>
+</template>

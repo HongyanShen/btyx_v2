@@ -6,25 +6,31 @@ import (
 )
 
 type Tier struct {
-	Likes     int    `json:"likes"`
-	RewardFen string `json:"reward_fen"`
+	UpperLikes int    `json:"upper_likes,omitempty"`
+	Likes      int    `json:"likes"`
+	RewardFen  string `json:"reward_fen"`
 }
 
 type TaskInput struct {
-	Title         string             `json:"title"`
-	Requirements  string             `json:"requirements"`
-	CopyText      string             `json:"copy_text"`
-	Topics        string             `json:"topics"`
-	Files         []string           `json:"files"`
-	Platforms     []enum.Platform    `json:"platforms"`
-	MediaType     enum.FileMediaType `json:"media_type"`
-	CreationFen   string             `json:"creation_fen"`
-	CombinedLikes bool               `json:"combined_likes"`
-	PublishDays   int                `json:"publish_days"`
-	StartsAt      time.Time          `json:"starts_at"`
-	EndsAt        time.Time          `json:"ends_at"`
-	RewardAt      time.Time          `json:"reward_at"`
-	Tiers         []Tier             `json:"tiers"`
+	Difficulty    enum.CreativeDifficulty `json:"difficulty,omitempty"`
+	Ideas         string                  `json:"ideas,omitempty"`
+	Restrictions  string                  `json:"restrictions,omitempty"`
+	MaterialNote  string                  `json:"material_note,omitempty"`
+	RewardUntil   *time.Time              `json:"reward_until,omitempty"`
+	Title         string                  `json:"title"`
+	Requirements  string                  `json:"requirements"`
+	CopyText      string                  `json:"copy_text"`
+	Topics        string                  `json:"topics"`
+	Files         []string                `json:"files"`
+	Platforms     []enum.Platform         `json:"platforms"`
+	MediaType     enum.FileMediaType      `json:"media_type"`
+	CreationFen   string                  `json:"creation_fen"`
+	CombinedLikes bool                    `json:"combined_likes"`
+	PublishDays   int                     `json:"publish_days"`
+	StartsAt      time.Time               `json:"starts_at"`
+	EndsAt        time.Time               `json:"ends_at"`
+	RewardAt      time.Time               `json:"reward_at"`
+	Tiers         []Tier                  `json:"tiers"`
 }
 
 type TaskDTO struct {
@@ -81,9 +87,11 @@ type LinksInput struct {
 }
 
 type Catalog struct {
-	Tasks  []TaskDTO `json:"tasks"`
-	Mine   []WorkDTO `json:"mine"`
-	Online bool      `json:"online"`
-	Limit  int       `json:"limit"`
-	Used   int       `json:"used"`
+	AllowMixedClaims         bool      `json:"allow_mixed_claims"`
+	ClaimedDistributionToday bool      `json:"claimed_distribution_today"`
+	Tasks                    []TaskDTO `json:"tasks"`
+	Mine                     []WorkDTO `json:"mine"`
+	Online                   bool      `json:"online"`
+	Limit                    int       `json:"limit"`
+	Used                     int       `json:"used"`
 }

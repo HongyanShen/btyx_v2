@@ -120,6 +120,20 @@ func (_u *MarketingSettingsUpdate) AddCreativeLimit(v int) *MarketingSettingsUpd
 	return _u
 }
 
+// SetAllowMixedClaims sets the "allow_mixed_claims" field.
+func (_u *MarketingSettingsUpdate) SetAllowMixedClaims(v bool) *MarketingSettingsUpdate {
+	_u.mutation.SetAllowMixedClaims(v)
+	return _u
+}
+
+// SetNillableAllowMixedClaims sets the "allow_mixed_claims" field if the given value is not nil.
+func (_u *MarketingSettingsUpdate) SetNillableAllowMixedClaims(v *bool) *MarketingSettingsUpdate {
+	if v != nil {
+		_u.SetAllowMixedClaims(*v)
+	}
+	return _u
+}
+
 // SetCreativeOnline sets the "creative_online" field.
 func (_u *MarketingSettingsUpdate) SetCreativeOnline(v bool) *MarketingSettingsUpdate {
 	_u.mutation.SetCreativeOnline(v)
@@ -418,6 +432,9 @@ func (_u *MarketingSettingsUpdate) sqlSave(ctx context.Context) (_node int, err 
 	if value, ok := _u.mutation.AddedCreativeLimit(); ok {
 		_spec.AddField(marketingsettings.FieldCreativeLimit, field.TypeInt, value)
 	}
+	if value, ok := _u.mutation.AllowMixedClaims(); ok {
+		_spec.SetField(marketingsettings.FieldAllowMixedClaims, field.TypeBool, value)
+	}
 	if value, ok := _u.mutation.CreativeOnline(); ok {
 		_spec.SetField(marketingsettings.FieldCreativeOnline, field.TypeBool, value)
 	}
@@ -576,6 +593,20 @@ func (_u *MarketingSettingsUpdateOne) SetNillableCreativeLimit(v *int) *Marketin
 // AddCreativeLimit adds value to the "creative_limit" field.
 func (_u *MarketingSettingsUpdateOne) AddCreativeLimit(v int) *MarketingSettingsUpdateOne {
 	_u.mutation.AddCreativeLimit(v)
+	return _u
+}
+
+// SetAllowMixedClaims sets the "allow_mixed_claims" field.
+func (_u *MarketingSettingsUpdateOne) SetAllowMixedClaims(v bool) *MarketingSettingsUpdateOne {
+	_u.mutation.SetAllowMixedClaims(v)
+	return _u
+}
+
+// SetNillableAllowMixedClaims sets the "allow_mixed_claims" field if the given value is not nil.
+func (_u *MarketingSettingsUpdateOne) SetNillableAllowMixedClaims(v *bool) *MarketingSettingsUpdateOne {
+	if v != nil {
+		_u.SetAllowMixedClaims(*v)
+	}
 	return _u
 }
 
@@ -906,6 +937,9 @@ func (_u *MarketingSettingsUpdateOne) sqlSave(ctx context.Context) (_node *Marke
 	}
 	if value, ok := _u.mutation.AddedCreativeLimit(); ok {
 		_spec.AddField(marketingsettings.FieldCreativeLimit, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AllowMixedClaims(); ok {
+		_spec.SetField(marketingsettings.FieldAllowMixedClaims, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.CreativeOnline(); ok {
 		_spec.SetField(marketingsettings.FieldCreativeOnline, field.TypeBool, value)

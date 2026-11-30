@@ -85,7 +85,9 @@ try {
       await section.locator("summary").click();
     await page.getByRole("link", { name: menu, exact: true }).click();
     await page.getByRole("heading", { name: title, exact: true }).waitFor();
-    await page.waitForLoadState("networkidle");
+    await page
+      .locator("#admin-workspace.htmx-settling")
+      .waitFor({ state: "hidden" });
     if (menu === "分发员报名审核") {
       await page
         .getByRole("columnheader", { name: "抖音号", exact: true })
@@ -102,6 +104,12 @@ try {
         .getByRole("combobox", { name: "按状态筛选" })
         .selectOption("pending");
       assert.equal((await statusResponse).status(), 200);
+      await page.waitForURL(
+        (url) => url.searchParams.get("status") === "pending",
+      );
+      await page
+        .locator("#admin-workspace.htmx-settling")
+        .waitFor({ state: "hidden" });
       const tagOptions = page.locator("#enrollment-filter-tags option");
       if (await tagOptions.count()) {
         const option = tagOptions.first();

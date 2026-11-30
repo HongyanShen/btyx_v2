@@ -1,0 +1,16 @@
+.media-grid { display: flex; flex-wrap: wrap; gap: 12rpx; margin: 14rpx 0; }
+.media-image, .media-placeholder {
+  box-sizing: border-box; width: 148rpx; height: 148rpx; border-radius: 14rpx; background: #f4f2f8;
+}
+.media-video, .media-placeholder.wide { width: 100%; height: 330rpx; border-radius: 16rpx; }
+.media-video-item { width: 100%; }
+.media-video { display: block; background: #17151e; }
+.media-grid .media-open {
+  width: auto; margin: 6rpx 0 0 auto; padding: 0 12rpx; background: transparent;
+  color: #655692; font-size: 24rpx; line-height: 52rpx;
+}
+.media-open::after { border: 0; }
+.media-grid .media-placeholder {
+  display: flex; align-items: center; justify-content: center; margin: 0; padding: 0;
+  color: #655692; font-size: 23rpx; line-height: 1.4;
+}

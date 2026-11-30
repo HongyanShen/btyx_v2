@@ -23,28 +23,30 @@ function yuanToFen(value) {
   return digits.replace(/^0+(?=\d)/, "");
 }
 
-function doubleFen(value) {
-  if (!/^-?\d+$/.test(value)) {
+function addUnsignedFen(left, right) {
+  if (!/^\d+$/.test(left) || !/^\d+$/.test(right)) {
     throw new Error("金额必须是整数分");
   }
 
-  const negative = value.startsWith("-");
-  const digits = negative ? value.slice(1) : value;
-  let doubled = "";
+  const width = Math.max(left.length, right.length);
+  const a = left.padStart(width, "0");
+  const b = right.padStart(width, "0");
+  let sum = "";
   let carry = 0;
-
-  for (let index = digits.length - 1; index >= 0; index--) {
-    const digit = (Number(digits[index]) << 1) + carry;
-    doubled = `${digit % 10}${doubled}`;
+  for (let index = width - 1; index >= 0; index--) {
+    const digit = a.charCodeAt(index) - 48 + (b.charCodeAt(index) - 48) + carry;
+    sum = `${digit % 10}${sum}`;
     carry = digit >= 10 ? 1 : 0;
   }
 
-  if (carry) {
-    doubled = `1${doubled}`;
-  }
+  return ((carry ? "1" : "") + sum).replace(/^0+(?=\d)/, "");
+}
 
-  doubled = doubled.replace(/^0+(?=\d)/, "");
+function doubleFen(value) {
+  const negative = value.startsWith("-");
+  const digits = negative ? value.slice(1) : value;
+  const doubled = addUnsignedFen(digits, digits);
   return negative && doubled !== "0" ? `-${doubled}` : doubled;
 }
 
-module.exports = { doubleFen, formatFen, yuanToFen };
+module.exports = { addUnsignedFen, doubleFen, formatFen, yuanToFen };

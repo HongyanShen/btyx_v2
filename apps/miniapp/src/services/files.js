@@ -49,11 +49,12 @@ function downloadMaterial(id, ticket) {
   });
 }
 
-async function materialTicket(id) {
-  const ticket = await request(`/files/${id}/download`);
+async function materialTicket(id, { videoPreview = false } = {}) {
+  const path = `/files/${encodeURIComponent(id)}/download`;
+  const ticket = await request(videoPreview ? path + "?view=preview" : path);
   if (
     ticket.storage === FileStorage.FileStorageLocal &&
-    ticket.media_type?.startsWith("image/")
+    (ticket.media_type?.startsWith("image/") || (videoPreview && ticket.media_type === FileMediaType.FileMP4))
   ) {
     const previewPath = await downloadMaterial(id, ticket).catch(() => "");
     return { ...ticket, previewPath };

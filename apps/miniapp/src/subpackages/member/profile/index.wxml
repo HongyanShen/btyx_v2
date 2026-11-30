@@ -21,11 +21,12 @@
       <view class="profile-field">
         <text class="profile-label">头像</text>
         <view class="profile-value">
+          <view wx:if="{{avatar || user.avatar_file_id}}" class="member-avatar profile-avatar" bindtap="previewAvatar" aria-role="button" aria-label="预览头像">
+            <image wx:if="{{avatar}}" class="member-avatar-image" src="{{avatar}}" mode="aspectFill" />
+            <text wx:else>头像</text>
+          </view>
+          <view wx:else class="member-avatar profile-avatar">兔</view>
           <button class="profile-choice" open-type="chooseAvatar" bindchooseavatar="chooseAvatar" disabled="{{saving}}">
-            <view class="member-avatar profile-avatar">
-              <image wx:if="{{avatar}}" class="member-avatar-image" src="{{avatar}}" mode="aspectFill" />
-              <text wx:else>兔</text>
-            </view>
             <text>用微信头像</text>
             <text class="profile-chevron">›</text>
           </button>

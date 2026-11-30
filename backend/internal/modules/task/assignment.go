@@ -73,13 +73,14 @@ func (s *Service) assign(ctx context.Context, actorID, userID, taskID, key strin
 		}
 
 		day := s.Day()
-		quotaKey, err := DailyQuotaSlot(ctx, tx, userID, day, policy.DailyLimit)
+		usage, err := LoadDailyUsage(ctx, tx.Client(), userID, day)
 		if err != nil {
 			return "", err
 		}
 
-		if quotaKey == "" {
-			return "", app.Conflict("今天已领取或被指派任务，名额已满")
+		quotaKey, err := usage.DistributionSlot(userID, day, policy)
+		if err != nil {
+			return "", err
 		}
 
 		selectedTaskID := taskID

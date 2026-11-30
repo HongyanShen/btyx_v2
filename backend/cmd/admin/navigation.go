@@ -1,16 +1,17 @@
 package main
 
 import (
+	"errors"
+	"slices"
+
 	"baituber.cn/yanxuan/v2/ent/creativework"
 	"baituber.cn/yanxuan/v2/ent/feedback"
 	"baituber.cn/yanxuan/v2/ent/submission"
 	"baituber.cn/yanxuan/v2/ent/userenrollment"
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
-	"baituber.cn/yanxuan/v2/internal/platform/logging"
-	"github.com/gin-gonic/gin"
-	"slices"
-
 	"baituber.cn/yanxuan/v2/internal/modules/identity"
+	"baituber.cn/yanxuan/v2/internal/transport/httpapi"
+	"github.com/gin-gonic/gin"
 )
 
 type menuDefinition struct {
@@ -67,38 +68,40 @@ func navigation(account identity.OperatorDTO, selected string) []navigationGroup
 	return groups
 }
 
-func (admin *admin) addPendingCounts(ctx *gin.Context, account identity.OperatorDTO, groups []navigationGroup) {
+func (admin *admin) navigationPending(ctx *gin.Context) (map[string]int, error) {
+	account := admin.catalog.EffectiveGrants(httpapi.CurrentPrincipal(ctx).Operator)
+	return admin.pendingCounts(ctx, navigation(account, ""))
+}
+
+func (admin *admin) pendingCounts(ctx *gin.Context, groups []navigationGroup) (map[string]int, error) {
 	request := ctx.Request.Context()
-	for i, group := range groups {
-		for j, entry := range group.Entries {
+	counts := make(map[string]int)
+	var queryErr error
+	for _, group := range groups {
+		for _, entry := range group.Entries {
 			var count int
 			var err error
 			switch entry.Path {
 			case creativeWorksRoute.Path:
-				if canCall(account, creativeWorksRoute.Endpoint) {
-					count, err = admin.services.Client.CreativeWork.Query().Where(creativework.StatusEQ(enum.CreativePending)).Count(request)
-				}
+				count, err = admin.services.Client.CreativeWork.Query().Where(creativework.StatusEQ(enum.CreativePending)).Count(request)
 			case enrollmentsRoute.Path:
-				if canCall(account, enrollmentsRoute.Endpoint) {
-					count, err = admin.services.Client.UserEnrollment.Query().Where(userenrollment.StatusEQ(enum.EnrollmentPending)).Count(request)
-				}
+				count, err = admin.services.Client.UserEnrollment.Query().Where(userenrollment.StatusEQ(enum.EnrollmentPending)).Count(request)
 			case reviewsRoute.Path:
-				if reviewsRoute.Endpoint != "" && canCall(account, reviewsRoute.Endpoint) {
-					count, err = admin.services.Client.Submission.Query().Where(submission.StatusEQ(enum.SubmissionPending)).Count(request)
-				}
+				count, err = admin.services.Client.Submission.Query().Where(submission.StatusEQ(enum.SubmissionPending)).Count(request)
 			case feedbackRoute.Path:
-				if canCall(account, feedbackRoute.Endpoint) {
-					count, err = admin.services.Client.Feedback.Query().Where(feedback.StatusEQ(enum.FeedbackOpen)).Count(request)
-				}
-			}
-
-			if err != nil {
-				logging.Error(request, err).Msg("读取菜单待办数失败")
+				count, err = admin.services.Client.Feedback.Query().Where(feedback.StatusEQ(enum.FeedbackOpen)).Count(request)
+			default:
 				continue
 			}
 
-			group.Entries[j].Pending = count
-			groups[i].Pending += count
+			if err != nil {
+				queryErr = errors.Join(queryErr, err)
+				continue
+			}
+
+			counts[entry.Path] = count
 		}
 	}
+
+	return counts, queryErr
 }
