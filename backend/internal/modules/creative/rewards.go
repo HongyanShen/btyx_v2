@@ -25,6 +25,30 @@ func reward(tiers []Tier, likes int) decimal.Decimal {
 	return amount
 }
 
+func creativeAward(tiers []Tier, likes map[enum.Platform]int, mode enum.CreativeRewardMode, combined bool) decimal.Decimal {
+	if mode == enum.RewardDouyin || mode == enum.RewardXiaohongshu {
+		return reward(tiers, likes[enum.Platform(mode)])
+	}
+
+	total := decimal.Zero
+	sum := 0
+	for _, count := range likes {
+		sum += count
+		amount := reward(tiers, count)
+		if mode == enum.RewardHighest {
+			total = decimal.Max(total, amount)
+		} else {
+			total = total.Add(amount)
+		}
+	}
+
+	if mode == "" && combined {
+		return reward(tiers, sum)
+	}
+
+	return total
+}
+
 func (s *Service) Award(ctx context.Context, actor, id string, in AwardInput) error {
 	return s.change(ctx, id, "", func(tx *ent.Tx, w *ent.CreativeWork, t *ent.CreativeTask) error {
 		if w.Status != enum.CreativeLinked && w.Status != enum.CreativeRewarded {
@@ -45,8 +69,7 @@ func (s *Service) Award(ctx context.Context, actor, id string, in AwardInput) er
 			return err
 		}
 
-		total := decimal.Zero
-		sum := 0
+		likes := make(map[enum.Platform]int, len(links))
 		for _, link := range links {
 			index := slices.IndexFunc(in.Links, func(input PlatformLikes) bool { return input.Platform == link.Platform })
 			if index < 0 {
@@ -70,10 +93,7 @@ func (s *Service) Award(ctx context.Context, actor, id string, in AwardInput) er
 				return app.Conflict("未到兑奖时间")
 			}
 
-			sum += *input.Likes
-			if !t.CombinedLikes {
-				total = total.Add(reward(settings.Tiers, *input.Likes))
-			}
+			likes[link.Platform] = *input.Likes
 
 			if err := tx.CreativeLink.UpdateOne(link).SetLikes(*input.Likes).Exec(ctx); err != nil {
 				return err
@@ -84,9 +104,7 @@ func (s *Service) Award(ctx context.Context, actor, id string, in AwardInput) er
 			return nil
 		}
 
-		if t.CombinedLikes {
-			total = reward(settings.Tiers, sum)
-		}
+		total := creativeAward(settings.Tiers, likes, t.RewardMode, t.CombinedLikes)
 
 		if err := addEarning(ctx, tx, w, total, true, s.Now()); err != nil {
 			return err

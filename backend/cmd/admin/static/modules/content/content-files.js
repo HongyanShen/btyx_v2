@@ -34,7 +34,11 @@ export async function uploadContentFile(picker, files) {
   status.hidden = false;
   status.textContent = "正在上传并确认…";
   try {
-    const results = await Promise.allSettled(files.map(upload));
+    const results = await Promise.allSettled(
+      files.map((file) =>
+        upload(file, widget.hasAttribute("data-creative-material")),
+      ),
+    );
     if (widget.isConnected) {
       let count = 0;
       let failure = "";

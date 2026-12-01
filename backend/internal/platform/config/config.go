@@ -20,6 +20,7 @@ type Config struct {
 	Schema                 string
 	BootstrapAdminUsername string
 	BootstrapAdminPassword string
+	OKDataAPIKey           string
 	EncryptionKey          string
 	MiniAddr               string
 	AdminWebAddr           string
@@ -70,6 +71,7 @@ func Load(path string) (Config, error) {
 		Schema:                 v.GetString("PGSCHEMA"),
 		BootstrapAdminUsername: v.GetString("BOOTSTRAP_ADMIN_USERNAME"),
 		BootstrapAdminPassword: v.GetString("BOOTSTRAP_ADMIN_PASSWORD"),
+		OKDataAPIKey:           v.GetString("OKDATA_API_KEY"),
 		EncryptionKey:          v.GetString("ENCRYPTION_KEY"),
 		Demo:                   v.GetBool("DEMO_ENABLED"),
 		MiniAddr:               v.GetString("MINI_ADDR"),

@@ -13,7 +13,18 @@ export interface Agreement {
   "created_at": string;
 }
 
+export interface AppealDecision {
+  "approve": boolean;
+  "reason": string;
+}
+
+export interface AppealInput {
+  "explanation": string;
+  "files": string[];
+}
+
 export interface Assignment {
+  "can_cancel": boolean;
   "task_code"?: string;
   "id": string;
   "user_id": string;
@@ -48,6 +59,11 @@ export interface AuditEvent {
   "reference_id": string;
   "reason": string;
   "created_at": string;
+}
+
+export interface BindDistributionAccount {
+  "platform": Enums.Platform;
+  "value": string;
 }
 
 export interface Content {
@@ -115,6 +131,12 @@ export interface CreativeSubmitInput {
 }
 
 export interface CreativeTaskDTO {
+  "claimed": number;
+  "project": string;
+  "claim_limit": number;
+  "material_url"?: string;
+  "material_password"?: string;
+  "reward_mode"?: Enums.CreativeRewardMode;
   "difficulty"?: Enums.CreativeDifficulty;
   "ideas"?: string;
   "restrictions"?: string;
@@ -141,6 +163,11 @@ export interface CreativeTaskDTO {
 }
 
 export interface CreativeTaskInput {
+  "project": string;
+  "claim_limit": number;
+  "material_url"?: string;
+  "material_password"?: string;
+  "reward_mode"?: Enums.CreativeRewardMode;
   "difficulty"?: Enums.CreativeDifficulty;
   "ideas"?: string;
   "restrictions"?: string;
@@ -169,6 +196,7 @@ export interface CreativeTier {
 }
 
 export interface CreativeWorkDTO {
+  "can_cancel": boolean;
   "id": string;
   "user_id": string;
   "task": CreativeTaskDTO;
@@ -180,6 +208,18 @@ export interface CreativeWorkDTO {
   "links": CreativeLink[];
   "earnings": CreativeEarning[];
   "business_date": string;
+}
+
+export interface DistributionAccount {
+  "id": string;
+  "platform": Enums.Platform;
+  "handle": string;
+  "nickname": string;
+}
+
+export interface DistributionAccounts {
+  "limit": number;
+  "accounts": DistributionAccount[];
 }
 
 export interface DistributionSettings {
@@ -240,6 +280,7 @@ export interface FileDownload {
 }
 
 export interface FileInitiateInput {
+  "creative_material"?: boolean;
   "name": string;
   "media_type": Enums.FileMediaType;
   "size": number;
@@ -334,6 +375,15 @@ export interface MarketingSchedule {
 }
 
 export interface MarketingSettings {
+  "distribution_cancel": Enums.CancelPoint;
+  "creative_cancel": Enums.CancelPoint;
+  "cancel_assigned": boolean;
+  "reclaim_same": boolean;
+  "repeat_appeal": boolean;
+  "pay_both": boolean;
+  "account_limit": number;
+  "withdrawal_start": number;
+  "withdrawal_end": number;
   "allow_mixed_claims": boolean;
   "daily_limit": number;
   "creative_limit": number;
@@ -346,6 +396,15 @@ export interface MarketingSettings {
 }
 
 export interface MarketingSettingsInput {
+  "distribution_cancel"?: Enums.CancelPoint | null;
+  "creative_cancel"?: Enums.CancelPoint | null;
+  "cancel_assigned"?: boolean | null;
+  "reclaim_same"?: boolean | null;
+  "repeat_appeal"?: boolean | null;
+  "pay_both"?: boolean | null;
+  "account_limit"?: number | null;
+  "withdrawal_start"?: number | null;
+  "withdrawal_end"?: number | null;
   "allow_mixed_claims"?: boolean | null;
   "daily_limit"?: number | null;
   "creative_limit"?: number | null;
@@ -398,6 +457,11 @@ export interface OperatorPage {
 export interface OperatorPermissionCatalog {
   "pages": OperatorPage[];
   "endpoints": OperatorEndpoint[];
+}
+
+export interface PlaybackInput {
+  "screenshot": string;
+  "plays": number | null;
 }
 
 export interface PoolAllocation {
@@ -490,6 +554,7 @@ export interface Step {
 }
 
 export interface Submission {
+  "traffic_limited": boolean;
   "id": string;
   "platform": Enums.Platform;
   "url": string;
@@ -555,6 +620,18 @@ export interface TaskVersion {
   "deadline": string;
 }
 
+export interface TrafficAppeal {
+  "can_resubmit": boolean;
+  "id": string;
+  "member": string;
+  "submission_id": string;
+  "files": string[];
+  "explanation": string;
+  "status": Enums.AppealStatus;
+  "reason": string;
+  "at": string;
+}
+
 export interface User {
   "id": string;
   "name": string;
@@ -595,6 +672,8 @@ export interface VerifiedIdentity {
 }
 
 export interface Wallet {
+  "withdrawal_open": boolean;
+  "withdrawal_window": string;
   "available_fen": string;
   "frozen_fen": string;
   "withdrawn_fen": string;
@@ -603,6 +682,16 @@ export interface Wallet {
   "pending_fen": string;
   "min_withdrawal_fen": string;
   "max_withdrawal_fen": string;
+}
+
+export interface WeeklyReport {
+  "overview"?: string;
+  "title": string;
+  "start": string;
+  "end": string;
+  "headers": string[];
+  "rows": string[][];
+  "total"?: string;
 }
 
 export interface Withdrawal {

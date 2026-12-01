@@ -9,6 +9,7 @@ import (
 
 type ApplyInput struct {
 	identity.DocumentInput
+	ContactPhoneReceipt  string   `json:"contact_phone_receipt,omitempty"`
 	Phone                string   `json:"phone"`
 	Douyin               string   `json:"douyin"`
 	XHS                  string   `json:"xhs"`

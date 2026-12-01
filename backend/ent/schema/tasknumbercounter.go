@@ -15,6 +15,7 @@ func (TaskNumberCounter) Mixin() []ent.Mixin {
 func (TaskNumberCounter) Fields() []ent.Field {
 	return []ent.Field{
 		field.String("name").NotEmpty().Immutable().Unique(),
+		field.String("project_prefix").Optional().Unique(),
 		field.Int64("last_number").NonNegative(),
 	}
 }

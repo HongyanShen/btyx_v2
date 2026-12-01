@@ -65,7 +65,7 @@ func TestEnrollmentConfirmsCurrentAgreement(t *testing.T) {
 		return envelope.Data.ID
 	}
 
-	const fields = `"douyin":"dy_2026","xhs":"xhs_2026"`
+	const fields = `"phone":"13600001111","douyin":"dy_2026","xhs":"xhs_2026"`
 	apply := func(agreementID string, wantStatus int) {
 		t.Helper()
 		request(http.MethodPost, "/enrollment", "{"+fields+`,"agreement_id":"`+agreementID+`"}`, wantStatus)
@@ -97,7 +97,7 @@ func TestEnrollmentConfirmsCurrentAgreement(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	request(http.MethodPost, "/enrollment", `{"douyin":"failed-application","xhs":"xhs_2026","agreement_id":"`+current+`"}`, http.StatusConflict)
+	request(http.MethodPost, "/enrollment", `{"phone":"13600001111","douyin":"failed-application","xhs":"xhs_2026","agreement_id":"`+current+`"}`, http.StatusConflict)
 	consents, err := services.Client.Consent.Query().Count(ctx)
 	if err != nil || consents != 0 {
 		t.Fatalf("failed enrollment kept a consent: count=%d, err=%v", consents, err)

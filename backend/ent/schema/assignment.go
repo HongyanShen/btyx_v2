@@ -19,6 +19,8 @@ func (Assignment) Mixin() []ent.Mixin {
 
 func (Assignment) Fields() []ent.Field {
 	return []ent.Field{
+		field.Bool("member_cancelled").Default(false),
+
 		field.String("user_id"),
 
 		field.String("task_id"),

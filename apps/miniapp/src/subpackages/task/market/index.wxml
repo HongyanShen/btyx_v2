@@ -25,3 +25,4 @@
     <view wx:else class="empty">没找到和「{{keyword}}」有关的任务</view>
   </block>
 </view>
+<page-watermark id="page-watermark" />

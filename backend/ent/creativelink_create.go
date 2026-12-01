@@ -64,6 +64,76 @@ func (_c *CreativeLinkCreate) SetPlatform(v enum.Platform) *CreativeLinkCreate {
 	return _c
 }
 
+// SetObservedLikes sets the "observed_likes" field.
+func (_c *CreativeLinkCreate) SetObservedLikes(v int) *CreativeLinkCreate {
+	_c.mutation.SetObservedLikes(v)
+	return _c
+}
+
+// SetNillableObservedLikes sets the "observed_likes" field if the given value is not nil.
+func (_c *CreativeLinkCreate) SetNillableObservedLikes(v *int) *CreativeLinkCreate {
+	if v != nil {
+		_c.SetObservedLikes(*v)
+	}
+	return _c
+}
+
+// SetObservedComments sets the "observed_comments" field.
+func (_c *CreativeLinkCreate) SetObservedComments(v int) *CreativeLinkCreate {
+	_c.mutation.SetObservedComments(v)
+	return _c
+}
+
+// SetNillableObservedComments sets the "observed_comments" field if the given value is not nil.
+func (_c *CreativeLinkCreate) SetNillableObservedComments(v *int) *CreativeLinkCreate {
+	if v != nil {
+		_c.SetObservedComments(*v)
+	}
+	return _c
+}
+
+// SetObservedFavorites sets the "observed_favorites" field.
+func (_c *CreativeLinkCreate) SetObservedFavorites(v int) *CreativeLinkCreate {
+	_c.mutation.SetObservedFavorites(v)
+	return _c
+}
+
+// SetNillableObservedFavorites sets the "observed_favorites" field if the given value is not nil.
+func (_c *CreativeLinkCreate) SetNillableObservedFavorites(v *int) *CreativeLinkCreate {
+	if v != nil {
+		_c.SetObservedFavorites(*v)
+	}
+	return _c
+}
+
+// SetAuthorAccountID sets the "author_account_id" field.
+func (_c *CreativeLinkCreate) SetAuthorAccountID(v string) *CreativeLinkCreate {
+	_c.mutation.SetAuthorAccountID(v)
+	return _c
+}
+
+// SetNillableAuthorAccountID sets the "author_account_id" field if the given value is not nil.
+func (_c *CreativeLinkCreate) SetNillableAuthorAccountID(v *string) *CreativeLinkCreate {
+	if v != nil {
+		_c.SetAuthorAccountID(*v)
+	}
+	return _c
+}
+
+// SetPublishedAt sets the "published_at" field.
+func (_c *CreativeLinkCreate) SetPublishedAt(v time.Time) *CreativeLinkCreate {
+	_c.mutation.SetPublishedAt(v)
+	return _c
+}
+
+// SetNillablePublishedAt sets the "published_at" field if the given value is not nil.
+func (_c *CreativeLinkCreate) SetNillablePublishedAt(v *time.Time) *CreativeLinkCreate {
+	if v != nil {
+		_c.SetPublishedAt(*v)
+	}
+	return _c
+}
+
 // SetURL sets the "url" field.
 func (_c *CreativeLinkCreate) SetURL(v string) *CreativeLinkCreate {
 	_c.mutation.SetURL(v)
@@ -273,6 +343,26 @@ func (_c *CreativeLinkCreate) createSpec() (*CreativeLink, *sqlgraph.CreateSpec)
 		_spec.SetField(creativelink.FieldPlatform, field.TypeEnum, value)
 		_node.Platform = value
 	}
+	if value, ok := _c.mutation.ObservedLikes(); ok {
+		_spec.SetField(creativelink.FieldObservedLikes, field.TypeInt, value)
+		_node.ObservedLikes = &value
+	}
+	if value, ok := _c.mutation.ObservedComments(); ok {
+		_spec.SetField(creativelink.FieldObservedComments, field.TypeInt, value)
+		_node.ObservedComments = &value
+	}
+	if value, ok := _c.mutation.ObservedFavorites(); ok {
+		_spec.SetField(creativelink.FieldObservedFavorites, field.TypeInt, value)
+		_node.ObservedFavorites = &value
+	}
+	if value, ok := _c.mutation.AuthorAccountID(); ok {
+		_spec.SetField(creativelink.FieldAuthorAccountID, field.TypeString, value)
+		_node.AuthorAccountID = value
+	}
+	if value, ok := _c.mutation.PublishedAt(); ok {
+		_spec.SetField(creativelink.FieldPublishedAt, field.TypeTime, value)
+		_node.PublishedAt = &value
+	}
 	if value, ok := _c.mutation.URL(); ok {
 		_spec.SetField(creativelink.FieldURL, field.TypeString, value)
 		_node.URL = value
@@ -374,6 +464,114 @@ func (u *CreativeLinkUpsert) SetPlatform(v enum.Platform) *CreativeLinkUpsert {
 // UpdatePlatform sets the "platform" field to the value that was provided on create.
 func (u *CreativeLinkUpsert) UpdatePlatform() *CreativeLinkUpsert {
 	u.SetExcluded(creativelink.FieldPlatform)
+	return u
+}
+
+// SetObservedLikes sets the "observed_likes" field.
+func (u *CreativeLinkUpsert) SetObservedLikes(v int) *CreativeLinkUpsert {
+	u.Set(creativelink.FieldObservedLikes, v)
+	return u
+}
+
+// UpdateObservedLikes sets the "observed_likes" field to the value that was provided on create.
+func (u *CreativeLinkUpsert) UpdateObservedLikes() *CreativeLinkUpsert {
+	u.SetExcluded(creativelink.FieldObservedLikes)
+	return u
+}
+
+// AddObservedLikes adds v to the "observed_likes" field.
+func (u *CreativeLinkUpsert) AddObservedLikes(v int) *CreativeLinkUpsert {
+	u.Add(creativelink.FieldObservedLikes, v)
+	return u
+}
+
+// ClearObservedLikes clears the value of the "observed_likes" field.
+func (u *CreativeLinkUpsert) ClearObservedLikes() *CreativeLinkUpsert {
+	u.SetNull(creativelink.FieldObservedLikes)
+	return u
+}
+
+// SetObservedComments sets the "observed_comments" field.
+func (u *CreativeLinkUpsert) SetObservedComments(v int) *CreativeLinkUpsert {
+	u.Set(creativelink.FieldObservedComments, v)
+	return u
+}
+
+// UpdateObservedComments sets the "observed_comments" field to the value that was provided on create.
+func (u *CreativeLinkUpsert) UpdateObservedComments() *CreativeLinkUpsert {
+	u.SetExcluded(creativelink.FieldObservedComments)
+	return u
+}
+
+// AddObservedComments adds v to the "observed_comments" field.
+func (u *CreativeLinkUpsert) AddObservedComments(v int) *CreativeLinkUpsert {
+	u.Add(creativelink.FieldObservedComments, v)
+	return u
+}
+
+// ClearObservedComments clears the value of the "observed_comments" field.
+func (u *CreativeLinkUpsert) ClearObservedComments() *CreativeLinkUpsert {
+	u.SetNull(creativelink.FieldObservedComments)
+	return u
+}
+
+// SetObservedFavorites sets the "observed_favorites" field.
+func (u *CreativeLinkUpsert) SetObservedFavorites(v int) *CreativeLinkUpsert {
+	u.Set(creativelink.FieldObservedFavorites, v)
+	return u
+}
+
+// UpdateObservedFavorites sets the "observed_favorites" field to the value that was provided on create.
+func (u *CreativeLinkUpsert) UpdateObservedFavorites() *CreativeLinkUpsert {
+	u.SetExcluded(creativelink.FieldObservedFavorites)
+	return u
+}
+
+// AddObservedFavorites adds v to the "observed_favorites" field.
+func (u *CreativeLinkUpsert) AddObservedFavorites(v int) *CreativeLinkUpsert {
+	u.Add(creativelink.FieldObservedFavorites, v)
+	return u
+}
+
+// ClearObservedFavorites clears the value of the "observed_favorites" field.
+func (u *CreativeLinkUpsert) ClearObservedFavorites() *CreativeLinkUpsert {
+	u.SetNull(creativelink.FieldObservedFavorites)
+	return u
+}
+
+// SetAuthorAccountID sets the "author_account_id" field.
+func (u *CreativeLinkUpsert) SetAuthorAccountID(v string) *CreativeLinkUpsert {
+	u.Set(creativelink.FieldAuthorAccountID, v)
+	return u
+}
+
+// UpdateAuthorAccountID sets the "author_account_id" field to the value that was provided on create.
+func (u *CreativeLinkUpsert) UpdateAuthorAccountID() *CreativeLinkUpsert {
+	u.SetExcluded(creativelink.FieldAuthorAccountID)
+	return u
+}
+
+// ClearAuthorAccountID clears the value of the "author_account_id" field.
+func (u *CreativeLinkUpsert) ClearAuthorAccountID() *CreativeLinkUpsert {
+	u.SetNull(creativelink.FieldAuthorAccountID)
+	return u
+}
+
+// SetPublishedAt sets the "published_at" field.
+func (u *CreativeLinkUpsert) SetPublishedAt(v time.Time) *CreativeLinkUpsert {
+	u.Set(creativelink.FieldPublishedAt, v)
+	return u
+}
+
+// UpdatePublishedAt sets the "published_at" field to the value that was provided on create.
+func (u *CreativeLinkUpsert) UpdatePublishedAt() *CreativeLinkUpsert {
+	u.SetExcluded(creativelink.FieldPublishedAt)
+	return u
+}
+
+// ClearPublishedAt clears the value of the "published_at" field.
+func (u *CreativeLinkUpsert) ClearPublishedAt() *CreativeLinkUpsert {
+	u.SetNull(creativelink.FieldPublishedAt)
 	return u
 }
 
@@ -527,6 +725,132 @@ func (u *CreativeLinkUpsertOne) SetPlatform(v enum.Platform) *CreativeLinkUpsert
 func (u *CreativeLinkUpsertOne) UpdatePlatform() *CreativeLinkUpsertOne {
 	return u.Update(func(s *CreativeLinkUpsert) {
 		s.UpdatePlatform()
+	})
+}
+
+// SetObservedLikes sets the "observed_likes" field.
+func (u *CreativeLinkUpsertOne) SetObservedLikes(v int) *CreativeLinkUpsertOne {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.SetObservedLikes(v)
+	})
+}
+
+// AddObservedLikes adds v to the "observed_likes" field.
+func (u *CreativeLinkUpsertOne) AddObservedLikes(v int) *CreativeLinkUpsertOne {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.AddObservedLikes(v)
+	})
+}
+
+// UpdateObservedLikes sets the "observed_likes" field to the value that was provided on create.
+func (u *CreativeLinkUpsertOne) UpdateObservedLikes() *CreativeLinkUpsertOne {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.UpdateObservedLikes()
+	})
+}
+
+// ClearObservedLikes clears the value of the "observed_likes" field.
+func (u *CreativeLinkUpsertOne) ClearObservedLikes() *CreativeLinkUpsertOne {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.ClearObservedLikes()
+	})
+}
+
+// SetObservedComments sets the "observed_comments" field.
+func (u *CreativeLinkUpsertOne) SetObservedComments(v int) *CreativeLinkUpsertOne {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.SetObservedComments(v)
+	})
+}
+
+// AddObservedComments adds v to the "observed_comments" field.
+func (u *CreativeLinkUpsertOne) AddObservedComments(v int) *CreativeLinkUpsertOne {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.AddObservedComments(v)
+	})
+}
+
+// UpdateObservedComments sets the "observed_comments" field to the value that was provided on create.
+func (u *CreativeLinkUpsertOne) UpdateObservedComments() *CreativeLinkUpsertOne {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.UpdateObservedComments()
+	})
+}
+
+// ClearObservedComments clears the value of the "observed_comments" field.
+func (u *CreativeLinkUpsertOne) ClearObservedComments() *CreativeLinkUpsertOne {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.ClearObservedComments()
+	})
+}
+
+// SetObservedFavorites sets the "observed_favorites" field.
+func (u *CreativeLinkUpsertOne) SetObservedFavorites(v int) *CreativeLinkUpsertOne {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.SetObservedFavorites(v)
+	})
+}
+
+// AddObservedFavorites adds v to the "observed_favorites" field.
+func (u *CreativeLinkUpsertOne) AddObservedFavorites(v int) *CreativeLinkUpsertOne {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.AddObservedFavorites(v)
+	})
+}
+
+// UpdateObservedFavorites sets the "observed_favorites" field to the value that was provided on create.
+func (u *CreativeLinkUpsertOne) UpdateObservedFavorites() *CreativeLinkUpsertOne {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.UpdateObservedFavorites()
+	})
+}
+
+// ClearObservedFavorites clears the value of the "observed_favorites" field.
+func (u *CreativeLinkUpsertOne) ClearObservedFavorites() *CreativeLinkUpsertOne {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.ClearObservedFavorites()
+	})
+}
+
+// SetAuthorAccountID sets the "author_account_id" field.
+func (u *CreativeLinkUpsertOne) SetAuthorAccountID(v string) *CreativeLinkUpsertOne {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.SetAuthorAccountID(v)
+	})
+}
+
+// UpdateAuthorAccountID sets the "author_account_id" field to the value that was provided on create.
+func (u *CreativeLinkUpsertOne) UpdateAuthorAccountID() *CreativeLinkUpsertOne {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.UpdateAuthorAccountID()
+	})
+}
+
+// ClearAuthorAccountID clears the value of the "author_account_id" field.
+func (u *CreativeLinkUpsertOne) ClearAuthorAccountID() *CreativeLinkUpsertOne {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.ClearAuthorAccountID()
+	})
+}
+
+// SetPublishedAt sets the "published_at" field.
+func (u *CreativeLinkUpsertOne) SetPublishedAt(v time.Time) *CreativeLinkUpsertOne {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.SetPublishedAt(v)
+	})
+}
+
+// UpdatePublishedAt sets the "published_at" field to the value that was provided on create.
+func (u *CreativeLinkUpsertOne) UpdatePublishedAt() *CreativeLinkUpsertOne {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.UpdatePublishedAt()
+	})
+}
+
+// ClearPublishedAt clears the value of the "published_at" field.
+func (u *CreativeLinkUpsertOne) ClearPublishedAt() *CreativeLinkUpsertOne {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.ClearPublishedAt()
 	})
 }
 
@@ -857,6 +1181,132 @@ func (u *CreativeLinkUpsertBulk) SetPlatform(v enum.Platform) *CreativeLinkUpser
 func (u *CreativeLinkUpsertBulk) UpdatePlatform() *CreativeLinkUpsertBulk {
 	return u.Update(func(s *CreativeLinkUpsert) {
 		s.UpdatePlatform()
+	})
+}
+
+// SetObservedLikes sets the "observed_likes" field.
+func (u *CreativeLinkUpsertBulk) SetObservedLikes(v int) *CreativeLinkUpsertBulk {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.SetObservedLikes(v)
+	})
+}
+
+// AddObservedLikes adds v to the "observed_likes" field.
+func (u *CreativeLinkUpsertBulk) AddObservedLikes(v int) *CreativeLinkUpsertBulk {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.AddObservedLikes(v)
+	})
+}
+
+// UpdateObservedLikes sets the "observed_likes" field to the value that was provided on create.
+func (u *CreativeLinkUpsertBulk) UpdateObservedLikes() *CreativeLinkUpsertBulk {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.UpdateObservedLikes()
+	})
+}
+
+// ClearObservedLikes clears the value of the "observed_likes" field.
+func (u *CreativeLinkUpsertBulk) ClearObservedLikes() *CreativeLinkUpsertBulk {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.ClearObservedLikes()
+	})
+}
+
+// SetObservedComments sets the "observed_comments" field.
+func (u *CreativeLinkUpsertBulk) SetObservedComments(v int) *CreativeLinkUpsertBulk {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.SetObservedComments(v)
+	})
+}
+
+// AddObservedComments adds v to the "observed_comments" field.
+func (u *CreativeLinkUpsertBulk) AddObservedComments(v int) *CreativeLinkUpsertBulk {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.AddObservedComments(v)
+	})
+}
+
+// UpdateObservedComments sets the "observed_comments" field to the value that was provided on create.
+func (u *CreativeLinkUpsertBulk) UpdateObservedComments() *CreativeLinkUpsertBulk {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.UpdateObservedComments()
+	})
+}
+
+// ClearObservedComments clears the value of the "observed_comments" field.
+func (u *CreativeLinkUpsertBulk) ClearObservedComments() *CreativeLinkUpsertBulk {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.ClearObservedComments()
+	})
+}
+
+// SetObservedFavorites sets the "observed_favorites" field.
+func (u *CreativeLinkUpsertBulk) SetObservedFavorites(v int) *CreativeLinkUpsertBulk {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.SetObservedFavorites(v)
+	})
+}
+
+// AddObservedFavorites adds v to the "observed_favorites" field.
+func (u *CreativeLinkUpsertBulk) AddObservedFavorites(v int) *CreativeLinkUpsertBulk {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.AddObservedFavorites(v)
+	})
+}
+
+// UpdateObservedFavorites sets the "observed_favorites" field to the value that was provided on create.
+func (u *CreativeLinkUpsertBulk) UpdateObservedFavorites() *CreativeLinkUpsertBulk {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.UpdateObservedFavorites()
+	})
+}
+
+// ClearObservedFavorites clears the value of the "observed_favorites" field.
+func (u *CreativeLinkUpsertBulk) ClearObservedFavorites() *CreativeLinkUpsertBulk {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.ClearObservedFavorites()
+	})
+}
+
+// SetAuthorAccountID sets the "author_account_id" field.
+func (u *CreativeLinkUpsertBulk) SetAuthorAccountID(v string) *CreativeLinkUpsertBulk {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.SetAuthorAccountID(v)
+	})
+}
+
+// UpdateAuthorAccountID sets the "author_account_id" field to the value that was provided on create.
+func (u *CreativeLinkUpsertBulk) UpdateAuthorAccountID() *CreativeLinkUpsertBulk {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.UpdateAuthorAccountID()
+	})
+}
+
+// ClearAuthorAccountID clears the value of the "author_account_id" field.
+func (u *CreativeLinkUpsertBulk) ClearAuthorAccountID() *CreativeLinkUpsertBulk {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.ClearAuthorAccountID()
+	})
+}
+
+// SetPublishedAt sets the "published_at" field.
+func (u *CreativeLinkUpsertBulk) SetPublishedAt(v time.Time) *CreativeLinkUpsertBulk {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.SetPublishedAt(v)
+	})
+}
+
+// UpdatePublishedAt sets the "published_at" field to the value that was provided on create.
+func (u *CreativeLinkUpsertBulk) UpdatePublishedAt() *CreativeLinkUpsertBulk {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.UpdatePublishedAt()
+	})
+}
+
+// ClearPublishedAt clears the value of the "published_at" field.
+func (u *CreativeLinkUpsertBulk) ClearPublishedAt() *CreativeLinkUpsertBulk {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.ClearPublishedAt()
 	})
 }
 

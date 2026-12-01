@@ -16,6 +16,7 @@ import (
 	"strings"
 	"time"
 
+	"baituber.cn/yanxuan/v2/internal/modules/accounts"
 	"baituber.cn/yanxuan/v2/internal/modules/agreement"
 	"baituber.cn/yanxuan/v2/internal/modules/audit"
 	"baituber.cn/yanxuan/v2/internal/modules/content"
@@ -26,6 +27,7 @@ import (
 	"baituber.cn/yanxuan/v2/internal/modules/identity"
 	"baituber.cn/yanxuan/v2/internal/modules/notification"
 	"baituber.cn/yanxuan/v2/internal/modules/settlement"
+	"baituber.cn/yanxuan/v2/internal/modules/submission"
 	"baituber.cn/yanxuan/v2/internal/modules/task"
 	"baituber.cn/yanxuan/v2/internal/modules/wallet"
 	"baituber.cn/yanxuan/v2/internal/platform/objectstore"
@@ -131,6 +133,14 @@ func writeEnums(definitions map[string][]enumValue) {
 
 func writeModels() {
 	models := map[string]reflect.Type{
+		"DistributionAccount":       reflect.TypeOf(accounts.Account{}),
+		"DistributionAccounts":      reflect.TypeOf(accounts.List{}),
+		"BindDistributionAccount":   reflect.TypeOf(accounts.BindInput{}),
+		"TrafficAppeal":             reflect.TypeOf(submission.Appeal{}),
+		"AppealInput":               reflect.TypeOf(submission.AppealInput{}),
+		"AppealDecision":            reflect.TypeOf(submission.AppealDecision{}),
+		"WeeklyReport":              reflect.TypeOf(settlement.WeeklyReport{}),
+		"PlaybackInput":             reflect.TypeOf(settlement.PlaybackInput{}),
 		"LoginResult":               reflect.TypeOf(identity.LoginResult{}),
 		"Operator":                  reflect.TypeOf(identity.OperatorDTO{}),
 		"OperatorPage":              reflect.TypeOf(identity.OperatorPage{}),

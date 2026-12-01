@@ -24,6 +24,8 @@ type Assignment struct {
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
+	// MemberCancelled holds the value of the "member_cancelled" field.
+	MemberCancelled bool `json:"member_cancelled,omitempty"`
 	// UserID holds the value of the "user_id" field.
 	UserID string `json:"user_id,omitempty"`
 	// TaskID holds the value of the "task_id" field.
@@ -68,6 +70,8 @@ func (*Assignment) scanValues(columns []string) ([]any, error) {
 			values[i] = new([]byte)
 		case assignment.FieldPriceFen:
 			values[i] = new(decimal.Decimal)
+		case assignment.FieldMemberCancelled:
+			values[i] = new(sql.NullBool)
 		case assignment.FieldID, assignment.FieldUserID, assignment.FieldTaskID, assignment.FieldVersionID, assignment.FieldStatus, assignment.FieldSource, assignment.FieldSourceID, assignment.FieldBusinessDate, assignment.FieldDueDate, assignment.FieldQuotaKey, assignment.FieldAllocationKey, assignment.FieldRequestKey, assignment.FieldActorID:
 			values[i] = new(sql.NullString)
 		case assignment.FieldCreatedAt, assignment.FieldUpdatedAt, assignment.FieldExpiresAt:
@@ -104,6 +108,12 @@ func (_m *Assignment) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field updated_at", values[i])
 			} else if value.Valid {
 				_m.UpdatedAt = value.Time
+			}
+		case assignment.FieldMemberCancelled:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field member_cancelled", values[i])
+			} else if value.Valid {
+				_m.MemberCancelled = value.Bool
 			}
 		case assignment.FieldUserID:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -249,6 +259,9 @@ func (_m *Assignment) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("updated_at=")
 	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
+	builder.WriteString(", ")
+	builder.WriteString("member_cancelled=")
+	builder.WriteString(fmt.Sprintf("%v", _m.MemberCancelled))
 	builder.WriteString(", ")
 	builder.WriteString("user_id=")
 	builder.WriteString(_m.UserID)

@@ -65,6 +65,20 @@ func (_c *TaskCreate) SetNillableDeleted(v *bool) *TaskCreate {
 	return _c
 }
 
+// SetProjectCode sets the "project_code" field.
+func (_c *TaskCreate) SetProjectCode(v string) *TaskCreate {
+	_c.mutation.SetProjectCode(v)
+	return _c
+}
+
+// SetNillableProjectCode sets the "project_code" field if the given value is not nil.
+func (_c *TaskCreate) SetNillableProjectCode(v *string) *TaskCreate {
+	if v != nil {
+		_c.SetProjectCode(*v)
+	}
+	return _c
+}
+
 // SetDisplayNumber sets the "display_number" field.
 func (_c *TaskCreate) SetDisplayNumber(v int64) *TaskCreate {
 	_c.mutation.SetDisplayNumber(v)
@@ -273,6 +287,10 @@ func (_c *TaskCreate) createSpec() (*Task, *sqlgraph.CreateSpec) {
 		_spec.SetField(task.FieldDeleted, field.TypeBool, value)
 		_node.Deleted = value
 	}
+	if value, ok := _c.mutation.ProjectCode(); ok {
+		_spec.SetField(task.FieldProjectCode, field.TypeString, value)
+		_node.ProjectCode = value
+	}
 	if value, ok := _c.mutation.DisplayNumber(); ok {
 		_spec.SetField(task.FieldDisplayNumber, field.TypeInt64, value)
 		_node.DisplayNumber = value
@@ -420,6 +438,9 @@ func (u *TaskUpsertOne) UpdateNewValues() *TaskUpsertOne {
 		}
 		if _, exists := u.create.mutation.CreatedAt(); exists {
 			s.SetIgnore(task.FieldCreatedAt)
+		}
+		if _, exists := u.create.mutation.ProjectCode(); exists {
+			s.SetIgnore(task.FieldProjectCode)
 		}
 		if _, exists := u.create.mutation.DisplayNumber(); exists {
 			s.SetIgnore(task.FieldDisplayNumber)
@@ -710,6 +731,9 @@ func (u *TaskUpsertBulk) UpdateNewValues() *TaskUpsertBulk {
 			}
 			if _, exists := b.mutation.CreatedAt(); exists {
 				s.SetIgnore(task.FieldCreatedAt)
+			}
+			if _, exists := b.mutation.ProjectCode(); exists {
+				s.SetIgnore(task.FieldProjectCode)
 			}
 			if _, exists := b.mutation.DisplayNumber(); exists {
 				s.SetIgnore(task.FieldDisplayNumber)

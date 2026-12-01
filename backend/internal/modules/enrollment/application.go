@@ -36,7 +36,20 @@ func (s *Service) Apply(ctx context.Context, userID string, input ApplyInput) er
 	}
 
 	input.Phone = strings.TrimSpace(input.Phone)
-	if input.Phone != "" && !contactPhonePattern.MatchString(input.Phone) {
+	if input.ContactPhoneReceipt != "" {
+		if input.Phone != "" {
+			return app.Invalid("请只提交一种联系手机号")
+		}
+
+		phone, err := identity.ContactPhoneFromReceipt(s.Runtime, userID, input.ContactPhoneReceipt)
+		if err != nil {
+			return err
+		}
+
+		input.Phone = phone
+	}
+
+	if !contactPhonePattern.MatchString(input.Phone) {
 		return app.Invalid("请输入有效的手机号")
 	}
 
@@ -150,6 +163,12 @@ func (s *Service) Apply(ctx context.Context, userID string, input ApplyInput) er
 				BackFileID:     verification.BackFileID,
 			}
 			documentCheckedAt = verification.VerifiedAt
+		}
+
+		if checkedAt != nil {
+			if err := identity.ReserveDocument(ctx, tx, s.Runtime, userID, document, false); err != nil {
+				return false, err
+			}
 		}
 
 		err = tx.UserPlatformProfile.Create().

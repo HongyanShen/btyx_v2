@@ -149,7 +149,7 @@ func TestMiniProfileReturnsCurrentIdentityOrResubmissionHint(t *testing.T) {
 
 	nextBack := addIdentityPhoto(t, services, login.UserID)
 	post("/me/identity",
-		`{"correct_identity":true,"name":"更正后的实名","front_file_id":"`+front+`","back_file_id":"`+nextBack+`"}`,
+		`{"correct_identity":true,"contact_phone":"13700001111","name":"更正后的实名","front_file_id":"`+front+`","back_file_id":"`+nextBack+`"}`,
 		http.StatusOK)
 	corrected := profile(login.Token)
 	if corrected.Document == nil || corrected.Document.FrontFileID != front || corrected.Document.BackFileID != nextBack ||
@@ -163,7 +163,7 @@ func TestMiniProfileReturnsCurrentIdentityOrResubmissionHint(t *testing.T) {
 		t.Fatal("expected the original and corrected verification records")
 	}
 
-	if details := history.Records[0].Details; details == nil || details.Phone != "" || details.Wechat != "" {
+	if details := history.Records[0].Details; details == nil || details.Phone != "137****1111" || details.Wechat != "" {
 		t.Fatal("correction borrowed contact details from another submission")
 	}
 
@@ -187,7 +187,7 @@ func TestMiniProfileReturnsCurrentIdentityOrResubmissionHint(t *testing.T) {
 	}
 
 	post("/me/identity",
-		`{"correct_identity":true,"name":"更正后的实名","front_file_id":"`+back+`","back_file_id":"`+nextBack+`"}`,
+		`{"correct_identity":true,"contact_phone":"13700001111","name":"更正后的实名","front_file_id":"`+back+`","back_file_id":"`+nextBack+`"}`,
 		http.StatusBadRequest)
 	post("/me/identity", `{"contact_phone":"123"}`, http.StatusBadRequest)
 	post("/me/identity", `{"contact_phone":"13600002222"}`, http.StatusOK)
@@ -261,10 +261,11 @@ func TestRealNameAndEnrollmentAreIndependent(t *testing.T) {
 	var verificationError error
 	var duringCheck func()
 	var checks int
+	expectedNumber := adultIdentity
 	expectedName := "独立实名"
 	verifier := verifyDocumentFunc(func(_ context.Context, name, number string) error {
 		checks++
-		if name != expectedName || number != adultIdentity {
+		if name != expectedName || number != expectedNumber {
 			t.Error("verification did not receive the expected pair")
 		}
 
@@ -304,7 +305,7 @@ func TestRealNameAndEnrollmentAreIndependent(t *testing.T) {
 
 	identity := `"name":"独立实名", "identity":"` + adultIdentity + `", "front_file_id":"` + front + `","back_file_id":"` + back + `"`
 	agreementField := `,"agreement_id":"` + terms.ID + `"`
-	platforms := `"douyin":"test-dy","xhs":"xhs_2026"` + agreementField
+	platforms := `"phone":"13600001111","douyin":"test-dy","xhs":"xhs_2026"` + agreementField
 	legacyLink := `"douyin":"test-dy","xhs":"https://www.xiaohongshu.com/user/profile/test"` + agreementField
 	post("/enrollment", login.Token, "{"+legacyLink+","+identity+"}", http.StatusBadRequest)
 	post("/enrollment", login.Token, "{"+platforms+"}", http.StatusBadRequest)
@@ -312,8 +313,10 @@ func TestRealNameAndEnrollmentAreIndependent(t *testing.T) {
 	post("/enrollment", login.Token, "{"+platforms+","+identity+"}", http.StatusBadRequest)
 	verificationError = nil
 	post("/enrollment", login.Token, "{"+platforms+","+identity+`,"tags":["时尚"]}`, http.StatusBadRequest)
-	post("/enrollment", login.Token, "{"+platforms+","+identity+`,"phone":"13600001111"}`, http.StatusOK)
-	post("/enrollment", login.Token, "{"+platforms+","+identity+`,"phone":"13600001111"}`, http.StatusOK)
+	post("/enrollment", login.Token, "{"+platforms+","+identity+"}", http.StatusOK)
+	post("/enrollment", login.Token, "{"+platforms+","+identity+"}", http.StatusOK)
+
+	post("/me/identity", login.Token, "{"+identity+`,"contact_phone":"13600001111"}`, http.StatusConflict)
 
 	services.AuditService.Store = nil
 	submissions, err := services.IdentityRecordsWithDocuments(ctx, "")
@@ -371,7 +374,7 @@ func TestRealNameAndEnrollmentAreIndependent(t *testing.T) {
 
 	rejectedID := profile.EnrollmentID
 	retainedPhotos := `"front_file_id":"` + front + `","back_file_id":"` + back + `"`
-	post("/enrollment", login.Token, "{"+platforms+","+identity+`,"phone":"13600001111"}`, http.StatusConflict)
+	post("/enrollment", login.Token, "{"+platforms+","+identity+"}", http.StatusConflict)
 	post("/enrollment", login.Token, "{"+platforms+","+retainedPhotos+`,"previous_enrollment_id":"`+rejectedID+`"}`, http.StatusOK)
 	retained, err := services.Client.UserEnrollment.Get(ctx, rejectedID)
 	if err != nil || retained.Status != enum.EnrollmentRejected || retained.Reason != "请重新上传" ||
@@ -445,9 +448,10 @@ func TestRealNameAndEnrollmentAreIndependent(t *testing.T) {
 
 	otherFront := addIdentityPhoto(t, services, other.UserID)
 	otherBack := addIdentityPhoto(t, services, other.UserID)
-	ownPhotos := strings.NewReplacer(front, otherFront, back, otherBack).Replace(identity)
+	expectedNumber = "990000199001010025"
+	ownPhotos := strings.NewReplacer(front, otherFront, back, otherBack, adultIdentity, expectedNumber).Replace(identity) + `,"contact_phone":"13600001111"`
 	post("/me/identity", other.Token, "{"+identity+"}", http.StatusBadRequest)
-	underage := strings.Replace(ownPhotos, adultIdentity, "990000202001010011", 1)
+	underage := strings.Replace(ownPhotos, expectedNumber, "990000202001010011", 1)
 	post("/me/identity", other.Token, "{"+underage+"}", http.StatusBadRequest)
 	expectedName = "更正姓名"
 	corrected := strings.Replace(ownPhotos, "独立实名", expectedName, 1)

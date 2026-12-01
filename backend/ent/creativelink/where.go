@@ -80,6 +80,31 @@ func WorkID(v string) predicate.CreativeLink {
 	return predicate.CreativeLink(sql.FieldEQ(FieldWorkID, v))
 }
 
+// ObservedLikes applies equality check predicate on the "observed_likes" field. It's identical to ObservedLikesEQ.
+func ObservedLikes(v int) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldEQ(FieldObservedLikes, v))
+}
+
+// ObservedComments applies equality check predicate on the "observed_comments" field. It's identical to ObservedCommentsEQ.
+func ObservedComments(v int) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldEQ(FieldObservedComments, v))
+}
+
+// ObservedFavorites applies equality check predicate on the "observed_favorites" field. It's identical to ObservedFavoritesEQ.
+func ObservedFavorites(v int) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldEQ(FieldObservedFavorites, v))
+}
+
+// AuthorAccountID applies equality check predicate on the "author_account_id" field. It's identical to AuthorAccountIDEQ.
+func AuthorAccountID(v string) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldEQ(FieldAuthorAccountID, v))
+}
+
+// PublishedAt applies equality check predicate on the "published_at" field. It's identical to PublishedAtEQ.
+func PublishedAt(v time.Time) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldEQ(FieldPublishedAt, v))
+}
+
 // URL applies equality check predicate on the "url" field. It's identical to URLEQ.
 func URL(v string) predicate.CreativeLink {
 	return predicate.CreativeLink(sql.FieldEQ(FieldURL, v))
@@ -273,6 +298,281 @@ func PlatformNotIn(vs ...enum.Platform) predicate.CreativeLink {
 		v[i] = vs[i]
 	}
 	return predicate.CreativeLink(sql.FieldNotIn(FieldPlatform, v...))
+}
+
+// ObservedLikesEQ applies the EQ predicate on the "observed_likes" field.
+func ObservedLikesEQ(v int) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldEQ(FieldObservedLikes, v))
+}
+
+// ObservedLikesNEQ applies the NEQ predicate on the "observed_likes" field.
+func ObservedLikesNEQ(v int) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldNEQ(FieldObservedLikes, v))
+}
+
+// ObservedLikesIn applies the In predicate on the "observed_likes" field.
+func ObservedLikesIn(vs ...int) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldIn(FieldObservedLikes, vs...))
+}
+
+// ObservedLikesNotIn applies the NotIn predicate on the "observed_likes" field.
+func ObservedLikesNotIn(vs ...int) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldNotIn(FieldObservedLikes, vs...))
+}
+
+// ObservedLikesGT applies the GT predicate on the "observed_likes" field.
+func ObservedLikesGT(v int) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldGT(FieldObservedLikes, v))
+}
+
+// ObservedLikesGTE applies the GTE predicate on the "observed_likes" field.
+func ObservedLikesGTE(v int) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldGTE(FieldObservedLikes, v))
+}
+
+// ObservedLikesLT applies the LT predicate on the "observed_likes" field.
+func ObservedLikesLT(v int) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldLT(FieldObservedLikes, v))
+}
+
+// ObservedLikesLTE applies the LTE predicate on the "observed_likes" field.
+func ObservedLikesLTE(v int) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldLTE(FieldObservedLikes, v))
+}
+
+// ObservedLikesIsNil applies the IsNil predicate on the "observed_likes" field.
+func ObservedLikesIsNil() predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldIsNull(FieldObservedLikes))
+}
+
+// ObservedLikesNotNil applies the NotNil predicate on the "observed_likes" field.
+func ObservedLikesNotNil() predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldNotNull(FieldObservedLikes))
+}
+
+// ObservedCommentsEQ applies the EQ predicate on the "observed_comments" field.
+func ObservedCommentsEQ(v int) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldEQ(FieldObservedComments, v))
+}
+
+// ObservedCommentsNEQ applies the NEQ predicate on the "observed_comments" field.
+func ObservedCommentsNEQ(v int) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldNEQ(FieldObservedComments, v))
+}
+
+// ObservedCommentsIn applies the In predicate on the "observed_comments" field.
+func ObservedCommentsIn(vs ...int) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldIn(FieldObservedComments, vs...))
+}
+
+// ObservedCommentsNotIn applies the NotIn predicate on the "observed_comments" field.
+func ObservedCommentsNotIn(vs ...int) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldNotIn(FieldObservedComments, vs...))
+}
+
+// ObservedCommentsGT applies the GT predicate on the "observed_comments" field.
+func ObservedCommentsGT(v int) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldGT(FieldObservedComments, v))
+}
+
+// ObservedCommentsGTE applies the GTE predicate on the "observed_comments" field.
+func ObservedCommentsGTE(v int) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldGTE(FieldObservedComments, v))
+}
+
+// ObservedCommentsLT applies the LT predicate on the "observed_comments" field.
+func ObservedCommentsLT(v int) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldLT(FieldObservedComments, v))
+}
+
+// ObservedCommentsLTE applies the LTE predicate on the "observed_comments" field.
+func ObservedCommentsLTE(v int) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldLTE(FieldObservedComments, v))
+}
+
+// ObservedCommentsIsNil applies the IsNil predicate on the "observed_comments" field.
+func ObservedCommentsIsNil() predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldIsNull(FieldObservedComments))
+}
+
+// ObservedCommentsNotNil applies the NotNil predicate on the "observed_comments" field.
+func ObservedCommentsNotNil() predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldNotNull(FieldObservedComments))
+}
+
+// ObservedFavoritesEQ applies the EQ predicate on the "observed_favorites" field.
+func ObservedFavoritesEQ(v int) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldEQ(FieldObservedFavorites, v))
+}
+
+// ObservedFavoritesNEQ applies the NEQ predicate on the "observed_favorites" field.
+func ObservedFavoritesNEQ(v int) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldNEQ(FieldObservedFavorites, v))
+}
+
+// ObservedFavoritesIn applies the In predicate on the "observed_favorites" field.
+func ObservedFavoritesIn(vs ...int) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldIn(FieldObservedFavorites, vs...))
+}
+
+// ObservedFavoritesNotIn applies the NotIn predicate on the "observed_favorites" field.
+func ObservedFavoritesNotIn(vs ...int) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldNotIn(FieldObservedFavorites, vs...))
+}
+
+// ObservedFavoritesGT applies the GT predicate on the "observed_favorites" field.
+func ObservedFavoritesGT(v int) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldGT(FieldObservedFavorites, v))
+}
+
+// ObservedFavoritesGTE applies the GTE predicate on the "observed_favorites" field.
+func ObservedFavoritesGTE(v int) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldGTE(FieldObservedFavorites, v))
+}
+
+// ObservedFavoritesLT applies the LT predicate on the "observed_favorites" field.
+func ObservedFavoritesLT(v int) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldLT(FieldObservedFavorites, v))
+}
+
+// ObservedFavoritesLTE applies the LTE predicate on the "observed_favorites" field.
+func ObservedFavoritesLTE(v int) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldLTE(FieldObservedFavorites, v))
+}
+
+// ObservedFavoritesIsNil applies the IsNil predicate on the "observed_favorites" field.
+func ObservedFavoritesIsNil() predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldIsNull(FieldObservedFavorites))
+}
+
+// ObservedFavoritesNotNil applies the NotNil predicate on the "observed_favorites" field.
+func ObservedFavoritesNotNil() predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldNotNull(FieldObservedFavorites))
+}
+
+// AuthorAccountIDEQ applies the EQ predicate on the "author_account_id" field.
+func AuthorAccountIDEQ(v string) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldEQ(FieldAuthorAccountID, v))
+}
+
+// AuthorAccountIDNEQ applies the NEQ predicate on the "author_account_id" field.
+func AuthorAccountIDNEQ(v string) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldNEQ(FieldAuthorAccountID, v))
+}
+
+// AuthorAccountIDIn applies the In predicate on the "author_account_id" field.
+func AuthorAccountIDIn(vs ...string) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldIn(FieldAuthorAccountID, vs...))
+}
+
+// AuthorAccountIDNotIn applies the NotIn predicate on the "author_account_id" field.
+func AuthorAccountIDNotIn(vs ...string) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldNotIn(FieldAuthorAccountID, vs...))
+}
+
+// AuthorAccountIDGT applies the GT predicate on the "author_account_id" field.
+func AuthorAccountIDGT(v string) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldGT(FieldAuthorAccountID, v))
+}
+
+// AuthorAccountIDGTE applies the GTE predicate on the "author_account_id" field.
+func AuthorAccountIDGTE(v string) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldGTE(FieldAuthorAccountID, v))
+}
+
+// AuthorAccountIDLT applies the LT predicate on the "author_account_id" field.
+func AuthorAccountIDLT(v string) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldLT(FieldAuthorAccountID, v))
+}
+
+// AuthorAccountIDLTE applies the LTE predicate on the "author_account_id" field.
+func AuthorAccountIDLTE(v string) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldLTE(FieldAuthorAccountID, v))
+}
+
+// AuthorAccountIDContains applies the Contains predicate on the "author_account_id" field.
+func AuthorAccountIDContains(v string) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldContains(FieldAuthorAccountID, v))
+}
+
+// AuthorAccountIDHasPrefix applies the HasPrefix predicate on the "author_account_id" field.
+func AuthorAccountIDHasPrefix(v string) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldHasPrefix(FieldAuthorAccountID, v))
+}
+
+// AuthorAccountIDHasSuffix applies the HasSuffix predicate on the "author_account_id" field.
+func AuthorAccountIDHasSuffix(v string) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldHasSuffix(FieldAuthorAccountID, v))
+}
+
+// AuthorAccountIDIsNil applies the IsNil predicate on the "author_account_id" field.
+func AuthorAccountIDIsNil() predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldIsNull(FieldAuthorAccountID))
+}
+
+// AuthorAccountIDNotNil applies the NotNil predicate on the "author_account_id" field.
+func AuthorAccountIDNotNil() predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldNotNull(FieldAuthorAccountID))
+}
+
+// AuthorAccountIDEqualFold applies the EqualFold predicate on the "author_account_id" field.
+func AuthorAccountIDEqualFold(v string) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldEqualFold(FieldAuthorAccountID, v))
+}
+
+// AuthorAccountIDContainsFold applies the ContainsFold predicate on the "author_account_id" field.
+func AuthorAccountIDContainsFold(v string) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldContainsFold(FieldAuthorAccountID, v))
+}
+
+// PublishedAtEQ applies the EQ predicate on the "published_at" field.
+func PublishedAtEQ(v time.Time) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldEQ(FieldPublishedAt, v))
+}
+
+// PublishedAtNEQ applies the NEQ predicate on the "published_at" field.
+func PublishedAtNEQ(v time.Time) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldNEQ(FieldPublishedAt, v))
+}
+
+// PublishedAtIn applies the In predicate on the "published_at" field.
+func PublishedAtIn(vs ...time.Time) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldIn(FieldPublishedAt, vs...))
+}
+
+// PublishedAtNotIn applies the NotIn predicate on the "published_at" field.
+func PublishedAtNotIn(vs ...time.Time) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldNotIn(FieldPublishedAt, vs...))
+}
+
+// PublishedAtGT applies the GT predicate on the "published_at" field.
+func PublishedAtGT(v time.Time) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldGT(FieldPublishedAt, v))
+}
+
+// PublishedAtGTE applies the GTE predicate on the "published_at" field.
+func PublishedAtGTE(v time.Time) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldGTE(FieldPublishedAt, v))
+}
+
+// PublishedAtLT applies the LT predicate on the "published_at" field.
+func PublishedAtLT(v time.Time) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldLT(FieldPublishedAt, v))
+}
+
+// PublishedAtLTE applies the LTE predicate on the "published_at" field.
+func PublishedAtLTE(v time.Time) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldLTE(FieldPublishedAt, v))
+}
+
+// PublishedAtIsNil applies the IsNil predicate on the "published_at" field.
+func PublishedAtIsNil() predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldIsNull(FieldPublishedAt))
+}
+
+// PublishedAtNotNil applies the NotNil predicate on the "published_at" field.
+func PublishedAtNotNil() predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldNotNull(FieldPublishedAt))
 }
 
 // URLEQ applies the EQ predicate on the "url" field.

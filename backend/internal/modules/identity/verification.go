@@ -37,7 +37,7 @@ func (s *Service) VerifyIdentity(ctx context.Context, userID string, input Verif
 
 	if input.ContactPhone != nil {
 		contactPhone := strings.TrimSpace(*input.ContactPhone)
-		if contactPhone != "" && !verifiedPhonePattern.MatchString(contactPhone) {
+		if !verifiedPhonePattern.MatchString(contactPhone) {
 			return app.Invalid("请输入有效的联系手机号")
 		}
 
@@ -50,7 +50,7 @@ func (s *Service) VerifyIdentity(ctx context.Context, userID string, input Verif
 			return app.Invalid("请只提交一种联系手机号")
 		}
 
-		contactPhone, err := s.contactPhoneFromReceipt(userID, input.ContactPhoneReceipt)
+		contactPhone, err := ContactPhoneFromReceipt(s.Runtime, userID, input.ContactPhoneReceipt)
 		if err != nil {
 			return err
 		}
@@ -81,6 +81,14 @@ func (s *Service) VerifyIdentity(ctx context.Context, userID string, input Verif
 
 	var document Document
 	if s.needsDocumentCheck(member, input) {
+		if s.pendingIdentity(member, input.Identity) {
+			return app.Conflict("该身份证已有待审核中的记录")
+		}
+
+		if submission.Phone == "" {
+			return app.Invalid("请填写有效的联系手机号或通过微信获取")
+		}
+
 		submission.Name = input.Name
 		submission.Identity = input.Identity
 		document, err = PrepareDocument(ctx, s.Client, s.Runtime, userID, input.DocumentInput)
@@ -111,6 +119,10 @@ func (s *Service) VerifyIdentity(ctx context.Context, userID string, input Verif
 
 		verifying := s.needsDocumentCheck(member, input)
 		if verifying {
+			if s.pendingIdentity(member, input.Identity) {
+				return false, app.Conflict("该身份证已有待审核中的记录")
+			}
+
 			if document.IdentityCipher == "" {
 				return false, app.Conflict("实名状态已更新，请刷新后重试")
 			}
@@ -133,6 +145,10 @@ func (s *Service) VerifyIdentity(ctx context.Context, userID string, input Verif
 						return false, err
 					}
 				}
+			}
+
+			if err := ReserveDocument(ctx, tx, s.Runtime, userID, document, true); err != nil {
+				return false, err
 			}
 
 			if err := SaveDocument(ctx, tx, userID, document, s.Now()); err != nil {
@@ -204,6 +220,11 @@ func (s *Service) saveIdentityContacts(ctx context.Context, tx *ent.Tx, userID s
 	}
 
 	return true, save.Exec(ctx)
+}
+
+func (s *Service) pendingIdentity(member *ent.User, number string) bool {
+	enrollment := enrollmentstate.Current(member)
+	return enrollment != nil && enrollment.Status == enum.EnrollmentPending && enrollment.IdentityCipher != "" && s.Decrypt(enrollment.IdentityCipher) == strings.ToUpper(strings.TrimSpace(number))
 }
 
 func (s *Service) needsDocumentCheck(member *ent.User, input VerifyIdentityInput) bool {

@@ -20,7 +20,7 @@
     <text class="execution-label">
       {{item.label}} <text wx:if="{{task.bodyUpdated}}" class="execution-updated">已更新</text>
     </text>
-    <text class="execution-value">{{item.value}}</text>
+    <text class="execution-value" user-select="{{true}}">{{item.value}}</text>
     <button class="execution-outline execution-copy" data-value="{{item.value}}" bindtap="copy">复制</button>
   </view>
 </template>
@@ -143,7 +143,7 @@
                     </view>
                     <view class="execution-field">
                       <text class="execution-label">标题（就是文件名）</text>
-                      <text class="execution-value">{{item.title}}</text>
+                      <text class="execution-value" user-select="{{true}}">{{item.title}}</text>
                       <button class="execution-outline execution-copy" data-value="{{item.title}}" bindtap="copy">复制</button>
                     </view>
                   </block>
@@ -153,7 +153,7 @@
                   </view>
                   <view wx:if="{{task.title && (materials.videos.length !== 1 || materials.images.length || materials.attachments.length)}}" class="execution-field">
                     <text class="execution-label">标题</text>
-                    <text class="execution-value">{{task.title}}</text>
+                    <text class="execution-value" user-select="{{true}}">{{task.title}}</text>
                     <button class="execution-outline execution-copy" data-value="{{task.title}}" bindtap="copy">复制</button>
                   </view>
                   <template is="task-requirements" data="{{task: task}}" />
@@ -355,3 +355,7 @@
     >{{savedFiles[materials.images[galleryIndex].id] ? '已保存 · 再次下载' : '下载到相册'}}</button>
   </view>
 </view>
+
+<block wx:for="{{platforms}}" wx:key="key"><navigator wx:if="{{item.appealID}}" url="/subpackages/task/appeal/index?submission={{item.appealID}}">{{item.label}}限流申诉</navigator></block>
+<button wx:if="{{canCancel}}" disabled="{{saving}}" bindtap="cancelTask">取消当天任务</button>
+<page-watermark wx:if="{{!galleryOpen}}" id="page-watermark" />

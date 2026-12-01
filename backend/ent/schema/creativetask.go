@@ -28,6 +28,16 @@ func (CreativeTask) Fields() []ent.Field {
 
 		field.String("title"),
 
+		field.String("project").Default(""),
+
+		field.Int("claim_limit").NonNegative().Default(0),
+
+		field.String("material_url").Optional(),
+
+		field.String("material_password").Optional(),
+
+		field.Enum("reward_mode").GoType(enum.CreativeRewardMode("")).Optional(),
+
 		field.String("requirements"),
 
 		field.Enum("media_type").GoType(enum.FileMediaType("")),

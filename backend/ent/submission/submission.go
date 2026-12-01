@@ -23,6 +23,20 @@ const (
 	FieldAssignmentID = "assignment_id"
 	// FieldPlatform holds the string denoting the platform field in the database.
 	FieldPlatform = "platform"
+	// FieldTrafficLimited holds the string denoting the traffic_limited field in the database.
+	FieldTrafficLimited = "traffic_limited"
+	// FieldPlaybackCount holds the string denoting the playback_count field in the database.
+	FieldPlaybackCount = "playback_count"
+	// FieldObservedLikes holds the string denoting the observed_likes field in the database.
+	FieldObservedLikes = "observed_likes"
+	// FieldObservedComments holds the string denoting the observed_comments field in the database.
+	FieldObservedComments = "observed_comments"
+	// FieldObservedFavorites holds the string denoting the observed_favorites field in the database.
+	FieldObservedFavorites = "observed_favorites"
+	// FieldAuthorAccountID holds the string denoting the author_account_id field in the database.
+	FieldAuthorAccountID = "author_account_id"
+	// FieldPublishedAt holds the string denoting the published_at field in the database.
+	FieldPublishedAt = "published_at"
 	// FieldURL holds the string denoting the url field in the database.
 	FieldURL = "url"
 	// FieldWorkKey holds the string denoting the work_key field in the database.
@@ -58,6 +72,13 @@ var Columns = []string{
 	FieldUpdatedAt,
 	FieldAssignmentID,
 	FieldPlatform,
+	FieldTrafficLimited,
+	FieldPlaybackCount,
+	FieldObservedLikes,
+	FieldObservedComments,
+	FieldObservedFavorites,
+	FieldAuthorAccountID,
+	FieldPublishedAt,
 	FieldURL,
 	FieldWorkKey,
 	FieldScreenshot,
@@ -89,6 +110,10 @@ var (
 	DefaultUpdatedAt func() time.Time
 	// UpdateDefaultUpdatedAt holds the default value on update for the "updated_at" field.
 	UpdateDefaultUpdatedAt func() time.Time
+	// DefaultTrafficLimited holds the default value on creation for the "traffic_limited" field.
+	DefaultTrafficLimited bool
+	// PlaybackCountValidator is a validator for the "playback_count" field. It is called by the builders before save.
+	PlaybackCountValidator func(int) error
 	// DefaultScreenshot holds the default value on creation for the "screenshot" field.
 	DefaultScreenshot string
 	// DefaultReason holds the default value on creation for the "reason" field.
@@ -167,6 +192,41 @@ func ByAssignmentID(opts ...sql.OrderTermOption) OrderOption {
 // ByPlatform orders the results by the platform field.
 func ByPlatform(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldPlatform, opts...).ToFunc()
+}
+
+// ByTrafficLimited orders the results by the traffic_limited field.
+func ByTrafficLimited(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTrafficLimited, opts...).ToFunc()
+}
+
+// ByPlaybackCount orders the results by the playback_count field.
+func ByPlaybackCount(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldPlaybackCount, opts...).ToFunc()
+}
+
+// ByObservedLikes orders the results by the observed_likes field.
+func ByObservedLikes(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldObservedLikes, opts...).ToFunc()
+}
+
+// ByObservedComments orders the results by the observed_comments field.
+func ByObservedComments(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldObservedComments, opts...).ToFunc()
+}
+
+// ByObservedFavorites orders the results by the observed_favorites field.
+func ByObservedFavorites(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldObservedFavorites, opts...).ToFunc()
+}
+
+// ByAuthorAccountID orders the results by the author_account_id field.
+func ByAuthorAccountID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAuthorAccountID, opts...).ToFunc()
+}
+
+// ByPublishedAt orders the results by the published_at field.
+func ByPublishedAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldPublishedAt, opts...).ToFunc()
 }
 
 // ByURL orders the results by the url field.

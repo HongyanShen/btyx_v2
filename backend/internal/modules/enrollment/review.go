@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"baituber.cn/yanxuan/v2/ent"
+	"baituber.cn/yanxuan/v2/ent/identityreservation"
 	"baituber.cn/yanxuan/v2/ent/user"
 	"baituber.cn/yanxuan/v2/ent/userenrollment"
 	"baituber.cn/yanxuan/v2/internal/domain/enrollmentstate"
@@ -119,6 +120,10 @@ func (s *Service) SaveEnrollmentReview(ctx context.Context, actorID, userID stri
 				return false, app.Conflict("实名状态已更新，请刷新后重新审核")
 			}
 
+			if err := identity.ReserveDocument(ctx, tx, s.Runtime, userID, document, true); err != nil {
+				return false, err
+			}
+
 			if err := identity.SaveDocument(ctx, tx, userID, document, s.Now()); err != nil {
 				return false, err
 			}
@@ -127,6 +132,13 @@ func (s *Service) SaveEnrollmentReview(ctx context.Context, actorID, userID stri
 				if err := identity.RecordIdentityCheck(ctx, s.Runtime, tx, userID, enum.AuditEnrollmentIdentityVerify, "", submission); err != nil {
 					return false, err
 				}
+			}
+		}
+
+		if status == enum.EnrollmentRejected {
+			_, err := tx.IdentityReservation.Delete().Where(identityreservation.UserIDEQ(userID), identityreservation.VerifiedEQ(false)).Exec(ctx)
+			if err != nil {
+				return false, err
 			}
 		}
 

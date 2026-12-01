@@ -1,0 +1,213 @@
+package business
+
+import (
+	"baituber.cn/yanxuan/v2/ent"
+	"baituber.cn/yanxuan/v2/internal/domain/enum"
+	"baituber.cn/yanxuan/v2/internal/modules/accounts"
+	"baituber.cn/yanxuan/v2/internal/modules/settlement"
+	"baituber.cn/yanxuan/v2/internal/modules/submission"
+	"baituber.cn/yanxuan/v2/internal/modules/task"
+	"baituber.cn/yanxuan/v2/internal/platform/identitykey"
+	"baituber.cn/yanxuan/v2/internal/testkit/okdatafixture"
+	"strings"
+	"testing"
+	"time"
+)
+
+func TestMemberCancelOwnerCheckAppealAndWeeklyReports(t *testing.T) {
+	s := testService(t)
+	ctx := t.Context()
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	member, err := s.DemoLogin(ctx, "feedback-owner")
+	must(err)
+	other, err := s.DemoLogin(ctx, "feedback-other")
+	must(err)
+	uid := member.UserID
+	must(s.PrepareTestUser(ctx, uid))
+	input := TaskInput{
+		Project:   "后会有期",
+		Title:     "核对劳务费",
+		Body:      "发布",
+		PriceFen:  "750",
+		Platforms: []enum.Platform{enum.PlatformDouyin},
+	}
+	first, err := s.CreateTask(ctx, "operator", input)
+	must(err)
+	input.Project = "花海远去"
+	second, err := s.CreateTask(ctx, "operator", input)
+	must(err)
+	if first.TaskCode != "HHYQ-001" || second.TaskCode != "HHYQ2-001" {
+		t.Fatal(first.TaskCode, second.TaskCode)
+	}
+
+	mode := enum.CancelBeforeScreenshot
+	_, err = s.UpdateMarketingSettings(ctx, "operator", task.MarketingSettingsInput{DistributionCancel: &mode})
+	must(err)
+	work, err := s.Claim(ctx, uid, first.TaskID, "feedback-claim-first")
+	must(err)
+	must(s.CancelAssignment(ctx, uid, work.ID))
+	must(s.CancelAssignment(ctx, uid, work.ID))
+	if _, err := s.Claim(ctx, uid, first.TaskID, "feedback-reclaim-first"); err == nil {
+		t.Fatal("同任务重领配置失效")
+	}
+
+	work, err = s.ClaimToday(ctx, uid, "feedback-claim-other")
+	must(err)
+	if work.TaskID != second.TaskID {
+		t.Fatal("分发队列仍选择不可重领的任务")
+	}
+
+	inputPost := SubmitInput{
+		Platform:   enum.PlatformDouyin,
+		URL:        "https://v.douyin.com/verified-work/",
+		Screenshot: "screenshot",
+	}
+	must(okdatafixture.Register(ctx, s.Accounts, other.UserID, inputPost.Platform, inputPost.URL))
+	if err := s.Submit(ctx, uid, work.ID, inputPost); err == nil || !strings.Contains(err.Error(), "作品作者") {
+		t.Fatal("其他分发员的链接未被驳回", err)
+	}
+
+	if err := s.Accounts.Bind(ctx, uid, uid, accounts.BindInput{
+		Platform: enum.PlatformDouyin,
+		Value:    other.UserID,
+	}); err == nil {
+		t.Fatal("其他人的账号可重复绑定")
+	}
+
+	if n, err := s.Client.Submission.Query().Count(ctx); err != nil || n != 0 {
+		t.Fatal("错误链接已写入", err)
+	}
+
+	inputPost.URL = "https://v.douyin.com/feedback-own/"
+	must(okdatafixture.Register(ctx, s.Accounts, uid, inputPost.Platform, inputPost.URL))
+	must(s.Submit(ctx, uid, work.ID, inputPost))
+	if err := s.CancelAssignment(ctx, uid, work.ID); err == nil {
+		t.Fatal("交截图后仍可取消")
+	}
+
+	must(s.ReviewAtRevision(ctx, "operator", work.ID, submission.ReviewInput{
+		Platform: enum.PlatformDouyin,
+		Revision: 1,
+		Approved: true,
+	}))
+	original, err := s.Client.Submission.Query().Only(ctx)
+	must(err)
+	plays := 12
+	must(s.RecordPlayback(ctx, "operator", original.ID, settlement.PlaybackInput{
+		Screenshot: "screenshot",
+		Plays:      &plays,
+	}))
+	stats, err := s.StatisticsReport(ctx, original.CreatedAt.In(time.FixedZone("Beijing", 8*3600)).Format(time.DateOnly), "花海")
+	must(err)
+	if len(stats.Rows) != 1 || stats.Rows[0][13] != "12" {
+		t.Fatal("按截图录入的播放量没有进入周报", stats.Rows)
+	}
+
+	_, err = s.ReissueWithTraffic(ctx, "operator", work.ID, enum.PlatformDouyin, "平台提示限流", false, true)
+	must(err)
+	file, err := s.Client.FileObject.Create().SetOwnerID(uid).SetName("report.png").SetMediaType(enum.FilePNG).SetSize(100).Save(ctx)
+	must(err)
+	appeal := submission.AppealInput{
+		Explanation: "附平台后台截图",
+		Files:       []string{file.ID},
+	}
+	if err := s.SubmitAppeal(ctx, other.UserID, original.ID, appeal); err == nil {
+		t.Fatal("其他分发员可以申诉该任务")
+	}
+
+	must(s.SubmitAppeal(ctx, uid, original.ID, appeal))
+	must(s.SubmitAppeal(ctx, uid, original.ID, appeal))
+	rows, err := s.Appeals(ctx, uid, original.ID)
+	must(err)
+	if len(rows) != 1 {
+		t.Fatal("重复申诉产生多条待审核记录")
+	}
+
+	before, err := s.LaborReport(ctx, original.EligibleDate, "花海", false)
+	must(err)
+	if before.Total != "0.00" {
+		t.Fatal("限流申诉待审时进入劳务费")
+	}
+
+	must(s.ReviewAppeal(ctx, "operator", rows[0].ID, submission.AppealDecision{Reason: "请补证据"}))
+	rows, err = s.Appeals(ctx, uid, original.ID)
+	must(err)
+	if rows[0].CanResubmit || s.SubmitAppeal(ctx, uid, original.ID, appeal) == nil {
+		t.Fatal("未开放重复申诉")
+	}
+
+	allowRepeat := true
+	_, err = s.UpdateMarketingSettings(ctx, "operator", task.MarketingSettingsInput{RepeatAppeal: &allowRepeat})
+	must(err)
+	rows, err = s.Appeals(ctx, uid, original.ID)
+	must(err)
+	if !rows[0].CanResubmit {
+		t.Fatal("后台开放后未允许再次申诉")
+	}
+
+	must(s.SubmitAppeal(ctx, uid, original.ID, appeal))
+	rows, err = s.Appeals(ctx, uid, original.ID)
+	must(err)
+	must(s.ReviewAppeal(ctx, "operator", rows[0].ID, submission.AppealDecision{Approve: true}))
+	must(s.ReviewAppeal(ctx, "operator", rows[0].ID, submission.AppealDecision{Approve: true}))
+	after, err := s.LaborReport(ctx, original.EligibleDate, "花海", false)
+	must(err)
+	if after.Total != "7.50" || len(after.Rows) != 1 || after.Rows[0][2] != second.TaskCode {
+		t.Fatal("申诉通过后劳务费金额或编号错误", after.Total)
+	}
+
+	data, err := settlement.ReportWorkbook(after)
+	must(err)
+	if len(data) < 1000 {
+		t.Fatal("导出未包含有效工作簿")
+	}
+}
+
+func TestIdentityReservationsPreventTwoOwners(t *testing.T) {
+	s := testService(t)
+	ctx := t.Context()
+	reserve := func(uid string, verified bool) error {
+		tx, err := s.Client.Tx(ctx)
+		if err != nil {
+			return err
+		}
+
+		defer tx.Rollback()
+		if err := identitykey.Reserve(ctx, tx, s.Config.EncryptionKey, uid, "990000199001010017", verified); err != nil {
+			return err
+		}
+
+		return tx.Commit()
+	}
+	results := make(chan error, 2)
+	for _, uid := range []string{"one", "two"} {
+		go func() { results <- reserve(uid, false) }()
+	}
+
+	a, b := <-results, <-results
+	if (a == nil) == (b == nil) || a != nil && a != identitykey.ErrPending || b != nil && b != identitykey.ErrPending {
+		t.Fatal(a, b)
+	}
+
+	row, err := s.Client.IdentityReservation.Query().Only(ctx)
+	if err != nil || row.DocumentKey == "990000199001010017" {
+		t.Fatal("没有唯一的脱敏预留记录", err)
+	}
+
+	if err := reserve(row.UserID, true); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := reserve("third", true); err != identitykey.ErrVerified {
+		t.Fatal("已实名的身份证未被拦截", err)
+	}
+
+	if _, err := s.Client.User.Get(ctx, "third"); !ent.IsNotFound(err) {
+		t.Fatal(err)
+	}
+}

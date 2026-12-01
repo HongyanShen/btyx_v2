@@ -33,7 +33,7 @@ func LoadDailyUsage(ctx context.Context, client *ent.Client, userID, day string)
 	}
 
 	creative, err := client.CreativeWork.Query().
-		Where(creativework.UserIDEQ(userID), creativework.BusinessDateEQ(day)).
+		Where(creativework.UserIDEQ(userID), creativework.BusinessDateEQ(day), creativework.StatusNEQ(enum.CreativeCancelled)).
 		Count(ctx)
 	if err != nil {
 		return DailyUsage{}, err
@@ -94,7 +94,7 @@ func (s *Service) UserTodayAvailability(ctx context.Context, userID string) (Tod
 		return result, nil
 	}
 
-	available, err := unallocatedVersions(s.Client, day).Exist(ctx)
+	available, err := availableToMember(s.Client, day, userID, policy.ReclaimSame).Exist(ctx)
 	result.HasContent = available
 	return result, err
 }
@@ -139,8 +139,25 @@ func unallocatedVersions(client *ent.Client, day string) *ent.TaskVersionQuery {
 		)
 }
 
-func bestUnallocatedVersion(ctx context.Context, tx *ent.Tx, day string, tags []string) (*ent.TaskVersion, error) {
-	versions, err := unallocatedVersions(tx.Client(), day).
+func availableToMember(client *ent.Client, day, uid string, reclaim bool) *ent.TaskVersionQuery {
+	query := unallocatedVersions(client, day)
+	if reclaim || uid == "" {
+		return query
+	}
+
+	return query.Where(func(version *sql.Selector) {
+		previous := sql.Table(assignment.Table)
+		cancelled := sql.Select(previous.C(assignment.FieldID)).From(previous).Where(sql.And(
+			sql.ColumnsEQ(previous.C(assignment.FieldTaskID), version.C(taskversion.FieldTaskID)),
+			sql.EQ(previous.C(assignment.FieldUserID), uid),
+			sql.EQ(previous.C(assignment.FieldMemberCancelled), true),
+		))
+		version.Where(sql.Not(sql.Exists(cancelled)))
+	})
+}
+
+func bestUnallocatedVersion(ctx context.Context, tx *ent.Tx, day, uid string, reclaim bool, tags []string) (*ent.TaskVersion, error) {
+	versions, err := availableToMember(tx.Client(), day, uid, reclaim).
 		Order(ent.Asc(taskversion.FieldCreatedAt), ent.Asc(taskversion.FieldID)).
 		All(ctx)
 	if err != nil {

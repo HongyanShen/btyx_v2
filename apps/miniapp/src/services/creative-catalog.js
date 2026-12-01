@@ -22,7 +22,8 @@ function taskView(task) {
     maxFen,
     maxReward: formatFen(maxFen),
     baseAmount: formatFen(baseFen),
-    perPlatformReward: task.platforms.length > 1 && !task.combined_likes,
+    rewardLabel: { dy: "仅抖音核算奖励", xhs: "仅小红书核算奖励", highest: "双平台取最高" }[task.reward_mode] || (task.combined_likes ? "两个平台点赞加起来对档" : "每个平台各自对档"),
+    perPlatformReward: task.platforms.length > 1 && !task.reward_mode && !task.combined_likes,
     fee: formatFen(task.creation_fen),
     rate: formatFen(task.publish_fen),
     kind: task.media_type === FileMediaType.FileMP4 ? "视频" : "图文",
@@ -41,6 +42,7 @@ function catalogCard(task, work, state = work && creativeWorkStatus(work)) {
     platformNames: task.platformNames,
     deadline: task.end.slice(5),
     baseAmount: task.baseAmount,
+    baseLabel: task.publish_fen && task.publish_fen !== "0" ? "创作 + 发布" : "创作费",
     maxReward: task.maxReward,
     perPlatformReward: task.perPlatformReward,
     workId: work?.id || "",
@@ -53,6 +55,8 @@ function catalogCard(task, work, state = work && creativeWorkStatus(work)) {
 function creativeWorkStatus(work, now = Date.now()) {
   const deadline = work.task.ends_at;
   switch (work.status) {
+    case "cancelled":
+      return { label: "已取消", button: "查看记录" };
     case "draft":
       return { label: "已领取", button: "去交作品", actionable: true, deadline };
     case "rejected":

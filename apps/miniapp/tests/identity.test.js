@@ -99,6 +99,10 @@ test("identity displays the verification outcome and retains editable fields aft
     assert.equal(page.data.document.name, "识别姓名");
     assert.equal(page.data.document.identity, "990000199001010017");
     await page.submit();
+    assert.match(page.data.error, /手机号/);
+    assert.equal(requests, 0);
+    page.changePhone({ detail: { value: "13800000000" } });
+    await page.submit();
     assert.deepEqual(page.data.verificationResult, {
       status: "failed",
       message: "姓名和身份证号不一致",
@@ -125,6 +129,7 @@ test("identity displays the verification outcome and retains editable fields aft
     page.identityRecognized({
       detail: { name: "更新姓名", identity: "990000199001010017" },
     });
+    page.changePhone({ detail: { value: "13800000000" } });
     await page.submit();
     assert.equal(requests, 3);
     assert.equal(readbacks, 2);
@@ -232,10 +237,12 @@ test("correction uses the saved name and photo references without submitting the
     assert.equal(page.data.document.back_file_id, "saved-back");
     assert.ok(!page.data.document.identity);
     page.changeName({ detail: { value: "更正姓名" } });
+    page.changePhone({ detail: { value: "13800000000" } });
     await page.submit();
     assert.deepEqual(submissions, [
       {
         name: "更正姓名",
+        contact_phone: "13800000000",
         front_file_id: "saved-front",
         back_file_id: "saved-back",
         correct_identity: true,

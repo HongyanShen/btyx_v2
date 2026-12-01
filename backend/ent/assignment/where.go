@@ -76,6 +76,11 @@ func UpdatedAt(v time.Time) predicate.Assignment {
 	return predicate.Assignment(sql.FieldEQ(FieldUpdatedAt, v))
 }
 
+// MemberCancelled applies equality check predicate on the "member_cancelled" field. It's identical to MemberCancelledEQ.
+func MemberCancelled(v bool) predicate.Assignment {
+	return predicate.Assignment(sql.FieldEQ(FieldMemberCancelled, v))
+}
+
 // UserID applies equality check predicate on the "user_id" field. It's identical to UserIDEQ.
 func UserID(v string) predicate.Assignment {
 	return predicate.Assignment(sql.FieldEQ(FieldUserID, v))
@@ -214,6 +219,16 @@ func UpdatedAtLT(v time.Time) predicate.Assignment {
 // UpdatedAtLTE applies the LTE predicate on the "updated_at" field.
 func UpdatedAtLTE(v time.Time) predicate.Assignment {
 	return predicate.Assignment(sql.FieldLTE(FieldUpdatedAt, v))
+}
+
+// MemberCancelledEQ applies the EQ predicate on the "member_cancelled" field.
+func MemberCancelledEQ(v bool) predicate.Assignment {
+	return predicate.Assignment(sql.FieldEQ(FieldMemberCancelled, v))
+}
+
+// MemberCancelledNEQ applies the NEQ predicate on the "member_cancelled" field.
+func MemberCancelledNEQ(v bool) predicate.Assignment {
+	return predicate.Assignment(sql.FieldNEQ(FieldMemberCancelled, v))
 }
 
 // UserIDEQ applies the EQ predicate on the "user_id" field.

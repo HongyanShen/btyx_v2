@@ -19,7 +19,7 @@ function presentWallet(wallet) {
   const availableFen = wallet.available_fen;
   const minFen = wallet.min_withdrawal_fen;
   const maxFen = wallet.max_withdrawal_fen;
-  const canWithdraw = !exceedsFen(minFen, availableFen);
+  const canWithdraw = wallet.withdrawal_open !== false && !exceedsFen(minFen, availableFen);
   const frozenFen = wallet.frozen_fen || "0";
   return {
     earned: formatFen(wallet.earned_fen),
@@ -28,6 +28,8 @@ function presentWallet(wallet) {
     available: formatFen(availableFen),
     frozen: formatFen(frozenFen),
     hasFrozen: frozenFen !== "0",
+    withdrawalWindow: wallet.withdrawal_window,
+    closed: wallet.withdrawal_open === false,
     availableFen,
     minFen,
     maxFen,

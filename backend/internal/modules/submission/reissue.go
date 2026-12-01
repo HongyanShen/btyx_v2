@@ -18,6 +18,14 @@ import (
 )
 
 func (s *Service) Reissue(ctx context.Context, actorID, id string, platform enum.Platform, reason string, keepPay bool) (tasks.AssignmentDTO, error) {
+	return s.ReissueWithTraffic(ctx, actorID, id, platform, reason, keepPay, false)
+}
+
+func (s *Service) ReissueWithTraffic(ctx context.Context, actorID, id string, platform enum.Platform, reason string, keepPay, limited bool) (tasks.AssignmentDTO, error) {
+	if limited && keepPay {
+		return tasks.AssignmentDTO{}, app.Invalid("限流记录需通过申诉审核后结算")
+	}
+
 	if !platform.Valid() {
 		return tasks.AssignmentDTO{}, app.Invalid("发布平台无效")
 	}
@@ -121,6 +129,7 @@ func (s *Service) Reissue(ctx context.Context, actorID, id string, platform enum
 
 		_, err = tx.Submission.UpdateOneID(platformSubmission.ID).
 			SetStatus(enum.SubmissionInvalid).
+			SetTrafficLimited(limited).
 			SetReason(reason).
 			Save(ctx)
 		if err != nil {

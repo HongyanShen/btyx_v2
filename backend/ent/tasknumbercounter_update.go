@@ -27,6 +27,26 @@ func (_u *TaskNumberCounterUpdate) Where(ps ...predicate.TaskNumberCounter) *Tas
 	return _u
 }
 
+// SetProjectPrefix sets the "project_prefix" field.
+func (_u *TaskNumberCounterUpdate) SetProjectPrefix(v string) *TaskNumberCounterUpdate {
+	_u.mutation.SetProjectPrefix(v)
+	return _u
+}
+
+// SetNillableProjectPrefix sets the "project_prefix" field if the given value is not nil.
+func (_u *TaskNumberCounterUpdate) SetNillableProjectPrefix(v *string) *TaskNumberCounterUpdate {
+	if v != nil {
+		_u.SetProjectPrefix(*v)
+	}
+	return _u
+}
+
+// ClearProjectPrefix clears the value of the "project_prefix" field.
+func (_u *TaskNumberCounterUpdate) ClearProjectPrefix() *TaskNumberCounterUpdate {
+	_u.mutation.ClearProjectPrefix()
+	return _u
+}
+
 // SetLastNumber sets the "last_number" field.
 func (_u *TaskNumberCounterUpdate) SetLastNumber(v int64) *TaskNumberCounterUpdate {
 	_u.mutation.ResetLastNumber()
@@ -102,6 +122,12 @@ func (_u *TaskNumberCounterUpdate) sqlSave(ctx context.Context) (_node int, err 
 			}
 		}
 	}
+	if value, ok := _u.mutation.ProjectPrefix(); ok {
+		_spec.SetField(tasknumbercounter.FieldProjectPrefix, field.TypeString, value)
+	}
+	if _u.mutation.ProjectPrefixCleared() {
+		_spec.ClearField(tasknumbercounter.FieldProjectPrefix, field.TypeString)
+	}
 	if value, ok := _u.mutation.LastNumber(); ok {
 		_spec.SetField(tasknumbercounter.FieldLastNumber, field.TypeInt64, value)
 	}
@@ -126,6 +152,26 @@ type TaskNumberCounterUpdateOne struct {
 	fields   []string
 	hooks    []Hook
 	mutation *TaskNumberCounterMutation
+}
+
+// SetProjectPrefix sets the "project_prefix" field.
+func (_u *TaskNumberCounterUpdateOne) SetProjectPrefix(v string) *TaskNumberCounterUpdateOne {
+	_u.mutation.SetProjectPrefix(v)
+	return _u
+}
+
+// SetNillableProjectPrefix sets the "project_prefix" field if the given value is not nil.
+func (_u *TaskNumberCounterUpdateOne) SetNillableProjectPrefix(v *string) *TaskNumberCounterUpdateOne {
+	if v != nil {
+		_u.SetProjectPrefix(*v)
+	}
+	return _u
+}
+
+// ClearProjectPrefix clears the value of the "project_prefix" field.
+func (_u *TaskNumberCounterUpdateOne) ClearProjectPrefix() *TaskNumberCounterUpdateOne {
+	_u.mutation.ClearProjectPrefix()
+	return _u
 }
 
 // SetLastNumber sets the "last_number" field.
@@ -232,6 +278,12 @@ func (_u *TaskNumberCounterUpdateOne) sqlSave(ctx context.Context) (_node *TaskN
 				ps[i](selector)
 			}
 		}
+	}
+	if value, ok := _u.mutation.ProjectPrefix(); ok {
+		_spec.SetField(tasknumbercounter.FieldProjectPrefix, field.TypeString, value)
+	}
+	if _u.mutation.ProjectPrefixCleared() {
+		_spec.ClearField(tasknumbercounter.FieldProjectPrefix, field.TypeString)
 	}
 	if value, ok := _u.mutation.LastNumber(); ok {
 		_spec.SetField(tasknumbercounter.FieldLastNumber, field.TypeInt64, value)

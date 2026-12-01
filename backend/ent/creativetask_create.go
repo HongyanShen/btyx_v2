@@ -53,6 +53,20 @@ func (_c *CreativeTaskCreate) SetNillableUpdatedAt(v *time.Time) *CreativeTaskCr
 	return _c
 }
 
+// SetProjectCode sets the "project_code" field.
+func (_c *CreativeTaskCreate) SetProjectCode(v string) *CreativeTaskCreate {
+	_c.mutation.SetProjectCode(v)
+	return _c
+}
+
+// SetNillableProjectCode sets the "project_code" field if the given value is not nil.
+func (_c *CreativeTaskCreate) SetNillableProjectCode(v *string) *CreativeTaskCreate {
+	if v != nil {
+		_c.SetProjectCode(*v)
+	}
+	return _c
+}
+
 // SetDisplayNumber sets the "display_number" field.
 func (_c *CreativeTaskCreate) SetDisplayNumber(v int64) *CreativeTaskCreate {
 	_c.mutation.SetDisplayNumber(v)
@@ -68,6 +82,76 @@ func (_c *CreativeTaskCreate) SetCreatorID(v string) *CreativeTaskCreate {
 // SetTitle sets the "title" field.
 func (_c *CreativeTaskCreate) SetTitle(v string) *CreativeTaskCreate {
 	_c.mutation.SetTitle(v)
+	return _c
+}
+
+// SetProject sets the "project" field.
+func (_c *CreativeTaskCreate) SetProject(v string) *CreativeTaskCreate {
+	_c.mutation.SetProject(v)
+	return _c
+}
+
+// SetNillableProject sets the "project" field if the given value is not nil.
+func (_c *CreativeTaskCreate) SetNillableProject(v *string) *CreativeTaskCreate {
+	if v != nil {
+		_c.SetProject(*v)
+	}
+	return _c
+}
+
+// SetClaimLimit sets the "claim_limit" field.
+func (_c *CreativeTaskCreate) SetClaimLimit(v int) *CreativeTaskCreate {
+	_c.mutation.SetClaimLimit(v)
+	return _c
+}
+
+// SetNillableClaimLimit sets the "claim_limit" field if the given value is not nil.
+func (_c *CreativeTaskCreate) SetNillableClaimLimit(v *int) *CreativeTaskCreate {
+	if v != nil {
+		_c.SetClaimLimit(*v)
+	}
+	return _c
+}
+
+// SetMaterialURL sets the "material_url" field.
+func (_c *CreativeTaskCreate) SetMaterialURL(v string) *CreativeTaskCreate {
+	_c.mutation.SetMaterialURL(v)
+	return _c
+}
+
+// SetNillableMaterialURL sets the "material_url" field if the given value is not nil.
+func (_c *CreativeTaskCreate) SetNillableMaterialURL(v *string) *CreativeTaskCreate {
+	if v != nil {
+		_c.SetMaterialURL(*v)
+	}
+	return _c
+}
+
+// SetMaterialPassword sets the "material_password" field.
+func (_c *CreativeTaskCreate) SetMaterialPassword(v string) *CreativeTaskCreate {
+	_c.mutation.SetMaterialPassword(v)
+	return _c
+}
+
+// SetNillableMaterialPassword sets the "material_password" field if the given value is not nil.
+func (_c *CreativeTaskCreate) SetNillableMaterialPassword(v *string) *CreativeTaskCreate {
+	if v != nil {
+		_c.SetMaterialPassword(*v)
+	}
+	return _c
+}
+
+// SetRewardMode sets the "reward_mode" field.
+func (_c *CreativeTaskCreate) SetRewardMode(v enum.CreativeRewardMode) *CreativeTaskCreate {
+	_c.mutation.SetRewardMode(v)
+	return _c
+}
+
+// SetNillableRewardMode sets the "reward_mode" field if the given value is not nil.
+func (_c *CreativeTaskCreate) SetNillableRewardMode(v *enum.CreativeRewardMode) *CreativeTaskCreate {
+	if v != nil {
+		_c.SetRewardMode(*v)
+	}
 	return _c
 }
 
@@ -290,6 +374,14 @@ func (_c *CreativeTaskCreate) defaults() {
 		v := creativetask.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
+	if _, ok := _c.mutation.Project(); !ok {
+		v := creativetask.DefaultProject
+		_c.mutation.SetProject(v)
+	}
+	if _, ok := _c.mutation.ClaimLimit(); !ok {
+		v := creativetask.DefaultClaimLimit
+		_c.mutation.SetClaimLimit(v)
+	}
 	if _, ok := _c.mutation.Online(); !ok {
 		v := creativetask.DefaultOnline
 		_c.mutation.SetOnline(v)
@@ -321,6 +413,22 @@ func (_c *CreativeTaskCreate) check() error {
 	}
 	if _, ok := _c.mutation.Title(); !ok {
 		return &ValidationError{Name: "title", err: errors.New(`ent: missing required field "CreativeTask.title"`)}
+	}
+	if _, ok := _c.mutation.Project(); !ok {
+		return &ValidationError{Name: "project", err: errors.New(`ent: missing required field "CreativeTask.project"`)}
+	}
+	if _, ok := _c.mutation.ClaimLimit(); !ok {
+		return &ValidationError{Name: "claim_limit", err: errors.New(`ent: missing required field "CreativeTask.claim_limit"`)}
+	}
+	if v, ok := _c.mutation.ClaimLimit(); ok {
+		if err := creativetask.ClaimLimitValidator(v); err != nil {
+			return &ValidationError{Name: "claim_limit", err: fmt.Errorf(`ent: validator failed for field "CreativeTask.claim_limit": %w`, err)}
+		}
+	}
+	if v, ok := _c.mutation.RewardMode(); ok {
+		if err := creativetask.RewardModeValidator(v); err != nil {
+			return &ValidationError{Name: "reward_mode", err: fmt.Errorf(`ent: validator failed for field "CreativeTask.reward_mode": %w`, err)}
+		}
 	}
 	if _, ok := _c.mutation.Requirements(); !ok {
 		return &ValidationError{Name: "requirements", err: errors.New(`ent: missing required field "CreativeTask.requirements"`)}
@@ -425,6 +533,10 @@ func (_c *CreativeTaskCreate) createSpec() (*CreativeTask, *sqlgraph.CreateSpec)
 		_spec.SetField(creativetask.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
 	}
+	if value, ok := _c.mutation.ProjectCode(); ok {
+		_spec.SetField(creativetask.FieldProjectCode, field.TypeString, value)
+		_node.ProjectCode = value
+	}
 	if value, ok := _c.mutation.DisplayNumber(); ok {
 		_spec.SetField(creativetask.FieldDisplayNumber, field.TypeInt64, value)
 		_node.DisplayNumber = value
@@ -436,6 +548,26 @@ func (_c *CreativeTaskCreate) createSpec() (*CreativeTask, *sqlgraph.CreateSpec)
 	if value, ok := _c.mutation.Title(); ok {
 		_spec.SetField(creativetask.FieldTitle, field.TypeString, value)
 		_node.Title = value
+	}
+	if value, ok := _c.mutation.Project(); ok {
+		_spec.SetField(creativetask.FieldProject, field.TypeString, value)
+		_node.Project = value
+	}
+	if value, ok := _c.mutation.ClaimLimit(); ok {
+		_spec.SetField(creativetask.FieldClaimLimit, field.TypeInt, value)
+		_node.ClaimLimit = value
+	}
+	if value, ok := _c.mutation.MaterialURL(); ok {
+		_spec.SetField(creativetask.FieldMaterialURL, field.TypeString, value)
+		_node.MaterialURL = value
+	}
+	if value, ok := _c.mutation.MaterialPassword(); ok {
+		_spec.SetField(creativetask.FieldMaterialPassword, field.TypeString, value)
+		_node.MaterialPassword = value
+	}
+	if value, ok := _c.mutation.RewardMode(); ok {
+		_spec.SetField(creativetask.FieldRewardMode, field.TypeEnum, value)
+		_node.RewardMode = value
 	}
 	if value, ok := _c.mutation.Requirements(); ok {
 		_spec.SetField(creativetask.FieldRequirements, field.TypeString, value)
@@ -598,6 +730,90 @@ func (u *CreativeTaskUpsert) SetTitle(v string) *CreativeTaskUpsert {
 // UpdateTitle sets the "title" field to the value that was provided on create.
 func (u *CreativeTaskUpsert) UpdateTitle() *CreativeTaskUpsert {
 	u.SetExcluded(creativetask.FieldTitle)
+	return u
+}
+
+// SetProject sets the "project" field.
+func (u *CreativeTaskUpsert) SetProject(v string) *CreativeTaskUpsert {
+	u.Set(creativetask.FieldProject, v)
+	return u
+}
+
+// UpdateProject sets the "project" field to the value that was provided on create.
+func (u *CreativeTaskUpsert) UpdateProject() *CreativeTaskUpsert {
+	u.SetExcluded(creativetask.FieldProject)
+	return u
+}
+
+// SetClaimLimit sets the "claim_limit" field.
+func (u *CreativeTaskUpsert) SetClaimLimit(v int) *CreativeTaskUpsert {
+	u.Set(creativetask.FieldClaimLimit, v)
+	return u
+}
+
+// UpdateClaimLimit sets the "claim_limit" field to the value that was provided on create.
+func (u *CreativeTaskUpsert) UpdateClaimLimit() *CreativeTaskUpsert {
+	u.SetExcluded(creativetask.FieldClaimLimit)
+	return u
+}
+
+// AddClaimLimit adds v to the "claim_limit" field.
+func (u *CreativeTaskUpsert) AddClaimLimit(v int) *CreativeTaskUpsert {
+	u.Add(creativetask.FieldClaimLimit, v)
+	return u
+}
+
+// SetMaterialURL sets the "material_url" field.
+func (u *CreativeTaskUpsert) SetMaterialURL(v string) *CreativeTaskUpsert {
+	u.Set(creativetask.FieldMaterialURL, v)
+	return u
+}
+
+// UpdateMaterialURL sets the "material_url" field to the value that was provided on create.
+func (u *CreativeTaskUpsert) UpdateMaterialURL() *CreativeTaskUpsert {
+	u.SetExcluded(creativetask.FieldMaterialURL)
+	return u
+}
+
+// ClearMaterialURL clears the value of the "material_url" field.
+func (u *CreativeTaskUpsert) ClearMaterialURL() *CreativeTaskUpsert {
+	u.SetNull(creativetask.FieldMaterialURL)
+	return u
+}
+
+// SetMaterialPassword sets the "material_password" field.
+func (u *CreativeTaskUpsert) SetMaterialPassword(v string) *CreativeTaskUpsert {
+	u.Set(creativetask.FieldMaterialPassword, v)
+	return u
+}
+
+// UpdateMaterialPassword sets the "material_password" field to the value that was provided on create.
+func (u *CreativeTaskUpsert) UpdateMaterialPassword() *CreativeTaskUpsert {
+	u.SetExcluded(creativetask.FieldMaterialPassword)
+	return u
+}
+
+// ClearMaterialPassword clears the value of the "material_password" field.
+func (u *CreativeTaskUpsert) ClearMaterialPassword() *CreativeTaskUpsert {
+	u.SetNull(creativetask.FieldMaterialPassword)
+	return u
+}
+
+// SetRewardMode sets the "reward_mode" field.
+func (u *CreativeTaskUpsert) SetRewardMode(v enum.CreativeRewardMode) *CreativeTaskUpsert {
+	u.Set(creativetask.FieldRewardMode, v)
+	return u
+}
+
+// UpdateRewardMode sets the "reward_mode" field to the value that was provided on create.
+func (u *CreativeTaskUpsert) UpdateRewardMode() *CreativeTaskUpsert {
+	u.SetExcluded(creativetask.FieldRewardMode)
+	return u
+}
+
+// ClearRewardMode clears the value of the "reward_mode" field.
+func (u *CreativeTaskUpsert) ClearRewardMode() *CreativeTaskUpsert {
+	u.SetNull(creativetask.FieldRewardMode)
 	return u
 }
 
@@ -891,6 +1107,9 @@ func (u *CreativeTaskUpsertOne) UpdateNewValues() *CreativeTaskUpsertOne {
 		if _, exists := u.create.mutation.CreatedAt(); exists {
 			s.SetIgnore(creativetask.FieldCreatedAt)
 		}
+		if _, exists := u.create.mutation.ProjectCode(); exists {
+			s.SetIgnore(creativetask.FieldProjectCode)
+		}
 		if _, exists := u.create.mutation.DisplayNumber(); exists {
 			s.SetIgnore(creativetask.FieldDisplayNumber)
 		}
@@ -964,6 +1183,104 @@ func (u *CreativeTaskUpsertOne) SetTitle(v string) *CreativeTaskUpsertOne {
 func (u *CreativeTaskUpsertOne) UpdateTitle() *CreativeTaskUpsertOne {
 	return u.Update(func(s *CreativeTaskUpsert) {
 		s.UpdateTitle()
+	})
+}
+
+// SetProject sets the "project" field.
+func (u *CreativeTaskUpsertOne) SetProject(v string) *CreativeTaskUpsertOne {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.SetProject(v)
+	})
+}
+
+// UpdateProject sets the "project" field to the value that was provided on create.
+func (u *CreativeTaskUpsertOne) UpdateProject() *CreativeTaskUpsertOne {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.UpdateProject()
+	})
+}
+
+// SetClaimLimit sets the "claim_limit" field.
+func (u *CreativeTaskUpsertOne) SetClaimLimit(v int) *CreativeTaskUpsertOne {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.SetClaimLimit(v)
+	})
+}
+
+// AddClaimLimit adds v to the "claim_limit" field.
+func (u *CreativeTaskUpsertOne) AddClaimLimit(v int) *CreativeTaskUpsertOne {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.AddClaimLimit(v)
+	})
+}
+
+// UpdateClaimLimit sets the "claim_limit" field to the value that was provided on create.
+func (u *CreativeTaskUpsertOne) UpdateClaimLimit() *CreativeTaskUpsertOne {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.UpdateClaimLimit()
+	})
+}
+
+// SetMaterialURL sets the "material_url" field.
+func (u *CreativeTaskUpsertOne) SetMaterialURL(v string) *CreativeTaskUpsertOne {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.SetMaterialURL(v)
+	})
+}
+
+// UpdateMaterialURL sets the "material_url" field to the value that was provided on create.
+func (u *CreativeTaskUpsertOne) UpdateMaterialURL() *CreativeTaskUpsertOne {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.UpdateMaterialURL()
+	})
+}
+
+// ClearMaterialURL clears the value of the "material_url" field.
+func (u *CreativeTaskUpsertOne) ClearMaterialURL() *CreativeTaskUpsertOne {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.ClearMaterialURL()
+	})
+}
+
+// SetMaterialPassword sets the "material_password" field.
+func (u *CreativeTaskUpsertOne) SetMaterialPassword(v string) *CreativeTaskUpsertOne {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.SetMaterialPassword(v)
+	})
+}
+
+// UpdateMaterialPassword sets the "material_password" field to the value that was provided on create.
+func (u *CreativeTaskUpsertOne) UpdateMaterialPassword() *CreativeTaskUpsertOne {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.UpdateMaterialPassword()
+	})
+}
+
+// ClearMaterialPassword clears the value of the "material_password" field.
+func (u *CreativeTaskUpsertOne) ClearMaterialPassword() *CreativeTaskUpsertOne {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.ClearMaterialPassword()
+	})
+}
+
+// SetRewardMode sets the "reward_mode" field.
+func (u *CreativeTaskUpsertOne) SetRewardMode(v enum.CreativeRewardMode) *CreativeTaskUpsertOne {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.SetRewardMode(v)
+	})
+}
+
+// UpdateRewardMode sets the "reward_mode" field to the value that was provided on create.
+func (u *CreativeTaskUpsertOne) UpdateRewardMode() *CreativeTaskUpsertOne {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.UpdateRewardMode()
+	})
+}
+
+// ClearRewardMode clears the value of the "reward_mode" field.
+func (u *CreativeTaskUpsertOne) ClearRewardMode() *CreativeTaskUpsertOne {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.ClearRewardMode()
 	})
 }
 
@@ -1468,6 +1785,9 @@ func (u *CreativeTaskUpsertBulk) UpdateNewValues() *CreativeTaskUpsertBulk {
 			if _, exists := b.mutation.CreatedAt(); exists {
 				s.SetIgnore(creativetask.FieldCreatedAt)
 			}
+			if _, exists := b.mutation.ProjectCode(); exists {
+				s.SetIgnore(creativetask.FieldProjectCode)
+			}
 			if _, exists := b.mutation.DisplayNumber(); exists {
 				s.SetIgnore(creativetask.FieldDisplayNumber)
 			}
@@ -1542,6 +1862,104 @@ func (u *CreativeTaskUpsertBulk) SetTitle(v string) *CreativeTaskUpsertBulk {
 func (u *CreativeTaskUpsertBulk) UpdateTitle() *CreativeTaskUpsertBulk {
 	return u.Update(func(s *CreativeTaskUpsert) {
 		s.UpdateTitle()
+	})
+}
+
+// SetProject sets the "project" field.
+func (u *CreativeTaskUpsertBulk) SetProject(v string) *CreativeTaskUpsertBulk {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.SetProject(v)
+	})
+}
+
+// UpdateProject sets the "project" field to the value that was provided on create.
+func (u *CreativeTaskUpsertBulk) UpdateProject() *CreativeTaskUpsertBulk {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.UpdateProject()
+	})
+}
+
+// SetClaimLimit sets the "claim_limit" field.
+func (u *CreativeTaskUpsertBulk) SetClaimLimit(v int) *CreativeTaskUpsertBulk {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.SetClaimLimit(v)
+	})
+}
+
+// AddClaimLimit adds v to the "claim_limit" field.
+func (u *CreativeTaskUpsertBulk) AddClaimLimit(v int) *CreativeTaskUpsertBulk {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.AddClaimLimit(v)
+	})
+}
+
+// UpdateClaimLimit sets the "claim_limit" field to the value that was provided on create.
+func (u *CreativeTaskUpsertBulk) UpdateClaimLimit() *CreativeTaskUpsertBulk {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.UpdateClaimLimit()
+	})
+}
+
+// SetMaterialURL sets the "material_url" field.
+func (u *CreativeTaskUpsertBulk) SetMaterialURL(v string) *CreativeTaskUpsertBulk {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.SetMaterialURL(v)
+	})
+}
+
+// UpdateMaterialURL sets the "material_url" field to the value that was provided on create.
+func (u *CreativeTaskUpsertBulk) UpdateMaterialURL() *CreativeTaskUpsertBulk {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.UpdateMaterialURL()
+	})
+}
+
+// ClearMaterialURL clears the value of the "material_url" field.
+func (u *CreativeTaskUpsertBulk) ClearMaterialURL() *CreativeTaskUpsertBulk {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.ClearMaterialURL()
+	})
+}
+
+// SetMaterialPassword sets the "material_password" field.
+func (u *CreativeTaskUpsertBulk) SetMaterialPassword(v string) *CreativeTaskUpsertBulk {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.SetMaterialPassword(v)
+	})
+}
+
+// UpdateMaterialPassword sets the "material_password" field to the value that was provided on create.
+func (u *CreativeTaskUpsertBulk) UpdateMaterialPassword() *CreativeTaskUpsertBulk {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.UpdateMaterialPassword()
+	})
+}
+
+// ClearMaterialPassword clears the value of the "material_password" field.
+func (u *CreativeTaskUpsertBulk) ClearMaterialPassword() *CreativeTaskUpsertBulk {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.ClearMaterialPassword()
+	})
+}
+
+// SetRewardMode sets the "reward_mode" field.
+func (u *CreativeTaskUpsertBulk) SetRewardMode(v enum.CreativeRewardMode) *CreativeTaskUpsertBulk {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.SetRewardMode(v)
+	})
+}
+
+// UpdateRewardMode sets the "reward_mode" field to the value that was provided on create.
+func (u *CreativeTaskUpsertBulk) UpdateRewardMode() *CreativeTaskUpsertBulk {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.UpdateRewardMode()
+	})
+}
+
+// ClearRewardMode clears the value of the "reward_mode" field.
+func (u *CreativeTaskUpsertBulk) ClearRewardMode() *CreativeTaskUpsertBulk {
+	return u.Update(func(s *CreativeTaskUpsert) {
+		s.ClearRewardMode()
 	})
 }
 

@@ -43,6 +43,20 @@ func (_c *TaskNumberCounterCreate) SetName(v string) *TaskNumberCounterCreate {
 	return _c
 }
 
+// SetProjectPrefix sets the "project_prefix" field.
+func (_c *TaskNumberCounterCreate) SetProjectPrefix(v string) *TaskNumberCounterCreate {
+	_c.mutation.SetProjectPrefix(v)
+	return _c
+}
+
+// SetNillableProjectPrefix sets the "project_prefix" field if the given value is not nil.
+func (_c *TaskNumberCounterCreate) SetNillableProjectPrefix(v *string) *TaskNumberCounterCreate {
+	if v != nil {
+		_c.SetProjectPrefix(*v)
+	}
+	return _c
+}
+
 // SetLastNumber sets the "last_number" field.
 func (_c *TaskNumberCounterCreate) SetLastNumber(v int64) *TaskNumberCounterCreate {
 	_c.mutation.SetLastNumber(v)
@@ -178,6 +192,10 @@ func (_c *TaskNumberCounterCreate) createSpec() (*TaskNumberCounter, *sqlgraph.C
 		_spec.SetField(tasknumbercounter.FieldName, field.TypeString, value)
 		_node.Name = value
 	}
+	if value, ok := _c.mutation.ProjectPrefix(); ok {
+		_spec.SetField(tasknumbercounter.FieldProjectPrefix, field.TypeString, value)
+		_node.ProjectPrefix = value
+	}
 	if value, ok := _c.mutation.LastNumber(); ok {
 		_spec.SetField(tasknumbercounter.FieldLastNumber, field.TypeInt64, value)
 		_node.LastNumber = value
@@ -233,6 +251,24 @@ type (
 		*sql.UpdateSet
 	}
 )
+
+// SetProjectPrefix sets the "project_prefix" field.
+func (u *TaskNumberCounterUpsert) SetProjectPrefix(v string) *TaskNumberCounterUpsert {
+	u.Set(tasknumbercounter.FieldProjectPrefix, v)
+	return u
+}
+
+// UpdateProjectPrefix sets the "project_prefix" field to the value that was provided on create.
+func (u *TaskNumberCounterUpsert) UpdateProjectPrefix() *TaskNumberCounterUpsert {
+	u.SetExcluded(tasknumbercounter.FieldProjectPrefix)
+	return u
+}
+
+// ClearProjectPrefix clears the value of the "project_prefix" field.
+func (u *TaskNumberCounterUpsert) ClearProjectPrefix() *TaskNumberCounterUpsert {
+	u.SetNull(tasknumbercounter.FieldProjectPrefix)
+	return u
+}
 
 // SetLastNumber sets the "last_number" field.
 func (u *TaskNumberCounterUpsert) SetLastNumber(v int64) *TaskNumberCounterUpsert {
@@ -304,6 +340,27 @@ func (u *TaskNumberCounterUpsertOne) Update(set func(*TaskNumberCounterUpsert)) 
 		set(&TaskNumberCounterUpsert{UpdateSet: update})
 	}))
 	return u
+}
+
+// SetProjectPrefix sets the "project_prefix" field.
+func (u *TaskNumberCounterUpsertOne) SetProjectPrefix(v string) *TaskNumberCounterUpsertOne {
+	return u.Update(func(s *TaskNumberCounterUpsert) {
+		s.SetProjectPrefix(v)
+	})
+}
+
+// UpdateProjectPrefix sets the "project_prefix" field to the value that was provided on create.
+func (u *TaskNumberCounterUpsertOne) UpdateProjectPrefix() *TaskNumberCounterUpsertOne {
+	return u.Update(func(s *TaskNumberCounterUpsert) {
+		s.UpdateProjectPrefix()
+	})
+}
+
+// ClearProjectPrefix clears the value of the "project_prefix" field.
+func (u *TaskNumberCounterUpsertOne) ClearProjectPrefix() *TaskNumberCounterUpsertOne {
+	return u.Update(func(s *TaskNumberCounterUpsert) {
+		s.ClearProjectPrefix()
+	})
 }
 
 // SetLastNumber sets the "last_number" field.
@@ -546,6 +603,27 @@ func (u *TaskNumberCounterUpsertBulk) Update(set func(*TaskNumberCounterUpsert))
 		set(&TaskNumberCounterUpsert{UpdateSet: update})
 	}))
 	return u
+}
+
+// SetProjectPrefix sets the "project_prefix" field.
+func (u *TaskNumberCounterUpsertBulk) SetProjectPrefix(v string) *TaskNumberCounterUpsertBulk {
+	return u.Update(func(s *TaskNumberCounterUpsert) {
+		s.SetProjectPrefix(v)
+	})
+}
+
+// UpdateProjectPrefix sets the "project_prefix" field to the value that was provided on create.
+func (u *TaskNumberCounterUpsertBulk) UpdateProjectPrefix() *TaskNumberCounterUpsertBulk {
+	return u.Update(func(s *TaskNumberCounterUpsert) {
+		s.UpdateProjectPrefix()
+	})
+}
+
+// ClearProjectPrefix clears the value of the "project_prefix" field.
+func (u *TaskNumberCounterUpsertBulk) ClearProjectPrefix() *TaskNumberCounterUpsertBulk {
+	return u.Update(func(s *TaskNumberCounterUpsert) {
+		s.ClearProjectPrefix()
+	})
 }
 
 // SetLastNumber sets the "last_number" field.

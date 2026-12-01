@@ -62,6 +62,10 @@ test("兑奖结果按任务规则展示运营核实的点赞数，零赞平台�
   const links = [{ platform: "dy", likes: 1000 }, { platform: "xhs", likes: 0 }];
   const separate = rewardRows({ task, links });
   assert.deepEqual(separate.map(row => [row.likes, row.reward]), [[1000, "¥90.00"], [0, "未达奖励档"]]);
+  const highest = rewardRows({ task: { ...task, reward_mode: "highest" }, links: [links[0], { platform: "xhs", likes: 100 }] });
+  assert.deepEqual(highest.map(row => row.reward), ["¥100.00"]);
+  const selected = rewardRows({ task: { ...task, reward_mode: "xhs" }, links });
+  assert.deepEqual(selected.map(row => row.reward), ["未达奖励档"]);
   const combined = rewardRows({ task: { ...task, combined_likes: true }, links });
   assert.equal(combined.length, 1);
   assert.equal(combined[0].likes, 1000);

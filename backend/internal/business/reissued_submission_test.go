@@ -1,6 +1,7 @@
 package business
 
 import (
+	"baituber.cn/yanxuan/v2/internal/testkit/okdatafixture"
 	"context"
 	"testing"
 	"time"
@@ -37,7 +38,7 @@ func TestReissueFreezesCurrentPriceAndOriginalPlatformCannotBeResubmitted(t *tes
 		t.Fatal(err)
 	}
 
-	if err := services.Submit(ctx, login.UserID, assigned.ID, SubmitInput{
+	if err := okdatafixture.Submit(ctx, services.SubmissionService, login.UserID, assigned.ID, SubmitInput{
 		Platform: enum.PlatformDouyin,
 		URL:      "https://v.douyin.com/original-work/",
 	}); err != nil {
@@ -84,7 +85,7 @@ func TestReissueFreezesCurrentPriceAndOriginalPlatformCannotBeResubmitted(t *tes
 		t.Fatalf("reissue should expire at Beijing midnight: %+v", reissued.ExpiresAt)
 	}
 
-	err = services.Submit(ctx, login.UserID, assigned.ID, SubmitInput{
+	err = okdatafixture.Submit(ctx, services.SubmissionService, login.UserID, assigned.ID, SubmitInput{
 		Platform: enum.PlatformDouyin,
 		URL:      "https://v.douyin.com/replaced-original/",
 	})
@@ -106,7 +107,7 @@ func TestReissueFreezesCurrentPriceAndOriginalPlatformCannotBeResubmitted(t *tes
 		t.Fatal("reissue did not consume the unused daily quota")
 	}
 
-	if err := services.Submit(ctx, login.UserID, reissued.ID, SubmitInput{
+	if err := okdatafixture.Submit(ctx, services.SubmissionService, login.UserID, reissued.ID, SubmitInput{
 		Platform: enum.PlatformDouyin,
 		URL:      "https://v.douyin.com/reissued-work/",
 	}); err != nil {

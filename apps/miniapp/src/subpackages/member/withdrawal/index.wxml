@@ -30,6 +30,7 @@
       </view>
       <view class="wallet-card withdrawal-form">
         <view class="withdrawal-label">提现金额</view>
+        <view class="wallet-caption" wx:if="{{wallet.withdrawalWindow}}">提现开放时间：{{wallet.withdrawalWindow}}</view>
         <view class="withdrawal-input-row">
           <text class="withdrawal-yuan">¥</text>
           <input
@@ -46,13 +47,13 @@
           />
           <button wx:if="{{wallet.canWithdraw && !retrying}}" class="withdrawal-all" bindtap="useAll" disabled="{{submitting}}">全部</button>
         </view>
-        <view wx:if="{{!wallet.canWithdraw && !retrying}}" class="wallet-banner withdrawal-zero">当前可提现余额不足。营销奖励入账后，可在这里提现。</view>
+        <view wx:if="{{!wallet.closed && !wallet.canWithdraw && !retrying}}" class="wallet-banner withdrawal-zero">当前可提现余额不足。营销奖励入账后，可在这里提现。</view>
         <view class="withdrawal-destination row"><text>提现到</text><text class="wallet-record-title">微信零钱</text></view>
         <view class="wallet-caption withdrawal-help">申请后金额会冻结。待确认收款时，进入微信确认后到账。单笔最多 ¥{{wallet.max}}。</view>
         <view wx:if="{{retrying}}" class="wallet-banner withdrawal-zero">上次申请结果待确认，请重试本次提现，系统会核对原申请。</view>
         <view wx:if="{{amountError}}" class="withdrawal-error">{{amountError}}</view>
         <button class="wallet-action withdrawal-submit" bindtap="withdraw" loading="{{submitting}}" disabled="{{submitting || (!retrying && (!wallet.canWithdraw || error))}}">
-          {{retrying ? '重试本次提现' : wallet.canWithdraw ? '提现到微信零钱' : '没有可提现的余额'}}
+          {{retrying ? '重试本次提现' : wallet.canWithdraw ? '提现到微信零钱' : wallet.closed ? '当前不在提现时段' : '没有可提现的余额'}}
         </button>
       </view>
     </block>
@@ -67,3 +68,4 @@
     </view>
   </block>
 </view>
+<page-watermark id="page-watermark" />

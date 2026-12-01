@@ -21,3 +21,4 @@
     </view>
   </block>
 </view>
+<page-watermark id="page-watermark" />

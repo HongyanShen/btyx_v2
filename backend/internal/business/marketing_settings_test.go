@@ -1,6 +1,7 @@
 package business
 
 import (
+	"baituber.cn/yanxuan/v2/internal/testkit/okdatafixture"
 	"testing"
 	"time"
 
@@ -69,7 +70,7 @@ func TestMarketingSettingsApplyToNewAllocationsAndReleaseExpiredContent(t *testi
 	}
 
 	currentTime = originalTime.Add(30 * time.Minute)
-	if err := service.Submit(ctx, members[0], first.ID, SubmitInput{
+	if err := okdatafixture.Submit(ctx, service.SubmissionService, members[0], first.ID, SubmitInput{
 		Platform: enum.PlatformDouyin,
 		URL:      "https://v.douyin.com/expired-settings/",
 	}); err == nil || err.Error() != "已超过发布链接提交时限" {
@@ -119,7 +120,7 @@ func TestMarketingSettingsApplyToNewAllocationsAndReleaseExpiredContent(t *testi
 		t.Fatal(err)
 	}
 
-	if err := service.Submit(ctx, members[1], manual.ID, SubmitInput{
+	if err := okdatafixture.Submit(ctx, service.SubmissionService, members[1], manual.ID, SubmitInput{
 		Platform: enum.PlatformDouyin,
 		URL:      "https://v.douyin.com/marketing-settings/",
 	}); err != nil {
@@ -223,7 +224,7 @@ func TestMarketingExpiryModesUseBeijingMidnightAndFreezeExistingDeadlines(t *tes
 	}
 
 	now = midnight
-	if err := service.Submit(ctx, members[2], claimed.ID, SubmitInput{
+	if err := okdatafixture.Submit(ctx, service.SubmissionService, members[2], claimed.ID, SubmitInput{
 		Platform: enum.PlatformDouyin,
 		URL:      "https://v.douyin.com/at-midnight/",
 	}); err == nil || err.Error() != "已超过发布链接提交时限" {

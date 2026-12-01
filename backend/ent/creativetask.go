@@ -24,12 +24,24 @@ type CreativeTask struct {
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
+	// ProjectCode holds the value of the "project_code" field.
+	ProjectCode string `json:"project_code,omitempty"`
 	// DisplayNumber holds the value of the "display_number" field.
 	DisplayNumber int64 `json:"display_number,omitempty"`
 	// CreatorID holds the value of the "creator_id" field.
 	CreatorID string `json:"creator_id,omitempty"`
 	// Title holds the value of the "title" field.
 	Title string `json:"title,omitempty"`
+	// Project holds the value of the "project" field.
+	Project string `json:"project,omitempty"`
+	// ClaimLimit holds the value of the "claim_limit" field.
+	ClaimLimit int `json:"claim_limit,omitempty"`
+	// MaterialURL holds the value of the "material_url" field.
+	MaterialURL string `json:"material_url,omitempty"`
+	// MaterialPassword holds the value of the "material_password" field.
+	MaterialPassword string `json:"material_password,omitempty"`
+	// RewardMode holds the value of the "reward_mode" field.
+	RewardMode enum.CreativeRewardMode `json:"reward_mode,omitempty"`
 	// Requirements holds the value of the "requirements" field.
 	Requirements string `json:"requirements,omitempty"`
 	// MediaType holds the value of the "media_type" field.
@@ -82,9 +94,9 @@ func (*CreativeTask) scanValues(columns []string) ([]any, error) {
 			values[i] = new(decimal.Decimal)
 		case creativetask.FieldCombinedLikes, creativetask.FieldOnline:
 			values[i] = new(sql.NullBool)
-		case creativetask.FieldDisplayNumber, creativetask.FieldPublishDays:
+		case creativetask.FieldDisplayNumber, creativetask.FieldClaimLimit, creativetask.FieldPublishDays:
 			values[i] = new(sql.NullInt64)
-		case creativetask.FieldID, creativetask.FieldCreatorID, creativetask.FieldTitle, creativetask.FieldRequirements, creativetask.FieldMediaType, creativetask.FieldCopyText, creativetask.FieldTopics, creativetask.FieldDifficulty, creativetask.FieldIdeas, creativetask.FieldRestrictions, creativetask.FieldMaterialNote:
+		case creativetask.FieldID, creativetask.FieldProjectCode, creativetask.FieldCreatorID, creativetask.FieldTitle, creativetask.FieldProject, creativetask.FieldMaterialURL, creativetask.FieldMaterialPassword, creativetask.FieldRewardMode, creativetask.FieldRequirements, creativetask.FieldMediaType, creativetask.FieldCopyText, creativetask.FieldTopics, creativetask.FieldDifficulty, creativetask.FieldIdeas, creativetask.FieldRestrictions, creativetask.FieldMaterialNote:
 			values[i] = new(sql.NullString)
 		case creativetask.FieldCreatedAt, creativetask.FieldUpdatedAt, creativetask.FieldRewardUntil, creativetask.FieldStartsAt, creativetask.FieldEndsAt, creativetask.FieldRewardAt:
 			values[i] = new(sql.NullTime)
@@ -121,6 +133,12 @@ func (_m *CreativeTask) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.UpdatedAt = value.Time
 			}
+		case creativetask.FieldProjectCode:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field project_code", values[i])
+			} else if value.Valid {
+				_m.ProjectCode = value.String
+			}
 		case creativetask.FieldDisplayNumber:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field display_number", values[i])
@@ -138,6 +156,36 @@ func (_m *CreativeTask) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field title", values[i])
 			} else if value.Valid {
 				_m.Title = value.String
+			}
+		case creativetask.FieldProject:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field project", values[i])
+			} else if value.Valid {
+				_m.Project = value.String
+			}
+		case creativetask.FieldClaimLimit:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field claim_limit", values[i])
+			} else if value.Valid {
+				_m.ClaimLimit = int(value.Int64)
+			}
+		case creativetask.FieldMaterialURL:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field material_url", values[i])
+			} else if value.Valid {
+				_m.MaterialURL = value.String
+			}
+		case creativetask.FieldMaterialPassword:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field material_password", values[i])
+			} else if value.Valid {
+				_m.MaterialPassword = value.String
+			}
+		case creativetask.FieldRewardMode:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field reward_mode", values[i])
+			} else if value.Valid {
+				_m.RewardMode = enum.CreativeRewardMode(value.String)
 			}
 		case creativetask.FieldRequirements:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -300,6 +348,9 @@ func (_m *CreativeTask) String() string {
 	builder.WriteString("updated_at=")
 	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
 	builder.WriteString(", ")
+	builder.WriteString("project_code=")
+	builder.WriteString(_m.ProjectCode)
+	builder.WriteString(", ")
 	builder.WriteString("display_number=")
 	builder.WriteString(fmt.Sprintf("%v", _m.DisplayNumber))
 	builder.WriteString(", ")
@@ -308,6 +359,21 @@ func (_m *CreativeTask) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("title=")
 	builder.WriteString(_m.Title)
+	builder.WriteString(", ")
+	builder.WriteString("project=")
+	builder.WriteString(_m.Project)
+	builder.WriteString(", ")
+	builder.WriteString("claim_limit=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ClaimLimit))
+	builder.WriteString(", ")
+	builder.WriteString("material_url=")
+	builder.WriteString(_m.MaterialURL)
+	builder.WriteString(", ")
+	builder.WriteString("material_password=")
+	builder.WriteString(_m.MaterialPassword)
+	builder.WriteString(", ")
+	builder.WriteString("reward_mode=")
+	builder.WriteString(fmt.Sprintf("%v", _m.RewardMode))
 	builder.WriteString(", ")
 	builder.WriteString("requirements=")
 	builder.WriteString(_m.Requirements)

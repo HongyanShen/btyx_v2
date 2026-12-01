@@ -20,6 +20,8 @@ const (
 	FieldUpdatedAt = "updated_at"
 	// FieldDeleted holds the string denoting the deleted field in the database.
 	FieldDeleted = "deleted"
+	// FieldProjectCode holds the string denoting the project_code field in the database.
+	FieldProjectCode = "project_code"
 	// FieldDisplayNumber holds the string denoting the display_number field in the database.
 	FieldDisplayNumber = "display_number"
 	// FieldCurrentVersionID holds the string denoting the current_version_id field in the database.
@@ -38,6 +40,7 @@ var Columns = []string{
 	FieldCreatedAt,
 	FieldUpdatedAt,
 	FieldDeleted,
+	FieldProjectCode,
 	FieldDisplayNumber,
 	FieldCurrentVersionID,
 	FieldCreatorID,
@@ -103,6 +106,11 @@ func ByUpdatedAt(opts ...sql.OrderTermOption) OrderOption {
 // ByDeleted orders the results by the deleted field.
 func ByDeleted(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDeleted, opts...).ToFunc()
+}
+
+// ByProjectCode orders the results by the project_code field.
+func ByProjectCode(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldProjectCode, opts...).ToFunc()
 }
 
 // ByDisplayNumber orders the results by the display_number field.

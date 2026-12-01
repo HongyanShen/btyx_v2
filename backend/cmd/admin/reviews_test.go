@@ -1,6 +1,7 @@
 package main
 
 import (
+	"baituber.cn/yanxuan/v2/internal/testkit/okdatafixture"
 	"context"
 	"encoding/json"
 	"net/http"
@@ -75,7 +76,7 @@ func TestReviewListUsesFilteredTotalsAndSubmissionTimes(t *testing.T) {
 	service, operator, assignment := newReviewAssignment(t)
 	ctx := context.Background()
 	for _, url := range []string{"https://xhslink.com/a/first", "https://xhslink.com/a/second"} {
-		if err := service.Submit(ctx, assignment.UserID, assignment.ID, submission.SubmitInput{
+		if err := okdatafixture.Submit(ctx, service.SubmissionService, assignment.UserID, assignment.ID, submission.SubmitInput{
 			Platform: enum.PlatformXiaohongshu,
 			URL:      url,
 		}); err != nil {
@@ -162,7 +163,7 @@ func TestReviewListUsesFilteredTotalsAndSubmissionTimes(t *testing.T) {
 		}
 	}
 
-	if err := service.Submit(ctx, assignment.UserID, assignment.ID, submission.SubmitInput{
+	if err := okdatafixture.Submit(ctx, service.SubmissionService, assignment.UserID, assignment.ID, submission.SubmitInput{
 		Platform: enum.PlatformDouyin,
 		URL:      "https://v.douyin.com/review-page/",
 	}); err != nil {
@@ -208,7 +209,7 @@ func testMultiPlatformReview(t *testing.T, approved bool) {
 		enum.PlatformDouyin:      "https://v.douyin.com/batch-review/",
 		enum.PlatformXiaohongshu: "https://xhslink.com/a/batch-review",
 	} {
-		if err := service.Submit(ctx, assignment.UserID, assignment.ID, submission.SubmitInput{
+		if err := okdatafixture.Submit(ctx, service.SubmissionService, assignment.UserID, assignment.ID, submission.SubmitInput{
 			Platform: platform,
 			URL:      link,
 		}); err != nil {

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"strconv"
+	"strings"
 
 	"baituber.cn/yanxuan/v2/internal/modules/identity"
 	"github.com/shopspring/decimal"
@@ -75,6 +76,38 @@ func Workbook(week WeekDTO, profiles []identity.UserDTO) ([]byte, error) {
 
 	sheet.WriteString("</sheetData></worksheet>")
 
+	return packageSheet("入账明细", sheet.String())
+}
+
+func ReportWorkbook(report WeeklyReport) ([]byte, error) {
+	var sheet bytes.Buffer
+	sheet.WriteString(`<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>`)
+	if err := writeSheetRow(&sheet, report.Headers...); err != nil {
+		return nil, err
+	}
+
+	for _, row := range report.Rows {
+		if err := writeTypedRow(&sheet, report.Headers, row...); err != nil {
+			return nil, err
+		}
+	}
+
+	if report.Total != "" {
+		if err := writeTypedRow(&sheet, []string{"名称", "金额（元）"}, "本周应付劳务费合计（元）", report.Total); err != nil {
+			return nil, err
+		}
+	}
+
+	sheet.WriteString("</sheetData></worksheet>")
+	return packageSheet(report.Title, sheet.String())
+}
+
+func packageSheet(name, body string) ([]byte, error) {
+	var escaped bytes.Buffer
+	if err := xml.EscapeText(&escaped, []byte(name)); err != nil {
+		return nil, err
+	}
+
 	var file bytes.Buffer
 	writer := zip.NewWriter(&file)
 	const relationships = "http://schemas.openxmlformats.org/package/2006/relationships"
@@ -98,7 +131,7 @@ func Workbook(week WeekDTO, profiles []identity.UserDTO) ([]byte, error) {
 		},
 		{
 			path: "xl/workbook.xml",
-			body: fmt.Sprintf(`<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="%s"><sheets><sheet name="入账明细" sheetId="1" r:id="rId1"/></sheets></workbook>`, document),
+			body: fmt.Sprintf(`<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="%s"><sheets><sheet name="%s" sheetId="1" r:id="rId1"/></sheets></workbook>`, document, escaped.String()),
 		},
 		{
 			path: "xl/_rels/workbook.xml.rels",
@@ -106,7 +139,7 @@ func Workbook(week WeekDTO, profiles []identity.UserDTO) ([]byte, error) {
 		},
 		{
 			path: "xl/worksheets/sheet1.xml",
-			body: sheet.String(),
+			body: body,
 		},
 	}
 	for _, part := range parts {
@@ -128,8 +161,27 @@ func Workbook(week WeekDTO, profiles []identity.UserDTO) ([]byte, error) {
 }
 
 func writeSheetRow(sheet *bytes.Buffer, values ...string) error {
+	return writeTypedRow(sheet, nil, values...)
+}
+
+func writeTypedRow(sheet *bytes.Buffer, headers []string, values ...string) error {
 	sheet.WriteString("<row>")
-	for _, value := range values {
+	for i, value := range values {
+		if i < len(headers) && (strings.Contains(headers[i], "（元）") || headers[i] == "任务条数") {
+			amount, err := decimal.NewFromString(value)
+			if err != nil {
+				return err
+			}
+
+			precision := int32(2)
+			if headers[i] == "任务条数" {
+				precision = 0
+			}
+
+			sheet.WriteString("<c><v>" + amount.StringFixed(precision) + "</v></c>")
+			continue
+		}
+
 		sheet.WriteString(`<c t="inlineStr"><is><t xml:space="preserve">`)
 		if err := xml.EscapeText(sheet, []byte(value)); err != nil {
 			return err

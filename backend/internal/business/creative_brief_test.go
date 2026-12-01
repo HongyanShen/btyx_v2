@@ -44,6 +44,10 @@ func TestCreativeTaskBriefRoundTrip(t *testing.T) {
 	}
 
 	got := tasks[0]
+	if got.ClaimLimit != 1 {
+		t.Fatal("新任务须有默认总领取上限")
+	}
+
 	if got.ID != id || got.Difficulty != input.Difficulty || got.Ideas != input.Ideas || got.Restrictions != input.Restrictions || got.MaterialNote != input.MaterialNote || got.RewardUntil == nil || !got.RewardUntil.Equal(until.Truncate(time.Microsecond)) || got.Tiers[0] != input.Tiers[0] {
 		t.Fatalf("任务要求、兑奖时间或奖励档位未回显: %+v", got)
 	}

@@ -77,7 +77,7 @@
 </dialog>
 {{end}}
 {{define "enrollment-photo-dialog"}}
-<dialog class="server-dialog identity-preview-dialog" data-server-dialog aria-labelledby="enrollment-photo-title">
+<dialog data-media-preview class="server-dialog identity-preview-dialog" data-server-dialog aria-labelledby="enrollment-photo-title">
   <header><h3 id="enrollment-photo-title">身份证{{.Photo.Side}}</h3><button type="button" aria-label="关闭照片预览" data-close-dialog>×</button></header>
   <div class="server-dialog-body">
     {{if .Photo.URL}}<img class="identity-photo-preview" data-photo-error src="{{.Photo.URL}}" alt="身份证{{.Photo.Side}}大图" referrerpolicy="no-referrer">{{end}}

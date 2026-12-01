@@ -1,6 +1,7 @@
 package main
 
 import (
+	"baituber.cn/yanxuan/v2/internal/testkit/okdatafixture"
 	"context"
 	"encoding/base64"
 	"errors"
@@ -343,7 +344,7 @@ func browserAssignment(t *testing.T, ctx context.Context, services *business.Ser
 			url = "https://xhslink.cn/o/test-work"
 		}
 
-		if err := services.Submit(ctx, member.UserID, assignment.ID, submission.SubmitInput{
+		if err := okdatafixture.Submit(ctx, services.SubmissionService, member.UserID, assignment.ID, submission.SubmitInput{
 			Platform:   platform,
 			URL:        url,
 			Screenshot: "test-shot",

@@ -52,3 +52,4 @@
     <button class="primary" form-type="submit" loading="{{saving}}" disabled="{{saving || verifying}}">保存</button>
   </form>
 </view>
+<page-watermark id="page-watermark" />

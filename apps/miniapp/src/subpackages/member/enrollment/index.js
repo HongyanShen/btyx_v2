@@ -18,6 +18,9 @@ Page({
   data: {
     loading: true,
     signedIn: false,
+    phone: "",
+    phoneReceipt: "",
+    verifyingPhone: false,
     error: "",
     ageError: "",
     uploading: false,
@@ -75,6 +78,8 @@ Page({
           (user.status === EnrollmentStatus.EnrollmentNone || rejected),
         ...(initialize
           ? {
+              phone: "",
+              phoneReceipt: "",
               douyin: user.douyin || "",
               xhs: needsXiaohongshuNumber ? "" : savedXhs,
               needsXiaohongshuNumber,
@@ -114,6 +119,25 @@ Page({
     });
   },
 
+  async getPhone(event) {
+    if (!this.data.editable || this.data.verifyingPhone || this.data.submitting || this.data.agreementOpen) return;
+    const code = event.detail.code;
+    if (!code) return;
+    this.setData({ verifyingPhone: true, error: "" });
+    try {
+      const result = await post("/me/phone", { code, use_for_contact: true });
+      this.setData({ phone: result.verified_phone, phoneReceipt: result.contact_phone_receipt });
+    } catch (error) {
+      this.setData({ error: error.message });
+    } finally {
+      this.setData({ verifyingPhone: false });
+    }
+  },
+
+  changePhone(event) {
+    this.setData({ phone: event.detail.value, phoneReceipt: "", error: "" });
+  },
+
   async submit() {
     const {
       editable,
@@ -125,7 +149,7 @@ Page({
       document,
     } = this.data;
     if (
-      !editable ||
+      !editable || this.data.verifyingPhone ||
       submitting ||
       uploading ||
       agreementOpen ||
@@ -169,7 +193,14 @@ Page({
       }
     }
 
+    const phone = this.data.phone.trim();
+    if (!this.data.phoneReceipt && !/^1[0-9]{10}$/.test(phone)) {
+      this.setData({ error: "请填写有效的手机号或通过微信获取" });
+      return;
+    }
+
     this.pendingEnrollment = {
+      ...(this.data.phoneReceipt ? { contact_phone_receipt: this.data.phoneReceipt } : { phone }),
       douyin,
       xhs,
       ...(this.data.rejected

@@ -1,0 +1,4 @@
+.appeal-attachment {
+  position: relative;
+  z-index: 61;
+}

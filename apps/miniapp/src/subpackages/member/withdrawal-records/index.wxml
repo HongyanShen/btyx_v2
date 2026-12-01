@@ -12,3 +12,4 @@
     <template wx:for="{{records}}" wx:key="id" is="withdrawal-record" data="{{item, showConfirm: true, confirming: confirming || !!error}}" />
   </view>
 </view>
+<page-watermark id="page-watermark" />

@@ -80,6 +80,7 @@ type DistributorTaskDTO struct {
 }
 
 type AssignmentDTO struct {
+	CanCancel            bool                     `json:"can_cancel"`
 	TaskCode             string                   `json:"task_code,omitempty"`
 	ID                   string                   `json:"id"`
 	UserID               string                   `json:"user_id"`
@@ -104,6 +105,7 @@ type AssignmentDTO struct {
 }
 
 type SubmissionDTO struct {
+	TrafficLimited       bool                  `json:"traffic_limited"`
 	ID                   string                `json:"id"`
 	Platform             enum.Platform         `json:"platform"`
 	URL                  string                `json:"url"`

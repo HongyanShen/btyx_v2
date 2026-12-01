@@ -11,10 +11,13 @@ import (
 
 const MaximumSize int64 = 25 << 20
 
+const CreativeMaterialMaximumSize int64 = 500 << 20
+
 type InitiateInput struct {
-	Name      string             `json:"name"`
-	MediaType enum.FileMediaType `json:"media_type"`
-	Size      int64              `json:"size"`
+	CreativeMaterial bool               `json:"creative_material,omitempty"`
+	Name             string             `json:"name"`
+	MediaType        enum.FileMediaType `json:"media_type"`
+	Size             int64              `json:"size"`
 }
 
 type UploadTicket struct {

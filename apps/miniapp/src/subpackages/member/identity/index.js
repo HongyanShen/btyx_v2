@@ -307,7 +307,7 @@ Page({
     }
 
     const phone = this.data.phone.trim();
-    if (this.data.phoneEdited && phone && !contactPhonePattern.test(phone)) {
+    if (!this.data.phoneReceipt && !contactPhonePattern.test(phone)) {
       this.setData({ error: "请输入有效的联系手机号" });
       return;
     }
@@ -386,7 +386,7 @@ Page({
       return;
 
     const phone = this.data.phone.trim();
-    if (phoneEdited && phone && !contactPhonePattern.test(phone)) {
+    if (phoneEdited && !contactPhonePattern.test(phone)) {
       this.setData({ error: "请输入有效的联系手机号" });
       return;
     }

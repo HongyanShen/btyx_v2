@@ -1,6 +1,7 @@
 package business
 
 import (
+	"baituber.cn/yanxuan/v2/internal/testkit/okdatafixture"
 	"testing"
 	"time"
 
@@ -56,7 +57,7 @@ func TestConfiguredSettlementOpensPerPlatformAtExactTime(t *testing.T) {
 
 	links := []string{"https://v.douyin.com/schedule-test/", "https://xhslink.cn/o/schedule-test"}
 	for i, platform := range platforms {
-		if err := services.Submit(ctx, login.UserID, assigned.ID, SubmitInput{
+		if err := okdatafixture.Submit(ctx, services.SubmissionService, login.UserID, assigned.ID, SubmitInput{
 			Platform: platform,
 			URL:      links[i],
 		}); err != nil {
@@ -73,7 +74,7 @@ func TestConfiguredSettlementOpensPerPlatformAtExactTime(t *testing.T) {
 	}
 
 	now = allocatedAt.Add(59 * time.Minute)
-	if err := services.Submit(ctx, login.UserID, assigned.ID, SubmitInput{
+	if err := okdatafixture.Submit(ctx, services.SubmissionService, login.UserID, assigned.ID, SubmitInput{
 		Platform:   platforms[0],
 		URL:        links[0],
 		Screenshot: "on-time-screenshot",
@@ -82,7 +83,7 @@ func TestConfiguredSettlementOpensPerPlatformAtExactTime(t *testing.T) {
 	}
 
 	now = allocatedAt.Add(time.Hour)
-	if err := services.Submit(ctx, login.UserID, assigned.ID, SubmitInput{
+	if err := okdatafixture.Submit(ctx, services.SubmissionService, login.UserID, assigned.ID, SubmitInput{
 		Platform:   platforms[1],
 		URL:        links[1],
 		Screenshot: "late-screenshot",

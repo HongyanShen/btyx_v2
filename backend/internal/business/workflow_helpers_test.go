@@ -1,6 +1,7 @@
 package business
 
 import (
+	"baituber.cn/yanxuan/v2/internal/testkit/okdatafixture"
 	"context"
 	"strings"
 	"time"
@@ -23,6 +24,7 @@ func OpenTest(ctx context.Context, path string) (*Service, func(), error) {
 	// PostgreSQL folds unquoted identifiers; schema names use lower case throughout.
 	c.Schema = strings.ToLower(c.Schema)
 	c.Demo = true
+	c.OKDataAPIKey = ""
 	if e = database.Migrate(ctx, c); e != nil {
 		return nil, nil, e
 	}
@@ -33,6 +35,7 @@ func OpenTest(ctx context.Context, path string) (*Service, func(), error) {
 		return nil, nil, e
 	}
 
+	s.Accounts.Reader = &okdatafixture.Reader{}
 	s.Now = func() time.Time {
 		return time.Date(2026, 11, 16, 10, 0, 0, 0, time.FixedZone("CST", 8*3600))
 	}

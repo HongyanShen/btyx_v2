@@ -4,3 +4,4 @@
   <view wx:if="{{error}}" class="error">{{error}}</view>
   <button class="primary" bindtap="submit" loading="{{submitting}}" disabled="{{submitting}}">微信登录</button>
 </view>
+<page-watermark id="page-watermark" />

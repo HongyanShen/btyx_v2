@@ -5,6 +5,7 @@ import (
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
 	"entgo.io/ent"
 	"entgo.io/ent/dialect"
+	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/schema"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
@@ -44,7 +45,7 @@ func (CreativeWork) Fields() []ent.Field {
 }
 
 func (CreativeWork) Indexes() []ent.Index {
-	return []ent.Index{index.Fields("user_id", "task_id").Unique(), index.Fields("user_id", "business_date")}
+	return []ent.Index{index.Fields("user_id", "task_id").Unique().Annotations(entsql.IndexWhere("status <> 'cancelled'")), index.Fields("user_id", "business_date")}
 }
 
 func (CreativeWork) Annotations() []schema.Annotation {

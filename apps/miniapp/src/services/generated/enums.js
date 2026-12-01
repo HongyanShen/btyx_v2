@@ -1,5 +1,11 @@
 // Code generated from Go enum definitions; DO NOT EDIT.
 
+const AppealStatus = Object.freeze({
+  AppealPending: "pending",
+  AppealApproved: "approved",
+  AppealRejected: "rejected",
+});
+
 const AssignmentSource = Object.freeze({
   SourceClaim: "claim",
   SourceAssigned: "assigned",
@@ -36,6 +42,12 @@ const AuditAction = Object.freeze({
   AuditMarketingTagDelete: "marketing_tag.delete",
   AuditUserBlock: "user.block",
   AuditUserProfileUpdate: "user.profile_update",
+  AuditMemberCancel: "task.member_cancel",
+  AuditTrafficAppeal: "submission.traffic_appeal",
+  AuditTrafficDecision: "submission.traffic_decision",
+  AuditPlaybackRecord: "submission.playback_record",
+  AuditAccountBind: "account.bind",
+  AuditAccountUnbind: "account.unbind",
   AuditUserPhoneVerify: "user.phone_verify",
   AuditUserIdentityVerify: "user.identity_verify",
   AuditUserIdentityFailed: "user.identity_verify_failed",
@@ -71,13 +83,27 @@ const AuditPlatform = Object.freeze({
   AuditPlatformMiniapp: "miniapp",
 });
 
+const CancelPoint = Object.freeze({
+  CancelOff: "off",
+  CancelBeforeDraft: "before_draft",
+  CancelBeforeLink: "before_link",
+  CancelBeforeScreenshot: "before_screenshot",
+});
+
 const CreativeDifficulty = Object.freeze({
   CreativeEasy: "easy",
   CreativeMedium: "medium",
   CreativeHard: "hard",
 });
 
+const CreativeRewardMode = Object.freeze({
+  RewardDouyin: "dy",
+  RewardXiaohongshu: "xhs",
+  RewardHighest: "highest",
+});
+
 const CreativeWorkStatus = Object.freeze({
+  CreativeCancelled: "cancelled",
   CreativeDraft: "draft",
   CreativePending: "pending",
   CreativeRejected: "rejected",
@@ -254,11 +280,14 @@ const WithdrawalStatus = Object.freeze({
 });
 
 module.exports = Object.freeze({
+  AppealStatus,
   AssignmentSource,
   AssignmentStatus,
   AuditAction,
   AuditPlatform,
+  CancelPoint,
   CreativeDifficulty,
+  CreativeRewardMode,
   CreativeWorkStatus,
   DeliveryState,
   EnrollmentAge,

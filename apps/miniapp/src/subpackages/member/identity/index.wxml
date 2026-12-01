@@ -135,8 +135,7 @@
       <block wx:if="{{!verificationResult && (editingIdentity || !user.identity_verified)}}">
         <view class="identity-field">
           <view class="identity-contact-label">
-            <label for="phone" class="identity-label">手机号</label>
-            <text class="identity-optional">选填</text>
+            <label for="phone" class="identity-label">联系手机号（必填）</label>
           </view>
           <view class="identity-phone">
             <input
@@ -224,3 +223,4 @@
     </button>
   </block>
 </view>
+<page-watermark id="page-watermark" />

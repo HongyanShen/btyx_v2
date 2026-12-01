@@ -86,12 +86,23 @@ func (s *Service) assign(ctx context.Context, actorID, userID, taskID, key strin
 		selectedTaskID := taskID
 		var candidate *ent.TaskVersion
 		if selectedTaskID == "" && source == enum.SourceClaim {
-			candidate, err = bestUnallocatedVersion(ctx, tx, day, enrollment.Tags)
+			candidate, err = bestUnallocatedVersion(ctx, tx, day, userID, policy.ReclaimSame, enrollment.Tags)
 			if err != nil {
 				return "", err
 			}
 
 			selectedTaskID = candidate.TaskID
+		}
+
+		if !policy.ReclaimSame && taskID != "" {
+			exists, err := tx.Assignment.Query().Where(assignment.UserIDEQ(userID), assignment.TaskIDEQ(taskID), assignment.MemberCancelledEQ(true)).Exist(ctx)
+			if err != nil {
+				return "", err
+			}
+
+			if exists {
+				return "", app.Conflict("该任务取消后不可重新领取")
+			}
 		}
 
 		taskRecord, err := tx.Task.Query().
@@ -175,7 +186,7 @@ func (s *Service) assign(ctx context.Context, actorID, userID, taskID, key strin
 			auditAction = enum.AuditTaskAssign
 		}
 
-		code, err := DisplayCode(taskRecord.DisplayNumber)
+		code, err := DisplayCode(taskRecord.DisplayNumber, taskRecord.ProjectCode)
 		if err != nil {
 			return "", err
 		}

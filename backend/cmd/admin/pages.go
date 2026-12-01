@@ -51,6 +51,9 @@ var workspacePages = []workspacePage{
 	distributorsRoute,
 	reviewsRoute,
 	settlementsRoute,
+	laborRoute,
+	appealsRoute,
+	statisticsRoute,
 	distributionSettingsRoute,
 	{
 		Path:     "/withdrawals",
@@ -88,6 +91,8 @@ type navigationGroup struct {
 }
 
 type workspaceData struct {
+	Appeals      *appealsPage
+	Report       *weeklyReportPage
 	Profile      *operatorProfilePage
 	Title        string
 	Path         string
@@ -244,6 +249,10 @@ func (admin *admin) page(page workspacePage) gin.HandlerFunc {
 			data.Enrollments, err = admin.loadEnrollments(ctx)
 		case reviewsRoute.Path:
 			data.Reviews, err = admin.loadReviews(ctx)
+		case appealsRoute.Path:
+			data.Appeals, err = admin.loadAppeals(ctx)
+		case laborRoute.Path, statisticsRoute.Path:
+			data.Report, err = admin.loadWeeklyReport(ctx, page)
 		case settlementsRoute.Path:
 			data.Settlement, err = admin.loadSettlement(ctx)
 		case distributionSettingsPath:

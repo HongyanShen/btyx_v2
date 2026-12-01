@@ -7,6 +7,7 @@ import (
 	"baituber.cn/yanxuan/v2/ent/creativework"
 	"baituber.cn/yanxuan/v2/ent/user"
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
+	"baituber.cn/yanxuan/v2/internal/modules/accounts"
 	"baituber.cn/yanxuan/v2/internal/modules/agreement"
 	"baituber.cn/yanxuan/v2/internal/modules/files"
 	"baituber.cn/yanxuan/v2/internal/modules/task"
@@ -15,11 +16,16 @@ import (
 	"baituber.cn/yanxuan/v2/internal/platform/money"
 	"context"
 	"fmt"
+	"github.com/shopspring/decimal"
+	"net/url"
 	"slices"
 	"strings"
 )
 
-type Service struct{ *app.Runtime }
+type Service struct {
+	*app.Runtime
+	Accounts *accounts.Service
+}
 
 func (s *Service) Create(ctx context.Context, actor string, in TaskInput) (string, error) {
 	fee, err := money.ParseFen(in.CreationFen)
@@ -29,6 +35,34 @@ func (s *Service) Create(ctx context.Context, actor string, in TaskInput) (strin
 
 	if len(in.Platforms) == 0 || len(in.Platforms) > 2 || in.PublishDays < 1 || in.PublishDays > 3660 {
 		return "", app.Invalid("请选择发布平台和有效的发布天数")
+	}
+
+	if in.ClaimLimit < 0 {
+		return "", app.Invalid("领取人数上限不能为负数")
+	}
+
+	if in.ClaimLimit == 0 {
+		in.ClaimLimit = 1
+	}
+
+	if in.MaterialURL != "" {
+		link, err := url.ParseRequestURI(in.MaterialURL)
+		if err != nil || link.Scheme != "https" || link.Hostname() == "" || link.User != nil {
+			return "", app.Invalid("请填写有效的 HTTPS 网盘链接")
+		}
+	} else if in.MaterialPassword != "" {
+		return "", app.Invalid("请先填写网盘链接")
+	}
+
+	if in.RewardMode == "" {
+		in.RewardMode = enum.RewardHighest
+		if len(in.Platforms) == 1 {
+			in.RewardMode = enum.CreativeRewardMode(in.Platforms[0])
+		}
+	}
+
+	if in.RewardMode.Label() == "" || in.RewardMode != enum.RewardHighest && !slices.Contains(in.Platforms, enum.Platform(in.RewardMode)) {
+		return "", app.Invalid("核算奖励的平台必须在发布平台中")
 	}
 
 	for i, p := range in.Platforms {
@@ -81,12 +115,14 @@ func (s *Service) Create(ctx context.Context, actor string, in TaskInput) (strin
 			}
 		}
 
-		policy, err := task.LoadMarketingPolicy(ctx, tx.Client())
+		projectCode, err := displaynumber.NextProjectCode(ctx, tx, in.Project)
 		if err != nil {
 			return "", err
 		}
 
 		create := tx.CreativeTask.Create().
+			SetProject(in.Project).
+			SetProjectCode(projectCode).
 			SetDisplayNumber(number).
 			SetCreatorID(actor).
 			SetTitle(in.Title).
@@ -97,9 +133,13 @@ func (s *Service) Create(ctx context.Context, actor string, in TaskInput) (strin
 			SetMediaType(in.MediaType).
 			SetPlatforms(in.Platforms).
 			SetCreationFen(fee).
-			SetPublishFen(policy.PriceFen).
+			SetPublishFen(decimal.Zero).
 			SetPublishDays(in.PublishDays).
-			SetCombinedLikes(in.CombinedLikes).
+			SetCombinedLikes(false).
+			SetRewardMode(in.RewardMode).
+			SetMaterialURL(in.MaterialURL).
+			SetMaterialPassword(in.MaterialPassword).
+			SetClaimLimit(in.ClaimLimit).
 			SetStartsAt(in.StartsAt).
 			SetEndsAt(in.EndsAt).
 			SetRewardAt(in.RewardAt).
@@ -168,7 +208,7 @@ func (s *Service) Claim(ctx context.Context, uid, id, key string) (string, error
 
 		requestKey := uid + ":" + key
 		old, err := tx.CreativeWork.Query().
-			Where(creativework.Or(creativework.RequestKeyEQ(requestKey), creativework.And(creativework.UserIDEQ(uid), creativework.TaskIDEQ(id)))).
+			Where(creativework.Or(creativework.RequestKeyEQ(requestKey), creativework.And(creativework.UserIDEQ(uid), creativework.TaskIDEQ(id), creativework.StatusNEQ(enum.CreativeCancelled)))).
 			First(ctx)
 		if err == nil {
 			if old.TaskID != id {
@@ -202,6 +242,28 @@ func (s *Service) Claim(ctx context.Context, uid, id, key string) (string, error
 			return "", app.Conflict("创作任务暂不可领取")
 		}
 
+		if !policy.ReclaimSame {
+			cancelled, err := tx.CreativeWork.Query().Where(creativework.TaskIDEQ(id), creativework.UserIDEQ(uid), creativework.StatusEQ(enum.CreativeCancelled)).Exist(ctx)
+			if err != nil {
+				return "", err
+			}
+
+			if cancelled {
+				return "", app.Conflict("该任务取消后不可重新领取")
+			}
+		}
+
+		if row.ClaimLimit > 0 {
+			count, err := tx.CreativeWork.Query().Where(creativework.TaskIDEQ(id), creativework.StatusNEQ(enum.CreativeCancelled)).Count(ctx)
+			if err != nil {
+				return "", err
+			}
+
+			if count >= row.ClaimLimit {
+				return "", app.Conflict("该创作任务已领满")
+			}
+		}
+
 		usage, err := task.LoadDailyUsage(ctx, tx.Client(), uid, day)
 		if err != nil {
 			return "", err
@@ -219,14 +281,14 @@ func (s *Service) Claim(ctx context.Context, uid, id, key string) (string, error
 			SetUserID(uid).
 			SetTaskID(id).
 			SetBusinessDate(day).
-			SetPublishFen(policy.PriceFen).
+			SetPublishFen(decimal.Zero).
 			SetRequestKey(requestKey).
 			Save(ctx)
 		if err != nil {
 			return "", err
 		}
 
-		code, err := task.DisplayCode(row.DisplayNumber)
+		code, err := task.DisplayCode(row.DisplayNumber, row.ProjectCode)
 		if err != nil {
 			return "", err
 		}
@@ -244,35 +306,46 @@ func taskDTO(ctx context.Context, c *ent.Client, t *ent.CreativeTask) (TaskDTO, 
 		return TaskDTO{}, err
 	}
 
-	code, err := task.DisplayCode(t.DisplayNumber)
+	code, err := task.DisplayCode(t.DisplayNumber, t.ProjectCode)
+	if err != nil {
+		return TaskDTO{}, err
+	}
+
+	claimed, err := c.CreativeWork.Query().Where(creativework.TaskIDEQ(t.ID), creativework.StatusNEQ(enum.CreativeCancelled)).Count(ctx)
 	if err != nil {
 		return TaskDTO{}, err
 	}
 
 	out := TaskDTO{
+		Claimed:    claimed,
 		TaskCode:   code,
 		ID:         t.ID,
 		Online:     t.Online,
-		PublishFen: t.PublishFen.String(),
+		PublishFen: "0",
 		TaskInput: TaskInput{
-			Title:         t.Title,
-			Difficulty:    t.Difficulty,
-			Ideas:         t.Ideas,
-			Restrictions:  t.Restrictions,
-			MaterialNote:  t.MaterialNote,
-			RewardUntil:   t.RewardUntil,
-			Requirements:  t.Requirements,
-			CopyText:      t.CopyText,
-			Topics:        t.Topics,
-			Files:         t.Files,
-			Platforms:     t.Platforms,
-			MediaType:     t.MediaType,
-			CreationFen:   t.CreationFen.String(),
-			PublishDays:   t.PublishDays,
-			StartsAt:      t.StartsAt,
-			EndsAt:        t.EndsAt,
-			RewardAt:      t.RewardAt,
-			CombinedLikes: t.CombinedLikes,
+			Project:          t.Project,
+			Title:            t.Title,
+			ClaimLimit:       t.ClaimLimit,
+			MaterialURL:      t.MaterialURL,
+			MaterialPassword: t.MaterialPassword,
+			RewardMode:       t.RewardMode,
+			Difficulty:       t.Difficulty,
+			Ideas:            t.Ideas,
+			Restrictions:     t.Restrictions,
+			MaterialNote:     t.MaterialNote,
+			RewardUntil:      t.RewardUntil,
+			Requirements:     t.Requirements,
+			CopyText:         t.CopyText,
+			Topics:           t.Topics,
+			Files:            t.Files,
+			Platforms:        t.Platforms,
+			MediaType:        t.MediaType,
+			CreationFen:      t.CreationFen.String(),
+			PublishDays:      t.PublishDays,
+			StartsAt:         t.StartsAt,
+			EndsAt:           t.EndsAt,
+			RewardAt:         t.RewardAt,
+			CombinedLikes:    t.CombinedLikes,
 		},
 	}
 	for _, tier := range tiers {

@@ -63,6 +63,168 @@ func (_u *SubmissionUpdate) SetNillablePlatform(v *enum.Platform) *SubmissionUpd
 	return _u
 }
 
+// SetTrafficLimited sets the "traffic_limited" field.
+func (_u *SubmissionUpdate) SetTrafficLimited(v bool) *SubmissionUpdate {
+	_u.mutation.SetTrafficLimited(v)
+	return _u
+}
+
+// SetNillableTrafficLimited sets the "traffic_limited" field if the given value is not nil.
+func (_u *SubmissionUpdate) SetNillableTrafficLimited(v *bool) *SubmissionUpdate {
+	if v != nil {
+		_u.SetTrafficLimited(*v)
+	}
+	return _u
+}
+
+// SetPlaybackCount sets the "playback_count" field.
+func (_u *SubmissionUpdate) SetPlaybackCount(v int) *SubmissionUpdate {
+	_u.mutation.ResetPlaybackCount()
+	_u.mutation.SetPlaybackCount(v)
+	return _u
+}
+
+// SetNillablePlaybackCount sets the "playback_count" field if the given value is not nil.
+func (_u *SubmissionUpdate) SetNillablePlaybackCount(v *int) *SubmissionUpdate {
+	if v != nil {
+		_u.SetPlaybackCount(*v)
+	}
+	return _u
+}
+
+// AddPlaybackCount adds value to the "playback_count" field.
+func (_u *SubmissionUpdate) AddPlaybackCount(v int) *SubmissionUpdate {
+	_u.mutation.AddPlaybackCount(v)
+	return _u
+}
+
+// ClearPlaybackCount clears the value of the "playback_count" field.
+func (_u *SubmissionUpdate) ClearPlaybackCount() *SubmissionUpdate {
+	_u.mutation.ClearPlaybackCount()
+	return _u
+}
+
+// SetObservedLikes sets the "observed_likes" field.
+func (_u *SubmissionUpdate) SetObservedLikes(v int) *SubmissionUpdate {
+	_u.mutation.ResetObservedLikes()
+	_u.mutation.SetObservedLikes(v)
+	return _u
+}
+
+// SetNillableObservedLikes sets the "observed_likes" field if the given value is not nil.
+func (_u *SubmissionUpdate) SetNillableObservedLikes(v *int) *SubmissionUpdate {
+	if v != nil {
+		_u.SetObservedLikes(*v)
+	}
+	return _u
+}
+
+// AddObservedLikes adds value to the "observed_likes" field.
+func (_u *SubmissionUpdate) AddObservedLikes(v int) *SubmissionUpdate {
+	_u.mutation.AddObservedLikes(v)
+	return _u
+}
+
+// ClearObservedLikes clears the value of the "observed_likes" field.
+func (_u *SubmissionUpdate) ClearObservedLikes() *SubmissionUpdate {
+	_u.mutation.ClearObservedLikes()
+	return _u
+}
+
+// SetObservedComments sets the "observed_comments" field.
+func (_u *SubmissionUpdate) SetObservedComments(v int) *SubmissionUpdate {
+	_u.mutation.ResetObservedComments()
+	_u.mutation.SetObservedComments(v)
+	return _u
+}
+
+// SetNillableObservedComments sets the "observed_comments" field if the given value is not nil.
+func (_u *SubmissionUpdate) SetNillableObservedComments(v *int) *SubmissionUpdate {
+	if v != nil {
+		_u.SetObservedComments(*v)
+	}
+	return _u
+}
+
+// AddObservedComments adds value to the "observed_comments" field.
+func (_u *SubmissionUpdate) AddObservedComments(v int) *SubmissionUpdate {
+	_u.mutation.AddObservedComments(v)
+	return _u
+}
+
+// ClearObservedComments clears the value of the "observed_comments" field.
+func (_u *SubmissionUpdate) ClearObservedComments() *SubmissionUpdate {
+	_u.mutation.ClearObservedComments()
+	return _u
+}
+
+// SetObservedFavorites sets the "observed_favorites" field.
+func (_u *SubmissionUpdate) SetObservedFavorites(v int) *SubmissionUpdate {
+	_u.mutation.ResetObservedFavorites()
+	_u.mutation.SetObservedFavorites(v)
+	return _u
+}
+
+// SetNillableObservedFavorites sets the "observed_favorites" field if the given value is not nil.
+func (_u *SubmissionUpdate) SetNillableObservedFavorites(v *int) *SubmissionUpdate {
+	if v != nil {
+		_u.SetObservedFavorites(*v)
+	}
+	return _u
+}
+
+// AddObservedFavorites adds value to the "observed_favorites" field.
+func (_u *SubmissionUpdate) AddObservedFavorites(v int) *SubmissionUpdate {
+	_u.mutation.AddObservedFavorites(v)
+	return _u
+}
+
+// ClearObservedFavorites clears the value of the "observed_favorites" field.
+func (_u *SubmissionUpdate) ClearObservedFavorites() *SubmissionUpdate {
+	_u.mutation.ClearObservedFavorites()
+	return _u
+}
+
+// SetAuthorAccountID sets the "author_account_id" field.
+func (_u *SubmissionUpdate) SetAuthorAccountID(v string) *SubmissionUpdate {
+	_u.mutation.SetAuthorAccountID(v)
+	return _u
+}
+
+// SetNillableAuthorAccountID sets the "author_account_id" field if the given value is not nil.
+func (_u *SubmissionUpdate) SetNillableAuthorAccountID(v *string) *SubmissionUpdate {
+	if v != nil {
+		_u.SetAuthorAccountID(*v)
+	}
+	return _u
+}
+
+// ClearAuthorAccountID clears the value of the "author_account_id" field.
+func (_u *SubmissionUpdate) ClearAuthorAccountID() *SubmissionUpdate {
+	_u.mutation.ClearAuthorAccountID()
+	return _u
+}
+
+// SetPublishedAt sets the "published_at" field.
+func (_u *SubmissionUpdate) SetPublishedAt(v time.Time) *SubmissionUpdate {
+	_u.mutation.SetPublishedAt(v)
+	return _u
+}
+
+// SetNillablePublishedAt sets the "published_at" field if the given value is not nil.
+func (_u *SubmissionUpdate) SetNillablePublishedAt(v *time.Time) *SubmissionUpdate {
+	if v != nil {
+		_u.SetPublishedAt(*v)
+	}
+	return _u
+}
+
+// ClearPublishedAt clears the value of the "published_at" field.
+func (_u *SubmissionUpdate) ClearPublishedAt() *SubmissionUpdate {
+	_u.mutation.ClearPublishedAt()
+	return _u
+}
+
 // SetURL sets the "url" field.
 func (_u *SubmissionUpdate) SetURL(v string) *SubmissionUpdate {
 	_u.mutation.SetURL(v)
@@ -298,6 +460,11 @@ func (_u *SubmissionUpdate) check() error {
 			return &ValidationError{Name: "platform", err: fmt.Errorf(`ent: validator failed for field "Submission.platform": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.PlaybackCount(); ok {
+		if err := submission.PlaybackCountValidator(v); err != nil {
+			return &ValidationError{Name: "playback_count", err: fmt.Errorf(`ent: validator failed for field "Submission.playback_count": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Status(); ok {
 		if err := submission.StatusValidator(v); err != nil {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Submission.status": %w`, err)}
@@ -331,6 +498,57 @@ func (_u *SubmissionUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 	}
 	if value, ok := _u.mutation.Platform(); ok {
 		_spec.SetField(submission.FieldPlatform, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.TrafficLimited(); ok {
+		_spec.SetField(submission.FieldTrafficLimited, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.PlaybackCount(); ok {
+		_spec.SetField(submission.FieldPlaybackCount, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedPlaybackCount(); ok {
+		_spec.AddField(submission.FieldPlaybackCount, field.TypeInt, value)
+	}
+	if _u.mutation.PlaybackCountCleared() {
+		_spec.ClearField(submission.FieldPlaybackCount, field.TypeInt)
+	}
+	if value, ok := _u.mutation.ObservedLikes(); ok {
+		_spec.SetField(submission.FieldObservedLikes, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedObservedLikes(); ok {
+		_spec.AddField(submission.FieldObservedLikes, field.TypeInt, value)
+	}
+	if _u.mutation.ObservedLikesCleared() {
+		_spec.ClearField(submission.FieldObservedLikes, field.TypeInt)
+	}
+	if value, ok := _u.mutation.ObservedComments(); ok {
+		_spec.SetField(submission.FieldObservedComments, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedObservedComments(); ok {
+		_spec.AddField(submission.FieldObservedComments, field.TypeInt, value)
+	}
+	if _u.mutation.ObservedCommentsCleared() {
+		_spec.ClearField(submission.FieldObservedComments, field.TypeInt)
+	}
+	if value, ok := _u.mutation.ObservedFavorites(); ok {
+		_spec.SetField(submission.FieldObservedFavorites, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedObservedFavorites(); ok {
+		_spec.AddField(submission.FieldObservedFavorites, field.TypeInt, value)
+	}
+	if _u.mutation.ObservedFavoritesCleared() {
+		_spec.ClearField(submission.FieldObservedFavorites, field.TypeInt)
+	}
+	if value, ok := _u.mutation.AuthorAccountID(); ok {
+		_spec.SetField(submission.FieldAuthorAccountID, field.TypeString, value)
+	}
+	if _u.mutation.AuthorAccountIDCleared() {
+		_spec.ClearField(submission.FieldAuthorAccountID, field.TypeString)
+	}
+	if value, ok := _u.mutation.PublishedAt(); ok {
+		_spec.SetField(submission.FieldPublishedAt, field.TypeTime, value)
+	}
+	if _u.mutation.PublishedAtCleared() {
+		_spec.ClearField(submission.FieldPublishedAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.URL(); ok {
 		_spec.SetField(submission.FieldURL, field.TypeString, value)
@@ -428,6 +646,168 @@ func (_u *SubmissionUpdateOne) SetNillablePlatform(v *enum.Platform) *Submission
 	if v != nil {
 		_u.SetPlatform(*v)
 	}
+	return _u
+}
+
+// SetTrafficLimited sets the "traffic_limited" field.
+func (_u *SubmissionUpdateOne) SetTrafficLimited(v bool) *SubmissionUpdateOne {
+	_u.mutation.SetTrafficLimited(v)
+	return _u
+}
+
+// SetNillableTrafficLimited sets the "traffic_limited" field if the given value is not nil.
+func (_u *SubmissionUpdateOne) SetNillableTrafficLimited(v *bool) *SubmissionUpdateOne {
+	if v != nil {
+		_u.SetTrafficLimited(*v)
+	}
+	return _u
+}
+
+// SetPlaybackCount sets the "playback_count" field.
+func (_u *SubmissionUpdateOne) SetPlaybackCount(v int) *SubmissionUpdateOne {
+	_u.mutation.ResetPlaybackCount()
+	_u.mutation.SetPlaybackCount(v)
+	return _u
+}
+
+// SetNillablePlaybackCount sets the "playback_count" field if the given value is not nil.
+func (_u *SubmissionUpdateOne) SetNillablePlaybackCount(v *int) *SubmissionUpdateOne {
+	if v != nil {
+		_u.SetPlaybackCount(*v)
+	}
+	return _u
+}
+
+// AddPlaybackCount adds value to the "playback_count" field.
+func (_u *SubmissionUpdateOne) AddPlaybackCount(v int) *SubmissionUpdateOne {
+	_u.mutation.AddPlaybackCount(v)
+	return _u
+}
+
+// ClearPlaybackCount clears the value of the "playback_count" field.
+func (_u *SubmissionUpdateOne) ClearPlaybackCount() *SubmissionUpdateOne {
+	_u.mutation.ClearPlaybackCount()
+	return _u
+}
+
+// SetObservedLikes sets the "observed_likes" field.
+func (_u *SubmissionUpdateOne) SetObservedLikes(v int) *SubmissionUpdateOne {
+	_u.mutation.ResetObservedLikes()
+	_u.mutation.SetObservedLikes(v)
+	return _u
+}
+
+// SetNillableObservedLikes sets the "observed_likes" field if the given value is not nil.
+func (_u *SubmissionUpdateOne) SetNillableObservedLikes(v *int) *SubmissionUpdateOne {
+	if v != nil {
+		_u.SetObservedLikes(*v)
+	}
+	return _u
+}
+
+// AddObservedLikes adds value to the "observed_likes" field.
+func (_u *SubmissionUpdateOne) AddObservedLikes(v int) *SubmissionUpdateOne {
+	_u.mutation.AddObservedLikes(v)
+	return _u
+}
+
+// ClearObservedLikes clears the value of the "observed_likes" field.
+func (_u *SubmissionUpdateOne) ClearObservedLikes() *SubmissionUpdateOne {
+	_u.mutation.ClearObservedLikes()
+	return _u
+}
+
+// SetObservedComments sets the "observed_comments" field.
+func (_u *SubmissionUpdateOne) SetObservedComments(v int) *SubmissionUpdateOne {
+	_u.mutation.ResetObservedComments()
+	_u.mutation.SetObservedComments(v)
+	return _u
+}
+
+// SetNillableObservedComments sets the "observed_comments" field if the given value is not nil.
+func (_u *SubmissionUpdateOne) SetNillableObservedComments(v *int) *SubmissionUpdateOne {
+	if v != nil {
+		_u.SetObservedComments(*v)
+	}
+	return _u
+}
+
+// AddObservedComments adds value to the "observed_comments" field.
+func (_u *SubmissionUpdateOne) AddObservedComments(v int) *SubmissionUpdateOne {
+	_u.mutation.AddObservedComments(v)
+	return _u
+}
+
+// ClearObservedComments clears the value of the "observed_comments" field.
+func (_u *SubmissionUpdateOne) ClearObservedComments() *SubmissionUpdateOne {
+	_u.mutation.ClearObservedComments()
+	return _u
+}
+
+// SetObservedFavorites sets the "observed_favorites" field.
+func (_u *SubmissionUpdateOne) SetObservedFavorites(v int) *SubmissionUpdateOne {
+	_u.mutation.ResetObservedFavorites()
+	_u.mutation.SetObservedFavorites(v)
+	return _u
+}
+
+// SetNillableObservedFavorites sets the "observed_favorites" field if the given value is not nil.
+func (_u *SubmissionUpdateOne) SetNillableObservedFavorites(v *int) *SubmissionUpdateOne {
+	if v != nil {
+		_u.SetObservedFavorites(*v)
+	}
+	return _u
+}
+
+// AddObservedFavorites adds value to the "observed_favorites" field.
+func (_u *SubmissionUpdateOne) AddObservedFavorites(v int) *SubmissionUpdateOne {
+	_u.mutation.AddObservedFavorites(v)
+	return _u
+}
+
+// ClearObservedFavorites clears the value of the "observed_favorites" field.
+func (_u *SubmissionUpdateOne) ClearObservedFavorites() *SubmissionUpdateOne {
+	_u.mutation.ClearObservedFavorites()
+	return _u
+}
+
+// SetAuthorAccountID sets the "author_account_id" field.
+func (_u *SubmissionUpdateOne) SetAuthorAccountID(v string) *SubmissionUpdateOne {
+	_u.mutation.SetAuthorAccountID(v)
+	return _u
+}
+
+// SetNillableAuthorAccountID sets the "author_account_id" field if the given value is not nil.
+func (_u *SubmissionUpdateOne) SetNillableAuthorAccountID(v *string) *SubmissionUpdateOne {
+	if v != nil {
+		_u.SetAuthorAccountID(*v)
+	}
+	return _u
+}
+
+// ClearAuthorAccountID clears the value of the "author_account_id" field.
+func (_u *SubmissionUpdateOne) ClearAuthorAccountID() *SubmissionUpdateOne {
+	_u.mutation.ClearAuthorAccountID()
+	return _u
+}
+
+// SetPublishedAt sets the "published_at" field.
+func (_u *SubmissionUpdateOne) SetPublishedAt(v time.Time) *SubmissionUpdateOne {
+	_u.mutation.SetPublishedAt(v)
+	return _u
+}
+
+// SetNillablePublishedAt sets the "published_at" field if the given value is not nil.
+func (_u *SubmissionUpdateOne) SetNillablePublishedAt(v *time.Time) *SubmissionUpdateOne {
+	if v != nil {
+		_u.SetPublishedAt(*v)
+	}
+	return _u
+}
+
+// ClearPublishedAt clears the value of the "published_at" field.
+func (_u *SubmissionUpdateOne) ClearPublishedAt() *SubmissionUpdateOne {
+	_u.mutation.ClearPublishedAt()
 	return _u
 }
 
@@ -679,6 +1059,11 @@ func (_u *SubmissionUpdateOne) check() error {
 			return &ValidationError{Name: "platform", err: fmt.Errorf(`ent: validator failed for field "Submission.platform": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.PlaybackCount(); ok {
+		if err := submission.PlaybackCountValidator(v); err != nil {
+			return &ValidationError{Name: "playback_count", err: fmt.Errorf(`ent: validator failed for field "Submission.playback_count": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Status(); ok {
 		if err := submission.StatusValidator(v); err != nil {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Submission.status": %w`, err)}
@@ -729,6 +1114,57 @@ func (_u *SubmissionUpdateOne) sqlSave(ctx context.Context) (_node *Submission, 
 	}
 	if value, ok := _u.mutation.Platform(); ok {
 		_spec.SetField(submission.FieldPlatform, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.TrafficLimited(); ok {
+		_spec.SetField(submission.FieldTrafficLimited, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.PlaybackCount(); ok {
+		_spec.SetField(submission.FieldPlaybackCount, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedPlaybackCount(); ok {
+		_spec.AddField(submission.FieldPlaybackCount, field.TypeInt, value)
+	}
+	if _u.mutation.PlaybackCountCleared() {
+		_spec.ClearField(submission.FieldPlaybackCount, field.TypeInt)
+	}
+	if value, ok := _u.mutation.ObservedLikes(); ok {
+		_spec.SetField(submission.FieldObservedLikes, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedObservedLikes(); ok {
+		_spec.AddField(submission.FieldObservedLikes, field.TypeInt, value)
+	}
+	if _u.mutation.ObservedLikesCleared() {
+		_spec.ClearField(submission.FieldObservedLikes, field.TypeInt)
+	}
+	if value, ok := _u.mutation.ObservedComments(); ok {
+		_spec.SetField(submission.FieldObservedComments, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedObservedComments(); ok {
+		_spec.AddField(submission.FieldObservedComments, field.TypeInt, value)
+	}
+	if _u.mutation.ObservedCommentsCleared() {
+		_spec.ClearField(submission.FieldObservedComments, field.TypeInt)
+	}
+	if value, ok := _u.mutation.ObservedFavorites(); ok {
+		_spec.SetField(submission.FieldObservedFavorites, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedObservedFavorites(); ok {
+		_spec.AddField(submission.FieldObservedFavorites, field.TypeInt, value)
+	}
+	if _u.mutation.ObservedFavoritesCleared() {
+		_spec.ClearField(submission.FieldObservedFavorites, field.TypeInt)
+	}
+	if value, ok := _u.mutation.AuthorAccountID(); ok {
+		_spec.SetField(submission.FieldAuthorAccountID, field.TypeString, value)
+	}
+	if _u.mutation.AuthorAccountIDCleared() {
+		_spec.ClearField(submission.FieldAuthorAccountID, field.TypeString)
+	}
+	if value, ok := _u.mutation.PublishedAt(); ok {
+		_spec.SetField(submission.FieldPublishedAt, field.TypeTime, value)
+	}
+	if _u.mutation.PublishedAtCleared() {
+		_spec.ClearField(submission.FieldPublishedAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.URL(); ok {
 		_spec.SetField(submission.FieldURL, field.TypeString, value)

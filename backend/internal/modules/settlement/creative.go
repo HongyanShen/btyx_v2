@@ -56,7 +56,7 @@ func creativeKind(row *ent.CreativeEarning) string {
 		return "创作任务 · 点赞奖励"
 	}
 
-	return "创作任务 · 创作费 + 发布费"
+	return "创作任务 · 基础劳务费"
 }
 
 func creditCreative(ctx context.Context, tx *ent.Tx, batch string, line SettlementPreviewLine) (decimal.Decimal, error) {

@@ -12,28 +12,34 @@ type Tier struct {
 }
 
 type TaskInput struct {
-	Difficulty    enum.CreativeDifficulty `json:"difficulty,omitempty"`
-	Ideas         string                  `json:"ideas,omitempty"`
-	Restrictions  string                  `json:"restrictions,omitempty"`
-	MaterialNote  string                  `json:"material_note,omitempty"`
-	RewardUntil   *time.Time              `json:"reward_until,omitempty"`
-	Title         string                  `json:"title"`
-	Requirements  string                  `json:"requirements"`
-	CopyText      string                  `json:"copy_text"`
-	Topics        string                  `json:"topics"`
-	Files         []string                `json:"files"`
-	Platforms     []enum.Platform         `json:"platforms"`
-	MediaType     enum.FileMediaType      `json:"media_type"`
-	CreationFen   string                  `json:"creation_fen"`
-	CombinedLikes bool                    `json:"combined_likes"`
-	PublishDays   int                     `json:"publish_days"`
-	StartsAt      time.Time               `json:"starts_at"`
-	EndsAt        time.Time               `json:"ends_at"`
-	RewardAt      time.Time               `json:"reward_at"`
-	Tiers         []Tier                  `json:"tiers"`
+	Project          string                  `json:"project"`
+	ClaimLimit       int                     `json:"claim_limit"`
+	MaterialURL      string                  `json:"material_url,omitempty"`
+	MaterialPassword string                  `json:"material_password,omitempty"`
+	RewardMode       enum.CreativeRewardMode `json:"reward_mode,omitempty"`
+	Difficulty       enum.CreativeDifficulty `json:"difficulty,omitempty"`
+	Ideas            string                  `json:"ideas,omitempty"`
+	Restrictions     string                  `json:"restrictions,omitempty"`
+	MaterialNote     string                  `json:"material_note,omitempty"`
+	RewardUntil      *time.Time              `json:"reward_until,omitempty"`
+	Title            string                  `json:"title"`
+	Requirements     string                  `json:"requirements"`
+	CopyText         string                  `json:"copy_text"`
+	Topics           string                  `json:"topics"`
+	Files            []string                `json:"files"`
+	Platforms        []enum.Platform         `json:"platforms"`
+	MediaType        enum.FileMediaType      `json:"media_type"`
+	CreationFen      string                  `json:"creation_fen"`
+	CombinedLikes    bool                    `json:"combined_likes"`
+	PublishDays      int                     `json:"publish_days"`
+	StartsAt         time.Time               `json:"starts_at"`
+	EndsAt           time.Time               `json:"ends_at"`
+	RewardAt         time.Time               `json:"reward_at"`
+	Tiers            []Tier                  `json:"tiers"`
 }
 
 type TaskDTO struct {
+	Claimed int `json:"claimed"`
 	TaskInput
 	TaskCode   string `json:"task_code"`
 	ID         string `json:"id"`
@@ -68,6 +74,7 @@ type Earning struct {
 }
 
 type WorkDTO struct {
+	CanCancel    bool                    `json:"can_cancel"`
 	ID           string                  `json:"id"`
 	UserID       string                  `json:"user_id"`
 	Task         TaskDTO                 `json:"task"`

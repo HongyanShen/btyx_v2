@@ -23,6 +23,14 @@ func (handler *Handler) claimTask(ctx *gin.Context) (task.AssignmentDTO, error) 
 	)
 }
 
+func (handler *Handler) cancelAssignment(ctx *gin.Context) (*httpx.NoData, error) {
+	return nil, handler.services.CancelAssignment(ctx.Request.Context(), httpapi.CurrentUser(ctx), ctx.Param("id"))
+}
+
+func (handler *Handler) cancelCreative(ctx *gin.Context) (*httpx.NoData, error) {
+	return nil, handler.services.Creative.Cancel(ctx.Request.Context(), httpapi.CurrentUser(ctx), ctx.Param("id"))
+}
+
 func (handler *Handler) completeStep(ctx *gin.Context, input completeStepInput) (*httpx.NoData, error) {
 	return nil, handler.services.CompleteStep(ctx.Request.Context(), httpapi.CurrentUser(ctx), ctx.Param("id"), input.Step)
 }

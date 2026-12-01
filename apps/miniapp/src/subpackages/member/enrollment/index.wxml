@@ -66,6 +66,13 @@
             >之前的资料需要补填小红书号。</view
           >
         </view>
+        <view class="identity-field">
+          <label for="enrollment-phone" class="identity-label">联系手机号（必填）</label>
+          <view class="identity-phone">
+            <input id="enrollment-phone" type="text" maxlength="16" class="identity-input" value="{{phone}}" placeholder="填写联系手机号" bindinput="changePhone" disabled="{{submitting || verifyingPhone || agreementLoading}}" />
+            <button class="identity-phone-button" open-type="getPhoneNumber" bindgetphonenumber="getPhone" loading="{{verifyingPhone}}" disabled="{{submitting || verifyingPhone || agreementLoading}}">微信一键获取</button>
+          </view>
+        </view>
         <view wx:if="{{!user.identity_verified}}" class="identity-field">
           <view class="identity-label">实名认证</view>
           <identity-photos
@@ -167,3 +174,4 @@
     </button>
   </view>
 </view>
+<page-watermark id="page-watermark" />

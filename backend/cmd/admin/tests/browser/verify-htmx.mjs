@@ -46,15 +46,18 @@ page.on("console", (message) => {
   }
 });
 
-const tasks = "营销分发 · 任务管理";
+const tasks = "营销分发 · 分发任务";
 const reviews = "营销分发 · 发布链接审核";
 const destinations = [
-  ["任务管理", tasks],
+  ["分发任务", tasks],
   ["分发员报名审核", "营销分发 · 分发员报名审核"],
   ["分发员管理", "营销分发 · 分发员管理"],
   ["发布链接审核", reviews],
   ["分发结算", "营销分发 · 分发结算"],
   ["营销设置", "营销分发 · 营销设置"],
+  ["限流申诉", "限流申诉"],
+  ["财务劳务报表", "每周应付劳务报表"],
+  ["数据统计", "数据统计"],
   ["提现记录", "提现记录"],
   ["实名认证记录", "报名审核 · 实名认证记录"],
   ["余额流水", "余额流水"],
@@ -124,21 +127,27 @@ async function login(account, secret) {
   });
 }
 
-async function verifyWatermarkStyle(marks, minimumTiles) {
-  await marks.first().waitFor();
-  const style = await marks.first().evaluate((mark) => {
-    const layer = mark.parentElement;
-    const area = layer.getBoundingClientRect();
-    const visibleTiles = [...layer.children].filter((tile) => {
-      const bounds = tile.getBoundingClientRect();
-      return bounds.bottom > area.top && bounds.top < area.bottom;
-    }).length;
-    const { fontSize, color } = getComputedStyle(mark);
-    return { fontSize, color, visibleTiles };
+async function verifyPageWatermark(surface, operator) {
+  const style = await surface.evaluate((element) => {
+    const overlay = getComputedStyle(element, "::after");
+    return {
+      content: overlay.content,
+      image: overlay.backgroundImage,
+      repeat: overlay.backgroundRepeat,
+      pointer: overlay.pointerEvents,
+    };
   });
-  assert.equal(style.fontSize, "11px");
-  assert.equal(style.color, "rgba(255, 255, 255, 0.42)");
-  assert.ok(style.visibleTiles >= minimumTiles);
+  if (operator === null) {
+    assert.equal(style.content, "none");
+    return;
+  }
+  assert.equal(style.pointer, "none");
+  assert.equal(style.repeat, "repeat");
+  const tile = /base64,([^")]+)/.exec(style.image);
+  assert.ok(tile, "缺少页面水印");
+  const markup = Buffer.from(tile[1], "base64").toString("utf8");
+  assert.ok(markup.includes("白兔严选"));
+  if (operator) assert.ok(markup.includes(operator));
 }
 
 async function verifyVideoWatermark() {
@@ -187,43 +196,35 @@ async function poolVideoPreview() {
     .getByRole("button", { name: "预览附件 1" })
     .click();
   const dialog = page.getByRole("dialog", { name: "附件预览" });
-  const marks = dialog.getByText(`管理员 · ${username}`, { exact: true });
   const video = dialog.getByLabel("预览验收视频.mp4");
-  await verifyWatermarkStyle(marks, 12);
-  assert.equal(
-    await video.evaluate((element) => {
-      const overlay = element.parentElement.querySelector(
-        ".operator-watermark",
-      );
-      return (
-        element.controls && getComputedStyle(overlay).pointerEvents === "none"
-      );
-    }),
-    true,
-  );
+  await video.waitFor();
+  await verifyPageWatermark(dialog, null);
+  await verifyPageWatermark(page.locator("body"), null);
+  assert.ok(await video.evaluate((element) => element.controls));
   await video.evaluate(async (element) => {
     element.muted = true;
     await element.play();
   });
-  await screenshot("video-watermark", dialog);
+  await screenshot("video-preview", dialog);
   await dialog.getByRole("button", { name: "全屏播放" }).click();
   await dialog.getByRole("button", { name: "退出全屏" }).waitFor();
-  assert.equal(
-    await marks
-      .first()
-      .evaluate((mark) => document.fullscreenElement.contains(mark)),
-    true,
+  assert.ok(
+    await video.evaluate((element) =>
+      document.fullscreenElement.contains(element),
+    ),
   );
-  await verifyWatermarkStyle(marks, 12);
+  await verifyPageWatermark(dialog, null);
   await dialog.getByRole("button", { name: "退出全屏" }).click();
   await dialog.getByRole("button", { name: "全屏播放" }).waitFor();
   await dialog.getByRole("button", { name: /^关\s*闭$/ }).click();
   await dialog.waitFor({ state: "hidden" });
+  await verifyPageWatermark(page.locator("body"), username);
 }
 
 try {
   await page.goto(`${base}/tasks`);
   await page.getByRole("heading", { name: "欢迎回来" }).waitFor();
+  await verifyPageWatermark(page.locator("body"), "");
   assert.equal(
     await page.getByRole("button", { name: "上传营销内容" }).count(),
     0,
@@ -369,13 +370,16 @@ try {
   await screenshot("tasks-desktop");
   const marketing = page.getByRole("list", { name: "营销分发" });
   assert.deepEqual(await marketing.locator(".nav-label").allTextContents(), [
-    "任务管理",
+    "分发任务",
     "创作任务",
     "创作作品审核",
     "分发员报名审核",
     "分发员管理",
     "发布链接审核",
+    "限流申诉",
     "分发结算",
+    "财务劳务报表",
+    "数据统计",
     "提现记录",
     "营销设置",
   ]);
@@ -498,6 +502,15 @@ try {
     await visit(menu, title);
     await expectNoOverflow();
   }
+  await visit("财务劳务报表", "每周应付劳务报表");
+  const [laborDownload] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("link", { name: "导出 Excel" }).click(),
+  ]);
+  assert.match(laborDownload.suggestedFilename(), /每周应付劳务报表.*\.xlsx$/u);
+  const laborWorkbook = await fs.readFile(await laborDownload.path());
+  assert.equal(laborWorkbook.subarray(0, 2).toString(), "PK");
+  assert.ok(laborWorkbook.includes(Buffer.from("xl/worksheets/sheet1.xml")));
   await verifyIdentityRecords(page, base, screenshot, expectNoOverflow);
   await visit("运营账号");
   await page.getByRole("button", { name: "新建运营账号" }).click();
@@ -852,6 +865,7 @@ try {
       await page.evaluate(() => navigator.clipboard.readText()),
       "https://v.douyin.com/test-work/",
     );
+    await verifyPageWatermark(detail, username);
     await screenshot("settlement-details", detail);
     await detail.getByRole("button", { name: "看截图" }).click();
     const playback = page.getByRole("dialog", { name: "抖音播放量截图" });
@@ -861,10 +875,8 @@ try {
       await playbackImage.evaluate((image) => image.naturalWidth),
       1,
     );
-    await verifyWatermarkStyle(
-      playback.getByText(`管理员 · ${username}`, { exact: true }),
-      6,
-    );
+    await verifyPageWatermark(playback, null);
+    await verifyPageWatermark(detail, null);
     await screenshot("settlement-playback", playback);
     await playback.getByRole("button", { name: "放大截图" }).click();
     await playback.getByRole("button", { name: "缩小截图" }).click();
@@ -1031,10 +1043,8 @@ try {
   const reviewedScreenshot = page.getByRole("dialog", {
     name: "抖音播放量截图",
   });
-  await reviewedScreenshot
-    .getByText(`管理员 · ${username}`, { exact: true })
-    .first()
-    .waitFor();
+  await reviewedScreenshot.waitFor();
+  await verifyPageWatermark(reviewedScreenshot, null);
   await reviewedScreenshot.getByRole("button", { name: "关闭截图" }).click();
   await reviewedScreenshot.waitFor({ state: "hidden" });
   await creditedDrawer.locator(".ant-drawer-close").click();
@@ -1115,7 +1125,7 @@ try {
   await approvalDrawer.waitFor({ state: "hidden" });
   await approvalRow.getByText("待结算", { exact: true }).waitFor();
 
-  await visit("任务管理", tasks);
+  await visit("分发任务", tasks);
   await poolRow.getByRole("button", { name: "手动指派" }).waitFor();
 
   await visit("分发员管理", "营销分发 · 分发员管理");
@@ -1211,7 +1221,7 @@ try {
       await visit(menu, title, true);
       await expectNoOverflow();
     }
-    await visit("任务管理", tasks, true);
+    await visit("分发任务", tasks, true);
     await screenshot(`tasks-${width}`);
     await page
       .getByRole("button", { name: "上传营销内容", exact: true })
@@ -1297,7 +1307,7 @@ try {
 
   await login(reviewer, password);
   await page.getByRole("heading", { name: "反馈与咨询" }).waitFor();
-  await visit("任务管理", tasks, true);
+  await visit("分发任务", tasks, true);
   await page.getByRole("heading", { name: tasks, exact: true }).waitFor();
   await page.locator(".marketing-content-row").first().waitFor();
   assert.equal(

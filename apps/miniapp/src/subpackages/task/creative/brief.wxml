@@ -3,7 +3,7 @@
   <view class="brief-title">{{task.title}}</view>
   <view class="brief-money">
     <view>创作费<text>¥{{task.fee}}</text></view>
-    <view>发布费<text>¥{{task.rate}} × {{task.platforms.length}}</text></view>
+    <view wx:if="{{task.publish_fen !== '0'}}">发布费<text>¥{{task.rate}} × {{task.platforms.length}}</text></view>
     <view>{{task.perPlatformReward ? '单平台点赞最高' : '点赞奖励最高'}}<text class="brief-high">¥{{task.maxReward}}</text></view>
   </view>
 </view>
@@ -33,8 +33,10 @@
     <view class="brief-heading">内容建议</view>
     <view class="brief-tags"><text wx:for="{{brief.ideas}}" wx:key="*this" class="brief-tag brief-idea">{{item}}</text></view>
   </block>
-  <block wx:if="{{task.material_note || task.files.length}}">
+  <block wx:if="{{task.material_note || task.files.length || task.material_url}}">
     <view class="brief-heading">可用素材</view>
+    <text wx:if="{{task.material_url}}" user-select="{{true}}">网盘链接：{{task.material_url}}</text>
+    <text wx:if="{{task.material_password}}" user-select="{{true}}">提取码：{{task.material_password}}</text>
     <view wx:if="{{task.material_note}}" class="brief-copy">{{task.material_note}}</view>
     <view wx:for="{{task.files}}" wx:key="*this" class="brief-file">
       <text>{{materialNames[item] || '参考素材 ' + (index + 1)}}</text>
@@ -51,7 +53,7 @@
     </view>
     <text class="brief-tier-amount">¥{{item.amount}}</text>
   </view>
-  <view class="brief-note"><text wx:if="{{task.platforms.length > 1}}">{{task.combined_likes ? '两个平台点赞加起来对档。' : '每个平台各自对档。'}}</text>作品发布满 {{task.publish_days}} 天，按兑奖时的点赞数对档发奖。另有创作费 ¥{{task.fee}} 和每个平台发布费 ¥{{task.rate}}，交齐链接后计入待结算。</view>
+  <view class="brief-note"><text wx:if="{{task.platforms.length > 1}}">{{task.rewardLabel}}。</text>作品发布满 {{task.publish_days}} 天，按兑奖时的点赞数对档发奖。另有创作费 ¥{{task.fee}}<text wx:if="{{task.publish_fen !== '0'}}">和每个平台发布费 ¥{{task.rate}}</text>，交齐链接后计入待结算。</view>
 </view>
 <view class="brief-panel">
   <view class="brief-heading">活动时间</view>
@@ -60,7 +62,7 @@
     <text>→</text>
     <view><text>兑奖时间</text><view>{{brief.rewardAt}}</view><view wx:if="{{brief.rewardUntil}}">至 {{brief.rewardUntil}}</view><view wx:else>起可兑奖</view></view>
   </view>
-  <view class="brief-note">创作费、发布费和已核定的点赞奖励，分别计入下一周一的结算。</view>
+  <view class="brief-note">任务费用和已核定的点赞奖励，分别计入下一周一的结算。</view>
   <block wx:if="{{task.restrictions}}">
     <view class="brief-heading">注意</view>
     <view class="brief-copy">{{task.restrictions}}</view>
@@ -70,7 +72,7 @@
 <view class="brief-footer">
   <view wx:if="{{actionError}}" class="brief-error" aria-role="alert">{{actionError}}</view>
   <view class="brief-bar">
-    <view class="brief-total">创作 + 发布<text>¥{{task.baseAmount}}</text></view>
-    <button class="brief-claim" loading="{{busy}}" bindtap="claim" disabled="{{busy || (!work && (!online || creativeBlocked || used >= limit))}}">{{work ? '去做（' + work.label + '）' : !online ? '暂停领取' : creativeBlocked ? '今天已领分发任务' : used >= limit ? '今日创作名额已领满' : '领取任务'}}</button>
+    <view class="brief-total">{{task.publish_fen !== '0' ? '创作 + 发布' : '创作费'}}<text>¥{{task.baseAmount}}</text></view>
+    <button class="brief-claim" loading="{{busy}}" bindtap="claim" disabled="{{busy || (!work && (!online || (task.claim_limit && task.claimed >= task.claim_limit) || creativeBlocked || used >= limit))}}">{{work ? '去做（' + work.label + '）' : !online ? '暂停领取' : task.claim_limit && task.claimed >= task.claim_limit ? '该任务已领满' : creativeBlocked ? '今天已领分发任务' : used >= limit ? '今日创作名额已领满' : '领取任务'}}</button>
   </view>
 </view>

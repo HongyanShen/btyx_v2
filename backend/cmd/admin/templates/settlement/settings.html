@@ -19,6 +19,15 @@
         <fieldset aria-labelledby="shared-quota-title" {{if not .CanEdit}}disabled{{end}}>
           <label><span>允许同日领取分发和创作任务<small>关闭后，每人当天只能领其中一类，各类每日名额按下方设置。</small></span><input type="checkbox" name="allow_mixed_claims" value="true" {{if .AllowMixedClaims}}checked{{end}}></label>
           <input type="hidden" name="allow_mixed_claims" value="false">
+          <label>分发任务可取消时间<select name="distribution_cancel"><option value="off" {{if eq .DistributionCancel "off"}}selected{{end}}>不允许</option><option value="before_screenshot" {{if eq .DistributionCancel "before_screenshot"}}selected{{end}}>提交截图前</option><option value="before_link" {{if eq .DistributionCancel "before_link"}}selected{{end}}>首次提交链接前</option></select></label>
+          <label>创作任务可取消时间<select name="creative_cancel"><option value="off" {{if eq .CreativeCancel "off"}}selected{{end}}>不允许</option><option value="before_draft" {{if eq .CreativeCancel "before_draft"}}selected{{end}}>提交创作作品前</option><option value="before_link" {{if eq .CreativeCancel "before_link"}}selected{{end}}>首次提交链接前</option></select></label>
+          <label>允许分发员取消手动指派<select name="cancel_assigned"><option value="true" {{if .CancelAssigned}}selected{{end}}>是</option><option value="false" {{if not .CancelAssigned}}selected{{end}}>否</option></select></label>
+          <label>允许取消后重新领取同一任务<select name="reclaim_same"><option value="true" {{if .ReclaimSame}}selected{{end}}>是</option><option value="false" {{if not .ReclaimSame}}selected{{end}}>否</option></select></label>
+          <label>允许驳回后再次申诉<select name="repeat_appeal"><option value="true" {{if .RepeatAppeal}}selected{{end}}>是</option><option value="false" {{if not .RepeatAppeal}}selected{{end}}>否</option></select></label>
+          <label>允许原任务与重派任务分别结算<select name="pay_both"><option value="true" {{if .PayBoth}}selected{{end}}>是</option><option value="false" {{if not .PayBoth}}selected{{end}}>否</option></select></label>
+          <label>每人每平台分发账号上限<input type="number" name="account_limit" min="1" value="{{.AccountLimit}}" required></label>
+          {{$start := .WithdrawalStart}}{{$end := .WithdrawalEnd}}
+          <label>提现开放时间（北京时间）<select name="withdrawal_start" aria-label="提现起始星期">{{range $.Weekdays}}<option value="{{.Number}}" {{if eq .Number $start}}selected{{end}}>{{.Name}}</option>{{end}}</select>至<select name="withdrawal_end" aria-label="提现结束星期">{{range $.Weekdays}}<option value="{{.Number}}" {{if eq .Number $end}}selected{{end}}>{{.Name}}</option>{{end}}</select></label>
         </fieldset>
       </section>
       <section class="settings-group">

@@ -79,6 +79,11 @@ func Deleted(v bool) predicate.Task {
 	return predicate.Task(sql.FieldEQ(FieldDeleted, v))
 }
 
+// ProjectCode applies equality check predicate on the "project_code" field. It's identical to ProjectCodeEQ.
+func ProjectCode(v string) predicate.Task {
+	return predicate.Task(sql.FieldEQ(FieldProjectCode, v))
+}
+
 // DisplayNumber applies equality check predicate on the "display_number" field. It's identical to DisplayNumberEQ.
 func DisplayNumber(v int64) predicate.Task {
 	return predicate.Task(sql.FieldEQ(FieldDisplayNumber, v))
@@ -187,6 +192,81 @@ func DeletedEQ(v bool) predicate.Task {
 // DeletedNEQ applies the NEQ predicate on the "deleted" field.
 func DeletedNEQ(v bool) predicate.Task {
 	return predicate.Task(sql.FieldNEQ(FieldDeleted, v))
+}
+
+// ProjectCodeEQ applies the EQ predicate on the "project_code" field.
+func ProjectCodeEQ(v string) predicate.Task {
+	return predicate.Task(sql.FieldEQ(FieldProjectCode, v))
+}
+
+// ProjectCodeNEQ applies the NEQ predicate on the "project_code" field.
+func ProjectCodeNEQ(v string) predicate.Task {
+	return predicate.Task(sql.FieldNEQ(FieldProjectCode, v))
+}
+
+// ProjectCodeIn applies the In predicate on the "project_code" field.
+func ProjectCodeIn(vs ...string) predicate.Task {
+	return predicate.Task(sql.FieldIn(FieldProjectCode, vs...))
+}
+
+// ProjectCodeNotIn applies the NotIn predicate on the "project_code" field.
+func ProjectCodeNotIn(vs ...string) predicate.Task {
+	return predicate.Task(sql.FieldNotIn(FieldProjectCode, vs...))
+}
+
+// ProjectCodeGT applies the GT predicate on the "project_code" field.
+func ProjectCodeGT(v string) predicate.Task {
+	return predicate.Task(sql.FieldGT(FieldProjectCode, v))
+}
+
+// ProjectCodeGTE applies the GTE predicate on the "project_code" field.
+func ProjectCodeGTE(v string) predicate.Task {
+	return predicate.Task(sql.FieldGTE(FieldProjectCode, v))
+}
+
+// ProjectCodeLT applies the LT predicate on the "project_code" field.
+func ProjectCodeLT(v string) predicate.Task {
+	return predicate.Task(sql.FieldLT(FieldProjectCode, v))
+}
+
+// ProjectCodeLTE applies the LTE predicate on the "project_code" field.
+func ProjectCodeLTE(v string) predicate.Task {
+	return predicate.Task(sql.FieldLTE(FieldProjectCode, v))
+}
+
+// ProjectCodeContains applies the Contains predicate on the "project_code" field.
+func ProjectCodeContains(v string) predicate.Task {
+	return predicate.Task(sql.FieldContains(FieldProjectCode, v))
+}
+
+// ProjectCodeHasPrefix applies the HasPrefix predicate on the "project_code" field.
+func ProjectCodeHasPrefix(v string) predicate.Task {
+	return predicate.Task(sql.FieldHasPrefix(FieldProjectCode, v))
+}
+
+// ProjectCodeHasSuffix applies the HasSuffix predicate on the "project_code" field.
+func ProjectCodeHasSuffix(v string) predicate.Task {
+	return predicate.Task(sql.FieldHasSuffix(FieldProjectCode, v))
+}
+
+// ProjectCodeIsNil applies the IsNil predicate on the "project_code" field.
+func ProjectCodeIsNil() predicate.Task {
+	return predicate.Task(sql.FieldIsNull(FieldProjectCode))
+}
+
+// ProjectCodeNotNil applies the NotNil predicate on the "project_code" field.
+func ProjectCodeNotNil() predicate.Task {
+	return predicate.Task(sql.FieldNotNull(FieldProjectCode))
+}
+
+// ProjectCodeEqualFold applies the EqualFold predicate on the "project_code" field.
+func ProjectCodeEqualFold(v string) predicate.Task {
+	return predicate.Task(sql.FieldEqualFold(FieldProjectCode, v))
+}
+
+// ProjectCodeContainsFold applies the ContainsFold predicate on the "project_code" field.
+func ProjectCodeContainsFold(v string) predicate.Task {
+	return predicate.Task(sql.FieldContainsFold(FieldProjectCode, v))
 }
 
 // DisplayNumberEQ applies the EQ predicate on the "display_number" field.

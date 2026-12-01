@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
+	"baituber.cn/yanxuan/v2/internal/integrations/okdata"
+	"baituber.cn/yanxuan/v2/internal/modules/accounts"
 
 	"baituber.cn/yanxuan/v2/ent"
 	"baituber.cn/yanxuan/v2/ent/assignment"
@@ -20,6 +22,28 @@ func (s *Service) Submit(ctx context.Context, userID, id string, input SubmitInp
 		return err
 	}
 
+	owned, err := s.Client.Assignment.Query().Where(assignment.IDEQ(id), assignment.UserIDEQ(userID)).Only(ctx)
+	if err != nil {
+		return app.WrapMissing(err)
+	}
+
+	if !slices.Contains(owned.Platforms, input.Platform) {
+		return app.Invalid("此任务不要求该平台")
+	}
+
+	prior, err := s.Client.Submission.Query().Where(submission.AssignmentIDEQ(id), submission.PlatformEQ(input.Platform)).Only(ctx)
+	if err != nil && !ent.IsNotFound(err) {
+		return err
+	}
+
+	var post okdata.Post
+	if prior == nil || prior.URL != input.URL || prior.Status == enum.SubmissionRejected {
+		post, err = s.Accounts.Reader.Post(ctx, input.Platform, input.URL)
+		if err != nil {
+			return err
+		}
+	}
+
 	_, err = app.Transaction(ctx, s.Runtime, func(tx *ent.Tx) (bool, error) {
 		assignmentRecord, err := tx.Assignment.Query().
 			Where(assignment.IDEQ(id)).
@@ -29,7 +53,7 @@ func (s *Service) Submit(ctx context.Context, userID, id string, input SubmitInp
 			return false, app.NotFound()
 		}
 
-		if assignmentRecord.Status == enum.AssignmentRevoked || assignmentRecord.Status == enum.AssignmentExpired {
+		if assignmentRecord.Status == enum.AssignmentRevoked || assignmentRecord.Status == enum.AssignmentExpired || assignmentRecord.Status == enum.AssignmentNotPayable && assignmentRecord.Source == enum.SourceReissued {
 			return false, app.Conflict("任务已结束")
 		}
 
@@ -62,7 +86,11 @@ func (s *Service) Submit(ctx context.Context, userID, id string, input SubmitInp
 				return false, app.Conflict("已结算记录不可修改")
 			}
 
-			if old.Status == enum.SubmissionApproved || old.Status == enum.SubmissionWaived {
+			if old.Screenshot != "" && input.Screenshot == "" {
+				return false, app.Conflict("已提交的截图不可清空，请保留或替换截图")
+			}
+
+			if old.Status == enum.SubmissionApproved || old.Status == enum.SubmissionWaived || (old.Status == enum.SubmissionPending && old.URL == input.URL) {
 				if old.URL != input.URL {
 					return false, app.Conflict("已通过的作品不能替换")
 				}
@@ -71,8 +99,12 @@ func (s *Service) Submit(ctx context.Context, userID, id string, input SubmitInp
 					return true, nil
 				}
 
-				_, err = tx.Submission.UpdateOneID(old.ID).
-					SetScreenshot(input.Screenshot).
+				update := tx.Submission.UpdateOneID(old.ID).ClearPlaybackCount()
+				if old.Status == enum.SubmissionPending {
+					update.AddRevision(1)
+				}
+
+				_, err = update.SetScreenshot(input.Screenshot).
 					SetEligibleDate(eligibleDate).
 					SetSettlementEligibleAt(eligibleAt).
 					Save(ctx)
@@ -83,11 +115,25 @@ func (s *Service) Submit(ctx context.Context, userID, id string, input SubmitInp
 				return true, tasks.RefreshAssignment(ctx, tx, id)
 			}
 
-			if old.URL == input.URL && old.Screenshot == input.Screenshot && old.Status == enum.SubmissionPending {
-				return true, nil
+			if post.Author.ID == "" {
+				return false, app.Conflict("平台提交已更新，请刷新后重试")
+			}
+
+			if err := accounts.RequireAuthor(ctx, tx, userID, input.Platform, post); err != nil {
+				return false, err
 			}
 
 			_, err = tx.Submission.UpdateOneID(old.ID).
+				ClearPlaybackCount().
+				ClearObservedLikes().
+				ClearObservedComments().
+				ClearObservedFavorites().
+				ClearPublishedAt().
+				SetAuthorAccountID(post.Author.ID).
+				SetNillableObservedLikes(post.Metrics.Likes).
+				SetNillableObservedComments(post.Metrics.Comments).
+				SetNillableObservedFavorites(post.Metrics.Favorites).
+				SetNillablePublishedAt(post.PublishedAt).
 				SetURL(input.URL).
 				SetWorkKey(workID).
 				SetScreenshot(input.Screenshot).
@@ -115,7 +161,16 @@ func (s *Service) Submit(ctx context.Context, userID, id string, input SubmitInp
 				return false, app.Conflict("已过当天发布期限，请联系运营")
 			}
 
+			if err := accounts.RequireAuthor(ctx, tx, userID, input.Platform, post); err != nil {
+				return false, err
+			}
+
 			_, err = tx.Submission.Create().
+				SetAuthorAccountID(post.Author.ID).
+				SetNillableObservedLikes(post.Metrics.Likes).
+				SetNillableObservedComments(post.Metrics.Comments).
+				SetNillableObservedFavorites(post.Metrics.Favorites).
+				SetNillablePublishedAt(post.PublishedAt).
 				SetAssignmentID(id).
 				SetPlatform(input.Platform).
 				SetURL(input.URL).

@@ -106,6 +106,41 @@ func CreativeLimit(v int) predicate.MarketingSettings {
 	return predicate.MarketingSettings(sql.FieldEQ(FieldCreativeLimit, v))
 }
 
+// CancelAssigned applies equality check predicate on the "cancel_assigned" field. It's identical to CancelAssignedEQ.
+func CancelAssigned(v bool) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldEQ(FieldCancelAssigned, v))
+}
+
+// ReclaimSame applies equality check predicate on the "reclaim_same" field. It's identical to ReclaimSameEQ.
+func ReclaimSame(v bool) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldEQ(FieldReclaimSame, v))
+}
+
+// RepeatAppeal applies equality check predicate on the "repeat_appeal" field. It's identical to RepeatAppealEQ.
+func RepeatAppeal(v bool) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldEQ(FieldRepeatAppeal, v))
+}
+
+// PayBoth applies equality check predicate on the "pay_both" field. It's identical to PayBothEQ.
+func PayBoth(v bool) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldEQ(FieldPayBoth, v))
+}
+
+// AccountLimit applies equality check predicate on the "account_limit" field. It's identical to AccountLimitEQ.
+func AccountLimit(v int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldEQ(FieldAccountLimit, v))
+}
+
+// WithdrawalStart applies equality check predicate on the "withdrawal_start" field. It's identical to WithdrawalStartEQ.
+func WithdrawalStart(v int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldEQ(FieldWithdrawalStart, v))
+}
+
+// WithdrawalEnd applies equality check predicate on the "withdrawal_end" field. It's identical to WithdrawalEndEQ.
+func WithdrawalEnd(v int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldEQ(FieldWithdrawalEnd, v))
+}
+
 // AllowMixedClaims applies equality check predicate on the "allow_mixed_claims" field. It's identical to AllowMixedClaimsEQ.
 func AllowMixedClaims(v bool) predicate.MarketingSettings {
 	return predicate.MarketingSettings(sql.FieldEQ(FieldAllowMixedClaims, v))
@@ -439,6 +474,226 @@ func CreativeLimitLT(v int) predicate.MarketingSettings {
 // CreativeLimitLTE applies the LTE predicate on the "creative_limit" field.
 func CreativeLimitLTE(v int) predicate.MarketingSettings {
 	return predicate.MarketingSettings(sql.FieldLTE(FieldCreativeLimit, v))
+}
+
+// DistributionCancelEQ applies the EQ predicate on the "distribution_cancel" field.
+func DistributionCancelEQ(v enum.CancelPoint) predicate.MarketingSettings {
+	vc := v
+	return predicate.MarketingSettings(sql.FieldEQ(FieldDistributionCancel, vc))
+}
+
+// DistributionCancelNEQ applies the NEQ predicate on the "distribution_cancel" field.
+func DistributionCancelNEQ(v enum.CancelPoint) predicate.MarketingSettings {
+	vc := v
+	return predicate.MarketingSettings(sql.FieldNEQ(FieldDistributionCancel, vc))
+}
+
+// DistributionCancelIn applies the In predicate on the "distribution_cancel" field.
+func DistributionCancelIn(vs ...enum.CancelPoint) predicate.MarketingSettings {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.MarketingSettings(sql.FieldIn(FieldDistributionCancel, v...))
+}
+
+// DistributionCancelNotIn applies the NotIn predicate on the "distribution_cancel" field.
+func DistributionCancelNotIn(vs ...enum.CancelPoint) predicate.MarketingSettings {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.MarketingSettings(sql.FieldNotIn(FieldDistributionCancel, v...))
+}
+
+// CreativeCancelEQ applies the EQ predicate on the "creative_cancel" field.
+func CreativeCancelEQ(v enum.CancelPoint) predicate.MarketingSettings {
+	vc := v
+	return predicate.MarketingSettings(sql.FieldEQ(FieldCreativeCancel, vc))
+}
+
+// CreativeCancelNEQ applies the NEQ predicate on the "creative_cancel" field.
+func CreativeCancelNEQ(v enum.CancelPoint) predicate.MarketingSettings {
+	vc := v
+	return predicate.MarketingSettings(sql.FieldNEQ(FieldCreativeCancel, vc))
+}
+
+// CreativeCancelIn applies the In predicate on the "creative_cancel" field.
+func CreativeCancelIn(vs ...enum.CancelPoint) predicate.MarketingSettings {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.MarketingSettings(sql.FieldIn(FieldCreativeCancel, v...))
+}
+
+// CreativeCancelNotIn applies the NotIn predicate on the "creative_cancel" field.
+func CreativeCancelNotIn(vs ...enum.CancelPoint) predicate.MarketingSettings {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.MarketingSettings(sql.FieldNotIn(FieldCreativeCancel, v...))
+}
+
+// CancelAssignedEQ applies the EQ predicate on the "cancel_assigned" field.
+func CancelAssignedEQ(v bool) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldEQ(FieldCancelAssigned, v))
+}
+
+// CancelAssignedNEQ applies the NEQ predicate on the "cancel_assigned" field.
+func CancelAssignedNEQ(v bool) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldNEQ(FieldCancelAssigned, v))
+}
+
+// ReclaimSameEQ applies the EQ predicate on the "reclaim_same" field.
+func ReclaimSameEQ(v bool) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldEQ(FieldReclaimSame, v))
+}
+
+// ReclaimSameNEQ applies the NEQ predicate on the "reclaim_same" field.
+func ReclaimSameNEQ(v bool) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldNEQ(FieldReclaimSame, v))
+}
+
+// RepeatAppealEQ applies the EQ predicate on the "repeat_appeal" field.
+func RepeatAppealEQ(v bool) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldEQ(FieldRepeatAppeal, v))
+}
+
+// RepeatAppealNEQ applies the NEQ predicate on the "repeat_appeal" field.
+func RepeatAppealNEQ(v bool) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldNEQ(FieldRepeatAppeal, v))
+}
+
+// PayBothEQ applies the EQ predicate on the "pay_both" field.
+func PayBothEQ(v bool) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldEQ(FieldPayBoth, v))
+}
+
+// PayBothNEQ applies the NEQ predicate on the "pay_both" field.
+func PayBothNEQ(v bool) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldNEQ(FieldPayBoth, v))
+}
+
+// AccountLimitEQ applies the EQ predicate on the "account_limit" field.
+func AccountLimitEQ(v int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldEQ(FieldAccountLimit, v))
+}
+
+// AccountLimitNEQ applies the NEQ predicate on the "account_limit" field.
+func AccountLimitNEQ(v int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldNEQ(FieldAccountLimit, v))
+}
+
+// AccountLimitIn applies the In predicate on the "account_limit" field.
+func AccountLimitIn(vs ...int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldIn(FieldAccountLimit, vs...))
+}
+
+// AccountLimitNotIn applies the NotIn predicate on the "account_limit" field.
+func AccountLimitNotIn(vs ...int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldNotIn(FieldAccountLimit, vs...))
+}
+
+// AccountLimitGT applies the GT predicate on the "account_limit" field.
+func AccountLimitGT(v int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldGT(FieldAccountLimit, v))
+}
+
+// AccountLimitGTE applies the GTE predicate on the "account_limit" field.
+func AccountLimitGTE(v int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldGTE(FieldAccountLimit, v))
+}
+
+// AccountLimitLT applies the LT predicate on the "account_limit" field.
+func AccountLimitLT(v int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldLT(FieldAccountLimit, v))
+}
+
+// AccountLimitLTE applies the LTE predicate on the "account_limit" field.
+func AccountLimitLTE(v int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldLTE(FieldAccountLimit, v))
+}
+
+// WithdrawalStartEQ applies the EQ predicate on the "withdrawal_start" field.
+func WithdrawalStartEQ(v int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldEQ(FieldWithdrawalStart, v))
+}
+
+// WithdrawalStartNEQ applies the NEQ predicate on the "withdrawal_start" field.
+func WithdrawalStartNEQ(v int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldNEQ(FieldWithdrawalStart, v))
+}
+
+// WithdrawalStartIn applies the In predicate on the "withdrawal_start" field.
+func WithdrawalStartIn(vs ...int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldIn(FieldWithdrawalStart, vs...))
+}
+
+// WithdrawalStartNotIn applies the NotIn predicate on the "withdrawal_start" field.
+func WithdrawalStartNotIn(vs ...int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldNotIn(FieldWithdrawalStart, vs...))
+}
+
+// WithdrawalStartGT applies the GT predicate on the "withdrawal_start" field.
+func WithdrawalStartGT(v int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldGT(FieldWithdrawalStart, v))
+}
+
+// WithdrawalStartGTE applies the GTE predicate on the "withdrawal_start" field.
+func WithdrawalStartGTE(v int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldGTE(FieldWithdrawalStart, v))
+}
+
+// WithdrawalStartLT applies the LT predicate on the "withdrawal_start" field.
+func WithdrawalStartLT(v int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldLT(FieldWithdrawalStart, v))
+}
+
+// WithdrawalStartLTE applies the LTE predicate on the "withdrawal_start" field.
+func WithdrawalStartLTE(v int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldLTE(FieldWithdrawalStart, v))
+}
+
+// WithdrawalEndEQ applies the EQ predicate on the "withdrawal_end" field.
+func WithdrawalEndEQ(v int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldEQ(FieldWithdrawalEnd, v))
+}
+
+// WithdrawalEndNEQ applies the NEQ predicate on the "withdrawal_end" field.
+func WithdrawalEndNEQ(v int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldNEQ(FieldWithdrawalEnd, v))
+}
+
+// WithdrawalEndIn applies the In predicate on the "withdrawal_end" field.
+func WithdrawalEndIn(vs ...int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldIn(FieldWithdrawalEnd, vs...))
+}
+
+// WithdrawalEndNotIn applies the NotIn predicate on the "withdrawal_end" field.
+func WithdrawalEndNotIn(vs ...int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldNotIn(FieldWithdrawalEnd, vs...))
+}
+
+// WithdrawalEndGT applies the GT predicate on the "withdrawal_end" field.
+func WithdrawalEndGT(v int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldGT(FieldWithdrawalEnd, v))
+}
+
+// WithdrawalEndGTE applies the GTE predicate on the "withdrawal_end" field.
+func WithdrawalEndGTE(v int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldGTE(FieldWithdrawalEnd, v))
+}
+
+// WithdrawalEndLT applies the LT predicate on the "withdrawal_end" field.
+func WithdrawalEndLT(v int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldLT(FieldWithdrawalEnd, v))
+}
+
+// WithdrawalEndLTE applies the LTE predicate on the "withdrawal_end" field.
+func WithdrawalEndLTE(v int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldLTE(FieldWithdrawalEnd, v))
 }
 
 // AllowMixedClaimsEQ applies the EQ predicate on the "allow_mixed_claims" field.

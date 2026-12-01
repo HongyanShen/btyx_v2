@@ -150,7 +150,13 @@ func (s *Service) CreateTask(ctx context.Context, actorID string, input TaskInpu
 			}
 		}
 
+		projectCode, err := displaynumber.NextProjectCode(ctx, tx, input.Project)
+		if err != nil {
+			return VersionDTO{}, err
+		}
+
 		taskRecord, err := tx.Task.Create().
+			SetProjectCode(projectCode).
 			SetDisplayNumber(number).
 			SetCreatorID(actorID).
 			Save(ctx)
@@ -170,7 +176,7 @@ func (s *Service) CreateTask(ctx context.Context, actorID string, input TaskInpu
 			return VersionDTO{}, err
 		}
 
-		code, err := DisplayCode(taskRecord.DisplayNumber)
+		code, err := DisplayCode(taskRecord.DisplayNumber, taskRecord.ProjectCode)
 		if err != nil {
 			return VersionDTO{}, err
 		}
@@ -229,7 +235,7 @@ func (s *Service) PublishVersion(ctx context.Context, actorID, taskID string, in
 			return VersionDTO{}, err
 		}
 
-		code, err := DisplayCode(taskRecord.DisplayNumber)
+		code, err := DisplayCode(taskRecord.DisplayNumber, taskRecord.ProjectCode)
 		if err != nil {
 			return VersionDTO{}, err
 		}

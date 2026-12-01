@@ -120,6 +120,10 @@ test("a rejected application prefills its accounts and lets the owner reuse both
       front_file_id: "previous-front",
       back_file_id: "previous-back",
     };
+    await page.submit();
+    assert.match(page.data.error, /手机号/);
+    assert.equal(page.data.agreementOpen, false);
+    page.data.phone = "13800000000";
     agreementUnavailable = true;
     const attempt = page.submit();
     assert.equal(page.data.agreementOpen, false);
@@ -151,6 +155,7 @@ test("a rejected application prefills its accounts and lets the owner reuse both
 
     await page.confirmEnrollment();
     assert.deepEqual(submissions[1], {
+      phone: "13800000000",
       douyin: "douyin-owner",
       xhs: "xhs_2026",
       agreement_id: "agreement-two",

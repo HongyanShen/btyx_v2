@@ -51,7 +51,7 @@ func newAdminRouter(services *business.Service, secureCookies bool) (*gin.Engine
 		"enrollmentLink":     enrollmentLink,
 		"reviewLink":         reviewLink,
 		"queryEscape":        url.QueryEscape,
-		"watermarkTiles":     func() [48]struct{} { return [48]struct{}{} },
+		"pageWatermark":      pageWatermark,
 		"settlementLink":     settlementLink,
 		"marketingLink":      marketingLink,
 		"textBoundary":       func() template.HTML { return "<!---->" },
@@ -89,9 +89,12 @@ func newAdminRouter(services *business.Service, secureCookies bool) (*gin.Engine
 	protected.POST("/contents", admin.saveContent)
 	protected.POST("/contents/:id/tags", admin.saveContent)
 	protected.POST("/users/manage/:id/block", admin.saveDistributorBlock)
+	protected.POST("/users/manage/:id/accounts", admin.saveDistributorAccount)
 	protected.POST("/users/:id/review", admin.saveEnrollment)
 	protected.POST("/users/tags", admin.updateEnrollmentTag)
 	protected.POST("/users/tags/:id/:action", admin.updateEnrollmentTag)
+	protected.POST("/reports/statistics/:id/playback", admin.recordPlayback)
+	protected.POST("/traffic-appeals/:id/review", admin.decideAppeal)
 	protected.POST("/reviews/:id/:action", admin.saveReview)
 	protected.POST("/settlements", admin.confirmSettlement)
 	protected.POST(distributionSettingsPath+"/marketing", admin.saveDispatchControls)

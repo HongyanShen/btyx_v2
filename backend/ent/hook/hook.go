@@ -141,6 +141,18 @@ func (f CreativeWorkFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CreativeWorkMutation", m)
 }
 
+// The DistributionAccountFunc type is an adapter to allow the use of ordinary
+// function as DistributionAccount mutator.
+type DistributionAccountFunc func(context.Context, *ent.DistributionAccountMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f DistributionAccountFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.DistributionAccountMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.DistributionAccountMutation", m)
+}
+
 // The FeedbackFunc type is an adapter to allow the use of ordinary
 // function as Feedback mutator.
 type FeedbackFunc func(context.Context, *ent.FeedbackMutation) (ent.Value, error)
@@ -163,6 +175,18 @@ func (f FileObjectFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, 
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.FileObjectMutation", m)
+}
+
+// The IdentityReservationFunc type is an adapter to allow the use of ordinary
+// function as IdentityReservation mutator.
+type IdentityReservationFunc func(context.Context, *ent.IdentityReservationMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f IdentityReservationFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.IdentityReservationMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.IdentityReservationMutation", m)
 }
 
 // The JobFunc type is an adapter to allow the use of ordinary
@@ -343,6 +367,18 @@ func (f TaskVersionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value,
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.TaskVersionMutation", m)
+}
+
+// The TrafficAppealFunc type is an adapter to allow the use of ordinary
+// function as TrafficAppeal mutator.
+type TrafficAppealFunc func(context.Context, *ent.TrafficAppealMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f TrafficAppealFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.TrafficAppealMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.TrafficAppealMutation", m)
 }
 
 // The UserFunc type is an adapter to allow the use of ordinary

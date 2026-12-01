@@ -121,6 +121,132 @@ func (_c *MarketingSettingsCreate) SetNillableCreativeLimit(v *int) *MarketingSe
 	return _c
 }
 
+// SetDistributionCancel sets the "distribution_cancel" field.
+func (_c *MarketingSettingsCreate) SetDistributionCancel(v enum.CancelPoint) *MarketingSettingsCreate {
+	_c.mutation.SetDistributionCancel(v)
+	return _c
+}
+
+// SetNillableDistributionCancel sets the "distribution_cancel" field if the given value is not nil.
+func (_c *MarketingSettingsCreate) SetNillableDistributionCancel(v *enum.CancelPoint) *MarketingSettingsCreate {
+	if v != nil {
+		_c.SetDistributionCancel(*v)
+	}
+	return _c
+}
+
+// SetCreativeCancel sets the "creative_cancel" field.
+func (_c *MarketingSettingsCreate) SetCreativeCancel(v enum.CancelPoint) *MarketingSettingsCreate {
+	_c.mutation.SetCreativeCancel(v)
+	return _c
+}
+
+// SetNillableCreativeCancel sets the "creative_cancel" field if the given value is not nil.
+func (_c *MarketingSettingsCreate) SetNillableCreativeCancel(v *enum.CancelPoint) *MarketingSettingsCreate {
+	if v != nil {
+		_c.SetCreativeCancel(*v)
+	}
+	return _c
+}
+
+// SetCancelAssigned sets the "cancel_assigned" field.
+func (_c *MarketingSettingsCreate) SetCancelAssigned(v bool) *MarketingSettingsCreate {
+	_c.mutation.SetCancelAssigned(v)
+	return _c
+}
+
+// SetNillableCancelAssigned sets the "cancel_assigned" field if the given value is not nil.
+func (_c *MarketingSettingsCreate) SetNillableCancelAssigned(v *bool) *MarketingSettingsCreate {
+	if v != nil {
+		_c.SetCancelAssigned(*v)
+	}
+	return _c
+}
+
+// SetReclaimSame sets the "reclaim_same" field.
+func (_c *MarketingSettingsCreate) SetReclaimSame(v bool) *MarketingSettingsCreate {
+	_c.mutation.SetReclaimSame(v)
+	return _c
+}
+
+// SetNillableReclaimSame sets the "reclaim_same" field if the given value is not nil.
+func (_c *MarketingSettingsCreate) SetNillableReclaimSame(v *bool) *MarketingSettingsCreate {
+	if v != nil {
+		_c.SetReclaimSame(*v)
+	}
+	return _c
+}
+
+// SetRepeatAppeal sets the "repeat_appeal" field.
+func (_c *MarketingSettingsCreate) SetRepeatAppeal(v bool) *MarketingSettingsCreate {
+	_c.mutation.SetRepeatAppeal(v)
+	return _c
+}
+
+// SetNillableRepeatAppeal sets the "repeat_appeal" field if the given value is not nil.
+func (_c *MarketingSettingsCreate) SetNillableRepeatAppeal(v *bool) *MarketingSettingsCreate {
+	if v != nil {
+		_c.SetRepeatAppeal(*v)
+	}
+	return _c
+}
+
+// SetPayBoth sets the "pay_both" field.
+func (_c *MarketingSettingsCreate) SetPayBoth(v bool) *MarketingSettingsCreate {
+	_c.mutation.SetPayBoth(v)
+	return _c
+}
+
+// SetNillablePayBoth sets the "pay_both" field if the given value is not nil.
+func (_c *MarketingSettingsCreate) SetNillablePayBoth(v *bool) *MarketingSettingsCreate {
+	if v != nil {
+		_c.SetPayBoth(*v)
+	}
+	return _c
+}
+
+// SetAccountLimit sets the "account_limit" field.
+func (_c *MarketingSettingsCreate) SetAccountLimit(v int) *MarketingSettingsCreate {
+	_c.mutation.SetAccountLimit(v)
+	return _c
+}
+
+// SetNillableAccountLimit sets the "account_limit" field if the given value is not nil.
+func (_c *MarketingSettingsCreate) SetNillableAccountLimit(v *int) *MarketingSettingsCreate {
+	if v != nil {
+		_c.SetAccountLimit(*v)
+	}
+	return _c
+}
+
+// SetWithdrawalStart sets the "withdrawal_start" field.
+func (_c *MarketingSettingsCreate) SetWithdrawalStart(v int) *MarketingSettingsCreate {
+	_c.mutation.SetWithdrawalStart(v)
+	return _c
+}
+
+// SetNillableWithdrawalStart sets the "withdrawal_start" field if the given value is not nil.
+func (_c *MarketingSettingsCreate) SetNillableWithdrawalStart(v *int) *MarketingSettingsCreate {
+	if v != nil {
+		_c.SetWithdrawalStart(*v)
+	}
+	return _c
+}
+
+// SetWithdrawalEnd sets the "withdrawal_end" field.
+func (_c *MarketingSettingsCreate) SetWithdrawalEnd(v int) *MarketingSettingsCreate {
+	_c.mutation.SetWithdrawalEnd(v)
+	return _c
+}
+
+// SetNillableWithdrawalEnd sets the "withdrawal_end" field if the given value is not nil.
+func (_c *MarketingSettingsCreate) SetNillableWithdrawalEnd(v *int) *MarketingSettingsCreate {
+	if v != nil {
+		_c.SetWithdrawalEnd(*v)
+	}
+	return _c
+}
+
 // SetAllowMixedClaims sets the "allow_mixed_claims" field.
 func (_c *MarketingSettingsCreate) SetAllowMixedClaims(v bool) *MarketingSettingsCreate {
 	_c.mutation.SetAllowMixedClaims(v)
@@ -362,6 +488,42 @@ func (_c *MarketingSettingsCreate) defaults() {
 		v := marketingsettings.DefaultCreativeLimit
 		_c.mutation.SetCreativeLimit(v)
 	}
+	if _, ok := _c.mutation.DistributionCancel(); !ok {
+		v := marketingsettings.DefaultDistributionCancel
+		_c.mutation.SetDistributionCancel(v)
+	}
+	if _, ok := _c.mutation.CreativeCancel(); !ok {
+		v := marketingsettings.DefaultCreativeCancel
+		_c.mutation.SetCreativeCancel(v)
+	}
+	if _, ok := _c.mutation.CancelAssigned(); !ok {
+		v := marketingsettings.DefaultCancelAssigned
+		_c.mutation.SetCancelAssigned(v)
+	}
+	if _, ok := _c.mutation.ReclaimSame(); !ok {
+		v := marketingsettings.DefaultReclaimSame
+		_c.mutation.SetReclaimSame(v)
+	}
+	if _, ok := _c.mutation.RepeatAppeal(); !ok {
+		v := marketingsettings.DefaultRepeatAppeal
+		_c.mutation.SetRepeatAppeal(v)
+	}
+	if _, ok := _c.mutation.PayBoth(); !ok {
+		v := marketingsettings.DefaultPayBoth
+		_c.mutation.SetPayBoth(v)
+	}
+	if _, ok := _c.mutation.AccountLimit(); !ok {
+		v := marketingsettings.DefaultAccountLimit
+		_c.mutation.SetAccountLimit(v)
+	}
+	if _, ok := _c.mutation.WithdrawalStart(); !ok {
+		v := marketingsettings.DefaultWithdrawalStart
+		_c.mutation.SetWithdrawalStart(v)
+	}
+	if _, ok := _c.mutation.WithdrawalEnd(); !ok {
+		v := marketingsettings.DefaultWithdrawalEnd
+		_c.mutation.SetWithdrawalEnd(v)
+	}
 	if _, ok := _c.mutation.AllowMixedClaims(); !ok {
 		v := marketingsettings.DefaultAllowMixedClaims
 		_c.mutation.SetAllowMixedClaims(v)
@@ -450,6 +612,58 @@ func (_c *MarketingSettingsCreate) check() error {
 	if v, ok := _c.mutation.CreativeLimit(); ok {
 		if err := marketingsettings.CreativeLimitValidator(v); err != nil {
 			return &ValidationError{Name: "creative_limit", err: fmt.Errorf(`ent: validator failed for field "MarketingSettings.creative_limit": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.DistributionCancel(); !ok {
+		return &ValidationError{Name: "distribution_cancel", err: errors.New(`ent: missing required field "MarketingSettings.distribution_cancel"`)}
+	}
+	if v, ok := _c.mutation.DistributionCancel(); ok {
+		if err := marketingsettings.DistributionCancelValidator(v); err != nil {
+			return &ValidationError{Name: "distribution_cancel", err: fmt.Errorf(`ent: validator failed for field "MarketingSettings.distribution_cancel": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.CreativeCancel(); !ok {
+		return &ValidationError{Name: "creative_cancel", err: errors.New(`ent: missing required field "MarketingSettings.creative_cancel"`)}
+	}
+	if v, ok := _c.mutation.CreativeCancel(); ok {
+		if err := marketingsettings.CreativeCancelValidator(v); err != nil {
+			return &ValidationError{Name: "creative_cancel", err: fmt.Errorf(`ent: validator failed for field "MarketingSettings.creative_cancel": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.CancelAssigned(); !ok {
+		return &ValidationError{Name: "cancel_assigned", err: errors.New(`ent: missing required field "MarketingSettings.cancel_assigned"`)}
+	}
+	if _, ok := _c.mutation.ReclaimSame(); !ok {
+		return &ValidationError{Name: "reclaim_same", err: errors.New(`ent: missing required field "MarketingSettings.reclaim_same"`)}
+	}
+	if _, ok := _c.mutation.RepeatAppeal(); !ok {
+		return &ValidationError{Name: "repeat_appeal", err: errors.New(`ent: missing required field "MarketingSettings.repeat_appeal"`)}
+	}
+	if _, ok := _c.mutation.PayBoth(); !ok {
+		return &ValidationError{Name: "pay_both", err: errors.New(`ent: missing required field "MarketingSettings.pay_both"`)}
+	}
+	if _, ok := _c.mutation.AccountLimit(); !ok {
+		return &ValidationError{Name: "account_limit", err: errors.New(`ent: missing required field "MarketingSettings.account_limit"`)}
+	}
+	if v, ok := _c.mutation.AccountLimit(); ok {
+		if err := marketingsettings.AccountLimitValidator(v); err != nil {
+			return &ValidationError{Name: "account_limit", err: fmt.Errorf(`ent: validator failed for field "MarketingSettings.account_limit": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.WithdrawalStart(); !ok {
+		return &ValidationError{Name: "withdrawal_start", err: errors.New(`ent: missing required field "MarketingSettings.withdrawal_start"`)}
+	}
+	if v, ok := _c.mutation.WithdrawalStart(); ok {
+		if err := marketingsettings.WithdrawalStartValidator(v); err != nil {
+			return &ValidationError{Name: "withdrawal_start", err: fmt.Errorf(`ent: validator failed for field "MarketingSettings.withdrawal_start": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.WithdrawalEnd(); !ok {
+		return &ValidationError{Name: "withdrawal_end", err: errors.New(`ent: missing required field "MarketingSettings.withdrawal_end"`)}
+	}
+	if v, ok := _c.mutation.WithdrawalEnd(); ok {
+		if err := marketingsettings.WithdrawalEndValidator(v); err != nil {
+			return &ValidationError{Name: "withdrawal_end", err: fmt.Errorf(`ent: validator failed for field "MarketingSettings.withdrawal_end": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.AllowMixedClaims(); !ok {
@@ -570,6 +784,42 @@ func (_c *MarketingSettingsCreate) createSpec() (*MarketingSettings, *sqlgraph.C
 	if value, ok := _c.mutation.CreativeLimit(); ok {
 		_spec.SetField(marketingsettings.FieldCreativeLimit, field.TypeInt, value)
 		_node.CreativeLimit = value
+	}
+	if value, ok := _c.mutation.DistributionCancel(); ok {
+		_spec.SetField(marketingsettings.FieldDistributionCancel, field.TypeEnum, value)
+		_node.DistributionCancel = value
+	}
+	if value, ok := _c.mutation.CreativeCancel(); ok {
+		_spec.SetField(marketingsettings.FieldCreativeCancel, field.TypeEnum, value)
+		_node.CreativeCancel = value
+	}
+	if value, ok := _c.mutation.CancelAssigned(); ok {
+		_spec.SetField(marketingsettings.FieldCancelAssigned, field.TypeBool, value)
+		_node.CancelAssigned = value
+	}
+	if value, ok := _c.mutation.ReclaimSame(); ok {
+		_spec.SetField(marketingsettings.FieldReclaimSame, field.TypeBool, value)
+		_node.ReclaimSame = value
+	}
+	if value, ok := _c.mutation.RepeatAppeal(); ok {
+		_spec.SetField(marketingsettings.FieldRepeatAppeal, field.TypeBool, value)
+		_node.RepeatAppeal = value
+	}
+	if value, ok := _c.mutation.PayBoth(); ok {
+		_spec.SetField(marketingsettings.FieldPayBoth, field.TypeBool, value)
+		_node.PayBoth = value
+	}
+	if value, ok := _c.mutation.AccountLimit(); ok {
+		_spec.SetField(marketingsettings.FieldAccountLimit, field.TypeInt, value)
+		_node.AccountLimit = value
+	}
+	if value, ok := _c.mutation.WithdrawalStart(); ok {
+		_spec.SetField(marketingsettings.FieldWithdrawalStart, field.TypeInt, value)
+		_node.WithdrawalStart = value
+	}
+	if value, ok := _c.mutation.WithdrawalEnd(); ok {
+		_spec.SetField(marketingsettings.FieldWithdrawalEnd, field.TypeInt, value)
+		_node.WithdrawalEnd = value
 	}
 	if value, ok := _c.mutation.AllowMixedClaims(); ok {
 		_spec.SetField(marketingsettings.FieldAllowMixedClaims, field.TypeBool, value)
@@ -752,6 +1002,132 @@ func (u *MarketingSettingsUpsert) UpdateCreativeLimit() *MarketingSettingsUpsert
 // AddCreativeLimit adds v to the "creative_limit" field.
 func (u *MarketingSettingsUpsert) AddCreativeLimit(v int) *MarketingSettingsUpsert {
 	u.Add(marketingsettings.FieldCreativeLimit, v)
+	return u
+}
+
+// SetDistributionCancel sets the "distribution_cancel" field.
+func (u *MarketingSettingsUpsert) SetDistributionCancel(v enum.CancelPoint) *MarketingSettingsUpsert {
+	u.Set(marketingsettings.FieldDistributionCancel, v)
+	return u
+}
+
+// UpdateDistributionCancel sets the "distribution_cancel" field to the value that was provided on create.
+func (u *MarketingSettingsUpsert) UpdateDistributionCancel() *MarketingSettingsUpsert {
+	u.SetExcluded(marketingsettings.FieldDistributionCancel)
+	return u
+}
+
+// SetCreativeCancel sets the "creative_cancel" field.
+func (u *MarketingSettingsUpsert) SetCreativeCancel(v enum.CancelPoint) *MarketingSettingsUpsert {
+	u.Set(marketingsettings.FieldCreativeCancel, v)
+	return u
+}
+
+// UpdateCreativeCancel sets the "creative_cancel" field to the value that was provided on create.
+func (u *MarketingSettingsUpsert) UpdateCreativeCancel() *MarketingSettingsUpsert {
+	u.SetExcluded(marketingsettings.FieldCreativeCancel)
+	return u
+}
+
+// SetCancelAssigned sets the "cancel_assigned" field.
+func (u *MarketingSettingsUpsert) SetCancelAssigned(v bool) *MarketingSettingsUpsert {
+	u.Set(marketingsettings.FieldCancelAssigned, v)
+	return u
+}
+
+// UpdateCancelAssigned sets the "cancel_assigned" field to the value that was provided on create.
+func (u *MarketingSettingsUpsert) UpdateCancelAssigned() *MarketingSettingsUpsert {
+	u.SetExcluded(marketingsettings.FieldCancelAssigned)
+	return u
+}
+
+// SetReclaimSame sets the "reclaim_same" field.
+func (u *MarketingSettingsUpsert) SetReclaimSame(v bool) *MarketingSettingsUpsert {
+	u.Set(marketingsettings.FieldReclaimSame, v)
+	return u
+}
+
+// UpdateReclaimSame sets the "reclaim_same" field to the value that was provided on create.
+func (u *MarketingSettingsUpsert) UpdateReclaimSame() *MarketingSettingsUpsert {
+	u.SetExcluded(marketingsettings.FieldReclaimSame)
+	return u
+}
+
+// SetRepeatAppeal sets the "repeat_appeal" field.
+func (u *MarketingSettingsUpsert) SetRepeatAppeal(v bool) *MarketingSettingsUpsert {
+	u.Set(marketingsettings.FieldRepeatAppeal, v)
+	return u
+}
+
+// UpdateRepeatAppeal sets the "repeat_appeal" field to the value that was provided on create.
+func (u *MarketingSettingsUpsert) UpdateRepeatAppeal() *MarketingSettingsUpsert {
+	u.SetExcluded(marketingsettings.FieldRepeatAppeal)
+	return u
+}
+
+// SetPayBoth sets the "pay_both" field.
+func (u *MarketingSettingsUpsert) SetPayBoth(v bool) *MarketingSettingsUpsert {
+	u.Set(marketingsettings.FieldPayBoth, v)
+	return u
+}
+
+// UpdatePayBoth sets the "pay_both" field to the value that was provided on create.
+func (u *MarketingSettingsUpsert) UpdatePayBoth() *MarketingSettingsUpsert {
+	u.SetExcluded(marketingsettings.FieldPayBoth)
+	return u
+}
+
+// SetAccountLimit sets the "account_limit" field.
+func (u *MarketingSettingsUpsert) SetAccountLimit(v int) *MarketingSettingsUpsert {
+	u.Set(marketingsettings.FieldAccountLimit, v)
+	return u
+}
+
+// UpdateAccountLimit sets the "account_limit" field to the value that was provided on create.
+func (u *MarketingSettingsUpsert) UpdateAccountLimit() *MarketingSettingsUpsert {
+	u.SetExcluded(marketingsettings.FieldAccountLimit)
+	return u
+}
+
+// AddAccountLimit adds v to the "account_limit" field.
+func (u *MarketingSettingsUpsert) AddAccountLimit(v int) *MarketingSettingsUpsert {
+	u.Add(marketingsettings.FieldAccountLimit, v)
+	return u
+}
+
+// SetWithdrawalStart sets the "withdrawal_start" field.
+func (u *MarketingSettingsUpsert) SetWithdrawalStart(v int) *MarketingSettingsUpsert {
+	u.Set(marketingsettings.FieldWithdrawalStart, v)
+	return u
+}
+
+// UpdateWithdrawalStart sets the "withdrawal_start" field to the value that was provided on create.
+func (u *MarketingSettingsUpsert) UpdateWithdrawalStart() *MarketingSettingsUpsert {
+	u.SetExcluded(marketingsettings.FieldWithdrawalStart)
+	return u
+}
+
+// AddWithdrawalStart adds v to the "withdrawal_start" field.
+func (u *MarketingSettingsUpsert) AddWithdrawalStart(v int) *MarketingSettingsUpsert {
+	u.Add(marketingsettings.FieldWithdrawalStart, v)
+	return u
+}
+
+// SetWithdrawalEnd sets the "withdrawal_end" field.
+func (u *MarketingSettingsUpsert) SetWithdrawalEnd(v int) *MarketingSettingsUpsert {
+	u.Set(marketingsettings.FieldWithdrawalEnd, v)
+	return u
+}
+
+// UpdateWithdrawalEnd sets the "withdrawal_end" field to the value that was provided on create.
+func (u *MarketingSettingsUpsert) UpdateWithdrawalEnd() *MarketingSettingsUpsert {
+	u.SetExcluded(marketingsettings.FieldWithdrawalEnd)
+	return u
+}
+
+// AddWithdrawalEnd adds v to the "withdrawal_end" field.
+func (u *MarketingSettingsUpsert) AddWithdrawalEnd(v int) *MarketingSettingsUpsert {
+	u.Add(marketingsettings.FieldWithdrawalEnd, v)
 	return u
 }
 
@@ -1084,6 +1460,153 @@ func (u *MarketingSettingsUpsertOne) AddCreativeLimit(v int) *MarketingSettingsU
 func (u *MarketingSettingsUpsertOne) UpdateCreativeLimit() *MarketingSettingsUpsertOne {
 	return u.Update(func(s *MarketingSettingsUpsert) {
 		s.UpdateCreativeLimit()
+	})
+}
+
+// SetDistributionCancel sets the "distribution_cancel" field.
+func (u *MarketingSettingsUpsertOne) SetDistributionCancel(v enum.CancelPoint) *MarketingSettingsUpsertOne {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.SetDistributionCancel(v)
+	})
+}
+
+// UpdateDistributionCancel sets the "distribution_cancel" field to the value that was provided on create.
+func (u *MarketingSettingsUpsertOne) UpdateDistributionCancel() *MarketingSettingsUpsertOne {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.UpdateDistributionCancel()
+	})
+}
+
+// SetCreativeCancel sets the "creative_cancel" field.
+func (u *MarketingSettingsUpsertOne) SetCreativeCancel(v enum.CancelPoint) *MarketingSettingsUpsertOne {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.SetCreativeCancel(v)
+	})
+}
+
+// UpdateCreativeCancel sets the "creative_cancel" field to the value that was provided on create.
+func (u *MarketingSettingsUpsertOne) UpdateCreativeCancel() *MarketingSettingsUpsertOne {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.UpdateCreativeCancel()
+	})
+}
+
+// SetCancelAssigned sets the "cancel_assigned" field.
+func (u *MarketingSettingsUpsertOne) SetCancelAssigned(v bool) *MarketingSettingsUpsertOne {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.SetCancelAssigned(v)
+	})
+}
+
+// UpdateCancelAssigned sets the "cancel_assigned" field to the value that was provided on create.
+func (u *MarketingSettingsUpsertOne) UpdateCancelAssigned() *MarketingSettingsUpsertOne {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.UpdateCancelAssigned()
+	})
+}
+
+// SetReclaimSame sets the "reclaim_same" field.
+func (u *MarketingSettingsUpsertOne) SetReclaimSame(v bool) *MarketingSettingsUpsertOne {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.SetReclaimSame(v)
+	})
+}
+
+// UpdateReclaimSame sets the "reclaim_same" field to the value that was provided on create.
+func (u *MarketingSettingsUpsertOne) UpdateReclaimSame() *MarketingSettingsUpsertOne {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.UpdateReclaimSame()
+	})
+}
+
+// SetRepeatAppeal sets the "repeat_appeal" field.
+func (u *MarketingSettingsUpsertOne) SetRepeatAppeal(v bool) *MarketingSettingsUpsertOne {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.SetRepeatAppeal(v)
+	})
+}
+
+// UpdateRepeatAppeal sets the "repeat_appeal" field to the value that was provided on create.
+func (u *MarketingSettingsUpsertOne) UpdateRepeatAppeal() *MarketingSettingsUpsertOne {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.UpdateRepeatAppeal()
+	})
+}
+
+// SetPayBoth sets the "pay_both" field.
+func (u *MarketingSettingsUpsertOne) SetPayBoth(v bool) *MarketingSettingsUpsertOne {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.SetPayBoth(v)
+	})
+}
+
+// UpdatePayBoth sets the "pay_both" field to the value that was provided on create.
+func (u *MarketingSettingsUpsertOne) UpdatePayBoth() *MarketingSettingsUpsertOne {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.UpdatePayBoth()
+	})
+}
+
+// SetAccountLimit sets the "account_limit" field.
+func (u *MarketingSettingsUpsertOne) SetAccountLimit(v int) *MarketingSettingsUpsertOne {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.SetAccountLimit(v)
+	})
+}
+
+// AddAccountLimit adds v to the "account_limit" field.
+func (u *MarketingSettingsUpsertOne) AddAccountLimit(v int) *MarketingSettingsUpsertOne {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.AddAccountLimit(v)
+	})
+}
+
+// UpdateAccountLimit sets the "account_limit" field to the value that was provided on create.
+func (u *MarketingSettingsUpsertOne) UpdateAccountLimit() *MarketingSettingsUpsertOne {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.UpdateAccountLimit()
+	})
+}
+
+// SetWithdrawalStart sets the "withdrawal_start" field.
+func (u *MarketingSettingsUpsertOne) SetWithdrawalStart(v int) *MarketingSettingsUpsertOne {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.SetWithdrawalStart(v)
+	})
+}
+
+// AddWithdrawalStart adds v to the "withdrawal_start" field.
+func (u *MarketingSettingsUpsertOne) AddWithdrawalStart(v int) *MarketingSettingsUpsertOne {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.AddWithdrawalStart(v)
+	})
+}
+
+// UpdateWithdrawalStart sets the "withdrawal_start" field to the value that was provided on create.
+func (u *MarketingSettingsUpsertOne) UpdateWithdrawalStart() *MarketingSettingsUpsertOne {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.UpdateWithdrawalStart()
+	})
+}
+
+// SetWithdrawalEnd sets the "withdrawal_end" field.
+func (u *MarketingSettingsUpsertOne) SetWithdrawalEnd(v int) *MarketingSettingsUpsertOne {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.SetWithdrawalEnd(v)
+	})
+}
+
+// AddWithdrawalEnd adds v to the "withdrawal_end" field.
+func (u *MarketingSettingsUpsertOne) AddWithdrawalEnd(v int) *MarketingSettingsUpsertOne {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.AddWithdrawalEnd(v)
+	})
+}
+
+// UpdateWithdrawalEnd sets the "withdrawal_end" field to the value that was provided on create.
+func (u *MarketingSettingsUpsertOne) UpdateWithdrawalEnd() *MarketingSettingsUpsertOne {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.UpdateWithdrawalEnd()
 	})
 }
 
@@ -1613,6 +2136,153 @@ func (u *MarketingSettingsUpsertBulk) AddCreativeLimit(v int) *MarketingSettings
 func (u *MarketingSettingsUpsertBulk) UpdateCreativeLimit() *MarketingSettingsUpsertBulk {
 	return u.Update(func(s *MarketingSettingsUpsert) {
 		s.UpdateCreativeLimit()
+	})
+}
+
+// SetDistributionCancel sets the "distribution_cancel" field.
+func (u *MarketingSettingsUpsertBulk) SetDistributionCancel(v enum.CancelPoint) *MarketingSettingsUpsertBulk {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.SetDistributionCancel(v)
+	})
+}
+
+// UpdateDistributionCancel sets the "distribution_cancel" field to the value that was provided on create.
+func (u *MarketingSettingsUpsertBulk) UpdateDistributionCancel() *MarketingSettingsUpsertBulk {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.UpdateDistributionCancel()
+	})
+}
+
+// SetCreativeCancel sets the "creative_cancel" field.
+func (u *MarketingSettingsUpsertBulk) SetCreativeCancel(v enum.CancelPoint) *MarketingSettingsUpsertBulk {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.SetCreativeCancel(v)
+	})
+}
+
+// UpdateCreativeCancel sets the "creative_cancel" field to the value that was provided on create.
+func (u *MarketingSettingsUpsertBulk) UpdateCreativeCancel() *MarketingSettingsUpsertBulk {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.UpdateCreativeCancel()
+	})
+}
+
+// SetCancelAssigned sets the "cancel_assigned" field.
+func (u *MarketingSettingsUpsertBulk) SetCancelAssigned(v bool) *MarketingSettingsUpsertBulk {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.SetCancelAssigned(v)
+	})
+}
+
+// UpdateCancelAssigned sets the "cancel_assigned" field to the value that was provided on create.
+func (u *MarketingSettingsUpsertBulk) UpdateCancelAssigned() *MarketingSettingsUpsertBulk {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.UpdateCancelAssigned()
+	})
+}
+
+// SetReclaimSame sets the "reclaim_same" field.
+func (u *MarketingSettingsUpsertBulk) SetReclaimSame(v bool) *MarketingSettingsUpsertBulk {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.SetReclaimSame(v)
+	})
+}
+
+// UpdateReclaimSame sets the "reclaim_same" field to the value that was provided on create.
+func (u *MarketingSettingsUpsertBulk) UpdateReclaimSame() *MarketingSettingsUpsertBulk {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.UpdateReclaimSame()
+	})
+}
+
+// SetRepeatAppeal sets the "repeat_appeal" field.
+func (u *MarketingSettingsUpsertBulk) SetRepeatAppeal(v bool) *MarketingSettingsUpsertBulk {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.SetRepeatAppeal(v)
+	})
+}
+
+// UpdateRepeatAppeal sets the "repeat_appeal" field to the value that was provided on create.
+func (u *MarketingSettingsUpsertBulk) UpdateRepeatAppeal() *MarketingSettingsUpsertBulk {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.UpdateRepeatAppeal()
+	})
+}
+
+// SetPayBoth sets the "pay_both" field.
+func (u *MarketingSettingsUpsertBulk) SetPayBoth(v bool) *MarketingSettingsUpsertBulk {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.SetPayBoth(v)
+	})
+}
+
+// UpdatePayBoth sets the "pay_both" field to the value that was provided on create.
+func (u *MarketingSettingsUpsertBulk) UpdatePayBoth() *MarketingSettingsUpsertBulk {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.UpdatePayBoth()
+	})
+}
+
+// SetAccountLimit sets the "account_limit" field.
+func (u *MarketingSettingsUpsertBulk) SetAccountLimit(v int) *MarketingSettingsUpsertBulk {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.SetAccountLimit(v)
+	})
+}
+
+// AddAccountLimit adds v to the "account_limit" field.
+func (u *MarketingSettingsUpsertBulk) AddAccountLimit(v int) *MarketingSettingsUpsertBulk {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.AddAccountLimit(v)
+	})
+}
+
+// UpdateAccountLimit sets the "account_limit" field to the value that was provided on create.
+func (u *MarketingSettingsUpsertBulk) UpdateAccountLimit() *MarketingSettingsUpsertBulk {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.UpdateAccountLimit()
+	})
+}
+
+// SetWithdrawalStart sets the "withdrawal_start" field.
+func (u *MarketingSettingsUpsertBulk) SetWithdrawalStart(v int) *MarketingSettingsUpsertBulk {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.SetWithdrawalStart(v)
+	})
+}
+
+// AddWithdrawalStart adds v to the "withdrawal_start" field.
+func (u *MarketingSettingsUpsertBulk) AddWithdrawalStart(v int) *MarketingSettingsUpsertBulk {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.AddWithdrawalStart(v)
+	})
+}
+
+// UpdateWithdrawalStart sets the "withdrawal_start" field to the value that was provided on create.
+func (u *MarketingSettingsUpsertBulk) UpdateWithdrawalStart() *MarketingSettingsUpsertBulk {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.UpdateWithdrawalStart()
+	})
+}
+
+// SetWithdrawalEnd sets the "withdrawal_end" field.
+func (u *MarketingSettingsUpsertBulk) SetWithdrawalEnd(v int) *MarketingSettingsUpsertBulk {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.SetWithdrawalEnd(v)
+	})
+}
+
+// AddWithdrawalEnd adds v to the "withdrawal_end" field.
+func (u *MarketingSettingsUpsertBulk) AddWithdrawalEnd(v int) *MarketingSettingsUpsertBulk {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.AddWithdrawalEnd(v)
+	})
+}
+
+// UpdateWithdrawalEnd sets the "withdrawal_end" field to the value that was provided on create.
+func (u *MarketingSettingsUpsertBulk) UpdateWithdrawalEnd() *MarketingSettingsUpsertBulk {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.UpdateWithdrawalEnd()
 	})
 }
 

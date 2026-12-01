@@ -1,6 +1,7 @@
 package business
 
 import (
+	"baituber.cn/yanxuan/v2/internal/testkit/okdatafixture"
 	"context"
 	"os"
 	"strings"
@@ -115,7 +116,7 @@ func TestWorkflowPriceSnapshotPlatformReviewSettlementAndWithdrawal(t *testing.T
 		t.Fatal(err)
 	}
 
-	if err := s.Submit(ctx, uid, a.ID, SubmitInput{
+	if err := okdatafixture.Submit(ctx, s.SubmissionService, uid, a.ID, SubmitInput{
 		Platform:   "dy",
 		URL:        "https://v.douyin.com/abc123/",
 		Screenshot: "test-shot",
@@ -123,7 +124,7 @@ func TestWorkflowPriceSnapshotPlatformReviewSettlementAndWithdrawal(t *testing.T
 		t.Fatal(err)
 	}
 
-	if err := s.Submit(ctx, uid, a.ID, SubmitInput{
+	if err := okdatafixture.Submit(ctx, s.SubmissionService, uid, a.ID, SubmitInput{
 		Platform:   "xhs",
 		URL:        "https://xhslink.cn/o/abc123",
 		Screenshot: "test-shot-2",
@@ -166,7 +167,7 @@ func TestWorkflowPriceSnapshotPlatformReviewSettlementAndWithdrawal(t *testing.T
 		t.Fatalf("summary should include only the approved platform: %+v, %v", w, err)
 	}
 
-	if err := s.Submit(ctx, uid, a.ID, SubmitInput{
+	if err := okdatafixture.Submit(ctx, s.SubmissionService, uid, a.ID, SubmitInput{
 		Platform:   "xhs",
 		URL:        "https://xhslink.cn/o/abc123",
 		Screenshot: "test-shot-3",

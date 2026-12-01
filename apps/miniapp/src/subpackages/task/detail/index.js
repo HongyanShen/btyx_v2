@@ -1,4 +1,5 @@
 const { request, post } = require("../../../services/request");
+const { copyText } = require("../../../services/clipboard");
 const { takeClaimedAssignment } = require("../../../services/marketing-tasks");
 const { doubleFen, formatFen } = require("../../../services/money");
 const { isPlaybackReviewed, workCard } = require("../../../services/work-view");
@@ -86,6 +87,20 @@ Page({
     this.unloaded = true;
   },
 
+  async cancelTask() {
+    if (this.data.saving) return;
+    const answer = await wx.showModal({ title: "取消当天任务", content: "取消后释放本次名额，已提交的内容停止审核和结算。", confirmText: "确认取消" });
+    if (!answer.confirm) return;
+    this.setData({ saving: true });
+    try {
+      await post("/assignments/" + this.id + "/cancel", {});
+      await this.load();
+    } catch (error) {
+      this.setData({ error: error.message });
+    } finally {
+      this.setData({ saving: false });
+    }
+  },
   async load() {
     if (this.refreshing) {
       return;
@@ -97,6 +112,7 @@ Page({
     try {
       const { task, original } = await this.loadAssignment();
       if (this.unloaded || !task) return;
+      this.setData({ canCancel: task.can_cancel });
       const closed = isClosed(task);
       const reissued = task.source === AssignmentSource.SourceReissued;
       const files = [...(task.files || [])];
@@ -124,6 +140,7 @@ Page({
           "";
 
         return {
+          appealID: submission?.traffic_limited ? submission.id : "",
           key: platform,
           label: platformLabels[platform],
           placeholder: sharePlaceholder(platform, platformLabels[platform]),
@@ -577,8 +594,7 @@ Page({
   },
 
   copy(event) {
-    const { value } = event.currentTarget.dataset;
-    wx.setClipboardData({ data: value });
+    copyText(event.currentTarget.dataset.value);
   },
 
   async loadAssignment() {

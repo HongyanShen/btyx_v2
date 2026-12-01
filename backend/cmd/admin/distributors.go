@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
+	"baituber.cn/yanxuan/v2/internal/modules/accounts"
 	"baituber.cn/yanxuan/v2/internal/modules/creative"
 	"baituber.cn/yanxuan/v2/internal/modules/identity"
 	"baituber.cn/yanxuan/v2/internal/modules/task"
@@ -42,6 +43,9 @@ type distributorView struct {
 }
 
 type distributorDialog struct {
+	Accounts       *accounts.List
+	CanBind        bool
+	CanUnbind      bool
 	Creative       []creative.WorkDTO
 	ShowCreative   bool
 	Profile        distributorView
@@ -148,6 +152,17 @@ func (admin *admin) loadDistributors(ctx *gin.Context) (*distributorsPage, error
 	}
 
 	page.Dialog = distributorDialogView(ctx, distributorRow(profiles[0], labels), page, mode, tasks)
+	if mode == "details" && canCall(account, "GET /users/:id/accounts") {
+		list, err := admin.services.Accounts.List(request, id)
+		if err != nil {
+			return nil, err
+		}
+
+		page.Dialog.Accounts = &list
+		page.Dialog.CanBind = canCall(account, "POST /users/:id/accounts")
+		page.Dialog.CanUnbind = canCall(account, "POST /users/:id/accounts/:account/remove")
+	}
+
 	if mode == "details" && canCall(account, creativeWorksRoute.Endpoint) {
 		page.Dialog.ShowCreative = true
 		page.Dialog.Creative, err = admin.services.Creative.Works(request, id)
@@ -267,6 +282,40 @@ func (admin *admin) saveDistributorBlock(ctx *gin.Context) {
 	}
 
 	admin.renderWorkspace(ctx, http.StatusOK, data)
+}
+
+func (admin *admin) saveDistributorAccount(ctx *gin.Context) {
+	accountID := ctx.PostForm("account")
+	permission := "POST /users/:id/accounts"
+	if accountID != "" {
+		permission = "POST /users/:id/accounts/:account/remove"
+	}
+
+	if !admin.allowForm(ctx) || !admin.allowPageAction(ctx, distributorsRoute, permission) {
+		return
+	}
+
+	member := ctx.Param("id")
+	operator := currentOperator(ctx).ID
+	var err error
+	if accountID != "" {
+		err = admin.services.Accounts.Remove(ctx.Request.Context(), operator, member, accountID)
+	} else {
+		input := accounts.BindInput{
+			Platform: enum.Platform(ctx.PostForm("platform")),
+			Value:    ctx.PostForm("value"),
+		}
+		err = admin.services.Accounts.Bind(ctx.Request.Context(), operator, member, input)
+	}
+
+	if err != nil {
+		status, message := adminErrorMessage(ctx, err)
+		admin.failure(ctx, status, message)
+		return
+	}
+
+	page, _ := strconv.Atoi(ctx.PostForm("page"))
+	redirect(ctx, distributorLink(page, ctx.PostForm("q"), member, "details"))
 }
 
 func distributorLink(page int, search, id, mode string) string {

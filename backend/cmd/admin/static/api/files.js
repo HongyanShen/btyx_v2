@@ -1,5 +1,5 @@
 import { get, getBlob, post } from "./client.js";
-const maximumSize = 25 * 1024 * 1024;
+
 const uploadKeys = new WeakMap();
 const inFlight = new WeakMap();
 const extensions = {
@@ -21,18 +21,20 @@ function fileMediaType(file) {
   }
   throw new Error("仅支持 JPG、PNG、GIF、WEBP 图片及 MP4 视频");
 }
-async function transfer(file) {
+async function transfer(file, creativeMaterial) {
+  const maximumMB = creativeMaterial ? 500 : 25;
   if (
     !Number.isSafeInteger(file.size) ||
     file.size < 1 ||
-    file.size > maximumSize
+    file.size > maximumMB * 1024 * 1024
   ) {
-    throw new Error("请选择25MB以内的非空文件");
+    throw new Error(`请选择${maximumMB}MB以内的非空文件`);
   }
   const input = {
     name: file.name,
     media_type: fileMediaType(file),
     size: file.size,
+    ...(creativeMaterial ? { creative_material: true } : {}),
   };
   let state = uploadKeys.get(file);
   if (!state || state.expiresAt <= Date.now()) {
@@ -57,7 +59,10 @@ async function transfer(file) {
   // Axios client, its Authorization interceptor, or browser cookies.
   form.append("file", file);
   const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), 18e4);
+  const timeout = window.setTimeout(
+    () => controller.abort(),
+    creativeMaterial ? 6e5 : 18e4,
+  );
   let uploadError;
   try {
     const response = await fetch(ticket.url, {
@@ -83,12 +88,14 @@ async function transfer(file) {
     throw uploadError ?? error;
   }
 }
-export function upload(file) {
+export function upload(file, creativeMaterial = false) {
   const existing = inFlight.get(file);
   if (existing) {
     return existing;
   }
-  const pending = transfer(file).finally(() => inFlight.delete(file));
+  const pending = transfer(file, creativeMaterial).finally(() =>
+    inFlight.delete(file),
+  );
   inFlight.set(file, pending);
   return pending;
 }

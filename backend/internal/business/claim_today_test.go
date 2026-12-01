@@ -10,7 +10,7 @@ import (
 
 	"baituber.cn/yanxuan/v2/ent/userenrollment"
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
-	"baituber.cn/yanxuan/v2/internal/platform/shortcode"
+	"baituber.cn/yanxuan/v2/internal/modules/task"
 )
 
 func TestFailedTaskCreationConsumesOnlyItsNumber(t *testing.T) {
@@ -35,8 +35,7 @@ func TestFailedTaskCreationConsumesOnlyItsNumber(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	suffix, err := shortcode.Encode(2)
-	if err != nil || created.TaskCode != "RW-"+suffix {
+	if created.TaskCode != "WFXM-001" {
 		t.Fatalf("unexpected task number after rollback: %s, %v", created.TaskCode, err)
 	}
 
@@ -81,7 +80,7 @@ func TestPoolShowsActualMediaAndOriginalUploadTime(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if !regexp.MustCompile(`^RW-[A-Za-z0-9]{4}$`).MatchString(first.TaskCode) || updated.TaskCode != first.TaskCode || len(pool) != 1 || pool[0].TaskCode != first.TaskCode {
+	if !regexp.MustCompile(`^[A-Z0-9]+-[0-9]{3}$`).MatchString(first.TaskCode) || updated.TaskCode != first.TaskCode || len(pool) != 1 || pool[0].TaskCode != first.TaskCode {
 		t.Fatalf("task code must start at four characters and survive version changes")
 	}
 
@@ -90,7 +89,12 @@ func TestPoolShowsActualMediaAndOriginalUploadTime(t *testing.T) {
 		t.Fatalf("second task needs a distinct code: %q, %v", second.TaskCode, err)
 	}
 
-	for _, query := range []string{first.TaskCode, first.TaskCode[3:]} {
+	legacyCode, err := task.DisplayCode(1, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, query := range []string{first.TaskCode, legacyCode, legacyCode[3:]} {
 		found, err := service.TasksByCode(ctx, query)
 		if err != nil || len(found) != 1 || found[0].TaskID != first.TaskID {
 			t.Fatalf("task number lookup %q: %v, %v", query, found, err)

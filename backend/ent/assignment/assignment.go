@@ -19,6 +19,8 @@ const (
 	FieldCreatedAt = "created_at"
 	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
 	FieldUpdatedAt = "updated_at"
+	// FieldMemberCancelled holds the string denoting the member_cancelled field in the database.
+	FieldMemberCancelled = "member_cancelled"
 	// FieldUserID holds the string denoting the user_id field in the database.
 	FieldUserID = "user_id"
 	// FieldTaskID holds the string denoting the task_id field in the database.
@@ -60,6 +62,7 @@ var Columns = []string{
 	FieldID,
 	FieldCreatedAt,
 	FieldUpdatedAt,
+	FieldMemberCancelled,
 	FieldUserID,
 	FieldTaskID,
 	FieldVersionID,
@@ -95,6 +98,8 @@ var (
 	DefaultUpdatedAt func() time.Time
 	// UpdateDefaultUpdatedAt holds the default value on update for the "updated_at" field.
 	UpdateDefaultUpdatedAt func() time.Time
+	// DefaultMemberCancelled holds the default value on creation for the "member_cancelled" field.
+	DefaultMemberCancelled bool
 	// DefaultSourceID holds the default value on creation for the "source_id" field.
 	DefaultSourceID string
 	// DefaultID holds the default value on creation for the "id" field.
@@ -141,6 +146,11 @@ func ByCreatedAt(opts ...sql.OrderTermOption) OrderOption {
 // ByUpdatedAt orders the results by the updated_at field.
 func ByUpdatedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUpdatedAt, opts...).ToFunc()
+}
+
+// ByMemberCancelled orders the results by the member_cancelled field.
+func ByMemberCancelled(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldMemberCancelled, opts...).ToFunc()
 }
 
 // ByUserID orders the results by the user_id field.

@@ -17,6 +17,8 @@ const (
 	FieldCreatedAt = "created_at"
 	// FieldName holds the string denoting the name field in the database.
 	FieldName = "name"
+	// FieldProjectPrefix holds the string denoting the project_prefix field in the database.
+	FieldProjectPrefix = "project_prefix"
 	// FieldLastNumber holds the string denoting the last_number field in the database.
 	FieldLastNumber = "last_number"
 	// Table holds the table name of the tasknumbercounter in the database.
@@ -28,6 +30,7 @@ var Columns = []string{
 	FieldID,
 	FieldCreatedAt,
 	FieldName,
+	FieldProjectPrefix,
 	FieldLastNumber,
 }
 
@@ -70,6 +73,11 @@ func ByCreatedAt(opts ...sql.OrderTermOption) OrderOption {
 // ByName orders the results by the name field.
 func ByName(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldName, opts...).ToFunc()
+}
+
+// ByProjectPrefix orders the results by the project_prefix field.
+func ByProjectPrefix(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldProjectPrefix, opts...).ToFunc()
 }
 
 // ByLastNumber orders the results by the last_number field.

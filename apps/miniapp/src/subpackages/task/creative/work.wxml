@@ -33,7 +33,7 @@
 </view>
 <view wx:if="{{work.status === 'linked'}}" id="work-current" class="work-panel">
   <view class="work-title">已交链接</view>
-  <view class="work-row work-field"><text>创作费 + 发布费</text><text>¥{{work.base.amount}}</text></view>
+  <view class="work-row work-field"><text>{{task.publish_fen !== '0' ? '创作费 + 发布费' : '创作费'}}</text><text>¥{{work.base.amount}}</text></view>
   <view class="brief-copy">{{work.base.batch_id ? '已入账' : work.base.date + '（周一）结算'}}</view>
   <view class="work-row work-field"><text>点赞奖励</text><text>待兑奖</text></view>
   <view class="brief-copy">{{work.rewardDate}} 起兑奖。作品发布满 {{task.publish_days}} 天后，运营按各平台发布链接核实点赞数。</view>
@@ -45,7 +45,7 @@
   </view>
   <view class="work-row work-field"><text>点赞奖励合计</text><text>¥{{work.bonus.amount}}</text></view>
   <view wx:if="{{work.bonus.amount_fen !== '0'}}" class="brief-copy">{{work.bonus.batch_id ? '已入账' : work.bonus.date + '（周一）待结算'}}</view>
-  <view class="work-row work-field"><text>创作费 + 发布费</text><text>¥{{work.base.amount}}</text></view>
+  <view class="work-row work-field"><text>{{task.publish_fen !== '0' ? '创作费 + 发布费' : '创作费'}}</text><text>¥{{work.base.amount}}</text></view>
   <view class="brief-copy">{{work.base.batch_id ? '已入账' : work.base.date + '（周一）待结算'}}</view>
   <block wx:if="{{work.paid}}">
     <view class="work-row work-field"><text>合计</text><text>¥{{work.totalAmount}}</text></view>
@@ -57,3 +57,5 @@
   <upload-preview file-ids="{{files}}" local-media="{{localMedia}}" video="{{task.kind === '视频'}}" />
 </view>
 <view wx:if="{{actionError}}" class="brief-error" aria-role="alert">{{actionError}}</view>
+
+<button wx:if="{{work.can_cancel}}" disabled="{{busy}}" bindtap="cancelTask">取消当天创作任务</button>

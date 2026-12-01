@@ -17,10 +17,19 @@ import (
 const marketingScope = "marketing"
 
 type MarketingSettingsDTO struct {
-	AllowMixedClaims bool `json:"allow_mixed_claims"`
-	DailyLimit       int  `json:"daily_limit"`
-	CreativeLimit    int  `json:"creative_limit"`
-	CreativeOnline   bool `json:"creative_online"`
+	DistributionCancel enum.CancelPoint `json:"distribution_cancel"`
+	CreativeCancel     enum.CancelPoint `json:"creative_cancel"`
+	CancelAssigned     bool             `json:"cancel_assigned"`
+	ReclaimSame        bool             `json:"reclaim_same"`
+	RepeatAppeal       bool             `json:"repeat_appeal"`
+	PayBoth            bool             `json:"pay_both"`
+	AccountLimit       int              `json:"account_limit"`
+	WithdrawalStart    int              `json:"withdrawal_start"`
+	WithdrawalEnd      int              `json:"withdrawal_end"`
+	AllowMixedClaims   bool             `json:"allow_mixed_claims"`
+	DailyLimit         int              `json:"daily_limit"`
+	CreativeLimit      int              `json:"creative_limit"`
+	CreativeOnline     bool             `json:"creative_online"`
 
 	PriceFen      string                   `json:"price_fen"`
 	ExpiryMode    enum.MarketingExpiryMode `json:"expiry_mode"`
@@ -30,10 +39,19 @@ type MarketingSettingsDTO struct {
 }
 
 type MarketingSettingsInput struct {
-	AllowMixedClaims *bool `json:"allow_mixed_claims,omitempty"`
-	DailyLimit       *int  `json:"daily_limit,omitempty"`
-	CreativeLimit    *int  `json:"creative_limit,omitempty"`
-	CreativeOnline   *bool `json:"creative_online,omitempty"`
+	DistributionCancel *enum.CancelPoint `json:"distribution_cancel,omitempty"`
+	CreativeCancel     *enum.CancelPoint `json:"creative_cancel,omitempty"`
+	CancelAssigned     *bool             `json:"cancel_assigned,omitempty"`
+	ReclaimSame        *bool             `json:"reclaim_same,omitempty"`
+	RepeatAppeal       *bool             `json:"repeat_appeal,omitempty"`
+	PayBoth            *bool             `json:"pay_both,omitempty"`
+	AccountLimit       *int              `json:"account_limit,omitempty"`
+	WithdrawalStart    *int              `json:"withdrawal_start,omitempty"`
+	WithdrawalEnd      *int              `json:"withdrawal_end,omitempty"`
+	AllowMixedClaims   *bool             `json:"allow_mixed_claims,omitempty"`
+	DailyLimit         *int              `json:"daily_limit,omitempty"`
+	CreativeLimit      *int              `json:"creative_limit,omitempty"`
+	CreativeOnline     *bool             `json:"creative_online,omitempty"`
 
 	PriceFen      *string                   `json:"price_fen,omitempty"`
 	ExpiryMode    *enum.MarketingExpiryMode `json:"expiry_mode,omitempty"`
@@ -42,16 +60,25 @@ type MarketingSettingsInput struct {
 }
 
 type MarketingPolicy struct {
-	AllowMixedClaims bool
-	DailyLimit       int
-	CreativeLimit    int
-	CreativeOnline   bool
-	PriceFen         decimal.Decimal
-	ExpiryMode       enum.MarketingExpiryMode
-	ExpiryMinutes    int
-	Online           bool
-	Schedule         MarketingSchedule
-	priceOverridden  bool
+	DistributionCancel enum.CancelPoint
+	CreativeCancel     enum.CancelPoint
+	CancelAssigned     bool
+	ReclaimSame        bool
+	RepeatAppeal       bool
+	PayBoth            bool
+	AccountLimit       int
+	WithdrawalStart    int
+	WithdrawalEnd      int
+	AllowMixedClaims   bool
+	DailyLimit         int
+	CreativeLimit      int
+	CreativeOnline     bool
+	PriceFen           decimal.Decimal
+	ExpiryMode         enum.MarketingExpiryMode
+	ExpiryMinutes      int
+	Online             bool
+	Schedule           MarketingSchedule
+	priceOverridden    bool
 }
 
 func LoadMarketingPolicy(ctx context.Context, client *ent.Client) (MarketingPolicy, error) {
@@ -60,15 +87,24 @@ func LoadMarketingPolicy(ctx context.Context, client *ent.Client) (MarketingPoli
 		Only(ctx)
 	if ent.IsNotFound(err) {
 		return MarketingPolicy{
-			AllowMixedClaims: true,
-			DailyLimit:       1,
-			CreativeLimit:    1,
-			CreativeOnline:   true,
-			PriceFen:         decimal.RequireFromString("750"),
-			ExpiryMode:       enum.MarketingExpiryFixedDuration,
-			ExpiryMinutes:    60,
-			Online:           true,
-			Schedule:         defaultMarketingSchedule(),
+			DistributionCancel: enum.CancelOff,
+			CreativeCancel:     enum.CancelOff,
+			CancelAssigned:     false,
+			ReclaimSame:        false,
+			RepeatAppeal:       false,
+			PayBoth:            true,
+			AccountLimit:       3,
+			WithdrawalStart:    1,
+			WithdrawalEnd:      7,
+			AllowMixedClaims:   true,
+			DailyLimit:         1,
+			CreativeLimit:      1,
+			CreativeOnline:     true,
+			PriceFen:           decimal.RequireFromString("750"),
+			ExpiryMode:         enum.MarketingExpiryFixedDuration,
+			ExpiryMinutes:      60,
+			Online:             true,
+			Schedule:           defaultMarketingSchedule(),
 		}, nil
 	}
 
@@ -77,16 +113,25 @@ func LoadMarketingPolicy(ctx context.Context, client *ent.Client) (MarketingPoli
 	}
 
 	return MarketingPolicy{
-		AllowMixedClaims: record.AllowMixedClaims,
-		DailyLimit:       record.DailyLimit,
-		CreativeLimit:    record.CreativeLimit,
-		CreativeOnline:   record.CreativeOnline,
-		PriceFen:         record.PriceFen,
-		ExpiryMode:       record.ExpiryMode,
-		ExpiryMinutes:    record.ExpiryMinutes,
-		Online:           record.Online,
-		Schedule:         marketingSchedule(record),
-		priceOverridden:  record.PriceOverridden,
+		DistributionCancel: record.DistributionCancel,
+		CreativeCancel:     record.CreativeCancel,
+		CancelAssigned:     record.CancelAssigned,
+		ReclaimSame:        record.ReclaimSame,
+		RepeatAppeal:       record.RepeatAppeal,
+		PayBoth:            record.PayBoth,
+		AccountLimit:       record.AccountLimit,
+		WithdrawalStart:    record.WithdrawalStart,
+		WithdrawalEnd:      record.WithdrawalEnd,
+		AllowMixedClaims:   record.AllowMixedClaims,
+		DailyLimit:         record.DailyLimit,
+		CreativeLimit:      record.CreativeLimit,
+		CreativeOnline:     record.CreativeOnline,
+		PriceFen:           record.PriceFen,
+		ExpiryMode:         record.ExpiryMode,
+		ExpiryMinutes:      record.ExpiryMinutes,
+		Online:             record.Online,
+		Schedule:           marketingSchedule(record),
+		priceOverridden:    record.PriceOverridden,
 	}, nil
 }
 
@@ -128,15 +173,24 @@ func marketingSettingsDTO(ctx context.Context, client *ent.Client, policy Market
 	}
 
 	return MarketingSettingsDTO{
-		AllowMixedClaims: policy.AllowMixedClaims,
-		DailyLimit:       policy.DailyLimit,
-		CreativeLimit:    policy.CreativeLimit,
-		CreativeOnline:   policy.CreativeOnline,
-		PriceFen:         policy.PriceFen.String(),
-		ExpiryMode:       policy.ExpiryMode,
-		ExpiryMinutes:    policy.ExpiryMinutes,
-		Online:           policy.Online,
-		PriceChanges:     changes,
+		DistributionCancel: policy.DistributionCancel,
+		CreativeCancel:     policy.CreativeCancel,
+		CancelAssigned:     policy.CancelAssigned,
+		ReclaimSame:        policy.ReclaimSame,
+		RepeatAppeal:       policy.RepeatAppeal,
+		PayBoth:            policy.PayBoth,
+		AccountLimit:       policy.AccountLimit,
+		WithdrawalStart:    policy.WithdrawalStart,
+		WithdrawalEnd:      policy.WithdrawalEnd,
+		AllowMixedClaims:   policy.AllowMixedClaims,
+		DailyLimit:         policy.DailyLimit,
+		CreativeLimit:      policy.CreativeLimit,
+		CreativeOnline:     policy.CreativeOnline,
+		PriceFen:           policy.PriceFen.String(),
+		ExpiryMode:         policy.ExpiryMode,
+		ExpiryMinutes:      policy.ExpiryMinutes,
+		Online:             policy.Online,
+		PriceChanges:       changes,
 	}, nil
 }
 
@@ -159,12 +213,25 @@ func (s *Service) UpdateMarketingSettings(ctx context.Context, actorID string, i
 }
 
 func (s *Service) updateMarketingPolicy(ctx context.Context, actorID string, input MarketingSettingsInput, schedule *MarketingSchedule) (MarketingPolicy, error) {
-	if input.PriceFen == nil && input.ExpiryMode == nil && input.ExpiryMinutes == nil && input.Online == nil && schedule == nil && input.DailyLimit == nil && input.CreativeLimit == nil && input.CreativeOnline == nil && input.AllowMixedClaims == nil {
+	if input.PriceFen == nil && input.ExpiryMode == nil && input.ExpiryMinutes == nil && input.Online == nil && schedule == nil && input.DailyLimit == nil && input.CreativeLimit == nil && input.CreativeOnline == nil && input.AllowMixedClaims == nil && input.WithdrawalStart == nil && input.WithdrawalEnd == nil && input.AccountLimit == nil && input.DistributionCancel == nil && input.CreativeCancel == nil && input.CancelAssigned == nil && input.ReclaimSame == nil && input.RepeatAppeal == nil && input.PayBoth == nil {
 		return MarketingPolicy{}, app.Invalid("请填写要修改的营销设置")
 	}
 
 	if (input.DailyLimit != nil && *input.DailyLimit < 1) || (input.CreativeLimit != nil && *input.CreativeLimit < 1) {
 		return MarketingPolicy{}, app.Invalid("每日领取名额须为正整数")
+	}
+
+	if input.AccountLimit != nil && *input.AccountLimit < 1 {
+		return MarketingPolicy{}, app.Invalid("每平台账号数量须为正整数")
+	}
+
+	if (input.WithdrawalStart == nil) != (input.WithdrawalEnd == nil) || input.WithdrawalStart != nil && (*input.WithdrawalStart < 1 || *input.WithdrawalStart > 7 || *input.WithdrawalEnd < 1 || *input.WithdrawalEnd > 7) {
+		return MarketingPolicy{}, app.Invalid("请为提现开放时间选择起止星期")
+	}
+
+	if input.DistributionCancel != nil && (!input.DistributionCancel.Valid() || *input.DistributionCancel == enum.CancelBeforeDraft) ||
+		input.CreativeCancel != nil && (!input.CreativeCancel.Valid() || *input.CreativeCancel == enum.CancelBeforeScreenshot) {
+		return MarketingPolicy{}, app.Invalid("请选择任务类型支持的取消节点")
 	}
 
 	price := decimal.RequireFromString("750")
@@ -262,7 +329,48 @@ func (s *Service) updateMarketingPolicy(ctx context.Context, actorID string, inp
 			changes = append(changes, fmt.Sprintf("创作任务开关 %t → %t", record.CreativeOnline, *input.CreativeOnline))
 		}
 
+		if input.AccountLimit != nil && *input.AccountLimit != record.AccountLimit {
+			changes = append(changes, fmt.Sprintf("每平台分发账号上限改为%d", *input.AccountLimit))
+		}
+
+		if input.WithdrawalStart != nil && (*input.WithdrawalStart != record.WithdrawalStart || *input.WithdrawalEnd != record.WithdrawalEnd) {
+			changes = append(changes, fmt.Sprintf("每周提现时段改为星期%d至星期%d", *input.WithdrawalStart, *input.WithdrawalEnd))
+		}
+
+		if input.DistributionCancel != nil && *input.DistributionCancel != record.DistributionCancel {
+			changes = append(changes, fmt.Sprintf("分发任务取消节点：%v", *input.DistributionCancel))
+		}
+
+		if input.CreativeCancel != nil && *input.CreativeCancel != record.CreativeCancel {
+			changes = append(changes, fmt.Sprintf("创作任务取消节点：%v", *input.CreativeCancel))
+		}
+
+		if input.CancelAssigned != nil && *input.CancelAssigned != record.CancelAssigned {
+			changes = append(changes, fmt.Sprintf("允许取消指派：%v", *input.CancelAssigned))
+		}
+
+		if input.ReclaimSame != nil && *input.ReclaimSame != record.ReclaimSame {
+			changes = append(changes, fmt.Sprintf("允许重新领取原任务：%v", *input.ReclaimSame))
+		}
+
+		if input.RepeatAppeal != nil && *input.RepeatAppeal != record.RepeatAppeal {
+			changes = append(changes, fmt.Sprintf("允许重复申诉：%v", *input.RepeatAppeal))
+		}
+
+		if input.PayBoth != nil && *input.PayBoth != record.PayBoth {
+			changes = append(changes, fmt.Sprintf("允许原任务与重派分别结算：%v", *input.PayBoth))
+		}
+
 		update := tx.MarketingSettings.UpdateOneID(record.ID).
+			SetNillableDistributionCancel(input.DistributionCancel).
+			SetNillableCreativeCancel(input.CreativeCancel).
+			SetNillableCancelAssigned(input.CancelAssigned).
+			SetNillableReclaimSame(input.ReclaimSame).
+			SetNillableRepeatAppeal(input.RepeatAppeal).
+			SetNillablePayBoth(input.PayBoth).
+			SetNillableAccountLimit(input.AccountLimit).
+			SetNillableWithdrawalStart(input.WithdrawalStart).
+			SetNillableWithdrawalEnd(input.WithdrawalEnd).
 			SetNillableAllowMixedClaims(input.AllowMixedClaims).
 			SetNillableDailyLimit(input.DailyLimit).
 			SetNillableCreativeLimit(input.CreativeLimit).
@@ -303,6 +411,20 @@ func (s *Service) updateMarketingPolicy(ctx context.Context, actorID string, inp
 
 		return LoadMarketingPolicy(ctx, tx.Client())
 	})
+}
+
+func (policy MarketingPolicy) WithdrawalOpen(now time.Time) bool {
+	weekday := (int(app.BeijingTime(now).Weekday())+6)%7 + 1
+	if policy.WithdrawalStart > policy.WithdrawalEnd {
+		return weekday >= policy.WithdrawalStart || weekday <= policy.WithdrawalEnd
+	}
+
+	return weekday >= policy.WithdrawalStart && weekday <= policy.WithdrawalEnd
+}
+
+func (policy MarketingPolicy) WithdrawalLabel() string {
+	days := [...]string{"", "周一", "周二", "周三", "周四", "周五", "周六", "周日"}
+	return "每周" + strings.TrimPrefix(days[policy.WithdrawalStart], "周") + "至" + days[policy.WithdrawalEnd] + "（北京时间）"
 }
 
 func validMarketingExpiryMinutes(minutes int) bool {

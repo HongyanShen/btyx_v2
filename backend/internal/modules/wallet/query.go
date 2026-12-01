@@ -13,6 +13,7 @@ import (
 	"baituber.cn/yanxuan/v2/ent/wallet"
 	"baituber.cn/yanxuan/v2/ent/withdrawal"
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
+	"baituber.cn/yanxuan/v2/internal/modules/task"
 	"baituber.cn/yanxuan/v2/internal/platform/app"
 	"entgo.io/ent/dialect/sql"
 	"github.com/shopspring/decimal"
@@ -71,12 +72,19 @@ func (s *Service) Wallet(ctx context.Context, userID string) (WalletDTO, error) 
 		return WalletDTO{}, err
 	}
 
+	policy, err := task.LoadMarketingPolicy(ctx, tx.Client())
+	if err != nil {
+		return WalletDTO{}, err
+	}
+
 	pending = decimal.RequireFromString(pending).Add(decimal.RequireFromString(creativePending)).String()
 	if err := tx.Commit(); err != nil {
 		return WalletDTO{}, err
 	}
 
 	return WalletDTO{
+		WithdrawalOpen:   policy.WithdrawalOpen(now),
+		WithdrawalWindow: policy.WithdrawalLabel(),
 		AvailableFen:     userWallet.AvailableFen.String(),
 		FrozenFen:        userWallet.FrozenFen.String(),
 		WithdrawnFen:     userWallet.WithdrawnFen.String(),

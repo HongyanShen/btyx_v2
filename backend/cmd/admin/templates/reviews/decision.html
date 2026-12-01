@@ -16,6 +16,7 @@
       {{else if $flag}}
         <div class="publish-review-platform"><label for="review-flag-platform">发布平台</label><select class="server-field" id="review-flag-platform" name="platforms"{{if $single}} disabled{{end}}><option value="">请选择平台</option>{{range .Choices}}<option value="{{.RevisionKey}}"{{if .Selected}} selected{{end}}>{{.PlatformName}}</option>{{end}}</select></div>
         {{if $single}}{{range .Choices}}<input type="hidden" name="platforms" value="{{.RevisionKey}}">{{end}}{{end}}
+        <label><input type="checkbox" name="traffic_limited" value="1"> 标记为限流，允许分发员申诉</label>
         <div role="group" aria-label="处理方式"><label><input name="keep_pay" type="radio" value="0"{{if not .KeepPay}} checked{{end}}> 重新派发</label> <label><input name="keep_pay" type="radio" value="1"{{if .KeepPay}} checked{{end}}> 素材问题，照常结算</label></div>
         <div class="review-note">{{if .KeepPay}}记录素材问题，所选平台照常结算。{{else}}所选平台停止结算，新任务采用派发时的版本和价格。{{end}}</div>
         <input name="reason" aria-label="原因或备注" placeholder="填写处理原因" value="{{.Reason}}">

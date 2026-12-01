@@ -5,6 +5,7 @@ import (
 	"baituber.cn/yanxuan/v2/internal/modules/creative"
 	"baituber.cn/yanxuan/v2/internal/modules/settlement"
 	"baituber.cn/yanxuan/v2/internal/modules/task"
+	"baituber.cn/yanxuan/v2/internal/testkit/okdatafixture"
 	"testing"
 	"time"
 )
@@ -39,6 +40,8 @@ func TestCreativeOperatorRewardAndCredit(t *testing.T) {
 	in := creative.TaskInput{
 		RewardUntil:  &rewardUntil,
 		Title:        "双平台创作",
+		ClaimLimit:   1,
+		Project:      "后会有期",
 		Requirements: "按主题发布",
 		MediaType:    enum.FilePNG,
 		CreationFen:  "4000",
@@ -56,6 +59,13 @@ func TestCreativeOperatorRewardAndCredit(t *testing.T) {
 	must(err)
 	work, err := s.Creative.Claim(ctx, uid, id, "creative-claim-1126")
 	must(err)
+	other, err := s.DemoLogin(ctx, "creative-second-claimant")
+	must(err)
+	must(s.PrepareTestUser(ctx, other.UserID))
+	if _, err := s.Creative.Claim(ctx, other.UserID, id, "creative-second-claim"); err == nil {
+		t.Fatal("创作任务已满员仍可领取")
+	}
+
 	off := false
 	_, err = s.UpdateMarketingSettings(ctx, "operator", task.MarketingSettingsInput{CreativeOnline: &off})
 	must(err)
@@ -65,7 +75,7 @@ func TestCreativeOperatorRewardAndCredit(t *testing.T) {
 		t.Fatal("关闭后应仅保留已领取任务")
 	}
 
-	if code := cat.Mine[0].Task.TaskCode; len(code) != 7 || code[:3] != "RW-" {
+	if code := cat.Mine[0].Task.TaskCode; code != "HHYQ-001" {
 		t.Fatalf("unexpected creative task code %q", code)
 	}
 
@@ -91,6 +101,10 @@ func TestCreativeOperatorRewardAndCredit(t *testing.T) {
 		Platform: enum.PlatformXiaohongshu,
 		URL:      "https://xhslink.cn/o/sample",
 	}}}
+	for _, link := range links.Links {
+		must(okdatafixture.Register(ctx, s.Accounts, uid, link.Platform, link.URL))
+	}
+
 	must(s.Creative.Links(ctx, uid, work, links))
 	must(s.Creative.Links(ctx, uid, work, links))
 	first := 6800
@@ -120,7 +134,7 @@ func TestCreativeOperatorRewardAndCredit(t *testing.T) {
 
 	balance, err := s.Wallet(ctx, uid)
 	must(err)
-	if balance.PendingFen != "32100" || balance.AvailableFen != "0" {
+	if balance.PendingFen != "30600" || balance.AvailableFen != "0" {
 		t.Fatalf("入账前资金错误 %+v", balance)
 	}
 
@@ -146,7 +160,7 @@ func TestCreativeOperatorRewardAndCredit(t *testing.T) {
 
 	balance, err = s.Wallet(ctx, uid)
 	must(err)
-	if balance.AvailableFen != "32100" || balance.PendingFen != "0" {
+	if balance.AvailableFen != "30600" || balance.PendingFen != "0" {
 		t.Fatalf("入账后资金错误 %+v", balance)
 	}
 }

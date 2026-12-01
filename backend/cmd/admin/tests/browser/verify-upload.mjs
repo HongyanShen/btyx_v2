@@ -128,7 +128,12 @@ export async function verifyDirectUpload(page, options = {}) {
     .filter({ has: page.locator('a[href="/tasks"]') });
   if (!(await marketingSection.evaluate((el) => el.open)))
     await marketingSection.locator("summary").click();
-  await page.getByRole("link", { name: "任务管理", exact: true }).click();
+  const previousWorkspace = await page
+    .locator("#admin-workspace")
+    .elementHandle();
+  await page.getByRole("link", { name: "分发任务", exact: true }).click();
+  await page.waitForFunction((node) => !node.isConnected, previousWorkspace);
+  await previousWorkspace.dispose();
   await page.getByRole("button", { name: "上传营销内容", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "新建任务 · 营销分发" });
   await dialog

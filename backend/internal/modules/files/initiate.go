@@ -2,6 +2,7 @@ package files
 
 import (
 	"context"
+	"fmt"
 	"path"
 	"strings"
 	"time"
@@ -26,8 +27,17 @@ func (s *Service) InitiateUpload(ctx context.Context, userID string, role enum.R
 		return UploadTicket{}, app.Invalid("文件名无效或过长")
 	}
 
-	if !input.MediaType.Valid() || input.Size < 1 || input.Size > MaximumSize {
-		return UploadTicket{}, app.Invalid("仅支持25MB以内的 JPG、PNG、GIF、WEBP 图片及 MP4 视频")
+	limit := MaximumSize
+	if input.CreativeMaterial {
+		if role != enum.RoleAdmin {
+			return UploadTicket{}, app.Forbidden("仅运营可上传创作参考素材")
+		}
+
+		limit = CreativeMaterialMaximumSize
+	}
+
+	if !input.MediaType.Valid() || input.Size < 1 || input.Size > limit {
+		return UploadTicket{}, app.Invalid(fmt.Sprintf("仅支持%dMB以内的 JPG、PNG、GIF、WEBP 图片及 MP4 视频", limit>>20))
 	}
 
 	if s.Store == nil {

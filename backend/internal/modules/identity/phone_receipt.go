@@ -26,7 +26,7 @@ func (s *Service) issueContactPhoneReceipt(userID, number string) (string, error
 	return s.Encrypt(string(data))
 }
 
-func (s *Service) contactPhoneFromReceipt(userID, value string) (string, error) {
+func ContactPhoneFromReceipt(s *app.Runtime, userID, value string) (string, error) {
 	var receipt contactPhoneReceipt
 	if err := json.Unmarshal([]byte(s.Decrypt(value)), &receipt); err != nil ||
 		receipt.UserID != userID || !receipt.ExpiresAt.After(s.Now()) ||

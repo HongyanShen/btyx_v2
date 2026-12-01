@@ -35,6 +35,24 @@ type MarketingSettings struct {
 	DailyLimit int `json:"daily_limit,omitempty"`
 	// CreativeLimit holds the value of the "creative_limit" field.
 	CreativeLimit int `json:"creative_limit,omitempty"`
+	// DistributionCancel holds the value of the "distribution_cancel" field.
+	DistributionCancel enum.CancelPoint `json:"distribution_cancel,omitempty"`
+	// CreativeCancel holds the value of the "creative_cancel" field.
+	CreativeCancel enum.CancelPoint `json:"creative_cancel,omitempty"`
+	// CancelAssigned holds the value of the "cancel_assigned" field.
+	CancelAssigned bool `json:"cancel_assigned,omitempty"`
+	// ReclaimSame holds the value of the "reclaim_same" field.
+	ReclaimSame bool `json:"reclaim_same,omitempty"`
+	// RepeatAppeal holds the value of the "repeat_appeal" field.
+	RepeatAppeal bool `json:"repeat_appeal,omitempty"`
+	// PayBoth holds the value of the "pay_both" field.
+	PayBoth bool `json:"pay_both,omitempty"`
+	// AccountLimit holds the value of the "account_limit" field.
+	AccountLimit int `json:"account_limit,omitempty"`
+	// WithdrawalStart holds the value of the "withdrawal_start" field.
+	WithdrawalStart int `json:"withdrawal_start,omitempty"`
+	// WithdrawalEnd holds the value of the "withdrawal_end" field.
+	WithdrawalEnd int `json:"withdrawal_end,omitempty"`
 	// AllowMixedClaims holds the value of the "allow_mixed_claims" field.
 	AllowMixedClaims bool `json:"allow_mixed_claims,omitempty"`
 	// CreativeOnline holds the value of the "creative_online" field.
@@ -69,11 +87,11 @@ func (*MarketingSettings) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case marketingsettings.FieldPriceFen:
 			values[i] = new(decimal.Decimal)
-		case marketingsettings.FieldPriceOverridden, marketingsettings.FieldOnline, marketingsettings.FieldAllowMixedClaims, marketingsettings.FieldCreativeOnline:
+		case marketingsettings.FieldPriceOverridden, marketingsettings.FieldOnline, marketingsettings.FieldCancelAssigned, marketingsettings.FieldReclaimSame, marketingsettings.FieldRepeatAppeal, marketingsettings.FieldPayBoth, marketingsettings.FieldAllowMixedClaims, marketingsettings.FieldCreativeOnline:
 			values[i] = new(sql.NullBool)
-		case marketingsettings.FieldDailyLimit, marketingsettings.FieldCreativeLimit, marketingsettings.FieldExpiryMinutes, marketingsettings.FieldSettlementWeekday, marketingsettings.FieldSettlementMonthDay, marketingsettings.FieldSettlementDelayMinutes, marketingsettings.FieldPlaybackCutoffMinutes, marketingsettings.FieldPlaybackDeferralPeriods:
+		case marketingsettings.FieldDailyLimit, marketingsettings.FieldCreativeLimit, marketingsettings.FieldAccountLimit, marketingsettings.FieldWithdrawalStart, marketingsettings.FieldWithdrawalEnd, marketingsettings.FieldExpiryMinutes, marketingsettings.FieldSettlementWeekday, marketingsettings.FieldSettlementMonthDay, marketingsettings.FieldSettlementDelayMinutes, marketingsettings.FieldPlaybackCutoffMinutes, marketingsettings.FieldPlaybackDeferralPeriods:
 			values[i] = new(sql.NullInt64)
-		case marketingsettings.FieldID, marketingsettings.FieldScope, marketingsettings.FieldExpiryMode, marketingsettings.FieldSettlementFrequency, marketingsettings.FieldSettlementClock, marketingsettings.FieldPlaybackCutoffClock:
+		case marketingsettings.FieldID, marketingsettings.FieldScope, marketingsettings.FieldDistributionCancel, marketingsettings.FieldCreativeCancel, marketingsettings.FieldExpiryMode, marketingsettings.FieldSettlementFrequency, marketingsettings.FieldSettlementClock, marketingsettings.FieldPlaybackCutoffClock:
 			values[i] = new(sql.NullString)
 		case marketingsettings.FieldCreatedAt, marketingsettings.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -145,6 +163,60 @@ func (_m *MarketingSettings) assignValues(columns []string, values []any) error 
 				return fmt.Errorf("unexpected type %T for field creative_limit", values[i])
 			} else if value.Valid {
 				_m.CreativeLimit = int(value.Int64)
+			}
+		case marketingsettings.FieldDistributionCancel:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field distribution_cancel", values[i])
+			} else if value.Valid {
+				_m.DistributionCancel = enum.CancelPoint(value.String)
+			}
+		case marketingsettings.FieldCreativeCancel:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field creative_cancel", values[i])
+			} else if value.Valid {
+				_m.CreativeCancel = enum.CancelPoint(value.String)
+			}
+		case marketingsettings.FieldCancelAssigned:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field cancel_assigned", values[i])
+			} else if value.Valid {
+				_m.CancelAssigned = value.Bool
+			}
+		case marketingsettings.FieldReclaimSame:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field reclaim_same", values[i])
+			} else if value.Valid {
+				_m.ReclaimSame = value.Bool
+			}
+		case marketingsettings.FieldRepeatAppeal:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field repeat_appeal", values[i])
+			} else if value.Valid {
+				_m.RepeatAppeal = value.Bool
+			}
+		case marketingsettings.FieldPayBoth:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field pay_both", values[i])
+			} else if value.Valid {
+				_m.PayBoth = value.Bool
+			}
+		case marketingsettings.FieldAccountLimit:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field account_limit", values[i])
+			} else if value.Valid {
+				_m.AccountLimit = int(value.Int64)
+			}
+		case marketingsettings.FieldWithdrawalStart:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field withdrawal_start", values[i])
+			} else if value.Valid {
+				_m.WithdrawalStart = int(value.Int64)
+			}
+		case marketingsettings.FieldWithdrawalEnd:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field withdrawal_end", values[i])
+			} else if value.Valid {
+				_m.WithdrawalEnd = int(value.Int64)
 			}
 		case marketingsettings.FieldAllowMixedClaims:
 			if value, ok := values[i].(*sql.NullBool); !ok {
@@ -277,6 +349,33 @@ func (_m *MarketingSettings) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("creative_limit=")
 	builder.WriteString(fmt.Sprintf("%v", _m.CreativeLimit))
+	builder.WriteString(", ")
+	builder.WriteString("distribution_cancel=")
+	builder.WriteString(fmt.Sprintf("%v", _m.DistributionCancel))
+	builder.WriteString(", ")
+	builder.WriteString("creative_cancel=")
+	builder.WriteString(fmt.Sprintf("%v", _m.CreativeCancel))
+	builder.WriteString(", ")
+	builder.WriteString("cancel_assigned=")
+	builder.WriteString(fmt.Sprintf("%v", _m.CancelAssigned))
+	builder.WriteString(", ")
+	builder.WriteString("reclaim_same=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ReclaimSame))
+	builder.WriteString(", ")
+	builder.WriteString("repeat_appeal=")
+	builder.WriteString(fmt.Sprintf("%v", _m.RepeatAppeal))
+	builder.WriteString(", ")
+	builder.WriteString("pay_both=")
+	builder.WriteString(fmt.Sprintf("%v", _m.PayBoth))
+	builder.WriteString(", ")
+	builder.WriteString("account_limit=")
+	builder.WriteString(fmt.Sprintf("%v", _m.AccountLimit))
+	builder.WriteString(", ")
+	builder.WriteString("withdrawal_start=")
+	builder.WriteString(fmt.Sprintf("%v", _m.WithdrawalStart))
+	builder.WriteString(", ")
+	builder.WriteString("withdrawal_end=")
+	builder.WriteString(fmt.Sprintf("%v", _m.WithdrawalEnd))
 	builder.WriteString(", ")
 	builder.WriteString("allow_mixed_claims=")
 	builder.WriteString(fmt.Sprintf("%v", _m.AllowMixedClaims))

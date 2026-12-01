@@ -88,6 +88,7 @@ func TestEnrollmentReviewPreservesRejectedAttempt(t *testing.T) {
 	}
 
 	application := enrollment.ApplyInput{
+		Phone:       "13800000000",
 		Douyin:      "new-douyin",
 		XHS:         "new-xhs",
 		AgreementID: terms.ID,
@@ -229,6 +230,7 @@ func TestEnrollmentApplicantUsesItsOwnSnapshotAfterReapplication(t *testing.T) {
 	}
 
 	input := enrollment.ApplyInput{
+		Phone:       "13800000000",
 		Douyin:      "original-douyin",
 		XHS:         "original-xhs",
 		AgreementID: terms.ID,

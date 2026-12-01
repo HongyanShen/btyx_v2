@@ -189,6 +189,68 @@ func (admin *admin) saveDispatchControls(ctx *gin.Context) {
 		CreativeOnline: &creativeOnline,
 		Online:         &online,
 	}
+	if raw := ctx.PostForm("distribution_cancel"); raw != "" {
+		value := enum.CancelPoint(raw)
+		input.DistributionCancel = &value
+	}
+
+	if raw := ctx.PostForm("creative_cancel"); raw != "" {
+		value := enum.CancelPoint(raw)
+		input.CreativeCancel = &value
+	}
+
+	if raw := ctx.PostForm("cancel_assigned"); raw != "" {
+		value, err := strconv.ParseBool(raw)
+		if err != nil {
+			admin.failure(ctx, http.StatusBadRequest, "请选择有效设置")
+			return
+		}
+
+		input.CancelAssigned = &value
+	}
+
+	if raw := ctx.PostForm("reclaim_same"); raw != "" {
+		value, err := strconv.ParseBool(raw)
+		if err != nil {
+			admin.failure(ctx, http.StatusBadRequest, "请选择有效设置")
+			return
+		}
+
+		input.ReclaimSame = &value
+	}
+
+	if raw := ctx.PostForm("repeat_appeal"); raw != "" {
+		value, err := strconv.ParseBool(raw)
+		if err != nil {
+			admin.failure(ctx, http.StatusBadRequest, "请选择有效设置")
+			return
+		}
+
+		input.RepeatAppeal = &value
+	}
+
+	if raw := ctx.PostForm("pay_both"); raw != "" {
+		value, err := strconv.ParseBool(raw)
+		if err != nil {
+			admin.failure(ctx, http.StatusBadRequest, "请选择有效设置")
+			return
+		}
+
+		input.PayBoth = &value
+	}
+
+	if raw := ctx.PostForm("account_limit"); raw != "" {
+		limit, _ := strconv.Atoi(raw)
+		input.AccountLimit = &limit
+	}
+
+	if ctx.PostForm("withdrawal_start") != "" || ctx.PostForm("withdrawal_end") != "" {
+		start, _ := strconv.Atoi(ctx.PostForm("withdrawal_start"))
+		end, _ := strconv.Atoi(ctx.PostForm("withdrawal_end"))
+		input.WithdrawalStart = &start
+		input.WithdrawalEnd = &end
+	}
+
 	if raw, exists := ctx.GetPostForm("allow_mixed_claims"); exists {
 		allow, err := strconv.ParseBool(raw)
 		if err != nil {

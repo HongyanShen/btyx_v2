@@ -99,7 +99,7 @@ const DefaultStatus enum.CreativeWorkStatus = "draft"
 // StatusValidator is a validator for the "status" field enum values. It is called by the builders before save.
 func StatusValidator(s enum.CreativeWorkStatus) error {
 	switch s {
-	case "draft", "pending", "rejected", "approved", "linked", "rewarded":
+	case "cancelled", "draft", "pending", "rejected", "approved", "linked", "rewarded":
 		return nil
 	default:
 		return fmt.Errorf("creativework: invalid enum value for status field: %q", s)

@@ -1,6 +1,7 @@
 package business
 
 import (
+	"baituber.cn/yanxuan/v2/internal/testkit/okdatafixture"
 	"context"
 	"testing"
 
@@ -38,7 +39,7 @@ func TestReviewerCannotApproveAnUnseenResubmission(t *testing.T) {
 	}
 
 	for _, link := range []string{"https://v.douyin.com/revision1/", "https://v.douyin.com/revision2/"} {
-		if err := service.Submit(ctx, login.UserID, assigned.ID, SubmitInput{
+		if err := okdatafixture.Submit(ctx, service.SubmissionService, login.UserID, assigned.ID, SubmitInput{
 
 			Platform: enum.PlatformDouyin,
 			URL:      link,

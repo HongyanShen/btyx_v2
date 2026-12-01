@@ -23,6 +23,16 @@ const (
 	FieldWorkID = "work_id"
 	// FieldPlatform holds the string denoting the platform field in the database.
 	FieldPlatform = "platform"
+	// FieldObservedLikes holds the string denoting the observed_likes field in the database.
+	FieldObservedLikes = "observed_likes"
+	// FieldObservedComments holds the string denoting the observed_comments field in the database.
+	FieldObservedComments = "observed_comments"
+	// FieldObservedFavorites holds the string denoting the observed_favorites field in the database.
+	FieldObservedFavorites = "observed_favorites"
+	// FieldAuthorAccountID holds the string denoting the author_account_id field in the database.
+	FieldAuthorAccountID = "author_account_id"
+	// FieldPublishedAt holds the string denoting the published_at field in the database.
+	FieldPublishedAt = "published_at"
 	// FieldURL holds the string denoting the url field in the database.
 	FieldURL = "url"
 	// FieldScreenshot holds the string denoting the screenshot field in the database.
@@ -42,6 +52,11 @@ var Columns = []string{
 	FieldUpdatedAt,
 	FieldWorkID,
 	FieldPlatform,
+	FieldObservedLikes,
+	FieldObservedComments,
+	FieldObservedFavorites,
+	FieldAuthorAccountID,
+	FieldPublishedAt,
 	FieldURL,
 	FieldScreenshot,
 	FieldEvidenceReason,
@@ -113,6 +128,31 @@ func ByWorkID(opts ...sql.OrderTermOption) OrderOption {
 // ByPlatform orders the results by the platform field.
 func ByPlatform(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldPlatform, opts...).ToFunc()
+}
+
+// ByObservedLikes orders the results by the observed_likes field.
+func ByObservedLikes(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldObservedLikes, opts...).ToFunc()
+}
+
+// ByObservedComments orders the results by the observed_comments field.
+func ByObservedComments(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldObservedComments, opts...).ToFunc()
+}
+
+// ByObservedFavorites orders the results by the observed_favorites field.
+func ByObservedFavorites(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldObservedFavorites, opts...).ToFunc()
+}
+
+// ByAuthorAccountID orders the results by the author_account_id field.
+func ByAuthorAccountID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAuthorAccountID, opts...).ToFunc()
+}
+
+// ByPublishedAt orders the results by the published_at field.
+func ByPublishedAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldPublishedAt, opts...).ToFunc()
 }
 
 // ByURL orders the results by the url field.

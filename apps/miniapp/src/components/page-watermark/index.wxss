@@ -1,0 +1,32 @@
+.watermark {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 60;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+.tile {
+  width: 50%;
+  height: 210rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.label {
+  transform: rotate(-22deg);
+  color: rgba(67, 56, 94, 0.12);
+  font-size: 22rpx;
+  line-height: 1.4;
+  text-align: center;
+}
+.member {
+  display: block;
+  font-size: 20rpx;
+}

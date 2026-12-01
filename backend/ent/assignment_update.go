@@ -37,6 +37,20 @@ func (_u *AssignmentUpdate) SetUpdatedAt(v time.Time) *AssignmentUpdate {
 	return _u
 }
 
+// SetMemberCancelled sets the "member_cancelled" field.
+func (_u *AssignmentUpdate) SetMemberCancelled(v bool) *AssignmentUpdate {
+	_u.mutation.SetMemberCancelled(v)
+	return _u
+}
+
+// SetNillableMemberCancelled sets the "member_cancelled" field if the given value is not nil.
+func (_u *AssignmentUpdate) SetNillableMemberCancelled(v *bool) *AssignmentUpdate {
+	if v != nil {
+		_u.SetMemberCancelled(*v)
+	}
+	return _u
+}
+
 // SetUserID sets the "user_id" field.
 func (_u *AssignmentUpdate) SetUserID(v string) *AssignmentUpdate {
 	_u.mutation.SetUserID(v)
@@ -358,6 +372,9 @@ func (_u *AssignmentUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(assignment.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if value, ok := _u.mutation.MemberCancelled(); ok {
+		_spec.SetField(assignment.FieldMemberCancelled, field.TypeBool, value)
+	}
 	if value, ok := _u.mutation.UserID(); ok {
 		_spec.SetField(assignment.FieldUserID, field.TypeString, value)
 	}
@@ -454,6 +471,20 @@ type AssignmentUpdateOne struct {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *AssignmentUpdateOne) SetUpdatedAt(v time.Time) *AssignmentUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetMemberCancelled sets the "member_cancelled" field.
+func (_u *AssignmentUpdateOne) SetMemberCancelled(v bool) *AssignmentUpdateOne {
+	_u.mutation.SetMemberCancelled(v)
+	return _u
+}
+
+// SetNillableMemberCancelled sets the "member_cancelled" field if the given value is not nil.
+func (_u *AssignmentUpdateOne) SetNillableMemberCancelled(v *bool) *AssignmentUpdateOne {
+	if v != nil {
+		_u.SetMemberCancelled(*v)
+	}
 	return _u
 }
 
@@ -807,6 +838,9 @@ func (_u *AssignmentUpdateOne) sqlSave(ctx context.Context) (_node *Assignment, 
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(assignment.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.MemberCancelled(); ok {
+		_spec.SetField(assignment.FieldMemberCancelled, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.UserID(); ok {
 		_spec.SetField(assignment.FieldUserID, field.TypeString, value)

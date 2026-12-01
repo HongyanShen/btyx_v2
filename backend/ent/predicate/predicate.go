@@ -39,11 +39,17 @@ type CreativeTier func(*sql.Selector)
 // CreativeWork is the predicate function for creativework builders.
 type CreativeWork func(*sql.Selector)
 
+// DistributionAccount is the predicate function for distributionaccount builders.
+type DistributionAccount func(*sql.Selector)
+
 // Feedback is the predicate function for feedback builders.
 type Feedback func(*sql.Selector)
 
 // FileObject is the predicate function for fileobject builders.
 type FileObject func(*sql.Selector)
+
+// IdentityReservation is the predicate function for identityreservation builders.
+type IdentityReservation func(*sql.Selector)
 
 // Job is the predicate function for job builders.
 type Job func(*sql.Selector)
@@ -89,6 +95,9 @@ type TaskNumberCounter func(*sql.Selector)
 
 // TaskVersion is the predicate function for taskversion builders.
 type TaskVersion func(*sql.Selector)
+
+// TrafficAppeal is the predicate function for trafficappeal builders.
+type TrafficAppeal func(*sql.Selector)
 
 // User is the predicate function for user builders.
 type User func(*sql.Selector)

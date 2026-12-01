@@ -23,6 +23,8 @@ type Task struct {
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
 	// Deleted holds the value of the "deleted" field.
 	Deleted bool `json:"deleted,omitempty"`
+	// ProjectCode holds the value of the "project_code" field.
+	ProjectCode string `json:"project_code,omitempty"`
 	// DisplayNumber holds the value of the "display_number" field.
 	DisplayNumber int64 `json:"display_number,omitempty"`
 	// CurrentVersionID holds the value of the "current_version_id" field.
@@ -43,7 +45,7 @@ func (*Task) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case task.FieldDisplayNumber:
 			values[i] = new(sql.NullInt64)
-		case task.FieldID, task.FieldCurrentVersionID, task.FieldCreatorID:
+		case task.FieldID, task.FieldProjectCode, task.FieldCurrentVersionID, task.FieldCreatorID:
 			values[i] = new(sql.NullString)
 		case task.FieldCreatedAt, task.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -85,6 +87,12 @@ func (_m *Task) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field deleted", values[i])
 			} else if value.Valid {
 				_m.Deleted = value.Bool
+			}
+		case task.FieldProjectCode:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field project_code", values[i])
+			} else if value.Valid {
+				_m.ProjectCode = value.String
 			}
 		case task.FieldDisplayNumber:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -154,6 +162,9 @@ func (_m *Task) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("deleted=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Deleted))
+	builder.WriteString(", ")
+	builder.WriteString("project_code=")
+	builder.WriteString(_m.ProjectCode)
 	builder.WriteString(", ")
 	builder.WriteString("display_number=")
 	builder.WriteString(fmt.Sprintf("%v", _m.DisplayNumber))

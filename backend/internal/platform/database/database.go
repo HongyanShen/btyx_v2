@@ -115,6 +115,14 @@ func Migrate(ctx context.Context, c config.Config) error {
 		return err
 	}
 
+	if err := backfillProjectCodes(ctx, client); err != nil {
+		return err
+	}
+
+	if err := backfillIdentityReservations(ctx, client, c.EncryptionKey); err != nil {
+		return err
+	}
+
 	migrator, err := rivermigrate.New(riverdatabasesql.New(schemaDB), &rivermigrate.Config{
 		Schema: c.Schema,
 		Logger: logging.RiverLogger(ctx),

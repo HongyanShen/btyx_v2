@@ -152,6 +152,9 @@ func (_u *TaskUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.Deleted(); ok {
 		_spec.SetField(task.FieldDeleted, field.TypeBool, value)
 	}
+	if _u.mutation.ProjectCodeCleared() {
+		_spec.ClearField(task.FieldProjectCode, field.TypeString)
+	}
 	if value, ok := _u.mutation.CurrentVersionID(); ok {
 		_spec.SetField(task.FieldCurrentVersionID, field.TypeString, value)
 	}
@@ -334,6 +337,9 @@ func (_u *TaskUpdateOne) sqlSave(ctx context.Context) (_node *Task, err error) {
 	}
 	if value, ok := _u.mutation.Deleted(); ok {
 		_spec.SetField(task.FieldDeleted, field.TypeBool, value)
+	}
+	if _u.mutation.ProjectCodeCleared() {
+		_spec.ClearField(task.FieldProjectCode, field.TypeString)
 	}
 	if value, ok := _u.mutation.CurrentVersionID(); ok {
 		_spec.SetField(task.FieldCurrentVersionID, field.TypeString, value)

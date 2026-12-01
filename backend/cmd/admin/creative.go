@@ -6,6 +6,7 @@ import (
 
 	"baituber.cn/yanxuan/v2/ent"
 	"baituber.cn/yanxuan/v2/ent/creativework"
+	"baituber.cn/yanxuan/v2/ent/user"
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
 	"baituber.cn/yanxuan/v2/internal/modules/creative"
 	"baituber.cn/yanxuan/v2/internal/modules/task"
@@ -31,6 +32,9 @@ type creativeTaskRow struct {
 }
 
 type creativePage struct {
+	ByTask        bool
+	CanViewWorks  bool
+	Names         map[string]string
 	Tasks         []creativeTaskRow
 	DailyLimit    int
 	PriceYuan     string
@@ -58,6 +62,7 @@ type creativePage struct {
 func (admin *admin) loadCreative(ctx *gin.Context, path string) (*creativePage, error) {
 	account := currentOperator(ctx)
 	page := &creativePage{
+		CanViewWorks:  canCall(account, creativeWorksRoute.Endpoint) && canViewPage(account, creativeWorksRoute),
 		Reviewing:     path == creativeWorksRoute.Path,
 		Demo:          admin.services.Config.Demo,
 		Username:      account.Username,
@@ -70,13 +75,41 @@ func (admin *admin) loadCreative(ctx *gin.Context, path string) (*creativePage, 
 		CanAward:      canCall(account, "POST /creative/works/:id/award"),
 	}
 	var err error
-	if page.Reviewing {
+	if taskID := ctx.Query("task"); page.Reviewing && taskID != "" {
+		page.ByTask = true
+		err = admin.loadTaskParticipants(ctx.Request.Context(), page, taskID)
+	} else if page.Reviewing {
 		err = admin.loadCreativeReviews(ctx.Request.Context(), page, ctx.Query("state"))
 	} else {
 		err = admin.loadCreativeTasks(ctx.Request.Context(), page)
 	}
 
 	return page, err
+}
+
+func (admin *admin) loadTaskParticipants(ctx context.Context, page *creativePage, taskID string) error {
+	works, err := admin.services.Creative.WorksForTask(ctx, taskID)
+	if err != nil {
+		return err
+	}
+
+	page.Works = works
+	ids := make([]string, 0, len(works))
+	for _, work := range works {
+		ids = append(ids, work.UserID)
+	}
+
+	members, err := admin.services.Client.User.Query().Where(user.IDIn(ids...)).Select(user.FieldID, user.FieldNickname).All(ctx)
+	if err != nil {
+		return err
+	}
+
+	page.Names = make(map[string]string, len(members))
+	for _, member := range members {
+		page.Names[member.ID] = member.Nickname
+	}
+
+	return nil
 }
 
 func (admin *admin) loadCreativeTasks(ctx context.Context, page *creativePage) error {
@@ -105,6 +138,7 @@ func (admin *admin) loadCreativeTasks(ctx context.Context, page *creativePage) e
 		Count  int    `json:"count"`
 	}
 	err = admin.services.Client.CreativeWork.Query().
+		Where(creativework.StatusNEQ(enum.CreativeCancelled)).
 		GroupBy(creativework.FieldTaskID).
 		Aggregate(ent.Count()).
 		Scan(ctx, &counts)
@@ -135,6 +169,8 @@ func (admin *admin) loadCreativeTasks(ctx context.Context, page *creativePage) e
 
 func creativeStatus(value enum.CreativeWorkStatus) string {
 	switch value {
+	case enum.CreativeCancelled:
+		return "已取消"
 	case enum.CreativeDraft:
 		return "已领取"
 	case enum.CreativePending:

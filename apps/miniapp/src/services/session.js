@@ -1,10 +1,20 @@
 const { sendRequest } = require("./http");
 const config = require("./config");
 
-const tokenKey = "btyx-session";
+const { tokenKey, memberKey } = config;
 let loginPromise;
 let startupPromise;
 let renewal;
+const memberListeners = new Set();
+
+function onMemberChange(listener) {
+  memberListeners.add(listener);
+  return () => memberListeners.delete(listener);
+}
+
+function notifyMemberChange() {
+  for (const listener of memberListeners) listener();
+}
 
 function hasSession() {
   return !!wx.getStorageSync(tokenKey);
@@ -13,6 +23,7 @@ function hasSession() {
 function clearSession(token) {
   if (wx.getStorageSync(tokenKey) === token) {
     wx.removeStorageSync(tokenKey);
+    notifyMemberChange();
   }
 }
 
@@ -68,7 +79,10 @@ async function restoreSession() {
   if (token) {
     try {
       const member = await sendRequest("/me", {}, token);
-      if (member?.id && isCurrentSession(token)) wx.setStorageSync("btyx-member-id", member.id);
+      if (member?.id && isCurrentSession(token) && wx.getStorageSync(memberKey) !== member.id) {
+        wx.setStorageSync(memberKey, member.id);
+        notifyMemberChange();
+      }
       return;
     } catch (error) {
       if (error.status === 401) await renewSession(token);
@@ -108,8 +122,9 @@ async function login() {
 
         if (hasSession()) return;
 
-        wx.setStorageSync("btyx-member-id", user_id || "");
+        wx.setStorageSync(memberKey, user_id || "");
         wx.setStorageSync(tokenKey, token);
+        notifyMemberChange();
         return token;
       })
       .finally(() => {
@@ -159,12 +174,14 @@ async function localLogin() {
     method: "POST",
     data: { device },
   });
-  wx.setStorageSync("btyx-member-id", result.user_id || "");
+  wx.setStorageSync(memberKey, result.user_id || "");
   wx.setStorageSync(tokenKey, result.token);
+  notifyMemberChange();
 }
 
 module.exports = {
   tokenKey,
+  onMemberChange,
   hasSession,
   clearSession,
   pendingSession,

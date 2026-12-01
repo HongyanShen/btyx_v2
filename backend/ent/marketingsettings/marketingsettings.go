@@ -31,6 +31,24 @@ const (
 	FieldDailyLimit = "daily_limit"
 	// FieldCreativeLimit holds the string denoting the creative_limit field in the database.
 	FieldCreativeLimit = "creative_limit"
+	// FieldDistributionCancel holds the string denoting the distribution_cancel field in the database.
+	FieldDistributionCancel = "distribution_cancel"
+	// FieldCreativeCancel holds the string denoting the creative_cancel field in the database.
+	FieldCreativeCancel = "creative_cancel"
+	// FieldCancelAssigned holds the string denoting the cancel_assigned field in the database.
+	FieldCancelAssigned = "cancel_assigned"
+	// FieldReclaimSame holds the string denoting the reclaim_same field in the database.
+	FieldReclaimSame = "reclaim_same"
+	// FieldRepeatAppeal holds the string denoting the repeat_appeal field in the database.
+	FieldRepeatAppeal = "repeat_appeal"
+	// FieldPayBoth holds the string denoting the pay_both field in the database.
+	FieldPayBoth = "pay_both"
+	// FieldAccountLimit holds the string denoting the account_limit field in the database.
+	FieldAccountLimit = "account_limit"
+	// FieldWithdrawalStart holds the string denoting the withdrawal_start field in the database.
+	FieldWithdrawalStart = "withdrawal_start"
+	// FieldWithdrawalEnd holds the string denoting the withdrawal_end field in the database.
+	FieldWithdrawalEnd = "withdrawal_end"
 	// FieldAllowMixedClaims holds the string denoting the allow_mixed_claims field in the database.
 	FieldAllowMixedClaims = "allow_mixed_claims"
 	// FieldCreativeOnline holds the string denoting the creative_online field in the database.
@@ -70,6 +88,15 @@ var Columns = []string{
 	FieldOnline,
 	FieldDailyLimit,
 	FieldCreativeLimit,
+	FieldDistributionCancel,
+	FieldCreativeCancel,
+	FieldCancelAssigned,
+	FieldReclaimSame,
+	FieldRepeatAppeal,
+	FieldPayBoth,
+	FieldAccountLimit,
+	FieldWithdrawalStart,
+	FieldWithdrawalEnd,
 	FieldAllowMixedClaims,
 	FieldCreativeOnline,
 	FieldExpiryMode,
@@ -113,6 +140,26 @@ var (
 	DefaultCreativeLimit int
 	// CreativeLimitValidator is a validator for the "creative_limit" field. It is called by the builders before save.
 	CreativeLimitValidator func(int) error
+	// DefaultCancelAssigned holds the default value on creation for the "cancel_assigned" field.
+	DefaultCancelAssigned bool
+	// DefaultReclaimSame holds the default value on creation for the "reclaim_same" field.
+	DefaultReclaimSame bool
+	// DefaultRepeatAppeal holds the default value on creation for the "repeat_appeal" field.
+	DefaultRepeatAppeal bool
+	// DefaultPayBoth holds the default value on creation for the "pay_both" field.
+	DefaultPayBoth bool
+	// DefaultAccountLimit holds the default value on creation for the "account_limit" field.
+	DefaultAccountLimit int
+	// AccountLimitValidator is a validator for the "account_limit" field. It is called by the builders before save.
+	AccountLimitValidator func(int) error
+	// DefaultWithdrawalStart holds the default value on creation for the "withdrawal_start" field.
+	DefaultWithdrawalStart int
+	// WithdrawalStartValidator is a validator for the "withdrawal_start" field. It is called by the builders before save.
+	WithdrawalStartValidator func(int) error
+	// DefaultWithdrawalEnd holds the default value on creation for the "withdrawal_end" field.
+	DefaultWithdrawalEnd int
+	// WithdrawalEndValidator is a validator for the "withdrawal_end" field. It is called by the builders before save.
+	WithdrawalEndValidator func(int) error
 	// DefaultAllowMixedClaims holds the default value on creation for the "allow_mixed_claims" field.
 	DefaultAllowMixedClaims bool
 	// DefaultCreativeOnline holds the default value on creation for the "creative_online" field.
@@ -138,6 +185,30 @@ var (
 	// IDValidator is a validator for the "id" field. It is called by the builders before save.
 	IDValidator func(string) error
 )
+
+const DefaultDistributionCancel enum.CancelPoint = "off"
+
+// DistributionCancelValidator is a validator for the "distribution_cancel" field enum values. It is called by the builders before save.
+func DistributionCancelValidator(dc enum.CancelPoint) error {
+	switch dc {
+	case "off", "before_draft", "before_link", "before_screenshot":
+		return nil
+	default:
+		return fmt.Errorf("marketingsettings: invalid enum value for distribution_cancel field: %q", dc)
+	}
+}
+
+const DefaultCreativeCancel enum.CancelPoint = "off"
+
+// CreativeCancelValidator is a validator for the "creative_cancel" field enum values. It is called by the builders before save.
+func CreativeCancelValidator(cc enum.CancelPoint) error {
+	switch cc {
+	case "off", "before_draft", "before_link", "before_screenshot":
+		return nil
+	default:
+		return fmt.Errorf("marketingsettings: invalid enum value for creative_cancel field: %q", cc)
+	}
+}
 
 const DefaultExpiryMode enum.MarketingExpiryMode = "fixed_duration"
 
@@ -209,6 +280,51 @@ func ByDailyLimit(opts ...sql.OrderTermOption) OrderOption {
 // ByCreativeLimit orders the results by the creative_limit field.
 func ByCreativeLimit(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldCreativeLimit, opts...).ToFunc()
+}
+
+// ByDistributionCancel orders the results by the distribution_cancel field.
+func ByDistributionCancel(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDistributionCancel, opts...).ToFunc()
+}
+
+// ByCreativeCancel orders the results by the creative_cancel field.
+func ByCreativeCancel(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCreativeCancel, opts...).ToFunc()
+}
+
+// ByCancelAssigned orders the results by the cancel_assigned field.
+func ByCancelAssigned(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCancelAssigned, opts...).ToFunc()
+}
+
+// ByReclaimSame orders the results by the reclaim_same field.
+func ByReclaimSame(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldReclaimSame, opts...).ToFunc()
+}
+
+// ByRepeatAppeal orders the results by the repeat_appeal field.
+func ByRepeatAppeal(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRepeatAppeal, opts...).ToFunc()
+}
+
+// ByPayBoth orders the results by the pay_both field.
+func ByPayBoth(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldPayBoth, opts...).ToFunc()
+}
+
+// ByAccountLimit orders the results by the account_limit field.
+func ByAccountLimit(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAccountLimit, opts...).ToFunc()
+}
+
+// ByWithdrawalStart orders the results by the withdrawal_start field.
+func ByWithdrawalStart(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldWithdrawalStart, opts...).ToFunc()
+}
+
+// ByWithdrawalEnd orders the results by the withdrawal_end field.
+func ByWithdrawalEnd(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldWithdrawalEnd, opts...).ToFunc()
 }
 
 // ByAllowMixedClaims orders the results by the allow_mixed_claims field.

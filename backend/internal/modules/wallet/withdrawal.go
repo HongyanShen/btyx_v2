@@ -7,6 +7,7 @@ import (
 	"baituber.cn/yanxuan/v2/ent/wallet"
 	"baituber.cn/yanxuan/v2/ent/withdrawal"
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
+	"baituber.cn/yanxuan/v2/internal/modules/task"
 	"baituber.cn/yanxuan/v2/internal/platform/app"
 	"baituber.cn/yanxuan/v2/internal/platform/logging"
 	"baituber.cn/yanxuan/v2/internal/platform/money"
@@ -52,6 +53,15 @@ func (s *Service) Withdraw(ctx context.Context, userID, amountText, key string) 
 
 		if !ent.IsNotFound(err) {
 			return WithdrawalDTO{}, err
+		}
+
+		policy, err := task.LoadMarketingPolicy(ctx, tx.Client())
+		if err != nil {
+			return WithdrawalDTO{}, err
+		}
+
+		if !policy.WithdrawalOpen(s.Now()) {
+			return WithdrawalDTO{}, app.Conflict("提现开放时间为" + policy.WithdrawalLabel())
 		}
 
 		if userWallet.AvailableFen.LessThan(amount) {

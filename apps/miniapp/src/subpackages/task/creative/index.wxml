@@ -22,3 +22,4 @@
   <block wx:elif="{{briefPage}}"><include src="brief.wxml" /></block>
   <block wx:else><include src="work.wxml" /></block>
 </view>
+<page-watermark id="page-watermark" />

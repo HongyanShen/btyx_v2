@@ -31,6 +31,24 @@ func (MarketingSettings) Fields() []ent.Field {
 
 		field.Int("creative_limit").Positive().Default(1),
 
+		field.Enum("distribution_cancel").GoType(enum.CancelPoint("")).Default(string(enum.CancelOff)),
+
+		field.Enum("creative_cancel").GoType(enum.CancelPoint("")).Default(string(enum.CancelOff)),
+
+		field.Bool("cancel_assigned").Default(false),
+
+		field.Bool("reclaim_same").Default(false),
+
+		field.Bool("repeat_appeal").Default(false),
+
+		field.Bool("pay_both").Default(true),
+
+		field.Int("account_limit").Positive().Default(3),
+
+		field.Int("withdrawal_start").Range(1, 7).Default(1),
+
+		field.Int("withdrawal_end").Range(1, 7).Default(7),
+
 		field.Bool("allow_mixed_claims").Default(true),
 
 		field.Bool("creative_online").Default(true),

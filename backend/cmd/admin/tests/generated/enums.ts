@@ -1,5 +1,11 @@
 // Code generated from Go enum definitions; DO NOT EDIT.
 
+export enum AppealStatus {
+  AppealPending = "pending",
+  AppealApproved = "approved",
+  AppealRejected = "rejected",
+}
+
 export enum AssignmentSource {
   SourceClaim = "claim",
   SourceAssigned = "assigned",
@@ -36,6 +42,12 @@ export enum AuditAction {
   AuditMarketingTagDelete = "marketing_tag.delete",
   AuditUserBlock = "user.block",
   AuditUserProfileUpdate = "user.profile_update",
+  AuditMemberCancel = "task.member_cancel",
+  AuditTrafficAppeal = "submission.traffic_appeal",
+  AuditTrafficDecision = "submission.traffic_decision",
+  AuditPlaybackRecord = "submission.playback_record",
+  AuditAccountBind = "account.bind",
+  AuditAccountUnbind = "account.unbind",
   AuditUserPhoneVerify = "user.phone_verify",
   AuditUserIdentityVerify = "user.identity_verify",
   AuditUserIdentityFailed = "user.identity_verify_failed",
@@ -71,13 +83,27 @@ export enum AuditPlatform {
   AuditPlatformMiniapp = "miniapp",
 }
 
+export enum CancelPoint {
+  CancelOff = "off",
+  CancelBeforeDraft = "before_draft",
+  CancelBeforeLink = "before_link",
+  CancelBeforeScreenshot = "before_screenshot",
+}
+
 export enum CreativeDifficulty {
   CreativeEasy = "easy",
   CreativeMedium = "medium",
   CreativeHard = "hard",
 }
 
+export enum CreativeRewardMode {
+  RewardDouyin = "dy",
+  RewardXiaohongshu = "xhs",
+  RewardHighest = "highest",
+}
+
 export enum CreativeWorkStatus {
+  CreativeCancelled = "cancelled",
   CreativeDraft = "draft",
   CreativePending = "pending",
   CreativeRejected = "rejected",

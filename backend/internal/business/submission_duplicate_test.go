@@ -1,6 +1,7 @@
 package business
 
 import (
+	"baituber.cn/yanxuan/v2/internal/testkit/okdatafixture"
 	"context"
 	"testing"
 	"time"
@@ -42,7 +43,7 @@ func TestSameWorkLinkCanBeSubmittedForDifferentAssignments(t *testing.T) {
 	}
 
 	submit := func(assignmentID, link string) error {
-		return service.Submit(ctx, member.UserID, assignmentID, SubmitInput{
+		return okdatafixture.Submit(ctx, service.SubmissionService, member.UserID, assignmentID, SubmitInput{
 			Platform: enum.PlatformDouyin,
 			URL:      link,
 		})

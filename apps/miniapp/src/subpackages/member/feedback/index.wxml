@@ -1,3 +1,4 @@
 <view class="page">
   <button class="primary" open-type="contact">联系微信客服</button>
 </view>
+<page-watermark id="page-watermark" />

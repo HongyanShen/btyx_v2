@@ -97,6 +97,7 @@ func TestMixedClaimsPolicy(t *testing.T) {
 	version, err := s.CreateTask(ctx, "operator", distributionInput)
 	must(err)
 	creativeInput := creative.TaskInput{
+		ClaimLimit:   3,
 		Title:        "创作",
 		Requirements: "发布",
 		CreationFen:  "100",

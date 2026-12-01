@@ -22,8 +22,10 @@ import (
 	"baituber.cn/yanxuan/v2/ent/creativetask"
 	"baituber.cn/yanxuan/v2/ent/creativetier"
 	"baituber.cn/yanxuan/v2/ent/creativework"
+	"baituber.cn/yanxuan/v2/ent/distributionaccount"
 	"baituber.cn/yanxuan/v2/ent/feedback"
 	"baituber.cn/yanxuan/v2/ent/fileobject"
+	"baituber.cn/yanxuan/v2/ent/identityreservation"
 	"baituber.cn/yanxuan/v2/ent/job"
 	"baituber.cn/yanxuan/v2/ent/ledgerentry"
 	"baituber.cn/yanxuan/v2/ent/marketingsettings"
@@ -39,6 +41,7 @@ import (
 	"baituber.cn/yanxuan/v2/ent/task"
 	"baituber.cn/yanxuan/v2/ent/tasknumbercounter"
 	"baituber.cn/yanxuan/v2/ent/taskversion"
+	"baituber.cn/yanxuan/v2/ent/trafficappeal"
 	"baituber.cn/yanxuan/v2/ent/user"
 	"baituber.cn/yanxuan/v2/ent/userenrollment"
 	"baituber.cn/yanxuan/v2/ent/userplatformprofile"
@@ -81,10 +84,14 @@ type Client struct {
 	CreativeTier *CreativeTierClient
 	// CreativeWork is the client for interacting with the CreativeWork builders.
 	CreativeWork *CreativeWorkClient
+	// DistributionAccount is the client for interacting with the DistributionAccount builders.
+	DistributionAccount *DistributionAccountClient
 	// Feedback is the client for interacting with the Feedback builders.
 	Feedback *FeedbackClient
 	// FileObject is the client for interacting with the FileObject builders.
 	FileObject *FileObjectClient
+	// IdentityReservation is the client for interacting with the IdentityReservation builders.
+	IdentityReservation *IdentityReservationClient
 	// Job is the client for interacting with the Job builders.
 	Job *JobClient
 	// LedgerEntry is the client for interacting with the LedgerEntry builders.
@@ -115,6 +122,8 @@ type Client struct {
 	TaskNumberCounter *TaskNumberCounterClient
 	// TaskVersion is the client for interacting with the TaskVersion builders.
 	TaskVersion *TaskVersionClient
+	// TrafficAppeal is the client for interacting with the TrafficAppeal builders.
+	TrafficAppeal *TrafficAppealClient
 	// User is the client for interacting with the User builders.
 	User *UserClient
 	// UserEnrollment is the client for interacting with the UserEnrollment builders.
@@ -151,8 +160,10 @@ func (c *Client) init() {
 	c.CreativeTask = NewCreativeTaskClient(c.config)
 	c.CreativeTier = NewCreativeTierClient(c.config)
 	c.CreativeWork = NewCreativeWorkClient(c.config)
+	c.DistributionAccount = NewDistributionAccountClient(c.config)
 	c.Feedback = NewFeedbackClient(c.config)
 	c.FileObject = NewFileObjectClient(c.config)
+	c.IdentityReservation = NewIdentityReservationClient(c.config)
 	c.Job = NewJobClient(c.config)
 	c.LedgerEntry = NewLedgerEntryClient(c.config)
 	c.MarketingSettings = NewMarketingSettingsClient(c.config)
@@ -168,6 +179,7 @@ func (c *Client) init() {
 	c.Task = NewTaskClient(c.config)
 	c.TaskNumberCounter = NewTaskNumberCounterClient(c.config)
 	c.TaskVersion = NewTaskVersionClient(c.config)
+	c.TrafficAppeal = NewTrafficAppealClient(c.config)
 	c.User = NewUserClient(c.config)
 	c.UserEnrollment = NewUserEnrollmentClient(c.config)
 	c.UserPlatformProfile = NewUserPlatformProfileClient(c.config)
@@ -278,8 +290,10 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		CreativeTask:         NewCreativeTaskClient(cfg),
 		CreativeTier:         NewCreativeTierClient(cfg),
 		CreativeWork:         NewCreativeWorkClient(cfg),
+		DistributionAccount:  NewDistributionAccountClient(cfg),
 		Feedback:             NewFeedbackClient(cfg),
 		FileObject:           NewFileObjectClient(cfg),
+		IdentityReservation:  NewIdentityReservationClient(cfg),
 		Job:                  NewJobClient(cfg),
 		LedgerEntry:          NewLedgerEntryClient(cfg),
 		MarketingSettings:    NewMarketingSettingsClient(cfg),
@@ -295,6 +309,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		Task:                 NewTaskClient(cfg),
 		TaskNumberCounter:    NewTaskNumberCounterClient(cfg),
 		TaskVersion:          NewTaskVersionClient(cfg),
+		TrafficAppeal:        NewTrafficAppealClient(cfg),
 		User:                 NewUserClient(cfg),
 		UserEnrollment:       NewUserEnrollmentClient(cfg),
 		UserPlatformProfile:  NewUserPlatformProfileClient(cfg),
@@ -332,8 +347,10 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		CreativeTask:         NewCreativeTaskClient(cfg),
 		CreativeTier:         NewCreativeTierClient(cfg),
 		CreativeWork:         NewCreativeWorkClient(cfg),
+		DistributionAccount:  NewDistributionAccountClient(cfg),
 		Feedback:             NewFeedbackClient(cfg),
 		FileObject:           NewFileObjectClient(cfg),
+		IdentityReservation:  NewIdentityReservationClient(cfg),
 		Job:                  NewJobClient(cfg),
 		LedgerEntry:          NewLedgerEntryClient(cfg),
 		MarketingSettings:    NewMarketingSettingsClient(cfg),
@@ -349,6 +366,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		Task:                 NewTaskClient(cfg),
 		TaskNumberCounter:    NewTaskNumberCounterClient(cfg),
 		TaskVersion:          NewTaskVersionClient(cfg),
+		TrafficAppeal:        NewTrafficAppealClient(cfg),
 		User:                 NewUserClient(cfg),
 		UserEnrollment:       NewUserEnrollmentClient(cfg),
 		UserPlatformProfile:  NewUserPlatformProfileClient(cfg),
@@ -387,10 +405,11 @@ func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
 		c.Agreement, c.Assignment, c.AuditEvent, c.AuditHTTPResponse, c.Consent,
 		c.Content, c.CreativeEarning, c.CreativeLink, c.CreativeTask, c.CreativeTier,
-		c.CreativeWork, c.Feedback, c.FileObject, c.Job, c.LedgerEntry,
-		c.MarketingSettings, c.MarketingTag, c.MarketingTagDeletion, c.Notification,
-		c.Operator, c.Session, c.SettlementBatch, c.SettlementLine, c.Submission,
-		c.SubscriptionChoice, c.Task, c.TaskNumberCounter, c.TaskVersion, c.User,
+		c.CreativeWork, c.DistributionAccount, c.Feedback, c.FileObject,
+		c.IdentityReservation, c.Job, c.LedgerEntry, c.MarketingSettings,
+		c.MarketingTag, c.MarketingTagDeletion, c.Notification, c.Operator, c.Session,
+		c.SettlementBatch, c.SettlementLine, c.Submission, c.SubscriptionChoice,
+		c.Task, c.TaskNumberCounter, c.TaskVersion, c.TrafficAppeal, c.User,
 		c.UserEnrollment, c.UserPlatformProfile, c.UserVerification, c.Wallet,
 		c.WechatIdentity, c.Withdrawal,
 	} {
@@ -404,10 +423,11 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
 		c.Agreement, c.Assignment, c.AuditEvent, c.AuditHTTPResponse, c.Consent,
 		c.Content, c.CreativeEarning, c.CreativeLink, c.CreativeTask, c.CreativeTier,
-		c.CreativeWork, c.Feedback, c.FileObject, c.Job, c.LedgerEntry,
-		c.MarketingSettings, c.MarketingTag, c.MarketingTagDeletion, c.Notification,
-		c.Operator, c.Session, c.SettlementBatch, c.SettlementLine, c.Submission,
-		c.SubscriptionChoice, c.Task, c.TaskNumberCounter, c.TaskVersion, c.User,
+		c.CreativeWork, c.DistributionAccount, c.Feedback, c.FileObject,
+		c.IdentityReservation, c.Job, c.LedgerEntry, c.MarketingSettings,
+		c.MarketingTag, c.MarketingTagDeletion, c.Notification, c.Operator, c.Session,
+		c.SettlementBatch, c.SettlementLine, c.Submission, c.SubscriptionChoice,
+		c.Task, c.TaskNumberCounter, c.TaskVersion, c.TrafficAppeal, c.User,
 		c.UserEnrollment, c.UserPlatformProfile, c.UserVerification, c.Wallet,
 		c.WechatIdentity, c.Withdrawal,
 	} {
@@ -440,10 +460,14 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.CreativeTier.mutate(ctx, m)
 	case *CreativeWorkMutation:
 		return c.CreativeWork.mutate(ctx, m)
+	case *DistributionAccountMutation:
+		return c.DistributionAccount.mutate(ctx, m)
 	case *FeedbackMutation:
 		return c.Feedback.mutate(ctx, m)
 	case *FileObjectMutation:
 		return c.FileObject.mutate(ctx, m)
+	case *IdentityReservationMutation:
+		return c.IdentityReservation.mutate(ctx, m)
 	case *JobMutation:
 		return c.Job.mutate(ctx, m)
 	case *LedgerEntryMutation:
@@ -474,6 +498,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.TaskNumberCounter.mutate(ctx, m)
 	case *TaskVersionMutation:
 		return c.TaskVersion.mutate(ctx, m)
+	case *TrafficAppealMutation:
+		return c.TrafficAppeal.mutate(ctx, m)
 	case *UserMutation:
 		return c.User.mutate(ctx, m)
 	case *UserEnrollmentMutation:
@@ -1958,6 +1984,141 @@ func (c *CreativeWorkClient) mutate(ctx context.Context, m *CreativeWorkMutation
 	}
 }
 
+// DistributionAccountClient is a client for the DistributionAccount schema.
+type DistributionAccountClient struct {
+	config
+}
+
+// NewDistributionAccountClient returns a client for the DistributionAccount from the given config.
+func NewDistributionAccountClient(c config) *DistributionAccountClient {
+	return &DistributionAccountClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `distributionaccount.Hooks(f(g(h())))`.
+func (c *DistributionAccountClient) Use(hooks ...Hook) {
+	c.hooks.DistributionAccount = append(c.hooks.DistributionAccount, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `distributionaccount.Intercept(f(g(h())))`.
+func (c *DistributionAccountClient) Intercept(interceptors ...Interceptor) {
+	c.inters.DistributionAccount = append(c.inters.DistributionAccount, interceptors...)
+}
+
+// Create returns a builder for creating a DistributionAccount entity.
+func (c *DistributionAccountClient) Create() *DistributionAccountCreate {
+	mutation := newDistributionAccountMutation(c.config, OpCreate)
+	return &DistributionAccountCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of DistributionAccount entities.
+func (c *DistributionAccountClient) CreateBulk(builders ...*DistributionAccountCreate) *DistributionAccountCreateBulk {
+	return &DistributionAccountCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *DistributionAccountClient) MapCreateBulk(slice any, setFunc func(*DistributionAccountCreate, int)) *DistributionAccountCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &DistributionAccountCreateBulk{err: fmt.Errorf("calling to DistributionAccountClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*DistributionAccountCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &DistributionAccountCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for DistributionAccount.
+func (c *DistributionAccountClient) Update() *DistributionAccountUpdate {
+	mutation := newDistributionAccountMutation(c.config, OpUpdate)
+	return &DistributionAccountUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *DistributionAccountClient) UpdateOne(_m *DistributionAccount) *DistributionAccountUpdateOne {
+	mutation := newDistributionAccountMutation(c.config, OpUpdateOne, withDistributionAccount(_m))
+	return &DistributionAccountUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *DistributionAccountClient) UpdateOneID(id string) *DistributionAccountUpdateOne {
+	mutation := newDistributionAccountMutation(c.config, OpUpdateOne, withDistributionAccountID(id))
+	return &DistributionAccountUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for DistributionAccount.
+func (c *DistributionAccountClient) Delete() *DistributionAccountDelete {
+	mutation := newDistributionAccountMutation(c.config, OpDelete)
+	return &DistributionAccountDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *DistributionAccountClient) DeleteOne(_m *DistributionAccount) *DistributionAccountDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *DistributionAccountClient) DeleteOneID(id string) *DistributionAccountDeleteOne {
+	builder := c.Delete().Where(distributionaccount.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &DistributionAccountDeleteOne{builder}
+}
+
+// Query returns a query builder for DistributionAccount.
+func (c *DistributionAccountClient) Query() *DistributionAccountQuery {
+	return &DistributionAccountQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeDistributionAccount},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a DistributionAccount entity by its id.
+func (c *DistributionAccountClient) Get(ctx context.Context, id string) (*DistributionAccount, error) {
+	return c.Query().Where(distributionaccount.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *DistributionAccountClient) GetX(ctx context.Context, id string) *DistributionAccount {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *DistributionAccountClient) Hooks() []Hook {
+	hooks := c.hooks.DistributionAccount
+	return append(hooks[:len(hooks):len(hooks)], distributionaccount.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *DistributionAccountClient) Interceptors() []Interceptor {
+	inters := c.inters.DistributionAccount
+	return append(inters[:len(inters):len(inters)], distributionaccount.Interceptors[:]...)
+}
+
+func (c *DistributionAccountClient) mutate(ctx context.Context, m *DistributionAccountMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&DistributionAccountCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&DistributionAccountUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&DistributionAccountUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&DistributionAccountDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown DistributionAccount mutation op: %q", m.Op())
+	}
+}
+
 // FeedbackClient is a client for the Feedback schema.
 type FeedbackClient struct {
 	config
@@ -2221,6 +2382,139 @@ func (c *FileObjectClient) mutate(ctx context.Context, m *FileObjectMutation) (V
 		return (&FileObjectDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown FileObject mutation op: %q", m.Op())
+	}
+}
+
+// IdentityReservationClient is a client for the IdentityReservation schema.
+type IdentityReservationClient struct {
+	config
+}
+
+// NewIdentityReservationClient returns a client for the IdentityReservation from the given config.
+func NewIdentityReservationClient(c config) *IdentityReservationClient {
+	return &IdentityReservationClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `identityreservation.Hooks(f(g(h())))`.
+func (c *IdentityReservationClient) Use(hooks ...Hook) {
+	c.hooks.IdentityReservation = append(c.hooks.IdentityReservation, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `identityreservation.Intercept(f(g(h())))`.
+func (c *IdentityReservationClient) Intercept(interceptors ...Interceptor) {
+	c.inters.IdentityReservation = append(c.inters.IdentityReservation, interceptors...)
+}
+
+// Create returns a builder for creating a IdentityReservation entity.
+func (c *IdentityReservationClient) Create() *IdentityReservationCreate {
+	mutation := newIdentityReservationMutation(c.config, OpCreate)
+	return &IdentityReservationCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of IdentityReservation entities.
+func (c *IdentityReservationClient) CreateBulk(builders ...*IdentityReservationCreate) *IdentityReservationCreateBulk {
+	return &IdentityReservationCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *IdentityReservationClient) MapCreateBulk(slice any, setFunc func(*IdentityReservationCreate, int)) *IdentityReservationCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &IdentityReservationCreateBulk{err: fmt.Errorf("calling to IdentityReservationClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*IdentityReservationCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &IdentityReservationCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for IdentityReservation.
+func (c *IdentityReservationClient) Update() *IdentityReservationUpdate {
+	mutation := newIdentityReservationMutation(c.config, OpUpdate)
+	return &IdentityReservationUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *IdentityReservationClient) UpdateOne(_m *IdentityReservation) *IdentityReservationUpdateOne {
+	mutation := newIdentityReservationMutation(c.config, OpUpdateOne, withIdentityReservation(_m))
+	return &IdentityReservationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *IdentityReservationClient) UpdateOneID(id string) *IdentityReservationUpdateOne {
+	mutation := newIdentityReservationMutation(c.config, OpUpdateOne, withIdentityReservationID(id))
+	return &IdentityReservationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for IdentityReservation.
+func (c *IdentityReservationClient) Delete() *IdentityReservationDelete {
+	mutation := newIdentityReservationMutation(c.config, OpDelete)
+	return &IdentityReservationDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *IdentityReservationClient) DeleteOne(_m *IdentityReservation) *IdentityReservationDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *IdentityReservationClient) DeleteOneID(id string) *IdentityReservationDeleteOne {
+	builder := c.Delete().Where(identityreservation.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &IdentityReservationDeleteOne{builder}
+}
+
+// Query returns a query builder for IdentityReservation.
+func (c *IdentityReservationClient) Query() *IdentityReservationQuery {
+	return &IdentityReservationQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeIdentityReservation},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a IdentityReservation entity by its id.
+func (c *IdentityReservationClient) Get(ctx context.Context, id string) (*IdentityReservation, error) {
+	return c.Query().Where(identityreservation.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *IdentityReservationClient) GetX(ctx context.Context, id string) *IdentityReservation {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *IdentityReservationClient) Hooks() []Hook {
+	return c.hooks.IdentityReservation
+}
+
+// Interceptors returns the client interceptors.
+func (c *IdentityReservationClient) Interceptors() []Interceptor {
+	return c.inters.IdentityReservation
+}
+
+func (c *IdentityReservationClient) mutate(ctx context.Context, m *IdentityReservationMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&IdentityReservationCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&IdentityReservationUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&IdentityReservationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&IdentityReservationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown IdentityReservation mutation op: %q", m.Op())
 	}
 }
 
@@ -4223,6 +4517,139 @@ func (c *TaskVersionClient) mutate(ctx context.Context, m *TaskVersionMutation) 
 	}
 }
 
+// TrafficAppealClient is a client for the TrafficAppeal schema.
+type TrafficAppealClient struct {
+	config
+}
+
+// NewTrafficAppealClient returns a client for the TrafficAppeal from the given config.
+func NewTrafficAppealClient(c config) *TrafficAppealClient {
+	return &TrafficAppealClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `trafficappeal.Hooks(f(g(h())))`.
+func (c *TrafficAppealClient) Use(hooks ...Hook) {
+	c.hooks.TrafficAppeal = append(c.hooks.TrafficAppeal, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `trafficappeal.Intercept(f(g(h())))`.
+func (c *TrafficAppealClient) Intercept(interceptors ...Interceptor) {
+	c.inters.TrafficAppeal = append(c.inters.TrafficAppeal, interceptors...)
+}
+
+// Create returns a builder for creating a TrafficAppeal entity.
+func (c *TrafficAppealClient) Create() *TrafficAppealCreate {
+	mutation := newTrafficAppealMutation(c.config, OpCreate)
+	return &TrafficAppealCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of TrafficAppeal entities.
+func (c *TrafficAppealClient) CreateBulk(builders ...*TrafficAppealCreate) *TrafficAppealCreateBulk {
+	return &TrafficAppealCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *TrafficAppealClient) MapCreateBulk(slice any, setFunc func(*TrafficAppealCreate, int)) *TrafficAppealCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &TrafficAppealCreateBulk{err: fmt.Errorf("calling to TrafficAppealClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*TrafficAppealCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &TrafficAppealCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for TrafficAppeal.
+func (c *TrafficAppealClient) Update() *TrafficAppealUpdate {
+	mutation := newTrafficAppealMutation(c.config, OpUpdate)
+	return &TrafficAppealUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *TrafficAppealClient) UpdateOne(_m *TrafficAppeal) *TrafficAppealUpdateOne {
+	mutation := newTrafficAppealMutation(c.config, OpUpdateOne, withTrafficAppeal(_m))
+	return &TrafficAppealUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *TrafficAppealClient) UpdateOneID(id string) *TrafficAppealUpdateOne {
+	mutation := newTrafficAppealMutation(c.config, OpUpdateOne, withTrafficAppealID(id))
+	return &TrafficAppealUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for TrafficAppeal.
+func (c *TrafficAppealClient) Delete() *TrafficAppealDelete {
+	mutation := newTrafficAppealMutation(c.config, OpDelete)
+	return &TrafficAppealDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *TrafficAppealClient) DeleteOne(_m *TrafficAppeal) *TrafficAppealDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *TrafficAppealClient) DeleteOneID(id string) *TrafficAppealDeleteOne {
+	builder := c.Delete().Where(trafficappeal.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &TrafficAppealDeleteOne{builder}
+}
+
+// Query returns a query builder for TrafficAppeal.
+func (c *TrafficAppealClient) Query() *TrafficAppealQuery {
+	return &TrafficAppealQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeTrafficAppeal},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a TrafficAppeal entity by its id.
+func (c *TrafficAppealClient) Get(ctx context.Context, id string) (*TrafficAppeal, error) {
+	return c.Query().Where(trafficappeal.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *TrafficAppealClient) GetX(ctx context.Context, id string) *TrafficAppeal {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *TrafficAppealClient) Hooks() []Hook {
+	return c.hooks.TrafficAppeal
+}
+
+// Interceptors returns the client interceptors.
+func (c *TrafficAppealClient) Interceptors() []Interceptor {
+	return c.inters.TrafficAppeal
+}
+
+func (c *TrafficAppealClient) mutate(ctx context.Context, m *TrafficAppealMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&TrafficAppealCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&TrafficAppealUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&TrafficAppealUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&TrafficAppealDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown TrafficAppeal mutation op: %q", m.Op())
+	}
+}
+
 // UserClient is a client for the User schema.
 type UserClient struct {
 	config
@@ -5289,20 +5716,22 @@ type (
 	hooks struct {
 		Agreement, Assignment, AuditEvent, AuditHTTPResponse, Consent, Content,
 		CreativeEarning, CreativeLink, CreativeTask, CreativeTier, CreativeWork,
-		Feedback, FileObject, Job, LedgerEntry, MarketingSettings, MarketingTag,
-		MarketingTagDeletion, Notification, Operator, Session, SettlementBatch,
-		SettlementLine, Submission, SubscriptionChoice, Task, TaskNumberCounter,
-		TaskVersion, User, UserEnrollment, UserPlatformProfile, UserVerification,
-		Wallet, WechatIdentity, Withdrawal []ent.Hook
+		DistributionAccount, Feedback, FileObject, IdentityReservation, Job,
+		LedgerEntry, MarketingSettings, MarketingTag, MarketingTagDeletion,
+		Notification, Operator, Session, SettlementBatch, SettlementLine, Submission,
+		SubscriptionChoice, Task, TaskNumberCounter, TaskVersion, TrafficAppeal, User,
+		UserEnrollment, UserPlatformProfile, UserVerification, Wallet, WechatIdentity,
+		Withdrawal []ent.Hook
 	}
 	inters struct {
 		Agreement, Assignment, AuditEvent, AuditHTTPResponse, Consent, Content,
 		CreativeEarning, CreativeLink, CreativeTask, CreativeTier, CreativeWork,
-		Feedback, FileObject, Job, LedgerEntry, MarketingSettings, MarketingTag,
-		MarketingTagDeletion, Notification, Operator, Session, SettlementBatch,
-		SettlementLine, Submission, SubscriptionChoice, Task, TaskNumberCounter,
-		TaskVersion, User, UserEnrollment, UserPlatformProfile, UserVerification,
-		Wallet, WechatIdentity, Withdrawal []ent.Interceptor
+		DistributionAccount, Feedback, FileObject, IdentityReservation, Job,
+		LedgerEntry, MarketingSettings, MarketingTag, MarketingTagDeletion,
+		Notification, Operator, Session, SettlementBatch, SettlementLine, Submission,
+		SubscriptionChoice, Task, TaskNumberCounter, TaskVersion, TrafficAppeal, User,
+		UserEnrollment, UserPlatformProfile, UserVerification, Wallet, WechatIdentity,
+		Withdrawal []ent.Interceptor
 	}
 )
 

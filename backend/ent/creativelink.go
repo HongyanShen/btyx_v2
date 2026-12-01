@@ -26,6 +26,16 @@ type CreativeLink struct {
 	WorkID string `json:"work_id,omitempty"`
 	// Platform holds the value of the "platform" field.
 	Platform enum.Platform `json:"platform,omitempty"`
+	// ObservedLikes holds the value of the "observed_likes" field.
+	ObservedLikes *int `json:"observed_likes,omitempty"`
+	// ObservedComments holds the value of the "observed_comments" field.
+	ObservedComments *int `json:"observed_comments,omitempty"`
+	// ObservedFavorites holds the value of the "observed_favorites" field.
+	ObservedFavorites *int `json:"observed_favorites,omitempty"`
+	// AuthorAccountID holds the value of the "author_account_id" field.
+	AuthorAccountID string `json:"author_account_id,omitempty"`
+	// PublishedAt holds the value of the "published_at" field.
+	PublishedAt *time.Time `json:"published_at,omitempty"`
 	// URL holds the value of the "url" field.
 	URL string `json:"url,omitempty"`
 	// Screenshot holds the value of the "screenshot" field.
@@ -42,11 +52,11 @@ func (*CreativeLink) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case creativelink.FieldLikes:
+		case creativelink.FieldObservedLikes, creativelink.FieldObservedComments, creativelink.FieldObservedFavorites, creativelink.FieldLikes:
 			values[i] = new(sql.NullInt64)
-		case creativelink.FieldID, creativelink.FieldWorkID, creativelink.FieldPlatform, creativelink.FieldURL, creativelink.FieldScreenshot, creativelink.FieldEvidenceReason:
+		case creativelink.FieldID, creativelink.FieldWorkID, creativelink.FieldPlatform, creativelink.FieldAuthorAccountID, creativelink.FieldURL, creativelink.FieldScreenshot, creativelink.FieldEvidenceReason:
 			values[i] = new(sql.NullString)
-		case creativelink.FieldCreatedAt, creativelink.FieldUpdatedAt:
+		case creativelink.FieldCreatedAt, creativelink.FieldUpdatedAt, creativelink.FieldPublishedAt:
 			values[i] = new(sql.NullTime)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -92,6 +102,40 @@ func (_m *CreativeLink) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field platform", values[i])
 			} else if value.Valid {
 				_m.Platform = enum.Platform(value.String)
+			}
+		case creativelink.FieldObservedLikes:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field observed_likes", values[i])
+			} else if value.Valid {
+				_m.ObservedLikes = new(int)
+				*_m.ObservedLikes = int(value.Int64)
+			}
+		case creativelink.FieldObservedComments:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field observed_comments", values[i])
+			} else if value.Valid {
+				_m.ObservedComments = new(int)
+				*_m.ObservedComments = int(value.Int64)
+			}
+		case creativelink.FieldObservedFavorites:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field observed_favorites", values[i])
+			} else if value.Valid {
+				_m.ObservedFavorites = new(int)
+				*_m.ObservedFavorites = int(value.Int64)
+			}
+		case creativelink.FieldAuthorAccountID:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field author_account_id", values[i])
+			} else if value.Valid {
+				_m.AuthorAccountID = value.String
+			}
+		case creativelink.FieldPublishedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field published_at", values[i])
+			} else if value.Valid {
+				_m.PublishedAt = new(time.Time)
+				*_m.PublishedAt = value.Time
 			}
 		case creativelink.FieldURL:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -165,6 +209,29 @@ func (_m *CreativeLink) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("platform=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Platform))
+	builder.WriteString(", ")
+	if v := _m.ObservedLikes; v != nil {
+		builder.WriteString("observed_likes=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.ObservedComments; v != nil {
+		builder.WriteString("observed_comments=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.ObservedFavorites; v != nil {
+		builder.WriteString("observed_favorites=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	builder.WriteString("author_account_id=")
+	builder.WriteString(_m.AuthorAccountID)
+	builder.WriteString(", ")
+	if v := _m.PublishedAt; v != nil {
+		builder.WriteString("published_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
 	builder.WriteString(", ")
 	builder.WriteString("url=")
 	builder.WriteString(_m.URL)

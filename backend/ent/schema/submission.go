@@ -23,6 +23,15 @@ func (Submission) Fields() []ent.Field {
 		field.Enum("platform").
 			GoType(enum.Platform("")),
 
+		field.Bool("traffic_limited").Default(false),
+
+		field.Int("playback_count").NonNegative().Optional().Nillable(),
+
+		field.Int("observed_likes").Optional().Nillable(),
+		field.Int("observed_comments").Optional().Nillable(),
+		field.Int("observed_favorites").Optional().Nillable(),
+		field.String("author_account_id").Optional(),
+		field.Time("published_at").Optional().Nillable().SchemaType(map[string]string{dialect.Postgres: "timestamptz"}),
 		field.String("url"),
 
 		field.String("work_key"),

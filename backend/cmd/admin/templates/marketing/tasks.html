@@ -1,6 +1,6 @@
 {{define "marketing-tasks"}}
 <section class="page server-page workspace-page marketing-page" data-marketing-page data-allow-local="{{.CanReadLocal}}">
-  <div class="page-heading"><div><h2>营销分发 · 任务管理</h2></div></div>
+  <div class="page-heading"><div><h2>营销分发 · 分发任务</h2></div></div>
   {{if .LegacySettings}}{{template "marketing-settings" .}}{{end}}
   <section class="marketing-pool" aria-labelledby="marketing-pool-heading">
     <div class="marketing-section-heading"><h4 id="marketing-pool-heading" class="ant-typography">营销内容</h4><span class="ant-typography-secondary">一条内容就是一个任务，同一条只给一个人。状态下面的小圆点显示当前进度（拿内容 → 发布 → 交链接 → 审核 → 结算）。前两步由分发员在小程序确认，交了发布链接后系统才有凭据。</span></div>

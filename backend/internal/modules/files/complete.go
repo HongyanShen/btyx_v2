@@ -40,7 +40,7 @@ func (s *Service) CompleteUpload(ctx context.Context, userID, id string) (DTO, e
 		return DTO{}, unavailable("上传尚未完成或暂时无法核验，请重试")
 	}
 
-	if metadata.Size != record.Size || metadata.Size < 1 || metadata.Size > MaximumSize ||
+	if metadata.Size != record.Size || metadata.Size < 1 || metadata.Size > CreativeMaterialMaximumSize ||
 		metadata.MediaType != string(record.MediaType) || metadata.ETag == "" {
 		return DTO{}, app.Invalid("实际文件大小或类型与上传声明不一致")
 	}

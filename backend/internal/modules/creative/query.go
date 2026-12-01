@@ -9,6 +9,7 @@ import (
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
 	"baituber.cn/yanxuan/v2/internal/modules/task"
 	"context"
+	"slices"
 )
 
 func (s *Service) Tasks(ctx context.Context, active bool) ([]TaskDTO, error) {
@@ -45,11 +46,20 @@ func (s *Service) Works(ctx context.Context, userID string) ([]WorkDTO, error) {
 	return s.listWorks(ctx, query)
 }
 
+func (s *Service) WorksForTask(ctx context.Context, taskID string) ([]WorkDTO, error) {
+	return s.listWorks(ctx, s.Client.CreativeWork.Query().Where(creativework.TaskIDEQ(taskID)))
+}
+
 func (s *Service) WorksByStatus(ctx context.Context, status enum.CreativeWorkStatus) ([]WorkDTO, error) {
 	return s.listWorks(ctx, s.Client.CreativeWork.Query().Where(creativework.StatusEQ(status)))
 }
 
 func (s *Service) listWorks(ctx context.Context, query *ent.CreativeWorkQuery) ([]WorkDTO, error) {
+	policy, err := task.LoadMarketingPolicy(ctx, s.Client)
+	if err != nil {
+		return nil, err
+	}
+
 	rows, err := query.Order(ent.Desc(creativework.FieldCreatedAt)).All(ctx)
 	if err != nil {
 		return nil, err
@@ -69,6 +79,7 @@ func (s *Service) listWorks(ctx context.Context, query *ent.CreativeWorkQuery) (
 
 		td.PublishFen = r.PublishFen.String()
 		w := WorkDTO{
+			CanCancel:    creativeCancellable(r, policy, s.Day()),
 			ID:           r.ID,
 			UserID:       r.UserID,
 			Task:         td,
@@ -147,8 +158,15 @@ func (s *Service) Catalog(ctx context.Context, uid string) (Catalog, error) {
 
 	if out.Online {
 		out.Tasks, err = s.Tasks(ctx, true)
-		for i := range out.Tasks {
-			out.Tasks[i].PublishFen = policy.PriceFen.String()
+		if !policy.ReclaimSame {
+			cancelled := make(map[string]bool)
+			for _, work := range out.Mine {
+				if work.Status == enum.CreativeCancelled {
+					cancelled[work.Task.ID] = true
+				}
+			}
+
+			out.Tasks = slices.DeleteFunc(out.Tasks, func(item TaskDTO) bool { return cancelled[item.ID] })
 		}
 	}
 

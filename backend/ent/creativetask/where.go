@@ -76,6 +76,11 @@ func UpdatedAt(v time.Time) predicate.CreativeTask {
 	return predicate.CreativeTask(sql.FieldEQ(FieldUpdatedAt, v))
 }
 
+// ProjectCode applies equality check predicate on the "project_code" field. It's identical to ProjectCodeEQ.
+func ProjectCode(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldEQ(FieldProjectCode, v))
+}
+
 // DisplayNumber applies equality check predicate on the "display_number" field. It's identical to DisplayNumberEQ.
 func DisplayNumber(v int64) predicate.CreativeTask {
 	return predicate.CreativeTask(sql.FieldEQ(FieldDisplayNumber, v))
@@ -89,6 +94,26 @@ func CreatorID(v string) predicate.CreativeTask {
 // Title applies equality check predicate on the "title" field. It's identical to TitleEQ.
 func Title(v string) predicate.CreativeTask {
 	return predicate.CreativeTask(sql.FieldEQ(FieldTitle, v))
+}
+
+// Project applies equality check predicate on the "project" field. It's identical to ProjectEQ.
+func Project(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldEQ(FieldProject, v))
+}
+
+// ClaimLimit applies equality check predicate on the "claim_limit" field. It's identical to ClaimLimitEQ.
+func ClaimLimit(v int) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldEQ(FieldClaimLimit, v))
+}
+
+// MaterialURL applies equality check predicate on the "material_url" field. It's identical to MaterialURLEQ.
+func MaterialURL(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldEQ(FieldMaterialURL, v))
+}
+
+// MaterialPassword applies equality check predicate on the "material_password" field. It's identical to MaterialPasswordEQ.
+func MaterialPassword(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldEQ(FieldMaterialPassword, v))
 }
 
 // Requirements applies equality check predicate on the "requirements" field. It's identical to RequirementsEQ.
@@ -244,6 +269,81 @@ func UpdatedAtLT(v time.Time) predicate.CreativeTask {
 // UpdatedAtLTE applies the LTE predicate on the "updated_at" field.
 func UpdatedAtLTE(v time.Time) predicate.CreativeTask {
 	return predicate.CreativeTask(sql.FieldLTE(FieldUpdatedAt, v))
+}
+
+// ProjectCodeEQ applies the EQ predicate on the "project_code" field.
+func ProjectCodeEQ(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldEQ(FieldProjectCode, v))
+}
+
+// ProjectCodeNEQ applies the NEQ predicate on the "project_code" field.
+func ProjectCodeNEQ(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldNEQ(FieldProjectCode, v))
+}
+
+// ProjectCodeIn applies the In predicate on the "project_code" field.
+func ProjectCodeIn(vs ...string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldIn(FieldProjectCode, vs...))
+}
+
+// ProjectCodeNotIn applies the NotIn predicate on the "project_code" field.
+func ProjectCodeNotIn(vs ...string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldNotIn(FieldProjectCode, vs...))
+}
+
+// ProjectCodeGT applies the GT predicate on the "project_code" field.
+func ProjectCodeGT(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldGT(FieldProjectCode, v))
+}
+
+// ProjectCodeGTE applies the GTE predicate on the "project_code" field.
+func ProjectCodeGTE(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldGTE(FieldProjectCode, v))
+}
+
+// ProjectCodeLT applies the LT predicate on the "project_code" field.
+func ProjectCodeLT(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldLT(FieldProjectCode, v))
+}
+
+// ProjectCodeLTE applies the LTE predicate on the "project_code" field.
+func ProjectCodeLTE(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldLTE(FieldProjectCode, v))
+}
+
+// ProjectCodeContains applies the Contains predicate on the "project_code" field.
+func ProjectCodeContains(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldContains(FieldProjectCode, v))
+}
+
+// ProjectCodeHasPrefix applies the HasPrefix predicate on the "project_code" field.
+func ProjectCodeHasPrefix(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldHasPrefix(FieldProjectCode, v))
+}
+
+// ProjectCodeHasSuffix applies the HasSuffix predicate on the "project_code" field.
+func ProjectCodeHasSuffix(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldHasSuffix(FieldProjectCode, v))
+}
+
+// ProjectCodeIsNil applies the IsNil predicate on the "project_code" field.
+func ProjectCodeIsNil() predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldIsNull(FieldProjectCode))
+}
+
+// ProjectCodeNotNil applies the NotNil predicate on the "project_code" field.
+func ProjectCodeNotNil() predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldNotNull(FieldProjectCode))
+}
+
+// ProjectCodeEqualFold applies the EqualFold predicate on the "project_code" field.
+func ProjectCodeEqualFold(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldEqualFold(FieldProjectCode, v))
+}
+
+// ProjectCodeContainsFold applies the ContainsFold predicate on the "project_code" field.
+func ProjectCodeContainsFold(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldContainsFold(FieldProjectCode, v))
 }
 
 // DisplayNumberEQ applies the EQ predicate on the "display_number" field.
@@ -414,6 +514,301 @@ func TitleEqualFold(v string) predicate.CreativeTask {
 // TitleContainsFold applies the ContainsFold predicate on the "title" field.
 func TitleContainsFold(v string) predicate.CreativeTask {
 	return predicate.CreativeTask(sql.FieldContainsFold(FieldTitle, v))
+}
+
+// ProjectEQ applies the EQ predicate on the "project" field.
+func ProjectEQ(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldEQ(FieldProject, v))
+}
+
+// ProjectNEQ applies the NEQ predicate on the "project" field.
+func ProjectNEQ(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldNEQ(FieldProject, v))
+}
+
+// ProjectIn applies the In predicate on the "project" field.
+func ProjectIn(vs ...string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldIn(FieldProject, vs...))
+}
+
+// ProjectNotIn applies the NotIn predicate on the "project" field.
+func ProjectNotIn(vs ...string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldNotIn(FieldProject, vs...))
+}
+
+// ProjectGT applies the GT predicate on the "project" field.
+func ProjectGT(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldGT(FieldProject, v))
+}
+
+// ProjectGTE applies the GTE predicate on the "project" field.
+func ProjectGTE(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldGTE(FieldProject, v))
+}
+
+// ProjectLT applies the LT predicate on the "project" field.
+func ProjectLT(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldLT(FieldProject, v))
+}
+
+// ProjectLTE applies the LTE predicate on the "project" field.
+func ProjectLTE(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldLTE(FieldProject, v))
+}
+
+// ProjectContains applies the Contains predicate on the "project" field.
+func ProjectContains(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldContains(FieldProject, v))
+}
+
+// ProjectHasPrefix applies the HasPrefix predicate on the "project" field.
+func ProjectHasPrefix(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldHasPrefix(FieldProject, v))
+}
+
+// ProjectHasSuffix applies the HasSuffix predicate on the "project" field.
+func ProjectHasSuffix(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldHasSuffix(FieldProject, v))
+}
+
+// ProjectEqualFold applies the EqualFold predicate on the "project" field.
+func ProjectEqualFold(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldEqualFold(FieldProject, v))
+}
+
+// ProjectContainsFold applies the ContainsFold predicate on the "project" field.
+func ProjectContainsFold(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldContainsFold(FieldProject, v))
+}
+
+// ClaimLimitEQ applies the EQ predicate on the "claim_limit" field.
+func ClaimLimitEQ(v int) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldEQ(FieldClaimLimit, v))
+}
+
+// ClaimLimitNEQ applies the NEQ predicate on the "claim_limit" field.
+func ClaimLimitNEQ(v int) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldNEQ(FieldClaimLimit, v))
+}
+
+// ClaimLimitIn applies the In predicate on the "claim_limit" field.
+func ClaimLimitIn(vs ...int) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldIn(FieldClaimLimit, vs...))
+}
+
+// ClaimLimitNotIn applies the NotIn predicate on the "claim_limit" field.
+func ClaimLimitNotIn(vs ...int) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldNotIn(FieldClaimLimit, vs...))
+}
+
+// ClaimLimitGT applies the GT predicate on the "claim_limit" field.
+func ClaimLimitGT(v int) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldGT(FieldClaimLimit, v))
+}
+
+// ClaimLimitGTE applies the GTE predicate on the "claim_limit" field.
+func ClaimLimitGTE(v int) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldGTE(FieldClaimLimit, v))
+}
+
+// ClaimLimitLT applies the LT predicate on the "claim_limit" field.
+func ClaimLimitLT(v int) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldLT(FieldClaimLimit, v))
+}
+
+// ClaimLimitLTE applies the LTE predicate on the "claim_limit" field.
+func ClaimLimitLTE(v int) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldLTE(FieldClaimLimit, v))
+}
+
+// MaterialURLEQ applies the EQ predicate on the "material_url" field.
+func MaterialURLEQ(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldEQ(FieldMaterialURL, v))
+}
+
+// MaterialURLNEQ applies the NEQ predicate on the "material_url" field.
+func MaterialURLNEQ(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldNEQ(FieldMaterialURL, v))
+}
+
+// MaterialURLIn applies the In predicate on the "material_url" field.
+func MaterialURLIn(vs ...string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldIn(FieldMaterialURL, vs...))
+}
+
+// MaterialURLNotIn applies the NotIn predicate on the "material_url" field.
+func MaterialURLNotIn(vs ...string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldNotIn(FieldMaterialURL, vs...))
+}
+
+// MaterialURLGT applies the GT predicate on the "material_url" field.
+func MaterialURLGT(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldGT(FieldMaterialURL, v))
+}
+
+// MaterialURLGTE applies the GTE predicate on the "material_url" field.
+func MaterialURLGTE(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldGTE(FieldMaterialURL, v))
+}
+
+// MaterialURLLT applies the LT predicate on the "material_url" field.
+func MaterialURLLT(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldLT(FieldMaterialURL, v))
+}
+
+// MaterialURLLTE applies the LTE predicate on the "material_url" field.
+func MaterialURLLTE(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldLTE(FieldMaterialURL, v))
+}
+
+// MaterialURLContains applies the Contains predicate on the "material_url" field.
+func MaterialURLContains(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldContains(FieldMaterialURL, v))
+}
+
+// MaterialURLHasPrefix applies the HasPrefix predicate on the "material_url" field.
+func MaterialURLHasPrefix(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldHasPrefix(FieldMaterialURL, v))
+}
+
+// MaterialURLHasSuffix applies the HasSuffix predicate on the "material_url" field.
+func MaterialURLHasSuffix(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldHasSuffix(FieldMaterialURL, v))
+}
+
+// MaterialURLIsNil applies the IsNil predicate on the "material_url" field.
+func MaterialURLIsNil() predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldIsNull(FieldMaterialURL))
+}
+
+// MaterialURLNotNil applies the NotNil predicate on the "material_url" field.
+func MaterialURLNotNil() predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldNotNull(FieldMaterialURL))
+}
+
+// MaterialURLEqualFold applies the EqualFold predicate on the "material_url" field.
+func MaterialURLEqualFold(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldEqualFold(FieldMaterialURL, v))
+}
+
+// MaterialURLContainsFold applies the ContainsFold predicate on the "material_url" field.
+func MaterialURLContainsFold(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldContainsFold(FieldMaterialURL, v))
+}
+
+// MaterialPasswordEQ applies the EQ predicate on the "material_password" field.
+func MaterialPasswordEQ(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldEQ(FieldMaterialPassword, v))
+}
+
+// MaterialPasswordNEQ applies the NEQ predicate on the "material_password" field.
+func MaterialPasswordNEQ(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldNEQ(FieldMaterialPassword, v))
+}
+
+// MaterialPasswordIn applies the In predicate on the "material_password" field.
+func MaterialPasswordIn(vs ...string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldIn(FieldMaterialPassword, vs...))
+}
+
+// MaterialPasswordNotIn applies the NotIn predicate on the "material_password" field.
+func MaterialPasswordNotIn(vs ...string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldNotIn(FieldMaterialPassword, vs...))
+}
+
+// MaterialPasswordGT applies the GT predicate on the "material_password" field.
+func MaterialPasswordGT(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldGT(FieldMaterialPassword, v))
+}
+
+// MaterialPasswordGTE applies the GTE predicate on the "material_password" field.
+func MaterialPasswordGTE(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldGTE(FieldMaterialPassword, v))
+}
+
+// MaterialPasswordLT applies the LT predicate on the "material_password" field.
+func MaterialPasswordLT(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldLT(FieldMaterialPassword, v))
+}
+
+// MaterialPasswordLTE applies the LTE predicate on the "material_password" field.
+func MaterialPasswordLTE(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldLTE(FieldMaterialPassword, v))
+}
+
+// MaterialPasswordContains applies the Contains predicate on the "material_password" field.
+func MaterialPasswordContains(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldContains(FieldMaterialPassword, v))
+}
+
+// MaterialPasswordHasPrefix applies the HasPrefix predicate on the "material_password" field.
+func MaterialPasswordHasPrefix(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldHasPrefix(FieldMaterialPassword, v))
+}
+
+// MaterialPasswordHasSuffix applies the HasSuffix predicate on the "material_password" field.
+func MaterialPasswordHasSuffix(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldHasSuffix(FieldMaterialPassword, v))
+}
+
+// MaterialPasswordIsNil applies the IsNil predicate on the "material_password" field.
+func MaterialPasswordIsNil() predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldIsNull(FieldMaterialPassword))
+}
+
+// MaterialPasswordNotNil applies the NotNil predicate on the "material_password" field.
+func MaterialPasswordNotNil() predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldNotNull(FieldMaterialPassword))
+}
+
+// MaterialPasswordEqualFold applies the EqualFold predicate on the "material_password" field.
+func MaterialPasswordEqualFold(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldEqualFold(FieldMaterialPassword, v))
+}
+
+// MaterialPasswordContainsFold applies the ContainsFold predicate on the "material_password" field.
+func MaterialPasswordContainsFold(v string) predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldContainsFold(FieldMaterialPassword, v))
+}
+
+// RewardModeEQ applies the EQ predicate on the "reward_mode" field.
+func RewardModeEQ(v enum.CreativeRewardMode) predicate.CreativeTask {
+	vc := v
+	return predicate.CreativeTask(sql.FieldEQ(FieldRewardMode, vc))
+}
+
+// RewardModeNEQ applies the NEQ predicate on the "reward_mode" field.
+func RewardModeNEQ(v enum.CreativeRewardMode) predicate.CreativeTask {
+	vc := v
+	return predicate.CreativeTask(sql.FieldNEQ(FieldRewardMode, vc))
+}
+
+// RewardModeIn applies the In predicate on the "reward_mode" field.
+func RewardModeIn(vs ...enum.CreativeRewardMode) predicate.CreativeTask {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.CreativeTask(sql.FieldIn(FieldRewardMode, v...))
+}
+
+// RewardModeNotIn applies the NotIn predicate on the "reward_mode" field.
+func RewardModeNotIn(vs ...enum.CreativeRewardMode) predicate.CreativeTask {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.CreativeTask(sql.FieldNotIn(FieldRewardMode, v...))
+}
+
+// RewardModeIsNil applies the IsNil predicate on the "reward_mode" field.
+func RewardModeIsNil() predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldIsNull(FieldRewardMode))
+}
+
+// RewardModeNotNil applies the NotNil predicate on the "reward_mode" field.
+func RewardModeNotNil() predicate.CreativeTask {
+	return predicate.CreativeTask(sql.FieldNotNull(FieldRewardMode))
 }
 
 // RequirementsEQ applies the EQ predicate on the "requirements" field.

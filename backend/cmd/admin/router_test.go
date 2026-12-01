@@ -174,7 +174,7 @@ func TestAdminRendersPagesAndRepliesInPostgres(t *testing.T) {
 		},
 		{
 			path:    "/tasks",
-			heading: "任务管理",
+			heading: "分发任务",
 			control: "上传营销内容",
 		},
 	} {

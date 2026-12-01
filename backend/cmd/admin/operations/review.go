@@ -15,9 +15,10 @@ type revokeAssignmentInput struct {
 }
 
 type reissueAssignmentInput struct {
-	Platform enum.Platform `json:"platform"`
-	Reason   string        `json:"reason"`
-	KeepPay  bool          `json:"keep_pay"`
+	TrafficLimited bool          `json:"traffic_limited"`
+	Platform       enum.Platform `json:"platform"`
+	Reason         string        `json:"reason"`
+	KeepPay        bool          `json:"keep_pay"`
 }
 
 type reviewSubmissionInput struct {
@@ -45,8 +46,8 @@ func (handler *Handler) reviewSubmission(ctx *gin.Context, input reviewSubmissio
 }
 
 func (handler *Handler) reissueAssignment(ctx *gin.Context, input reissueAssignmentInput) (task.AssignmentDTO, error) {
-	return handler.services.Reissue(
+	return handler.services.ReissueWithTraffic(
 		ctx.Request.Context(), httpapi.CurrentUser(ctx), ctx.Param("id"),
-		input.Platform, input.Reason, input.KeepPay,
+		input.Platform, input.Reason, input.KeepPay, input.TrafficLimited,
 	)
 }

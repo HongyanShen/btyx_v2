@@ -1,6 +1,7 @@
 package business
 
 import (
+	"baituber.cn/yanxuan/v2/internal/testkit/okdatafixture"
 	"context"
 	"database/sql"
 	"testing"
@@ -130,7 +131,7 @@ func TestReviewChecksRevisionAfterAssignmentRowLock(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := service.Submit(ctx, login.UserID, assigned.ID, SubmitInput{
+	if err := okdatafixture.Submit(ctx, service.SubmissionService, login.UserID, assigned.ID, SubmitInput{
 		Platform: enum.PlatformDouyin,
 		URL:      "https://v.douyin.com/locked-review/",
 	}); err != nil {

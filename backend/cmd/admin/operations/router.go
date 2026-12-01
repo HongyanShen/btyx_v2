@@ -23,7 +23,10 @@ func Register(router *gin.Engine, services *business.Service, authenticate gin.H
 	}
 
 	routes := handler.businessRoutes()
+	routes = append(routes, handler.reportRoutes()...)
+	routes = append(routes, httpapi.AppealRoutes(services.SubmissionService, enum.RoleAdmin)...)
 	routes = append(routes, handler.creativeRoutes()...)
+	routes = append(routes, httpapi.AccountRoutes(services.Accounts, enum.RoleAdmin)...)
 	routes = append(routes, httpapi.FileRoutes(services.FilesService, enum.RoleAdmin)...)
 	routes = append(routes, httpapi.AssignmentRoutes(services.TaskService)...)
 	routes = append(routes, httpapi.WalletRoutes(services.WalletService)...)

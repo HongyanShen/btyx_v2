@@ -37,7 +37,7 @@ try {
   await page.getByRole("button", { name: "进入运营后台" }).click();
   assert.equal((await settingsResponse).status(), 200);
   await page
-    .getByRole("heading", { name: "营销分发 · 任务管理", exact: true })
+    .getByRole("heading", { name: "营销分发 · 分发任务", exact: true })
     .waitFor();
   await page.getByRole("link", { name: "营销设置", exact: true }).waitFor();
   assert.equal(await page.getByRole("region", { name: "营销设置" }).count(), 0);
@@ -48,9 +48,9 @@ try {
     .locator(".marketing-content-row .marketing-id")
     .first()
     .innerText();
-  assert.match(code, /^RW-[A-Za-z0-9]{4,}$/);
+  assert.match(code, /^[A-Z0-9]+-[0-9]{3,}$/);
   const search = page.getByRole("searchbox", { name: "任务编号" });
-  for (const value of [code, code.slice(3), "RW-????", ""]) {
+  for (const value of [code, code.toLowerCase(), "RW-????", ""]) {
     const filtered = page.waitForResponse((response) => {
       const url = new URL(response.url());
       return (
@@ -135,11 +135,11 @@ try {
     );
     await menuButton.click();
     await navigation
-      .getByRole("link", { name: "任务管理", exact: true })
+      .getByRole("link", { name: "分发任务", exact: true })
       .click();
     await navigation.waitFor({ state: "hidden" });
     await page
-      .getByRole("heading", { name: "营销分发 · 任务管理", exact: true })
+      .getByRole("heading", { name: "营销分发 · 分发任务", exact: true })
       .waitFor();
     await page
       .getByRole("button", { name: "上传营销内容", exact: true })
@@ -205,7 +205,7 @@ try {
     ["分发协议"],
     ["反馈与咨询"],
     ["操作审计"],
-    ["任务管理", "营销分发 · 任务管理"],
+    ["分发任务", "营销分发 · 分发任务"],
   ]) {
     await page
       .getByRole("button", { name: "打开导航菜单", exact: true })

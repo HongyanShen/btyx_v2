@@ -6,6 +6,8 @@ import (
 	"baituber.cn/yanxuan/v2/ent/creativework"
 	"baituber.cn/yanxuan/v2/ent/fileobject"
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
+	"baituber.cn/yanxuan/v2/internal/integrations/okdata"
+	"baituber.cn/yanxuan/v2/internal/modules/accounts"
 	"baituber.cn/yanxuan/v2/internal/modules/submission"
 	"baituber.cn/yanxuan/v2/internal/platform/app"
 	"baituber.cn/yanxuan/v2/internal/platform/wxnotice"
@@ -74,6 +76,10 @@ func (s *Service) Submit(ctx context.Context, uid, id string, in SubmitInput) er
 			return app.Conflict("投稿已截止")
 		}
 
+		if err := validateCaption(t.Topics, in.CopyText); err != nil {
+			return err
+		}
+
 		for _, file := range in.Files {
 			if err := requireFile(ctx, tx, file, uid, t.MediaType == enum.FileMP4); err != nil {
 				return err
@@ -134,6 +140,40 @@ func (s *Service) Review(ctx context.Context, actor, id string, in ReviewInput) 
 }
 
 func (s *Service) Links(ctx context.Context, uid, id string, in LinksInput) error {
+	work, err := s.Client.CreativeWork.Query().Where(creativework.IDEQ(id), creativework.UserIDEQ(uid)).Only(ctx)
+	if err != nil {
+		return app.WrapMissing(err)
+	}
+
+	posts := make(map[enum.Platform]okdata.Post)
+	if work.Status == enum.CreativeApproved {
+		task, err := s.Client.CreativeTask.Get(ctx, work.TaskID)
+		if err != nil {
+			return err
+		}
+
+		if len(in.Links) != len(task.Platforms) {
+			return app.Invalid("请交齐任务要求的发布链接")
+		}
+
+		for _, link := range in.Links {
+			if _, err := submission.WorkKey(link.Platform, link.URL); err != nil {
+				return err
+			}
+
+			if _, seen := posts[link.Platform]; seen || !slices.Contains(task.Platforms, link.Platform) {
+				return app.Invalid("请按任务指定的平台提交")
+			}
+
+			post, err := s.Accounts.Reader.Post(ctx, link.Platform, link.URL)
+			if err != nil {
+				return err
+			}
+
+			posts[link.Platform] = post
+		}
+	}
+
 	return s.change(ctx, id, uid, func(tx *ent.Tx, w *ent.CreativeWork, t *ent.CreativeTask) error {
 		if w.Status != enum.CreativeApproved && w.Status != enum.CreativeLinked {
 			return app.Conflict("审核通过后可提交发布链接")
@@ -173,7 +213,17 @@ func (s *Service) Links(ctx context.Context, uid, id string, in LinksInput) erro
 				return app.Conflict("投稿已截止")
 			}
 
+			post := posts[link.Platform]
+			if err := accounts.RequireAuthor(ctx, tx, uid, link.Platform, post); err != nil {
+				return err
+			}
+
 			if err := tx.CreativeLink.Create().
+				SetAuthorAccountID(post.Author.ID).
+				SetNillableObservedLikes(post.Metrics.Likes).
+				SetNillableObservedComments(post.Metrics.Comments).
+				SetNillableObservedFavorites(post.Metrics.Favorites).
+				SetNillablePublishedAt(post.PublishedAt).
 				SetWorkID(id).
 				SetCreatedAt(s.Now()).
 				SetPlatform(link.Platform).

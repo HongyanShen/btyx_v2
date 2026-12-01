@@ -8,7 +8,7 @@
       </view>
     </view>
     <view class="catalog-money">
-      <view>创作 + 发布<text class="catalog-amount">¥{{item.baseAmount}}</text></view>
+      <view>{{item.baseLabel}}<text class="catalog-amount">¥{{item.baseAmount}}</text></view>
       <view>{{item.perPlatformReward ? '单平台' : ''}}点赞奖励最高<text class="catalog-amount catalog-reward">¥{{item.maxReward}}</text></view>
     </view>
     <view class="catalog-description">{{item.requirements}}</view>

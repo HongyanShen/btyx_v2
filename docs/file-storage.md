@@ -47,7 +47,7 @@ sequenceDiagram
 
 - `POST /api/v1/files/uploads`：JSON `{name,media_type,size}`，带 `Idempotency-Key`。返回 `{id,url,fields,expires_at,completed}`。
 - `fields` 是完整表单参数。前端依次添加这些字段，再把 `file` 放到表单最后。小程序使用 `wx.uploadFile`，后台使用原生 `fetch` + `FormData`。
-- 上传凭证有效期 10 分钟，限制为一个确切 Bucket/Key、私有 ACL、确切 MIME 及声明的文件字节数。仅支持 25MB 以内的 JPEG/PNG/GIF/WEBP/MP4；每用户最多 20 个未过期的待确认上传。
+- 上传凭证有效期 10 分钟，限制为一个确切 Bucket/Key、私有 ACL、确切 MIME 及声明的文件字节数。支持 JPEG/PNG/GIF/WEBP/MP4，普通文件上限 25 MiB，后台新建创作任务的参考素材上限 500 MiB；每用户最多 20 个未过期的待确认上传。
 - `POST /api/v1/files/:id/complete`：只允许上传者调用。服务端以 HEAD 和文件前512字节检测核对，不相信前端“上传成功”的声明。文件头检测不是完整媒体解码或病毒扫描。
 - 确认成功前，文件不能用于素材、任务版本或截图引用，也不能签发读取地址。
 - 对 MP4，确认接口让 TOS 以已核验的 ETag 为条件，将原片在桶内复制为一个分片，再完成正式对象的分片上传。`CompleteMultipartUpload` 会触发 `objects/` 下的自动转码。浏览器只上传一次。

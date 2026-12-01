@@ -20,8 +20,10 @@ import (
 	"baituber.cn/yanxuan/v2/ent/creativetask"
 	"baituber.cn/yanxuan/v2/ent/creativetier"
 	"baituber.cn/yanxuan/v2/ent/creativework"
+	"baituber.cn/yanxuan/v2/ent/distributionaccount"
 	"baituber.cn/yanxuan/v2/ent/feedback"
 	"baituber.cn/yanxuan/v2/ent/fileobject"
+	"baituber.cn/yanxuan/v2/ent/identityreservation"
 	"baituber.cn/yanxuan/v2/ent/job"
 	"baituber.cn/yanxuan/v2/ent/ledgerentry"
 	"baituber.cn/yanxuan/v2/ent/marketingsettings"
@@ -37,6 +39,7 @@ import (
 	"baituber.cn/yanxuan/v2/ent/task"
 	"baituber.cn/yanxuan/v2/ent/tasknumbercounter"
 	"baituber.cn/yanxuan/v2/ent/taskversion"
+	"baituber.cn/yanxuan/v2/ent/trafficappeal"
 	"baituber.cn/yanxuan/v2/ent/user"
 	"baituber.cn/yanxuan/v2/ent/userenrollment"
 	"baituber.cn/yanxuan/v2/ent/userplatformprofile"
@@ -118,8 +121,10 @@ func checkColumn(t, c string) error {
 			creativetask.Table:         creativetask.ValidColumn,
 			creativetier.Table:         creativetier.ValidColumn,
 			creativework.Table:         creativework.ValidColumn,
+			distributionaccount.Table:  distributionaccount.ValidColumn,
 			feedback.Table:             feedback.ValidColumn,
 			fileobject.Table:           fileobject.ValidColumn,
+			identityreservation.Table:  identityreservation.ValidColumn,
 			job.Table:                  job.ValidColumn,
 			ledgerentry.Table:          ledgerentry.ValidColumn,
 			marketingsettings.Table:    marketingsettings.ValidColumn,
@@ -135,6 +140,7 @@ func checkColumn(t, c string) error {
 			task.Table:                 task.ValidColumn,
 			tasknumbercounter.Table:    tasknumbercounter.ValidColumn,
 			taskversion.Table:          taskversion.ValidColumn,
+			trafficappeal.Table:        trafficappeal.ValidColumn,
 			user.Table:                 user.ValidColumn,
 			userenrollment.Table:       userenrollment.ValidColumn,
 			userplatformprofile.Table:  userplatformprofile.ValidColumn,

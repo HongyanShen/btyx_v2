@@ -26,12 +26,11 @@ func (s *Service) Tasks(ctx context.Context) ([]VersionDTO, error) {
 func (s *Service) TasksByCode(ctx context.Context, code string) ([]VersionDTO, error) {
 	query := s.Client.Task.Query()
 	if code != "" {
-		number, ok := shortcode.Number(strings.TrimPrefix(code, taskCodePrefix))
-		if !ok || number == 0 || number > math.MaxInt64 {
-			return []VersionDTO{}, nil
+		if number, ok := shortcode.Number(strings.TrimPrefix(code, taskCodePrefix)); ok && number > 0 && number <= math.MaxInt64 {
+			query.Where(task.Or(task.ProjectCodeEqualFold(code), task.DisplayNumberEQ(int64(number))))
+		} else {
+			query.Where(task.ProjectCodeEqualFold(code))
 		}
-
-		query.Where(task.DisplayNumberEQ(int64(number)))
 	}
 
 	taskRecords, err := query.
@@ -103,7 +102,7 @@ func (s *Service) TasksByCode(ctx context.Context, code string) ([]VersionDTO, e
 			return nil, app.NotFound()
 		}
 
-		code, err := DisplayCode(taskRecord.DisplayNumber)
+		code, err := DisplayCode(taskRecord.DisplayNumber, taskRecord.ProjectCode)
 		if err != nil {
 			return nil, err
 		}
@@ -287,6 +286,7 @@ func (s *Service) assignment(ctx context.Context, userID, id string, role enum.R
 		return AssignmentDTO{}, err
 	}
 
+	detail.CanCancel = detail.mayCancel(policy, s.Now())
 	detail.setPlaybackTiming(policy.Schedule, assignmentRecord.CreatedAt, s.Now())
 	return detail, nil
 }
@@ -344,6 +344,7 @@ func assignmentDetail(assignmentRecord *ent.Assignment, version *ent.TaskVersion
 		}
 
 		detail.Submissions = append(detail.Submissions, SubmissionDTO{
+			TrafficLimited:       record.TrafficLimited,
 			ID:                   record.ID,
 			Platform:             record.Platform,
 			URL:                  record.URL,
@@ -435,6 +436,7 @@ func (s *Service) Assignments(ctx context.Context, userID string, role enum.Role
 		}
 
 		if role != enum.RoleAdmin {
+			detail.CanCancel = detail.mayCancel(policy, now)
 			detail.setPlaybackTiming(policy.Schedule, record.CreatedAt, now)
 		}
 

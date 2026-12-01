@@ -4,3 +4,4 @@
     <view>即将上线，敬请期待</view>
   </view>
 </view>
+<page-watermark id="page-watermark" />

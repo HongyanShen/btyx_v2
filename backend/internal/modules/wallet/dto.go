@@ -7,6 +7,8 @@ import (
 )
 
 type WalletDTO struct {
+	WithdrawalOpen   bool   `json:"withdrawal_open"`
+	WithdrawalWindow string `json:"withdrawal_window"`
 	AvailableFen     string `json:"available_fen"`
 	FrozenFen        string `json:"frozen_fen"`
 	WithdrawnFen     string `json:"withdrawn_fen"`

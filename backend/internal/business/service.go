@@ -3,10 +3,12 @@ package business
 import (
 	"context"
 
+	"baituber.cn/yanxuan/v2/internal/integrations/okdata"
 	"baituber.cn/yanxuan/v2/internal/integrations/tencentfaceid"
 	"baituber.cn/yanxuan/v2/internal/integrations/tencentocr"
 	tosstorage "baituber.cn/yanxuan/v2/internal/integrations/tos"
 	"baituber.cn/yanxuan/v2/internal/integrations/wechatmini"
+	"baituber.cn/yanxuan/v2/internal/modules/accounts"
 	"baituber.cn/yanxuan/v2/internal/modules/agreement"
 	"baituber.cn/yanxuan/v2/internal/modules/audit"
 	"baituber.cn/yanxuan/v2/internal/modules/content"
@@ -81,6 +83,7 @@ type LedgerDTO = wallet.LedgerDTO
 
 // Service composes modules for process bootstrap and cross-module integration tests.
 type Service struct {
+	Accounts *accounts.Service
 	Creative *creative.Service
 	*app.Runtime
 	*IdentityService
@@ -144,8 +147,16 @@ func New(ctx context.Context, cfg config.Config) (*Service, error) {
 	taskService := &task.Service{
 		Runtime: runtime,
 	}
+	accountService := &accounts.Service{
+		Runtime: runtime,
+		Reader:  okdata.Client{Key: cfg.OKDataAPIKey},
+	}
 	return &Service{
-		Creative:          &creative.Service{Runtime: runtime},
+		Accounts: accountService,
+		Creative: &creative.Service{
+			Runtime:  runtime,
+			Accounts: accountService,
+		},
 		Runtime:           runtime,
 		IdentityService:   identityService,
 		EnrollmentService: enrollmentService,
@@ -156,6 +167,7 @@ func New(ctx context.Context, cfg config.Config) (*Service, error) {
 		SubmissionService: &submission.Service{
 			Runtime:     runtime,
 			TaskQueries: taskService,
+			Accounts:    accountService,
 		},
 		SettlementService: &settlement.Service{
 			Runtime: runtime,

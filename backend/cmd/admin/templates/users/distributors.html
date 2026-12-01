@@ -64,6 +64,16 @@
       <dt>标签</dt><dd>{{template "distributor-tags" $profile.TagLabels}}</dd><dt>报名时间</dt><dd>{{.EnrollmentDate}}</dd>
       <dt>当前协议</dt><dd>{{if $profile.Consented}}已同意{{else}}待同意{{end}}</dd>
     </dl></section>
+    {{with .Accounts}}<section><strong>分发账号</strong><p>每个平台最多绑定 {{.Limit}} 个账号</p>
+      {{range .Accounts}}<div>{{creativePlatform .Platform}} · {{.Nickname}}（{{.Handle}}）
+        {{if $.CanUnbind}}<details><summary>解绑</summary><form action="/users/manage/{{$profile.ID}}/accounts" method="post"><p>解绑后，该账号的新作品将无法通过归属校验。</p>
+          <input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="page" value="{{$.Page}}"><input type="hidden" name="q" value="{{$.Search}}"><input type="hidden" name="account" value="{{.ID}}"><button class="server-button">确认解绑</button></form></details>{{end}}
+      </div>{{else}}<p>暂无分发账号</p>{{end}}
+      {{if $.CanBind}}<form action="/users/manage/{{$profile.ID}}/accounts" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="page" value="{{$.Page}}"><input type="hidden" name="q" value="{{$.Search}}">
+        <label>平台 <select name="platform"><option value="dy">抖音</option><option value="xhs">小红书</option></select></label>
+        <label>账号 ID 或主页分享链接 <input name="value" required maxlength="4096"></label><button class="server-button">核验并绑定</button>
+      </form>{{end}}
+    </section>{{end}}
     {{template "distributor-today" .}}
   </div>
   <footer>

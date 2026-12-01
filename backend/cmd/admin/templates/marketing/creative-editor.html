@@ -8,6 +8,7 @@
   </header>
   <form data-creative-action="create" novalidate>
     <div class="creative-fields">
+      <label for="creative-project">艺人／项目</label><input id="creative-project" name="project" required>
       <label for="creative-title">任务标题</label><input id="creative-title" name="title" required>
       <label for="creative-type">类型</label><div><select id="creative-type" name="media_type"><option value="video/mp4">视频</option><option value="image/jpeg">图文</option></select></div>
       <span id="creative-platforms">发布平台</span>
@@ -20,18 +21,20 @@
       <div class="creative-inline creative-fee">¥ <input name="fee" id="creative-fee" inputmode="decimal" value="20" required><small>按任务难度定</small>
         <label for="creative-difficulty">难度</label><select id="creative-difficulty" name="difficulty"><option value="easy">简单</option><option value="medium">中等</option><option value="hard">较难</option></select>
       </div>
-      <span>发布费</span><div>每个平台 ¥{{.PriceYuan}}（和分发一样，在「营销设置」里改）</div>
+      <label for="creative-limit">总领取人数</label><input id="creative-limit" type="number" name="claim_limit" min="1" step="1" value="1" required>
       <label for="creative-how">参与方式</label><div class="creative-long-text"><textarea id="creative-how" name="requirements" required placeholder="说明分发员需要完成的创作和发布步骤"></textarea></div>
       <label for="creative-copy">文案要求</label><div class="creative-long-text"><textarea id="creative-copy" name="copy_text" placeholder="选填，留空表示文案内容不限"></textarea></div>
-      <label for="creative-topics">必带话题</label><div><input id="creative-topics" name="topics"><small>多个话题用空格隔开</small></div>
+      <label for="creative-topics">必带话题</label><div><input id="creative-topics" name="topics"><small>必带的 #话题、#TAG 和 @账号用空格隔开</small></div>
       <label for="creative-ideas">内容建议</label><div><input id="creative-ideas" name="ideas"><small>多条建议用顿号隔开</small></div>
       <label for="creative-restrictions">禁止事项</label><input id="creative-restrictions" name="restrictions" value="禁止刷赞；禁止用 AI 工具生成；禁止恶意投稿">
-      {{if .CanUpload}}<span id="creative-material-label">可用素材</span>
-      <div class="creative-material" role="group" aria-labelledby="creative-material-label" data-file-widget data-media="mixed" data-can-download="{{.CanFiles}}">
+      {{if .CanUpload}}<span id="creative-material-label">可用素材（每个限 500 MB）</span>
+      <div class="creative-material" role="group" aria-labelledby="creative-material-label" data-file-widget data-creative-material data-media="mixed" data-can-download="{{.CanFiles}}">
         <label class="server-button creative-attach">上传素材<input type="file" data-file-picker multiple accept="image/jpeg,image/png,image/gif,image/webp,video/mp4" aria-label="上传素材"></label>
         <small data-file-status role="status" hidden></small>
         <div class="attachment-previews" data-file-list></div>
       </div>{{end}}
+      <label for="creative-drive">网盘链接</label><input id="creative-drive" type="url" name="material_url" placeholder="https://">
+      <label for="creative-password">提取码</label><input id="creative-password" name="material_password">
       <span id="creative-tiers-label">点赞奖励档位</span>
       <div data-creative-tiers role="group" aria-labelledby="creative-tiers-label">
         <table class="creative-tiers-table"><thead><tr><th>点赞从</th><th>到</th><th>奖励（元）</th><th></th></tr></thead><tbody></tbody></table>
@@ -45,8 +48,9 @@
         <small>最高一档的“到”只是显示用，超过也按这一档发</small>
       </div>
       <span data-like-mode hidden>两个平台都发时</span><div class="creative-inline" data-like-mode hidden>
-        <label><input type="radio" name="like_mode" value="separate" checked> 每个平台各自对档、奖励相加</label>
-        <label><input type="radio" name="like_mode" value="combined"> 两个平台点赞加起来对档</label>
+        <label><input type="radio" name="like_mode" value="dy"> 仅抖音核算奖励</label>
+        <label><input type="radio" name="like_mode" value="xhs"> 仅小红书核算奖励</label>
+        <label><input type="radio" name="like_mode" value="highest" checked> 双平台取最高</label>
       </div>
       <label for="creative-days">发布满几天</label><div class="creative-inline"><input type="number" min="1" max="3660" id="creative-days" name="days" value="3" required> 天以上才算</div>
       <span>投稿时间</span><div class="creative-dates">

@@ -103,3 +103,4 @@
     hover-class="offer-button-pressed"
   >{{loading ? '正在检查…' : error ? '重新加载' : claiming ? '正在领取…' : actionLabel}}</button>
 </view>
+<page-watermark id="page-watermark" />

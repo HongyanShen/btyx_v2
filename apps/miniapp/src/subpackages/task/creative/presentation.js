@@ -11,18 +11,24 @@ function compactLikes(likes) {
 }
 
 function rewardRows(work) {
-  let rows = work.links.map((link) => ({ label: platformLabels[link.platform], likes: link.likes }));
-  if (work.task.combined_likes && rows.length > 1) {
+  const mode = work.task.reward_mode;
+  const links = mode === "dy" || mode === "xhs" ? work.links.filter((link) => link.platform === mode) : work.links;
+  let rows = links.map((link) => ({ label: platformLabels[link.platform], likes: link.likes }));
+  if (!mode && work.task.combined_likes && rows.length > 1) {
     rows = [{
       label: rows.map((row) => row.label).join(" + ") + " 合计",
       likes: rows.reduce((total, row) => total + row.likes, 0),
     }];
   }
   const tiers = [...work.task.tiers].reverse();
-  return rows.map((row) => {
+  const results = rows.map((row) => {
     const tier = tiers.find((tier) => row.likes >= tier.likes);
-    return { ...row, awarded: !!tier, reward: tier ? "¥" + formatFen(tier.reward_fen) : "未达奖励档" };
+    return { ...row, amountFen: tier?.reward_fen || "0", awarded: !!tier, reward: tier ? "¥" + formatFen(tier.reward_fen) : "未达奖励档" };
   });
+  if (mode === "highest" && results.length) {
+    return [results.reduce((best, row) => row.amountFen.length > best.amountFen.length || (row.amountFen.length === best.amountFen.length && row.amountFen > best.amountFen) ? row : best)];
+  }
+  return results;
 }
 
 function taskBrief(task) {
@@ -45,4 +51,13 @@ function taskBrief(task) {
   };
 }
 
-module.exports = { taskView, taskBrief, rewardRows };
+function missingTopics(requirements, caption) {
+  const required = (requirements || "").trim().split(/\s+/).filter(Boolean).map((item) => {
+    const name = item.replace(/#$/, "");
+    return /^[#@]/.test(name) ? name : "#" + name;
+  });
+  const tokens = new Set(caption.match(/[#@][\p{L}\p{M}\p{N}_-]+/gu) || []);
+  return [...new Set(required)].filter((name) => !tokens.has(name));
+}
+
+module.exports = { taskView, taskBrief, rewardRows, missingTopics };

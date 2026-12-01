@@ -19,12 +19,24 @@ const (
 	FieldCreatedAt = "created_at"
 	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
 	FieldUpdatedAt = "updated_at"
+	// FieldProjectCode holds the string denoting the project_code field in the database.
+	FieldProjectCode = "project_code"
 	// FieldDisplayNumber holds the string denoting the display_number field in the database.
 	FieldDisplayNumber = "display_number"
 	// FieldCreatorID holds the string denoting the creator_id field in the database.
 	FieldCreatorID = "creator_id"
 	// FieldTitle holds the string denoting the title field in the database.
 	FieldTitle = "title"
+	// FieldProject holds the string denoting the project field in the database.
+	FieldProject = "project"
+	// FieldClaimLimit holds the string denoting the claim_limit field in the database.
+	FieldClaimLimit = "claim_limit"
+	// FieldMaterialURL holds the string denoting the material_url field in the database.
+	FieldMaterialURL = "material_url"
+	// FieldMaterialPassword holds the string denoting the material_password field in the database.
+	FieldMaterialPassword = "material_password"
+	// FieldRewardMode holds the string denoting the reward_mode field in the database.
+	FieldRewardMode = "reward_mode"
 	// FieldRequirements holds the string denoting the requirements field in the database.
 	FieldRequirements = "requirements"
 	// FieldMediaType holds the string denoting the media_type field in the database.
@@ -72,9 +84,15 @@ var Columns = []string{
 	FieldID,
 	FieldCreatedAt,
 	FieldUpdatedAt,
+	FieldProjectCode,
 	FieldDisplayNumber,
 	FieldCreatorID,
 	FieldTitle,
+	FieldProject,
+	FieldClaimLimit,
+	FieldMaterialURL,
+	FieldMaterialPassword,
+	FieldRewardMode,
 	FieldRequirements,
 	FieldMediaType,
 	FieldCopyText,
@@ -115,6 +133,12 @@ var (
 	UpdateDefaultUpdatedAt func() time.Time
 	// DisplayNumberValidator is a validator for the "display_number" field. It is called by the builders before save.
 	DisplayNumberValidator func(int64) error
+	// DefaultProject holds the default value on creation for the "project" field.
+	DefaultProject string
+	// DefaultClaimLimit holds the default value on creation for the "claim_limit" field.
+	DefaultClaimLimit int
+	// ClaimLimitValidator is a validator for the "claim_limit" field. It is called by the builders before save.
+	ClaimLimitValidator func(int) error
 	// PublishDaysValidator is a validator for the "publish_days" field. It is called by the builders before save.
 	PublishDaysValidator func(int) error
 	// DefaultOnline holds the default value on creation for the "online" field.
@@ -124,6 +148,16 @@ var (
 	// IDValidator is a validator for the "id" field. It is called by the builders before save.
 	IDValidator func(string) error
 )
+
+// RewardModeValidator is a validator for the "reward_mode" field enum values. It is called by the builders before save.
+func RewardModeValidator(rm enum.CreativeRewardMode) error {
+	switch rm {
+	case "dy", "xhs", "highest":
+		return nil
+	default:
+		return fmt.Errorf("creativetask: invalid enum value for reward_mode field: %q", rm)
+	}
+}
 
 // MediaTypeValidator is a validator for the "media_type" field enum values. It is called by the builders before save.
 func MediaTypeValidator(mt enum.FileMediaType) error {
@@ -163,6 +197,11 @@ func ByUpdatedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUpdatedAt, opts...).ToFunc()
 }
 
+// ByProjectCode orders the results by the project_code field.
+func ByProjectCode(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldProjectCode, opts...).ToFunc()
+}
+
 // ByDisplayNumber orders the results by the display_number field.
 func ByDisplayNumber(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDisplayNumber, opts...).ToFunc()
@@ -176,6 +215,31 @@ func ByCreatorID(opts ...sql.OrderTermOption) OrderOption {
 // ByTitle orders the results by the title field.
 func ByTitle(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldTitle, opts...).ToFunc()
+}
+
+// ByProject orders the results by the project field.
+func ByProject(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldProject, opts...).ToFunc()
+}
+
+// ByClaimLimit orders the results by the claim_limit field.
+func ByClaimLimit(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldClaimLimit, opts...).ToFunc()
+}
+
+// ByMaterialURL orders the results by the material_url field.
+func ByMaterialURL(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldMaterialURL, opts...).ToFunc()
+}
+
+// ByMaterialPassword orders the results by the material_password field.
+func ByMaterialPassword(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldMaterialPassword, opts...).ToFunc()
+}
+
+// ByRewardMode orders the results by the reward_mode field.
+func ByRewardMode(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRewardMode, opts...).ToFunc()
 }
 
 // ByRequirements orders the results by the requirements field.

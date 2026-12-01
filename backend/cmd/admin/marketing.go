@@ -22,7 +22,7 @@ import (
 var tasksRoute = workspacePage{
 	PermissionLabel: "营销任务",
 	Path:            "/tasks",
-	Label:           "任务管理",
+	Label:           "分发任务",
 	Endpoint:        "GET /tasks",
 }
 

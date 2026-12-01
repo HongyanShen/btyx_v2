@@ -53,6 +53,20 @@ func (_c *AssignmentCreate) SetNillableUpdatedAt(v *time.Time) *AssignmentCreate
 	return _c
 }
 
+// SetMemberCancelled sets the "member_cancelled" field.
+func (_c *AssignmentCreate) SetMemberCancelled(v bool) *AssignmentCreate {
+	_c.mutation.SetMemberCancelled(v)
+	return _c
+}
+
+// SetNillableMemberCancelled sets the "member_cancelled" field if the given value is not nil.
+func (_c *AssignmentCreate) SetNillableMemberCancelled(v *bool) *AssignmentCreate {
+	if v != nil {
+		_c.SetMemberCancelled(*v)
+	}
+	return _c
+}
+
 // SetUserID sets the "user_id" field.
 func (_c *AssignmentCreate) SetUserID(v string) *AssignmentCreate {
 	_c.mutation.SetUserID(v)
@@ -246,6 +260,10 @@ func (_c *AssignmentCreate) defaults() {
 		v := assignment.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
+	if _, ok := _c.mutation.MemberCancelled(); !ok {
+		v := assignment.DefaultMemberCancelled
+		_c.mutation.SetMemberCancelled(v)
+	}
 	if _, ok := _c.mutation.Status(); !ok {
 		v := assignment.DefaultStatus
 		_c.mutation.SetStatus(v)
@@ -267,6 +285,9 @@ func (_c *AssignmentCreate) check() error {
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		return &ValidationError{Name: "updated_at", err: errors.New(`ent: missing required field "Assignment.updated_at"`)}
+	}
+	if _, ok := _c.mutation.MemberCancelled(); !ok {
+		return &ValidationError{Name: "member_cancelled", err: errors.New(`ent: missing required field "Assignment.member_cancelled"`)}
 	}
 	if _, ok := _c.mutation.UserID(); !ok {
 		return &ValidationError{Name: "user_id", err: errors.New(`ent: missing required field "Assignment.user_id"`)}
@@ -359,6 +380,10 @@ func (_c *AssignmentCreate) createSpec() (*Assignment, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.UpdatedAt(); ok {
 		_spec.SetField(assignment.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
+	}
+	if value, ok := _c.mutation.MemberCancelled(); ok {
+		_spec.SetField(assignment.FieldMemberCancelled, field.TypeBool, value)
+		_node.MemberCancelled = value
 	}
 	if value, ok := _c.mutation.UserID(); ok {
 		_spec.SetField(assignment.FieldUserID, field.TypeString, value)
@@ -485,6 +510,18 @@ func (u *AssignmentUpsert) SetUpdatedAt(v time.Time) *AssignmentUpsert {
 // UpdateUpdatedAt sets the "updated_at" field to the value that was provided on create.
 func (u *AssignmentUpsert) UpdateUpdatedAt() *AssignmentUpsert {
 	u.SetExcluded(assignment.FieldUpdatedAt)
+	return u
+}
+
+// SetMemberCancelled sets the "member_cancelled" field.
+func (u *AssignmentUpsert) SetMemberCancelled(v bool) *AssignmentUpsert {
+	u.Set(assignment.FieldMemberCancelled, v)
+	return u
+}
+
+// UpdateMemberCancelled sets the "member_cancelled" field to the value that was provided on create.
+func (u *AssignmentUpsert) UpdateMemberCancelled() *AssignmentUpsert {
+	u.SetExcluded(assignment.FieldMemberCancelled)
 	return u
 }
 
@@ -772,6 +809,20 @@ func (u *AssignmentUpsertOne) SetUpdatedAt(v time.Time) *AssignmentUpsertOne {
 func (u *AssignmentUpsertOne) UpdateUpdatedAt() *AssignmentUpsertOne {
 	return u.Update(func(s *AssignmentUpsert) {
 		s.UpdateUpdatedAt()
+	})
+}
+
+// SetMemberCancelled sets the "member_cancelled" field.
+func (u *AssignmentUpsertOne) SetMemberCancelled(v bool) *AssignmentUpsertOne {
+	return u.Update(func(s *AssignmentUpsert) {
+		s.SetMemberCancelled(v)
+	})
+}
+
+// UpdateMemberCancelled sets the "member_cancelled" field to the value that was provided on create.
+func (u *AssignmentUpsertOne) UpdateMemberCancelled() *AssignmentUpsertOne {
+	return u.Update(func(s *AssignmentUpsert) {
+		s.UpdateMemberCancelled()
 	})
 }
 
@@ -1263,6 +1314,20 @@ func (u *AssignmentUpsertBulk) SetUpdatedAt(v time.Time) *AssignmentUpsertBulk {
 func (u *AssignmentUpsertBulk) UpdateUpdatedAt() *AssignmentUpsertBulk {
 	return u.Update(func(s *AssignmentUpsert) {
 		s.UpdateUpdatedAt()
+	})
+}
+
+// SetMemberCancelled sets the "member_cancelled" field.
+func (u *AssignmentUpsertBulk) SetMemberCancelled(v bool) *AssignmentUpsertBulk {
+	return u.Update(func(s *AssignmentUpsert) {
+		s.SetMemberCancelled(v)
+	})
+}
+
+// UpdateMemberCancelled sets the "member_cancelled" field to the value that was provided on create.
+func (u *AssignmentUpsertBulk) UpdateMemberCancelled() *AssignmentUpsertBulk {
+	return u.Update(func(s *AssignmentUpsert) {
+		s.UpdateMemberCancelled()
 	})
 }
 

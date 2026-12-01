@@ -40,6 +40,7 @@ async function createTask(data) {
   const platforms = data.getAll("platforms");
   return post("/creative/tasks", {
     title: data.get("title").trim(),
+    project: data.get("project").trim(),
     requirements: data.get("requirements").trim(),
     copy_text: data.get("copy_text").trim() || "文案内容不限",
     topics: data.get("topics").trim(),
@@ -51,8 +52,10 @@ async function createTask(data) {
     platforms,
     creation_fen: fee,
     tiers,
-    combined_likes:
-      platforms.length > 1 && data.get("like_mode") === "combined",
+    reward_mode: platforms.length > 1 ? data.get("like_mode") : platforms[0],
+    claim_limit: Number(data.get("claim_limit")),
+    material_url: data.get("material_url").trim(),
+    material_password: data.get("material_password").trim(),
     publish_days: Number(data.get("days")),
     starts_at: start + ":00+08:00",
     ends_at: end + ":00+08:00",

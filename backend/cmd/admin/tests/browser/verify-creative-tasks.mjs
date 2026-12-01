@@ -41,7 +41,9 @@ export async function verifyCreativeTasks(page, screenshot, fileID) {
       .evaluateAll((fields) => fields.map((x) => x.value)),
     ["100", "266", "466", "888", "1500"],
   );
-  await dialog.getByText(/每个平台 ¥8.15/).waitFor();
+  assert.equal(await dialog.getByText(/每个平台 ¥8.15/).count(), 0);
+  assert.equal(await dialog.getByLabel("总领取人数").inputValue(), "1");
+  await dialog.getByLabel("艺人／项目").fill("后会有期");
   const viewport = page.viewportSize();
   await page.setViewportSize({ width: 1360, height: 1330 });
   await screenshot("creative-editor", dialog);
@@ -97,8 +99,8 @@ export async function verifyCreativeTasks(page, screenshot, fileID) {
   assert.ok(await dialog.getByLabel("小红书", { exact: true }).isChecked());
   assert.equal(await dialog.getByText("两个平台都发时").isVisible(), false);
   await dialog.getByLabel("抖音", { exact: true }).check();
-  await dialog.getByLabel("每个平台各自对档、奖励相加").check();
-  await dialog.getByLabel("两个平台点赞加起来对档").check();
+  await dialog.getByLabel("仅小红书核算奖励").check();
+  await dialog.getByLabel("双平台取最高").check();
   await dialog.getByLabel("类型", { exact: true }).selectOption("image/jpeg");
   await dialog.getByLabel("难度", { exact: true }).selectOption("medium");
   await dialog.getByRole("button", { name: "＋ 加一档" }).click();
@@ -114,6 +116,11 @@ export async function verifyCreativeTasks(page, screenshot, fileID) {
   await rows.first().getByLabel("到", { exact: true }).press("Tab");
   assert.equal(await rows.last().getByLabel("点赞从").inputValue(), "8000");
 
+  await dialog.getByLabel("艺人／项目").fill("后会有期");
+  await dialog.getByLabel("总领取人数").fill("3");
+  await dialog
+    .getByLabel("网盘链接")
+    .fill("https://pan.example.test/share/demo");
   await dialog.getByLabel("任务标题").fill("浏览器创作验收");
   await dialog.getByLabel("参与方式").fill("使用提供的素材剪辑视频");
   await dialog.getByLabel("文案要求").fill("请在发布文案中带上指定话题");
@@ -211,9 +218,19 @@ export async function verifyCreativeTasks(page, screenshot, fileID) {
   const row = page.getByRole("row").filter({ hasText: "浏览器创作验收" });
   await row.waitFor();
   assert.match(await row.innerText(), /图文 · 难度中等/);
-  assert.match(await row.innerText(), /点赞加起来对档/);
+  assert.match(await row.innerText(), /双平台取最高/);
   assert.match(await row.innerText(), /40.25/);
-  assert.match(await row.innerText(), /0 人/);
+  assert.match(await row.innerText(), /0\s*\/\s*3 人/);
+  const detailURL = await row
+    .getByRole("link", { name: /领取人执行详情/ })
+    .getAttribute("href");
+  const detailsPage = await page.context().newPage();
+  await detailsPage.goto(new URL(detailURL, page.url()).href);
+  await detailsPage
+    .getByRole("heading", { name: "创作任务执行详情" })
+    .waitFor();
+  await detailsPage.getByText("暂无创作作品").waitFor();
+  await detailsPage.close();
   await row.getByRole("button", { name: "看用户端" }).click();
   const preview = page.getByRole("dialog", { name: "浏览器创作验收" });
   await preview

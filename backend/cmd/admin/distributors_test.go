@@ -1,6 +1,7 @@
 package main
 
 import (
+	"baituber.cn/yanxuan/v2/internal/testkit/okdatafixture"
 	"context"
 	"encoding/json"
 	"errors"
@@ -208,7 +209,7 @@ func TestDistributorManagement(t *testing.T) {
 	_, err = service.Assign(ctx, admin.UserID, member.UserID, unallocated, "blocked-assignment")
 	assertForbidden(err)
 
-	if err := service.Submit(ctx, member.UserID, assignment.ID, submission.SubmitInput{
+	if err := okdatafixture.Submit(ctx, service.SubmissionService, member.UserID, assignment.ID, submission.SubmitInput{
 		Platform: enum.PlatformDouyin,
 		URL:      "https://v.douyin.com/distributor-work/",
 	}); err != nil {

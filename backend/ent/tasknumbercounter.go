@@ -21,6 +21,8 @@ type TaskNumberCounter struct {
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// Name holds the value of the "name" field.
 	Name string `json:"name,omitempty"`
+	// ProjectPrefix holds the value of the "project_prefix" field.
+	ProjectPrefix string `json:"project_prefix,omitempty"`
 	// LastNumber holds the value of the "last_number" field.
 	LastNumber   int64 `json:"last_number,omitempty"`
 	selectValues sql.SelectValues
@@ -33,7 +35,7 @@ func (*TaskNumberCounter) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case tasknumbercounter.FieldLastNumber:
 			values[i] = new(sql.NullInt64)
-		case tasknumbercounter.FieldID, tasknumbercounter.FieldName:
+		case tasknumbercounter.FieldID, tasknumbercounter.FieldName, tasknumbercounter.FieldProjectPrefix:
 			values[i] = new(sql.NullString)
 		case tasknumbercounter.FieldCreatedAt:
 			values[i] = new(sql.NullTime)
@@ -69,6 +71,12 @@ func (_m *TaskNumberCounter) assignValues(columns []string, values []any) error 
 				return fmt.Errorf("unexpected type %T for field name", values[i])
 			} else if value.Valid {
 				_m.Name = value.String
+			}
+		case tasknumbercounter.FieldProjectPrefix:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field project_prefix", values[i])
+			} else if value.Valid {
+				_m.ProjectPrefix = value.String
 			}
 		case tasknumbercounter.FieldLastNumber:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -117,6 +125,9 @@ func (_m *TaskNumberCounter) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("name=")
 	builder.WriteString(_m.Name)
+	builder.WriteString(", ")
+	builder.WriteString("project_prefix=")
+	builder.WriteString(_m.ProjectPrefix)
 	builder.WriteString(", ")
 	builder.WriteString("last_number=")
 	builder.WriteString(fmt.Sprintf("%v", _m.LastNumber))

@@ -80,6 +80,41 @@ func AssignmentID(v string) predicate.Submission {
 	return predicate.Submission(sql.FieldEQ(FieldAssignmentID, v))
 }
 
+// TrafficLimited applies equality check predicate on the "traffic_limited" field. It's identical to TrafficLimitedEQ.
+func TrafficLimited(v bool) predicate.Submission {
+	return predicate.Submission(sql.FieldEQ(FieldTrafficLimited, v))
+}
+
+// PlaybackCount applies equality check predicate on the "playback_count" field. It's identical to PlaybackCountEQ.
+func PlaybackCount(v int) predicate.Submission {
+	return predicate.Submission(sql.FieldEQ(FieldPlaybackCount, v))
+}
+
+// ObservedLikes applies equality check predicate on the "observed_likes" field. It's identical to ObservedLikesEQ.
+func ObservedLikes(v int) predicate.Submission {
+	return predicate.Submission(sql.FieldEQ(FieldObservedLikes, v))
+}
+
+// ObservedComments applies equality check predicate on the "observed_comments" field. It's identical to ObservedCommentsEQ.
+func ObservedComments(v int) predicate.Submission {
+	return predicate.Submission(sql.FieldEQ(FieldObservedComments, v))
+}
+
+// ObservedFavorites applies equality check predicate on the "observed_favorites" field. It's identical to ObservedFavoritesEQ.
+func ObservedFavorites(v int) predicate.Submission {
+	return predicate.Submission(sql.FieldEQ(FieldObservedFavorites, v))
+}
+
+// AuthorAccountID applies equality check predicate on the "author_account_id" field. It's identical to AuthorAccountIDEQ.
+func AuthorAccountID(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldEQ(FieldAuthorAccountID, v))
+}
+
+// PublishedAt applies equality check predicate on the "published_at" field. It's identical to PublishedAtEQ.
+func PublishedAt(v time.Time) predicate.Submission {
+	return predicate.Submission(sql.FieldEQ(FieldPublishedAt, v))
+}
+
 // URL applies equality check predicate on the "url" field. It's identical to URLEQ.
 func URL(v string) predicate.Submission {
 	return predicate.Submission(sql.FieldEQ(FieldURL, v))
@@ -303,6 +338,341 @@ func PlatformNotIn(vs ...enum.Platform) predicate.Submission {
 		v[i] = vs[i]
 	}
 	return predicate.Submission(sql.FieldNotIn(FieldPlatform, v...))
+}
+
+// TrafficLimitedEQ applies the EQ predicate on the "traffic_limited" field.
+func TrafficLimitedEQ(v bool) predicate.Submission {
+	return predicate.Submission(sql.FieldEQ(FieldTrafficLimited, v))
+}
+
+// TrafficLimitedNEQ applies the NEQ predicate on the "traffic_limited" field.
+func TrafficLimitedNEQ(v bool) predicate.Submission {
+	return predicate.Submission(sql.FieldNEQ(FieldTrafficLimited, v))
+}
+
+// PlaybackCountEQ applies the EQ predicate on the "playback_count" field.
+func PlaybackCountEQ(v int) predicate.Submission {
+	return predicate.Submission(sql.FieldEQ(FieldPlaybackCount, v))
+}
+
+// PlaybackCountNEQ applies the NEQ predicate on the "playback_count" field.
+func PlaybackCountNEQ(v int) predicate.Submission {
+	return predicate.Submission(sql.FieldNEQ(FieldPlaybackCount, v))
+}
+
+// PlaybackCountIn applies the In predicate on the "playback_count" field.
+func PlaybackCountIn(vs ...int) predicate.Submission {
+	return predicate.Submission(sql.FieldIn(FieldPlaybackCount, vs...))
+}
+
+// PlaybackCountNotIn applies the NotIn predicate on the "playback_count" field.
+func PlaybackCountNotIn(vs ...int) predicate.Submission {
+	return predicate.Submission(sql.FieldNotIn(FieldPlaybackCount, vs...))
+}
+
+// PlaybackCountGT applies the GT predicate on the "playback_count" field.
+func PlaybackCountGT(v int) predicate.Submission {
+	return predicate.Submission(sql.FieldGT(FieldPlaybackCount, v))
+}
+
+// PlaybackCountGTE applies the GTE predicate on the "playback_count" field.
+func PlaybackCountGTE(v int) predicate.Submission {
+	return predicate.Submission(sql.FieldGTE(FieldPlaybackCount, v))
+}
+
+// PlaybackCountLT applies the LT predicate on the "playback_count" field.
+func PlaybackCountLT(v int) predicate.Submission {
+	return predicate.Submission(sql.FieldLT(FieldPlaybackCount, v))
+}
+
+// PlaybackCountLTE applies the LTE predicate on the "playback_count" field.
+func PlaybackCountLTE(v int) predicate.Submission {
+	return predicate.Submission(sql.FieldLTE(FieldPlaybackCount, v))
+}
+
+// PlaybackCountIsNil applies the IsNil predicate on the "playback_count" field.
+func PlaybackCountIsNil() predicate.Submission {
+	return predicate.Submission(sql.FieldIsNull(FieldPlaybackCount))
+}
+
+// PlaybackCountNotNil applies the NotNil predicate on the "playback_count" field.
+func PlaybackCountNotNil() predicate.Submission {
+	return predicate.Submission(sql.FieldNotNull(FieldPlaybackCount))
+}
+
+// ObservedLikesEQ applies the EQ predicate on the "observed_likes" field.
+func ObservedLikesEQ(v int) predicate.Submission {
+	return predicate.Submission(sql.FieldEQ(FieldObservedLikes, v))
+}
+
+// ObservedLikesNEQ applies the NEQ predicate on the "observed_likes" field.
+func ObservedLikesNEQ(v int) predicate.Submission {
+	return predicate.Submission(sql.FieldNEQ(FieldObservedLikes, v))
+}
+
+// ObservedLikesIn applies the In predicate on the "observed_likes" field.
+func ObservedLikesIn(vs ...int) predicate.Submission {
+	return predicate.Submission(sql.FieldIn(FieldObservedLikes, vs...))
+}
+
+// ObservedLikesNotIn applies the NotIn predicate on the "observed_likes" field.
+func ObservedLikesNotIn(vs ...int) predicate.Submission {
+	return predicate.Submission(sql.FieldNotIn(FieldObservedLikes, vs...))
+}
+
+// ObservedLikesGT applies the GT predicate on the "observed_likes" field.
+func ObservedLikesGT(v int) predicate.Submission {
+	return predicate.Submission(sql.FieldGT(FieldObservedLikes, v))
+}
+
+// ObservedLikesGTE applies the GTE predicate on the "observed_likes" field.
+func ObservedLikesGTE(v int) predicate.Submission {
+	return predicate.Submission(sql.FieldGTE(FieldObservedLikes, v))
+}
+
+// ObservedLikesLT applies the LT predicate on the "observed_likes" field.
+func ObservedLikesLT(v int) predicate.Submission {
+	return predicate.Submission(sql.FieldLT(FieldObservedLikes, v))
+}
+
+// ObservedLikesLTE applies the LTE predicate on the "observed_likes" field.
+func ObservedLikesLTE(v int) predicate.Submission {
+	return predicate.Submission(sql.FieldLTE(FieldObservedLikes, v))
+}
+
+// ObservedLikesIsNil applies the IsNil predicate on the "observed_likes" field.
+func ObservedLikesIsNil() predicate.Submission {
+	return predicate.Submission(sql.FieldIsNull(FieldObservedLikes))
+}
+
+// ObservedLikesNotNil applies the NotNil predicate on the "observed_likes" field.
+func ObservedLikesNotNil() predicate.Submission {
+	return predicate.Submission(sql.FieldNotNull(FieldObservedLikes))
+}
+
+// ObservedCommentsEQ applies the EQ predicate on the "observed_comments" field.
+func ObservedCommentsEQ(v int) predicate.Submission {
+	return predicate.Submission(sql.FieldEQ(FieldObservedComments, v))
+}
+
+// ObservedCommentsNEQ applies the NEQ predicate on the "observed_comments" field.
+func ObservedCommentsNEQ(v int) predicate.Submission {
+	return predicate.Submission(sql.FieldNEQ(FieldObservedComments, v))
+}
+
+// ObservedCommentsIn applies the In predicate on the "observed_comments" field.
+func ObservedCommentsIn(vs ...int) predicate.Submission {
+	return predicate.Submission(sql.FieldIn(FieldObservedComments, vs...))
+}
+
+// ObservedCommentsNotIn applies the NotIn predicate on the "observed_comments" field.
+func ObservedCommentsNotIn(vs ...int) predicate.Submission {
+	return predicate.Submission(sql.FieldNotIn(FieldObservedComments, vs...))
+}
+
+// ObservedCommentsGT applies the GT predicate on the "observed_comments" field.
+func ObservedCommentsGT(v int) predicate.Submission {
+	return predicate.Submission(sql.FieldGT(FieldObservedComments, v))
+}
+
+// ObservedCommentsGTE applies the GTE predicate on the "observed_comments" field.
+func ObservedCommentsGTE(v int) predicate.Submission {
+	return predicate.Submission(sql.FieldGTE(FieldObservedComments, v))
+}
+
+// ObservedCommentsLT applies the LT predicate on the "observed_comments" field.
+func ObservedCommentsLT(v int) predicate.Submission {
+	return predicate.Submission(sql.FieldLT(FieldObservedComments, v))
+}
+
+// ObservedCommentsLTE applies the LTE predicate on the "observed_comments" field.
+func ObservedCommentsLTE(v int) predicate.Submission {
+	return predicate.Submission(sql.FieldLTE(FieldObservedComments, v))
+}
+
+// ObservedCommentsIsNil applies the IsNil predicate on the "observed_comments" field.
+func ObservedCommentsIsNil() predicate.Submission {
+	return predicate.Submission(sql.FieldIsNull(FieldObservedComments))
+}
+
+// ObservedCommentsNotNil applies the NotNil predicate on the "observed_comments" field.
+func ObservedCommentsNotNil() predicate.Submission {
+	return predicate.Submission(sql.FieldNotNull(FieldObservedComments))
+}
+
+// ObservedFavoritesEQ applies the EQ predicate on the "observed_favorites" field.
+func ObservedFavoritesEQ(v int) predicate.Submission {
+	return predicate.Submission(sql.FieldEQ(FieldObservedFavorites, v))
+}
+
+// ObservedFavoritesNEQ applies the NEQ predicate on the "observed_favorites" field.
+func ObservedFavoritesNEQ(v int) predicate.Submission {
+	return predicate.Submission(sql.FieldNEQ(FieldObservedFavorites, v))
+}
+
+// ObservedFavoritesIn applies the In predicate on the "observed_favorites" field.
+func ObservedFavoritesIn(vs ...int) predicate.Submission {
+	return predicate.Submission(sql.FieldIn(FieldObservedFavorites, vs...))
+}
+
+// ObservedFavoritesNotIn applies the NotIn predicate on the "observed_favorites" field.
+func ObservedFavoritesNotIn(vs ...int) predicate.Submission {
+	return predicate.Submission(sql.FieldNotIn(FieldObservedFavorites, vs...))
+}
+
+// ObservedFavoritesGT applies the GT predicate on the "observed_favorites" field.
+func ObservedFavoritesGT(v int) predicate.Submission {
+	return predicate.Submission(sql.FieldGT(FieldObservedFavorites, v))
+}
+
+// ObservedFavoritesGTE applies the GTE predicate on the "observed_favorites" field.
+func ObservedFavoritesGTE(v int) predicate.Submission {
+	return predicate.Submission(sql.FieldGTE(FieldObservedFavorites, v))
+}
+
+// ObservedFavoritesLT applies the LT predicate on the "observed_favorites" field.
+func ObservedFavoritesLT(v int) predicate.Submission {
+	return predicate.Submission(sql.FieldLT(FieldObservedFavorites, v))
+}
+
+// ObservedFavoritesLTE applies the LTE predicate on the "observed_favorites" field.
+func ObservedFavoritesLTE(v int) predicate.Submission {
+	return predicate.Submission(sql.FieldLTE(FieldObservedFavorites, v))
+}
+
+// ObservedFavoritesIsNil applies the IsNil predicate on the "observed_favorites" field.
+func ObservedFavoritesIsNil() predicate.Submission {
+	return predicate.Submission(sql.FieldIsNull(FieldObservedFavorites))
+}
+
+// ObservedFavoritesNotNil applies the NotNil predicate on the "observed_favorites" field.
+func ObservedFavoritesNotNil() predicate.Submission {
+	return predicate.Submission(sql.FieldNotNull(FieldObservedFavorites))
+}
+
+// AuthorAccountIDEQ applies the EQ predicate on the "author_account_id" field.
+func AuthorAccountIDEQ(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldEQ(FieldAuthorAccountID, v))
+}
+
+// AuthorAccountIDNEQ applies the NEQ predicate on the "author_account_id" field.
+func AuthorAccountIDNEQ(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldNEQ(FieldAuthorAccountID, v))
+}
+
+// AuthorAccountIDIn applies the In predicate on the "author_account_id" field.
+func AuthorAccountIDIn(vs ...string) predicate.Submission {
+	return predicate.Submission(sql.FieldIn(FieldAuthorAccountID, vs...))
+}
+
+// AuthorAccountIDNotIn applies the NotIn predicate on the "author_account_id" field.
+func AuthorAccountIDNotIn(vs ...string) predicate.Submission {
+	return predicate.Submission(sql.FieldNotIn(FieldAuthorAccountID, vs...))
+}
+
+// AuthorAccountIDGT applies the GT predicate on the "author_account_id" field.
+func AuthorAccountIDGT(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldGT(FieldAuthorAccountID, v))
+}
+
+// AuthorAccountIDGTE applies the GTE predicate on the "author_account_id" field.
+func AuthorAccountIDGTE(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldGTE(FieldAuthorAccountID, v))
+}
+
+// AuthorAccountIDLT applies the LT predicate on the "author_account_id" field.
+func AuthorAccountIDLT(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldLT(FieldAuthorAccountID, v))
+}
+
+// AuthorAccountIDLTE applies the LTE predicate on the "author_account_id" field.
+func AuthorAccountIDLTE(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldLTE(FieldAuthorAccountID, v))
+}
+
+// AuthorAccountIDContains applies the Contains predicate on the "author_account_id" field.
+func AuthorAccountIDContains(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldContains(FieldAuthorAccountID, v))
+}
+
+// AuthorAccountIDHasPrefix applies the HasPrefix predicate on the "author_account_id" field.
+func AuthorAccountIDHasPrefix(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldHasPrefix(FieldAuthorAccountID, v))
+}
+
+// AuthorAccountIDHasSuffix applies the HasSuffix predicate on the "author_account_id" field.
+func AuthorAccountIDHasSuffix(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldHasSuffix(FieldAuthorAccountID, v))
+}
+
+// AuthorAccountIDIsNil applies the IsNil predicate on the "author_account_id" field.
+func AuthorAccountIDIsNil() predicate.Submission {
+	return predicate.Submission(sql.FieldIsNull(FieldAuthorAccountID))
+}
+
+// AuthorAccountIDNotNil applies the NotNil predicate on the "author_account_id" field.
+func AuthorAccountIDNotNil() predicate.Submission {
+	return predicate.Submission(sql.FieldNotNull(FieldAuthorAccountID))
+}
+
+// AuthorAccountIDEqualFold applies the EqualFold predicate on the "author_account_id" field.
+func AuthorAccountIDEqualFold(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldEqualFold(FieldAuthorAccountID, v))
+}
+
+// AuthorAccountIDContainsFold applies the ContainsFold predicate on the "author_account_id" field.
+func AuthorAccountIDContainsFold(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldContainsFold(FieldAuthorAccountID, v))
+}
+
+// PublishedAtEQ applies the EQ predicate on the "published_at" field.
+func PublishedAtEQ(v time.Time) predicate.Submission {
+	return predicate.Submission(sql.FieldEQ(FieldPublishedAt, v))
+}
+
+// PublishedAtNEQ applies the NEQ predicate on the "published_at" field.
+func PublishedAtNEQ(v time.Time) predicate.Submission {
+	return predicate.Submission(sql.FieldNEQ(FieldPublishedAt, v))
+}
+
+// PublishedAtIn applies the In predicate on the "published_at" field.
+func PublishedAtIn(vs ...time.Time) predicate.Submission {
+	return predicate.Submission(sql.FieldIn(FieldPublishedAt, vs...))
+}
+
+// PublishedAtNotIn applies the NotIn predicate on the "published_at" field.
+func PublishedAtNotIn(vs ...time.Time) predicate.Submission {
+	return predicate.Submission(sql.FieldNotIn(FieldPublishedAt, vs...))
+}
+
+// PublishedAtGT applies the GT predicate on the "published_at" field.
+func PublishedAtGT(v time.Time) predicate.Submission {
+	return predicate.Submission(sql.FieldGT(FieldPublishedAt, v))
+}
+
+// PublishedAtGTE applies the GTE predicate on the "published_at" field.
+func PublishedAtGTE(v time.Time) predicate.Submission {
+	return predicate.Submission(sql.FieldGTE(FieldPublishedAt, v))
+}
+
+// PublishedAtLT applies the LT predicate on the "published_at" field.
+func PublishedAtLT(v time.Time) predicate.Submission {
+	return predicate.Submission(sql.FieldLT(FieldPublishedAt, v))
+}
+
+// PublishedAtLTE applies the LTE predicate on the "published_at" field.
+func PublishedAtLTE(v time.Time) predicate.Submission {
+	return predicate.Submission(sql.FieldLTE(FieldPublishedAt, v))
+}
+
+// PublishedAtIsNil applies the IsNil predicate on the "published_at" field.
+func PublishedAtIsNil() predicate.Submission {
+	return predicate.Submission(sql.FieldIsNull(FieldPublishedAt))
+}
+
+// PublishedAtNotNil applies the NotNil predicate on the "published_at" field.
+func PublishedAtNotNil() predicate.Submission {
+	return predicate.Submission(sql.FieldNotNull(FieldPublishedAt))
 }
 
 // URLEQ applies the EQ predicate on the "url" field.

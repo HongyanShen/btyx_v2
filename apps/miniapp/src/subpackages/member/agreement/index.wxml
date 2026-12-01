@@ -14,3 +14,4 @@
     <button class="primary spaced" loading="{{submitting}}" disabled="{{!checked || submitting}}" bindtap="confirm">确认合作协议</button>
   </block>
 </view>
+<page-watermark id="page-watermark" />

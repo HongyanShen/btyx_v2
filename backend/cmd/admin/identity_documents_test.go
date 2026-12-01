@@ -135,6 +135,7 @@ func TestIdentityDocumentsRequireSeparateOperatorPermission(t *testing.T) {
 		t.Fatal("a historical audit borrowed the account's current identity")
 	}
 
+	submittedPhone := "13600001111"
 	service.IdentityService.Verifier = snapshotVerifier{}
 	err = service.VerifyIdentity(ctx, member.UserID, identity.VerifyIdentityInput{
 		DocumentInput: identity.DocumentInput{
@@ -143,6 +144,7 @@ func TestIdentityDocumentsRequireSeparateOperatorPermission(t *testing.T) {
 			FrontFileID: front,
 			BackFileID:  back,
 		},
+		ContactPhone:    &submittedPhone,
 		CorrectIdentity: true,
 	})
 	if err != nil {
@@ -151,7 +153,7 @@ func TestIdentityDocumentsRequireSeparateOperatorPermission(t *testing.T) {
 
 	result := request("GET", "/identity-verifications/documents", reader.Token, "", 200)
 	body := result.Body.String()
-	for _, value := range []string{"张**", "9900**********0017", `"phone":""`, `"wechat":""`, "https://images.example.test/front", "https://images.example.test/back"} {
+	for _, value := range []string{"张**", "9900**********0017", `"phone":"136****1111"`, `"wechat":""`, "https://images.example.test/front", "https://images.example.test/back"} {
 		if !strings.Contains(body, value) {
 			t.Fatal("restricted list is missing a masked field or a photo")
 		}
@@ -205,7 +207,7 @@ func TestIdentityDocumentsRequireSeparateOperatorPermission(t *testing.T) {
 	}
 
 	profile := request("GET", enrollmentDocumentsPath, root.Token, "", 200)
-	if !strings.Contains(profile.Body.String(), `"phone":"138****8888"`) ||
+	if !strings.Contains(profile.Body.String(), `"phone":"136****1111"`) ||
 		!strings.Contains(profile.Body.String(), `"wechat":"example_wechat"`) {
 		t.Fatal("enrollment profile is missing the member's current contacts")
 	}

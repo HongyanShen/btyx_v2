@@ -18,8 +18,10 @@ import (
 	"baituber.cn/yanxuan/v2/ent/creativetask"
 	"baituber.cn/yanxuan/v2/ent/creativetier"
 	"baituber.cn/yanxuan/v2/ent/creativework"
+	"baituber.cn/yanxuan/v2/ent/distributionaccount"
 	"baituber.cn/yanxuan/v2/ent/feedback"
 	"baituber.cn/yanxuan/v2/ent/fileobject"
+	"baituber.cn/yanxuan/v2/ent/identityreservation"
 	"baituber.cn/yanxuan/v2/ent/job"
 	"baituber.cn/yanxuan/v2/ent/ledgerentry"
 	"baituber.cn/yanxuan/v2/ent/marketingsettings"
@@ -36,6 +38,7 @@ import (
 	"baituber.cn/yanxuan/v2/ent/task"
 	"baituber.cn/yanxuan/v2/ent/tasknumbercounter"
 	"baituber.cn/yanxuan/v2/ent/taskversion"
+	"baituber.cn/yanxuan/v2/ent/trafficappeal"
 	"baituber.cn/yanxuan/v2/ent/user"
 	"baituber.cn/yanxuan/v2/ent/userenrollment"
 	"baituber.cn/yanxuan/v2/ent/userplatformprofile"
@@ -399,6 +402,33 @@ func (f TraverseCreativeWork) Traverse(ctx context.Context, q ent.Query) error {
 	return fmt.Errorf("unexpected query type %T. expect *ent.CreativeWorkQuery", q)
 }
 
+// The DistributionAccountFunc type is an adapter to allow the use of ordinary function as a Querier.
+type DistributionAccountFunc func(context.Context, *ent.DistributionAccountQuery) (ent.Value, error)
+
+// Query calls f(ctx, q).
+func (f DistributionAccountFunc) Query(ctx context.Context, q ent.Query) (ent.Value, error) {
+	if q, ok := q.(*ent.DistributionAccountQuery); ok {
+		return f(ctx, q)
+	}
+	return nil, fmt.Errorf("unexpected query type %T. expect *ent.DistributionAccountQuery", q)
+}
+
+// The TraverseDistributionAccount type is an adapter to allow the use of ordinary function as Traverser.
+type TraverseDistributionAccount func(context.Context, *ent.DistributionAccountQuery) error
+
+// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
+func (f TraverseDistributionAccount) Intercept(next ent.Querier) ent.Querier {
+	return next
+}
+
+// Traverse calls f(ctx, q).
+func (f TraverseDistributionAccount) Traverse(ctx context.Context, q ent.Query) error {
+	if q, ok := q.(*ent.DistributionAccountQuery); ok {
+		return f(ctx, q)
+	}
+	return fmt.Errorf("unexpected query type %T. expect *ent.DistributionAccountQuery", q)
+}
+
 // The FeedbackFunc type is an adapter to allow the use of ordinary function as a Querier.
 type FeedbackFunc func(context.Context, *ent.FeedbackQuery) (ent.Value, error)
 
@@ -451,6 +481,33 @@ func (f TraverseFileObject) Traverse(ctx context.Context, q ent.Query) error {
 		return f(ctx, q)
 	}
 	return fmt.Errorf("unexpected query type %T. expect *ent.FileObjectQuery", q)
+}
+
+// The IdentityReservationFunc type is an adapter to allow the use of ordinary function as a Querier.
+type IdentityReservationFunc func(context.Context, *ent.IdentityReservationQuery) (ent.Value, error)
+
+// Query calls f(ctx, q).
+func (f IdentityReservationFunc) Query(ctx context.Context, q ent.Query) (ent.Value, error) {
+	if q, ok := q.(*ent.IdentityReservationQuery); ok {
+		return f(ctx, q)
+	}
+	return nil, fmt.Errorf("unexpected query type %T. expect *ent.IdentityReservationQuery", q)
+}
+
+// The TraverseIdentityReservation type is an adapter to allow the use of ordinary function as Traverser.
+type TraverseIdentityReservation func(context.Context, *ent.IdentityReservationQuery) error
+
+// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
+func (f TraverseIdentityReservation) Intercept(next ent.Querier) ent.Querier {
+	return next
+}
+
+// Traverse calls f(ctx, q).
+func (f TraverseIdentityReservation) Traverse(ctx context.Context, q ent.Query) error {
+	if q, ok := q.(*ent.IdentityReservationQuery); ok {
+		return f(ctx, q)
+	}
+	return fmt.Errorf("unexpected query type %T. expect *ent.IdentityReservationQuery", q)
 }
 
 // The JobFunc type is an adapter to allow the use of ordinary function as a Querier.
@@ -858,6 +915,33 @@ func (f TraverseTaskVersion) Traverse(ctx context.Context, q ent.Query) error {
 	return fmt.Errorf("unexpected query type %T. expect *ent.TaskVersionQuery", q)
 }
 
+// The TrafficAppealFunc type is an adapter to allow the use of ordinary function as a Querier.
+type TrafficAppealFunc func(context.Context, *ent.TrafficAppealQuery) (ent.Value, error)
+
+// Query calls f(ctx, q).
+func (f TrafficAppealFunc) Query(ctx context.Context, q ent.Query) (ent.Value, error) {
+	if q, ok := q.(*ent.TrafficAppealQuery); ok {
+		return f(ctx, q)
+	}
+	return nil, fmt.Errorf("unexpected query type %T. expect *ent.TrafficAppealQuery", q)
+}
+
+// The TraverseTrafficAppeal type is an adapter to allow the use of ordinary function as Traverser.
+type TraverseTrafficAppeal func(context.Context, *ent.TrafficAppealQuery) error
+
+// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
+func (f TraverseTrafficAppeal) Intercept(next ent.Querier) ent.Querier {
+	return next
+}
+
+// Traverse calls f(ctx, q).
+func (f TraverseTrafficAppeal) Traverse(ctx context.Context, q ent.Query) error {
+	if q, ok := q.(*ent.TrafficAppealQuery); ok {
+		return f(ctx, q)
+	}
+	return fmt.Errorf("unexpected query type %T. expect *ent.TrafficAppealQuery", q)
+}
+
 // The UserFunc type is an adapter to allow the use of ordinary function as a Querier.
 type UserFunc func(context.Context, *ent.UserQuery) (ent.Value, error)
 
@@ -1072,10 +1156,14 @@ func NewQuery(q ent.Query) (Query, error) {
 		return &query[*ent.CreativeTierQuery, predicate.CreativeTier, creativetier.OrderOption]{typ: ent.TypeCreativeTier, tq: q}, nil
 	case *ent.CreativeWorkQuery:
 		return &query[*ent.CreativeWorkQuery, predicate.CreativeWork, creativework.OrderOption]{typ: ent.TypeCreativeWork, tq: q}, nil
+	case *ent.DistributionAccountQuery:
+		return &query[*ent.DistributionAccountQuery, predicate.DistributionAccount, distributionaccount.OrderOption]{typ: ent.TypeDistributionAccount, tq: q}, nil
 	case *ent.FeedbackQuery:
 		return &query[*ent.FeedbackQuery, predicate.Feedback, feedback.OrderOption]{typ: ent.TypeFeedback, tq: q}, nil
 	case *ent.FileObjectQuery:
 		return &query[*ent.FileObjectQuery, predicate.FileObject, fileobject.OrderOption]{typ: ent.TypeFileObject, tq: q}, nil
+	case *ent.IdentityReservationQuery:
+		return &query[*ent.IdentityReservationQuery, predicate.IdentityReservation, identityreservation.OrderOption]{typ: ent.TypeIdentityReservation, tq: q}, nil
 	case *ent.JobQuery:
 		return &query[*ent.JobQuery, predicate.Job, job.OrderOption]{typ: ent.TypeJob, tq: q}, nil
 	case *ent.LedgerEntryQuery:
@@ -1106,6 +1194,8 @@ func NewQuery(q ent.Query) (Query, error) {
 		return &query[*ent.TaskNumberCounterQuery, predicate.TaskNumberCounter, tasknumbercounter.OrderOption]{typ: ent.TypeTaskNumberCounter, tq: q}, nil
 	case *ent.TaskVersionQuery:
 		return &query[*ent.TaskVersionQuery, predicate.TaskVersion, taskversion.OrderOption]{typ: ent.TypeTaskVersion, tq: q}, nil
+	case *ent.TrafficAppealQuery:
+		return &query[*ent.TrafficAppealQuery, predicate.TrafficAppeal, trafficappeal.OrderOption]{typ: ent.TypeTrafficAppeal, tq: q}, nil
 	case *ent.UserQuery:
 		return &query[*ent.UserQuery, predicate.User, user.OrderOption]{typ: ent.TypeUser, tq: q}, nil
 	case *ent.UserEnrollmentQuery:

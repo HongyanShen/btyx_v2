@@ -1,9 +1,10 @@
 const { marketingBusinessDate } = require("../../../services/marketing-tasks");
 const day = (value) => marketingBusinessDate(Date.parse(value));
 const { request, post, newKey } = require("../../../services/request");
+const { copyText } = require("../../../services/clipboard");
 const { addUnsignedFen, formatFen } = require("../../../services/money");
 const { platformLabels } = require("../../../services/labels");
-const { taskView, taskBrief, rewardRows } = require("./presentation");
+const { taskView, taskBrief, rewardRows, missingTopics } = require("./presentation");
 const {
   upload,
   saveMaterial,
@@ -91,14 +92,14 @@ Page({
         tasks = catalog.tasks.map(taskView);
       const w =
         mine.find(
-          (w) => w.id === this.query.work || w.task.id === this.query.task,
+          (w) => w.id === this.query.work || (w.status !== "cancelled" && w.task.id === this.query.task),
         ) || null;
       const t = w?.task || tasks.find((t) => t.id === this.query.task) || null;
       if ((this.query.work || this.query.task) && !t)
         throw new Error("任务已下架或无法访问");
       let rows = { tasks: [], mine: this.data.mineOnly ? mine : [] };
       if (this.data.catalogPage) {
-        const worksByTask = new Map(mine.map((work) => [work.task.id, work]));
+        const worksByTask = new Map(mine.filter((work) => work.status !== "cancelled").map((work) => [work.task.id, work]));
         this.catalog = {
           tasks: tasks.map((task) => {
             const work = worksByTask.get(task.id);
@@ -163,8 +164,7 @@ Page({
   },
   copyTopics() {
     const topics = this.data.brief.clipboardText;
-    wx.setClipboardData({
-      data: topics,
+    copyText(topics, {
       success: () => this.setData({ copiedTopics: topics, manualCopy: false }),
       fail: () => this.setData({ copiedTopics: "", manualCopy: true }),
     });
@@ -269,6 +269,8 @@ Page({
   submit() {
     return this.act(async () => {
       if (!this.data.files.length || !this.data.copy.trim()) throw new Error("请提交作品和发布文案");
+      const missing = missingTopics(this.data.task.topics, this.data.copy);
+      if (missing.length) throw new Error("发布文案缺少：" + missing.join("、"));
       if (wx.requestSubscribeMessage) await subscribe("creative");
       return post("/creative/works/" + this.data.work.id + "/submit", {
         revision: this.data.work.revision,
@@ -276,6 +278,11 @@ Page({
         files: this.data.files,
       });
     });
+  },
+  async cancelTask() {
+    if (this.data.busy) return;
+    const answer = await wx.showModal({ title: "取消当天创作任务", content: "取消后将释放领取名额。", confirmText: "确认取消" });
+    if (answer.confirm) return this.act(() => post("/creative/works/" + this.data.work.id + "/cancel", {}));
   },
   submitLinks() {
     return this.act(async () => {

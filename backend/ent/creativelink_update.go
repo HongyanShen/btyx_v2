@@ -63,6 +63,127 @@ func (_u *CreativeLinkUpdate) SetNillablePlatform(v *enum.Platform) *CreativeLin
 	return _u
 }
 
+// SetObservedLikes sets the "observed_likes" field.
+func (_u *CreativeLinkUpdate) SetObservedLikes(v int) *CreativeLinkUpdate {
+	_u.mutation.ResetObservedLikes()
+	_u.mutation.SetObservedLikes(v)
+	return _u
+}
+
+// SetNillableObservedLikes sets the "observed_likes" field if the given value is not nil.
+func (_u *CreativeLinkUpdate) SetNillableObservedLikes(v *int) *CreativeLinkUpdate {
+	if v != nil {
+		_u.SetObservedLikes(*v)
+	}
+	return _u
+}
+
+// AddObservedLikes adds value to the "observed_likes" field.
+func (_u *CreativeLinkUpdate) AddObservedLikes(v int) *CreativeLinkUpdate {
+	_u.mutation.AddObservedLikes(v)
+	return _u
+}
+
+// ClearObservedLikes clears the value of the "observed_likes" field.
+func (_u *CreativeLinkUpdate) ClearObservedLikes() *CreativeLinkUpdate {
+	_u.mutation.ClearObservedLikes()
+	return _u
+}
+
+// SetObservedComments sets the "observed_comments" field.
+func (_u *CreativeLinkUpdate) SetObservedComments(v int) *CreativeLinkUpdate {
+	_u.mutation.ResetObservedComments()
+	_u.mutation.SetObservedComments(v)
+	return _u
+}
+
+// SetNillableObservedComments sets the "observed_comments" field if the given value is not nil.
+func (_u *CreativeLinkUpdate) SetNillableObservedComments(v *int) *CreativeLinkUpdate {
+	if v != nil {
+		_u.SetObservedComments(*v)
+	}
+	return _u
+}
+
+// AddObservedComments adds value to the "observed_comments" field.
+func (_u *CreativeLinkUpdate) AddObservedComments(v int) *CreativeLinkUpdate {
+	_u.mutation.AddObservedComments(v)
+	return _u
+}
+
+// ClearObservedComments clears the value of the "observed_comments" field.
+func (_u *CreativeLinkUpdate) ClearObservedComments() *CreativeLinkUpdate {
+	_u.mutation.ClearObservedComments()
+	return _u
+}
+
+// SetObservedFavorites sets the "observed_favorites" field.
+func (_u *CreativeLinkUpdate) SetObservedFavorites(v int) *CreativeLinkUpdate {
+	_u.mutation.ResetObservedFavorites()
+	_u.mutation.SetObservedFavorites(v)
+	return _u
+}
+
+// SetNillableObservedFavorites sets the "observed_favorites" field if the given value is not nil.
+func (_u *CreativeLinkUpdate) SetNillableObservedFavorites(v *int) *CreativeLinkUpdate {
+	if v != nil {
+		_u.SetObservedFavorites(*v)
+	}
+	return _u
+}
+
+// AddObservedFavorites adds value to the "observed_favorites" field.
+func (_u *CreativeLinkUpdate) AddObservedFavorites(v int) *CreativeLinkUpdate {
+	_u.mutation.AddObservedFavorites(v)
+	return _u
+}
+
+// ClearObservedFavorites clears the value of the "observed_favorites" field.
+func (_u *CreativeLinkUpdate) ClearObservedFavorites() *CreativeLinkUpdate {
+	_u.mutation.ClearObservedFavorites()
+	return _u
+}
+
+// SetAuthorAccountID sets the "author_account_id" field.
+func (_u *CreativeLinkUpdate) SetAuthorAccountID(v string) *CreativeLinkUpdate {
+	_u.mutation.SetAuthorAccountID(v)
+	return _u
+}
+
+// SetNillableAuthorAccountID sets the "author_account_id" field if the given value is not nil.
+func (_u *CreativeLinkUpdate) SetNillableAuthorAccountID(v *string) *CreativeLinkUpdate {
+	if v != nil {
+		_u.SetAuthorAccountID(*v)
+	}
+	return _u
+}
+
+// ClearAuthorAccountID clears the value of the "author_account_id" field.
+func (_u *CreativeLinkUpdate) ClearAuthorAccountID() *CreativeLinkUpdate {
+	_u.mutation.ClearAuthorAccountID()
+	return _u
+}
+
+// SetPublishedAt sets the "published_at" field.
+func (_u *CreativeLinkUpdate) SetPublishedAt(v time.Time) *CreativeLinkUpdate {
+	_u.mutation.SetPublishedAt(v)
+	return _u
+}
+
+// SetNillablePublishedAt sets the "published_at" field if the given value is not nil.
+func (_u *CreativeLinkUpdate) SetNillablePublishedAt(v *time.Time) *CreativeLinkUpdate {
+	if v != nil {
+		_u.SetPublishedAt(*v)
+	}
+	return _u
+}
+
+// ClearPublishedAt clears the value of the "published_at" field.
+func (_u *CreativeLinkUpdate) ClearPublishedAt() *CreativeLinkUpdate {
+	_u.mutation.ClearPublishedAt()
+	return _u
+}
+
 // SetURL sets the "url" field.
 func (_u *CreativeLinkUpdate) SetURL(v string) *CreativeLinkUpdate {
 	_u.mutation.SetURL(v)
@@ -209,6 +330,45 @@ func (_u *CreativeLinkUpdate) sqlSave(ctx context.Context) (_node int, err error
 	if value, ok := _u.mutation.Platform(); ok {
 		_spec.SetField(creativelink.FieldPlatform, field.TypeEnum, value)
 	}
+	if value, ok := _u.mutation.ObservedLikes(); ok {
+		_spec.SetField(creativelink.FieldObservedLikes, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedObservedLikes(); ok {
+		_spec.AddField(creativelink.FieldObservedLikes, field.TypeInt, value)
+	}
+	if _u.mutation.ObservedLikesCleared() {
+		_spec.ClearField(creativelink.FieldObservedLikes, field.TypeInt)
+	}
+	if value, ok := _u.mutation.ObservedComments(); ok {
+		_spec.SetField(creativelink.FieldObservedComments, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedObservedComments(); ok {
+		_spec.AddField(creativelink.FieldObservedComments, field.TypeInt, value)
+	}
+	if _u.mutation.ObservedCommentsCleared() {
+		_spec.ClearField(creativelink.FieldObservedComments, field.TypeInt)
+	}
+	if value, ok := _u.mutation.ObservedFavorites(); ok {
+		_spec.SetField(creativelink.FieldObservedFavorites, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedObservedFavorites(); ok {
+		_spec.AddField(creativelink.FieldObservedFavorites, field.TypeInt, value)
+	}
+	if _u.mutation.ObservedFavoritesCleared() {
+		_spec.ClearField(creativelink.FieldObservedFavorites, field.TypeInt)
+	}
+	if value, ok := _u.mutation.AuthorAccountID(); ok {
+		_spec.SetField(creativelink.FieldAuthorAccountID, field.TypeString, value)
+	}
+	if _u.mutation.AuthorAccountIDCleared() {
+		_spec.ClearField(creativelink.FieldAuthorAccountID, field.TypeString)
+	}
+	if value, ok := _u.mutation.PublishedAt(); ok {
+		_spec.SetField(creativelink.FieldPublishedAt, field.TypeTime, value)
+	}
+	if _u.mutation.PublishedAtCleared() {
+		_spec.ClearField(creativelink.FieldPublishedAt, field.TypeTime)
+	}
 	if value, ok := _u.mutation.URL(); ok {
 		_spec.SetField(creativelink.FieldURL, field.TypeString, value)
 	}
@@ -278,6 +438,127 @@ func (_u *CreativeLinkUpdateOne) SetNillablePlatform(v *enum.Platform) *Creative
 	if v != nil {
 		_u.SetPlatform(*v)
 	}
+	return _u
+}
+
+// SetObservedLikes sets the "observed_likes" field.
+func (_u *CreativeLinkUpdateOne) SetObservedLikes(v int) *CreativeLinkUpdateOne {
+	_u.mutation.ResetObservedLikes()
+	_u.mutation.SetObservedLikes(v)
+	return _u
+}
+
+// SetNillableObservedLikes sets the "observed_likes" field if the given value is not nil.
+func (_u *CreativeLinkUpdateOne) SetNillableObservedLikes(v *int) *CreativeLinkUpdateOne {
+	if v != nil {
+		_u.SetObservedLikes(*v)
+	}
+	return _u
+}
+
+// AddObservedLikes adds value to the "observed_likes" field.
+func (_u *CreativeLinkUpdateOne) AddObservedLikes(v int) *CreativeLinkUpdateOne {
+	_u.mutation.AddObservedLikes(v)
+	return _u
+}
+
+// ClearObservedLikes clears the value of the "observed_likes" field.
+func (_u *CreativeLinkUpdateOne) ClearObservedLikes() *CreativeLinkUpdateOne {
+	_u.mutation.ClearObservedLikes()
+	return _u
+}
+
+// SetObservedComments sets the "observed_comments" field.
+func (_u *CreativeLinkUpdateOne) SetObservedComments(v int) *CreativeLinkUpdateOne {
+	_u.mutation.ResetObservedComments()
+	_u.mutation.SetObservedComments(v)
+	return _u
+}
+
+// SetNillableObservedComments sets the "observed_comments" field if the given value is not nil.
+func (_u *CreativeLinkUpdateOne) SetNillableObservedComments(v *int) *CreativeLinkUpdateOne {
+	if v != nil {
+		_u.SetObservedComments(*v)
+	}
+	return _u
+}
+
+// AddObservedComments adds value to the "observed_comments" field.
+func (_u *CreativeLinkUpdateOne) AddObservedComments(v int) *CreativeLinkUpdateOne {
+	_u.mutation.AddObservedComments(v)
+	return _u
+}
+
+// ClearObservedComments clears the value of the "observed_comments" field.
+func (_u *CreativeLinkUpdateOne) ClearObservedComments() *CreativeLinkUpdateOne {
+	_u.mutation.ClearObservedComments()
+	return _u
+}
+
+// SetObservedFavorites sets the "observed_favorites" field.
+func (_u *CreativeLinkUpdateOne) SetObservedFavorites(v int) *CreativeLinkUpdateOne {
+	_u.mutation.ResetObservedFavorites()
+	_u.mutation.SetObservedFavorites(v)
+	return _u
+}
+
+// SetNillableObservedFavorites sets the "observed_favorites" field if the given value is not nil.
+func (_u *CreativeLinkUpdateOne) SetNillableObservedFavorites(v *int) *CreativeLinkUpdateOne {
+	if v != nil {
+		_u.SetObservedFavorites(*v)
+	}
+	return _u
+}
+
+// AddObservedFavorites adds value to the "observed_favorites" field.
+func (_u *CreativeLinkUpdateOne) AddObservedFavorites(v int) *CreativeLinkUpdateOne {
+	_u.mutation.AddObservedFavorites(v)
+	return _u
+}
+
+// ClearObservedFavorites clears the value of the "observed_favorites" field.
+func (_u *CreativeLinkUpdateOne) ClearObservedFavorites() *CreativeLinkUpdateOne {
+	_u.mutation.ClearObservedFavorites()
+	return _u
+}
+
+// SetAuthorAccountID sets the "author_account_id" field.
+func (_u *CreativeLinkUpdateOne) SetAuthorAccountID(v string) *CreativeLinkUpdateOne {
+	_u.mutation.SetAuthorAccountID(v)
+	return _u
+}
+
+// SetNillableAuthorAccountID sets the "author_account_id" field if the given value is not nil.
+func (_u *CreativeLinkUpdateOne) SetNillableAuthorAccountID(v *string) *CreativeLinkUpdateOne {
+	if v != nil {
+		_u.SetAuthorAccountID(*v)
+	}
+	return _u
+}
+
+// ClearAuthorAccountID clears the value of the "author_account_id" field.
+func (_u *CreativeLinkUpdateOne) ClearAuthorAccountID() *CreativeLinkUpdateOne {
+	_u.mutation.ClearAuthorAccountID()
+	return _u
+}
+
+// SetPublishedAt sets the "published_at" field.
+func (_u *CreativeLinkUpdateOne) SetPublishedAt(v time.Time) *CreativeLinkUpdateOne {
+	_u.mutation.SetPublishedAt(v)
+	return _u
+}
+
+// SetNillablePublishedAt sets the "published_at" field if the given value is not nil.
+func (_u *CreativeLinkUpdateOne) SetNillablePublishedAt(v *time.Time) *CreativeLinkUpdateOne {
+	if v != nil {
+		_u.SetPublishedAt(*v)
+	}
+	return _u
+}
+
+// ClearPublishedAt clears the value of the "published_at" field.
+func (_u *CreativeLinkUpdateOne) ClearPublishedAt() *CreativeLinkUpdateOne {
+	_u.mutation.ClearPublishedAt()
 	return _u
 }
 
@@ -456,6 +737,45 @@ func (_u *CreativeLinkUpdateOne) sqlSave(ctx context.Context) (_node *CreativeLi
 	}
 	if value, ok := _u.mutation.Platform(); ok {
 		_spec.SetField(creativelink.FieldPlatform, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.ObservedLikes(); ok {
+		_spec.SetField(creativelink.FieldObservedLikes, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedObservedLikes(); ok {
+		_spec.AddField(creativelink.FieldObservedLikes, field.TypeInt, value)
+	}
+	if _u.mutation.ObservedLikesCleared() {
+		_spec.ClearField(creativelink.FieldObservedLikes, field.TypeInt)
+	}
+	if value, ok := _u.mutation.ObservedComments(); ok {
+		_spec.SetField(creativelink.FieldObservedComments, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedObservedComments(); ok {
+		_spec.AddField(creativelink.FieldObservedComments, field.TypeInt, value)
+	}
+	if _u.mutation.ObservedCommentsCleared() {
+		_spec.ClearField(creativelink.FieldObservedComments, field.TypeInt)
+	}
+	if value, ok := _u.mutation.ObservedFavorites(); ok {
+		_spec.SetField(creativelink.FieldObservedFavorites, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedObservedFavorites(); ok {
+		_spec.AddField(creativelink.FieldObservedFavorites, field.TypeInt, value)
+	}
+	if _u.mutation.ObservedFavoritesCleared() {
+		_spec.ClearField(creativelink.FieldObservedFavorites, field.TypeInt)
+	}
+	if value, ok := _u.mutation.AuthorAccountID(); ok {
+		_spec.SetField(creativelink.FieldAuthorAccountID, field.TypeString, value)
+	}
+	if _u.mutation.AuthorAccountIDCleared() {
+		_spec.ClearField(creativelink.FieldAuthorAccountID, field.TypeString)
+	}
+	if value, ok := _u.mutation.PublishedAt(); ok {
+		_spec.SetField(creativelink.FieldPublishedAt, field.TypeTime, value)
+	}
+	if _u.mutation.PublishedAtCleared() {
+		_spec.ClearField(creativelink.FieldPublishedAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.URL(); ok {
 		_spec.SetField(creativelink.FieldURL, field.TypeString, value)

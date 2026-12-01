@@ -10,7 +10,7 @@ const password = process.env.BTYX_BROWSER_PASSWORD;
 assert.ok(baseline && migrated && username && password);
 
 const screens = [
-  ["tasks", "/tasks", "营销分发 · 任务管理", "内容预览"],
+  ["tasks", "/tasks", "营销分发 · 分发任务", "内容预览"],
   ["enrollments", "/users", "营销分发 · 分发员报名审核", "人工复核"],
   ["distributors", "/users/manage", "营销分发 · 分发员管理", "抖音号"],
   ["reviews", "/reviews", "营销分发 · 发布链接审核", "链接"],
@@ -54,7 +54,7 @@ async function loggedIn(base) {
   await page.getByLabel("用户名").fill(username);
   await page.getByLabel("密码", { exact: true }).fill(password);
   await page.getByRole("button", { name: "进入运营后台" }).click();
-  await page.getByRole("heading", { name: "营销分发 · 任务管理" }).waitFor();
+  await page.getByRole("heading", { name: "营销分发 · 分发任务" }).waitFor();
   return page;
 }
 

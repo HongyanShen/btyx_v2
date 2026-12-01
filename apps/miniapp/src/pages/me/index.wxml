@@ -22,15 +22,15 @@
       <view wx:if="{{user.block_reason}}">原因：{{user.block_reason}}</view>
     </view>
 
-    <view class="me-feature" aria-role="button" bindtap="soon" hover-class="me-pressed">
+    <view class="me-feature" aria-role="button" bindtap="navigate" data-page="accounts" hover-class="me-pressed">
       <view class="me-feature-icon douyin-icon">
         <image src="/assets/me/douyin.png" mode="aspectFit" />
       </view>
       <view class="grow">
-        <view class="me-feature-name">抖音号管理</view>
-        <view class="me-feature-caption">{{user.douyin ? '报名资料已填写抖音号' : '还没绑定'}}</view>
+        <view class="me-feature-name">分发账号管理</view>
+        <view class="me-feature-caption">绑定抖音、小红书发布账号</view>
       </view>
-      <text class="me-feature-action">即将上线 ›</text>
+      <text class="me-feature-action">管理 ›</text>
     </view>
 
     <view class="me-feature invite-feature" aria-role="button" bindtap="soon" hover-class="me-pressed">
@@ -98,3 +98,4 @@
     <button wx:if="{{!signedIn && !loading}}" class="primary me-session" bindtap="openLogin">登录</button>
   </view>
 </view>
+<page-watermark id="page-watermark" />

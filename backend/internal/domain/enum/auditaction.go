@@ -23,6 +23,12 @@ const (
 	AuditMarketingTagDelete       AuditAction = "marketing_tag.delete"
 	AuditUserBlock                AuditAction = "user.block"
 	AuditUserProfileUpdate        AuditAction = "user.profile_update"
+	AuditMemberCancel             AuditAction = "task.member_cancel"
+	AuditTrafficAppeal            AuditAction = "submission.traffic_appeal"
+	AuditTrafficDecision          AuditAction = "submission.traffic_decision"
+	AuditPlaybackRecord           AuditAction = "submission.playback_record"
+	AuditAccountBind              AuditAction = "account.bind"
+	AuditAccountUnbind            AuditAction = "account.unbind"
 	AuditUserPhoneVerify          AuditAction = "user.phone_verify"
 	AuditUserIdentityVerify       AuditAction = "user.identity_verify"
 	AuditUserIdentityFailed       AuditAction = "user.identity_verify_failed"
@@ -74,6 +80,12 @@ func (AuditAction) Values() []string {
 		string(AuditMarketingTagDelete),
 		string(AuditUserBlock),
 		string(AuditUserProfileUpdate),
+		string(AuditMemberCancel),
+		string(AuditTrafficAppeal),
+		string(AuditTrafficDecision),
+		string(AuditPlaybackRecord),
+		string(AuditAccountBind),
+		string(AuditAccountUnbind),
 		string(AuditUserPhoneVerify),
 		string(AuditUserIdentityVerify),
 		string(AuditUserIdentityFailed),

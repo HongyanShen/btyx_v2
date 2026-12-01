@@ -1,3 +1,12 @@
+.distributor-table .account-search-link {
+  display: inline-block;
+  max-width: 125px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
 .distributor-table .distributor-name {
   height: auto;
   padding: 0;

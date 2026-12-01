@@ -1,5 +1,6 @@
 const { authenticatedRequest, newKey, tokenKey } = require("./request");
 const { isCurrentSession } = require("./session");
+const { memberKey } = require("./config");
 
 const scenes = require("./generated/subscription-scenes");
 
@@ -16,14 +17,14 @@ function sendReceipt(batch) {
 }
 
 async function flushPending() {
-  const owner = wx.getStorageSync("btyx-member-id");
+  const owner = wx.getStorageSync(memberKey);
   const token = wx.getStorageSync(tokenKey);
   if (!owner || !token) return;
   const key = "btyx-subscription-receipts-" + owner;
   for (const batch of readPending(key)) {
     if (
       !isCurrentSession(token) ||
-      wx.getStorageSync("btyx-member-id") !== owner
+      wx.getStorageSync(memberKey) !== owner
     )
       return;
     await sendReceipt(batch);
@@ -60,7 +61,7 @@ function settings() {
 async function subscribe(scene, save) {
   const ids = scenes[scene];
   const token = wx.getStorageSync(tokenKey);
-  const owner = wx.getStorageSync("btyx-member-id");
+  const owner = wx.getStorageSync(memberKey);
   if (!token || !ids || !wx.requestSubscribeMessage) return;
   try {
     const attempt = newKey();

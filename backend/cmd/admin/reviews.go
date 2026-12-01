@@ -475,7 +475,7 @@ func (admin *admin) applyReview(ctx *gin.Context, action string) error {
 			return app.Invalid("请选择一个发布平台")
 		}
 
-		_, err := admin.services.Reissue(request, account.ID, id, choices[0].Platform, reason, ctx.PostForm("keep_pay") == "1")
+		_, err := admin.services.ReissueWithTraffic(request, account.ID, id, choices[0].Platform, reason, ctx.PostForm("keep_pay") == "1", ctx.PostForm("traffic_limited") == "1")
 		return err
 	}
 

@@ -64,6 +64,104 @@ func (_c *SubmissionCreate) SetPlatform(v enum.Platform) *SubmissionCreate {
 	return _c
 }
 
+// SetTrafficLimited sets the "traffic_limited" field.
+func (_c *SubmissionCreate) SetTrafficLimited(v bool) *SubmissionCreate {
+	_c.mutation.SetTrafficLimited(v)
+	return _c
+}
+
+// SetNillableTrafficLimited sets the "traffic_limited" field if the given value is not nil.
+func (_c *SubmissionCreate) SetNillableTrafficLimited(v *bool) *SubmissionCreate {
+	if v != nil {
+		_c.SetTrafficLimited(*v)
+	}
+	return _c
+}
+
+// SetPlaybackCount sets the "playback_count" field.
+func (_c *SubmissionCreate) SetPlaybackCount(v int) *SubmissionCreate {
+	_c.mutation.SetPlaybackCount(v)
+	return _c
+}
+
+// SetNillablePlaybackCount sets the "playback_count" field if the given value is not nil.
+func (_c *SubmissionCreate) SetNillablePlaybackCount(v *int) *SubmissionCreate {
+	if v != nil {
+		_c.SetPlaybackCount(*v)
+	}
+	return _c
+}
+
+// SetObservedLikes sets the "observed_likes" field.
+func (_c *SubmissionCreate) SetObservedLikes(v int) *SubmissionCreate {
+	_c.mutation.SetObservedLikes(v)
+	return _c
+}
+
+// SetNillableObservedLikes sets the "observed_likes" field if the given value is not nil.
+func (_c *SubmissionCreate) SetNillableObservedLikes(v *int) *SubmissionCreate {
+	if v != nil {
+		_c.SetObservedLikes(*v)
+	}
+	return _c
+}
+
+// SetObservedComments sets the "observed_comments" field.
+func (_c *SubmissionCreate) SetObservedComments(v int) *SubmissionCreate {
+	_c.mutation.SetObservedComments(v)
+	return _c
+}
+
+// SetNillableObservedComments sets the "observed_comments" field if the given value is not nil.
+func (_c *SubmissionCreate) SetNillableObservedComments(v *int) *SubmissionCreate {
+	if v != nil {
+		_c.SetObservedComments(*v)
+	}
+	return _c
+}
+
+// SetObservedFavorites sets the "observed_favorites" field.
+func (_c *SubmissionCreate) SetObservedFavorites(v int) *SubmissionCreate {
+	_c.mutation.SetObservedFavorites(v)
+	return _c
+}
+
+// SetNillableObservedFavorites sets the "observed_favorites" field if the given value is not nil.
+func (_c *SubmissionCreate) SetNillableObservedFavorites(v *int) *SubmissionCreate {
+	if v != nil {
+		_c.SetObservedFavorites(*v)
+	}
+	return _c
+}
+
+// SetAuthorAccountID sets the "author_account_id" field.
+func (_c *SubmissionCreate) SetAuthorAccountID(v string) *SubmissionCreate {
+	_c.mutation.SetAuthorAccountID(v)
+	return _c
+}
+
+// SetNillableAuthorAccountID sets the "author_account_id" field if the given value is not nil.
+func (_c *SubmissionCreate) SetNillableAuthorAccountID(v *string) *SubmissionCreate {
+	if v != nil {
+		_c.SetAuthorAccountID(*v)
+	}
+	return _c
+}
+
+// SetPublishedAt sets the "published_at" field.
+func (_c *SubmissionCreate) SetPublishedAt(v time.Time) *SubmissionCreate {
+	_c.mutation.SetPublishedAt(v)
+	return _c
+}
+
+// SetNillablePublishedAt sets the "published_at" field if the given value is not nil.
+func (_c *SubmissionCreate) SetNillablePublishedAt(v *time.Time) *SubmissionCreate {
+	if v != nil {
+		_c.SetPublishedAt(*v)
+	}
+	return _c
+}
+
 // SetURL sets the "url" field.
 func (_c *SubmissionCreate) SetURL(v string) *SubmissionCreate {
 	_c.mutation.SetURL(v)
@@ -273,6 +371,10 @@ func (_c *SubmissionCreate) defaults() {
 		v := submission.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
+	if _, ok := _c.mutation.TrafficLimited(); !ok {
+		v := submission.DefaultTrafficLimited
+		_c.mutation.SetTrafficLimited(v)
+	}
 	if _, ok := _c.mutation.Screenshot(); !ok {
 		v := submission.DefaultScreenshot
 		_c.mutation.SetScreenshot(v)
@@ -328,6 +430,14 @@ func (_c *SubmissionCreate) check() error {
 	if v, ok := _c.mutation.Platform(); ok {
 		if err := submission.PlatformValidator(v); err != nil {
 			return &ValidationError{Name: "platform", err: fmt.Errorf(`ent: validator failed for field "Submission.platform": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.TrafficLimited(); !ok {
+		return &ValidationError{Name: "traffic_limited", err: errors.New(`ent: missing required field "Submission.traffic_limited"`)}
+	}
+	if v, ok := _c.mutation.PlaybackCount(); ok {
+		if err := submission.PlaybackCountValidator(v); err != nil {
+			return &ValidationError{Name: "playback_count", err: fmt.Errorf(`ent: validator failed for field "Submission.playback_count": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.URL(); !ok {
@@ -426,6 +536,34 @@ func (_c *SubmissionCreate) createSpec() (*Submission, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Platform(); ok {
 		_spec.SetField(submission.FieldPlatform, field.TypeEnum, value)
 		_node.Platform = value
+	}
+	if value, ok := _c.mutation.TrafficLimited(); ok {
+		_spec.SetField(submission.FieldTrafficLimited, field.TypeBool, value)
+		_node.TrafficLimited = value
+	}
+	if value, ok := _c.mutation.PlaybackCount(); ok {
+		_spec.SetField(submission.FieldPlaybackCount, field.TypeInt, value)
+		_node.PlaybackCount = &value
+	}
+	if value, ok := _c.mutation.ObservedLikes(); ok {
+		_spec.SetField(submission.FieldObservedLikes, field.TypeInt, value)
+		_node.ObservedLikes = &value
+	}
+	if value, ok := _c.mutation.ObservedComments(); ok {
+		_spec.SetField(submission.FieldObservedComments, field.TypeInt, value)
+		_node.ObservedComments = &value
+	}
+	if value, ok := _c.mutation.ObservedFavorites(); ok {
+		_spec.SetField(submission.FieldObservedFavorites, field.TypeInt, value)
+		_node.ObservedFavorites = &value
+	}
+	if value, ok := _c.mutation.AuthorAccountID(); ok {
+		_spec.SetField(submission.FieldAuthorAccountID, field.TypeString, value)
+		_node.AuthorAccountID = value
+	}
+	if value, ok := _c.mutation.PublishedAt(); ok {
+		_spec.SetField(submission.FieldPublishedAt, field.TypeTime, value)
+		_node.PublishedAt = &value
 	}
 	if value, ok := _c.mutation.URL(); ok {
 		_spec.SetField(submission.FieldURL, field.TypeString, value)
@@ -560,6 +698,150 @@ func (u *SubmissionUpsert) SetPlatform(v enum.Platform) *SubmissionUpsert {
 // UpdatePlatform sets the "platform" field to the value that was provided on create.
 func (u *SubmissionUpsert) UpdatePlatform() *SubmissionUpsert {
 	u.SetExcluded(submission.FieldPlatform)
+	return u
+}
+
+// SetTrafficLimited sets the "traffic_limited" field.
+func (u *SubmissionUpsert) SetTrafficLimited(v bool) *SubmissionUpsert {
+	u.Set(submission.FieldTrafficLimited, v)
+	return u
+}
+
+// UpdateTrafficLimited sets the "traffic_limited" field to the value that was provided on create.
+func (u *SubmissionUpsert) UpdateTrafficLimited() *SubmissionUpsert {
+	u.SetExcluded(submission.FieldTrafficLimited)
+	return u
+}
+
+// SetPlaybackCount sets the "playback_count" field.
+func (u *SubmissionUpsert) SetPlaybackCount(v int) *SubmissionUpsert {
+	u.Set(submission.FieldPlaybackCount, v)
+	return u
+}
+
+// UpdatePlaybackCount sets the "playback_count" field to the value that was provided on create.
+func (u *SubmissionUpsert) UpdatePlaybackCount() *SubmissionUpsert {
+	u.SetExcluded(submission.FieldPlaybackCount)
+	return u
+}
+
+// AddPlaybackCount adds v to the "playback_count" field.
+func (u *SubmissionUpsert) AddPlaybackCount(v int) *SubmissionUpsert {
+	u.Add(submission.FieldPlaybackCount, v)
+	return u
+}
+
+// ClearPlaybackCount clears the value of the "playback_count" field.
+func (u *SubmissionUpsert) ClearPlaybackCount() *SubmissionUpsert {
+	u.SetNull(submission.FieldPlaybackCount)
+	return u
+}
+
+// SetObservedLikes sets the "observed_likes" field.
+func (u *SubmissionUpsert) SetObservedLikes(v int) *SubmissionUpsert {
+	u.Set(submission.FieldObservedLikes, v)
+	return u
+}
+
+// UpdateObservedLikes sets the "observed_likes" field to the value that was provided on create.
+func (u *SubmissionUpsert) UpdateObservedLikes() *SubmissionUpsert {
+	u.SetExcluded(submission.FieldObservedLikes)
+	return u
+}
+
+// AddObservedLikes adds v to the "observed_likes" field.
+func (u *SubmissionUpsert) AddObservedLikes(v int) *SubmissionUpsert {
+	u.Add(submission.FieldObservedLikes, v)
+	return u
+}
+
+// ClearObservedLikes clears the value of the "observed_likes" field.
+func (u *SubmissionUpsert) ClearObservedLikes() *SubmissionUpsert {
+	u.SetNull(submission.FieldObservedLikes)
+	return u
+}
+
+// SetObservedComments sets the "observed_comments" field.
+func (u *SubmissionUpsert) SetObservedComments(v int) *SubmissionUpsert {
+	u.Set(submission.FieldObservedComments, v)
+	return u
+}
+
+// UpdateObservedComments sets the "observed_comments" field to the value that was provided on create.
+func (u *SubmissionUpsert) UpdateObservedComments() *SubmissionUpsert {
+	u.SetExcluded(submission.FieldObservedComments)
+	return u
+}
+
+// AddObservedComments adds v to the "observed_comments" field.
+func (u *SubmissionUpsert) AddObservedComments(v int) *SubmissionUpsert {
+	u.Add(submission.FieldObservedComments, v)
+	return u
+}
+
+// ClearObservedComments clears the value of the "observed_comments" field.
+func (u *SubmissionUpsert) ClearObservedComments() *SubmissionUpsert {
+	u.SetNull(submission.FieldObservedComments)
+	return u
+}
+
+// SetObservedFavorites sets the "observed_favorites" field.
+func (u *SubmissionUpsert) SetObservedFavorites(v int) *SubmissionUpsert {
+	u.Set(submission.FieldObservedFavorites, v)
+	return u
+}
+
+// UpdateObservedFavorites sets the "observed_favorites" field to the value that was provided on create.
+func (u *SubmissionUpsert) UpdateObservedFavorites() *SubmissionUpsert {
+	u.SetExcluded(submission.FieldObservedFavorites)
+	return u
+}
+
+// AddObservedFavorites adds v to the "observed_favorites" field.
+func (u *SubmissionUpsert) AddObservedFavorites(v int) *SubmissionUpsert {
+	u.Add(submission.FieldObservedFavorites, v)
+	return u
+}
+
+// ClearObservedFavorites clears the value of the "observed_favorites" field.
+func (u *SubmissionUpsert) ClearObservedFavorites() *SubmissionUpsert {
+	u.SetNull(submission.FieldObservedFavorites)
+	return u
+}
+
+// SetAuthorAccountID sets the "author_account_id" field.
+func (u *SubmissionUpsert) SetAuthorAccountID(v string) *SubmissionUpsert {
+	u.Set(submission.FieldAuthorAccountID, v)
+	return u
+}
+
+// UpdateAuthorAccountID sets the "author_account_id" field to the value that was provided on create.
+func (u *SubmissionUpsert) UpdateAuthorAccountID() *SubmissionUpsert {
+	u.SetExcluded(submission.FieldAuthorAccountID)
+	return u
+}
+
+// ClearAuthorAccountID clears the value of the "author_account_id" field.
+func (u *SubmissionUpsert) ClearAuthorAccountID() *SubmissionUpsert {
+	u.SetNull(submission.FieldAuthorAccountID)
+	return u
+}
+
+// SetPublishedAt sets the "published_at" field.
+func (u *SubmissionUpsert) SetPublishedAt(v time.Time) *SubmissionUpsert {
+	u.Set(submission.FieldPublishedAt, v)
+	return u
+}
+
+// UpdatePublishedAt sets the "published_at" field to the value that was provided on create.
+func (u *SubmissionUpsert) UpdatePublishedAt() *SubmissionUpsert {
+	u.SetExcluded(submission.FieldPublishedAt)
+	return u
+}
+
+// ClearPublishedAt clears the value of the "published_at" field.
+func (u *SubmissionUpsert) ClearPublishedAt() *SubmissionUpsert {
+	u.SetNull(submission.FieldPublishedAt)
 	return u
 }
 
@@ -815,6 +1097,174 @@ func (u *SubmissionUpsertOne) SetPlatform(v enum.Platform) *SubmissionUpsertOne 
 func (u *SubmissionUpsertOne) UpdatePlatform() *SubmissionUpsertOne {
 	return u.Update(func(s *SubmissionUpsert) {
 		s.UpdatePlatform()
+	})
+}
+
+// SetTrafficLimited sets the "traffic_limited" field.
+func (u *SubmissionUpsertOne) SetTrafficLimited(v bool) *SubmissionUpsertOne {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.SetTrafficLimited(v)
+	})
+}
+
+// UpdateTrafficLimited sets the "traffic_limited" field to the value that was provided on create.
+func (u *SubmissionUpsertOne) UpdateTrafficLimited() *SubmissionUpsertOne {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.UpdateTrafficLimited()
+	})
+}
+
+// SetPlaybackCount sets the "playback_count" field.
+func (u *SubmissionUpsertOne) SetPlaybackCount(v int) *SubmissionUpsertOne {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.SetPlaybackCount(v)
+	})
+}
+
+// AddPlaybackCount adds v to the "playback_count" field.
+func (u *SubmissionUpsertOne) AddPlaybackCount(v int) *SubmissionUpsertOne {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.AddPlaybackCount(v)
+	})
+}
+
+// UpdatePlaybackCount sets the "playback_count" field to the value that was provided on create.
+func (u *SubmissionUpsertOne) UpdatePlaybackCount() *SubmissionUpsertOne {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.UpdatePlaybackCount()
+	})
+}
+
+// ClearPlaybackCount clears the value of the "playback_count" field.
+func (u *SubmissionUpsertOne) ClearPlaybackCount() *SubmissionUpsertOne {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.ClearPlaybackCount()
+	})
+}
+
+// SetObservedLikes sets the "observed_likes" field.
+func (u *SubmissionUpsertOne) SetObservedLikes(v int) *SubmissionUpsertOne {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.SetObservedLikes(v)
+	})
+}
+
+// AddObservedLikes adds v to the "observed_likes" field.
+func (u *SubmissionUpsertOne) AddObservedLikes(v int) *SubmissionUpsertOne {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.AddObservedLikes(v)
+	})
+}
+
+// UpdateObservedLikes sets the "observed_likes" field to the value that was provided on create.
+func (u *SubmissionUpsertOne) UpdateObservedLikes() *SubmissionUpsertOne {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.UpdateObservedLikes()
+	})
+}
+
+// ClearObservedLikes clears the value of the "observed_likes" field.
+func (u *SubmissionUpsertOne) ClearObservedLikes() *SubmissionUpsertOne {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.ClearObservedLikes()
+	})
+}
+
+// SetObservedComments sets the "observed_comments" field.
+func (u *SubmissionUpsertOne) SetObservedComments(v int) *SubmissionUpsertOne {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.SetObservedComments(v)
+	})
+}
+
+// AddObservedComments adds v to the "observed_comments" field.
+func (u *SubmissionUpsertOne) AddObservedComments(v int) *SubmissionUpsertOne {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.AddObservedComments(v)
+	})
+}
+
+// UpdateObservedComments sets the "observed_comments" field to the value that was provided on create.
+func (u *SubmissionUpsertOne) UpdateObservedComments() *SubmissionUpsertOne {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.UpdateObservedComments()
+	})
+}
+
+// ClearObservedComments clears the value of the "observed_comments" field.
+func (u *SubmissionUpsertOne) ClearObservedComments() *SubmissionUpsertOne {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.ClearObservedComments()
+	})
+}
+
+// SetObservedFavorites sets the "observed_favorites" field.
+func (u *SubmissionUpsertOne) SetObservedFavorites(v int) *SubmissionUpsertOne {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.SetObservedFavorites(v)
+	})
+}
+
+// AddObservedFavorites adds v to the "observed_favorites" field.
+func (u *SubmissionUpsertOne) AddObservedFavorites(v int) *SubmissionUpsertOne {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.AddObservedFavorites(v)
+	})
+}
+
+// UpdateObservedFavorites sets the "observed_favorites" field to the value that was provided on create.
+func (u *SubmissionUpsertOne) UpdateObservedFavorites() *SubmissionUpsertOne {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.UpdateObservedFavorites()
+	})
+}
+
+// ClearObservedFavorites clears the value of the "observed_favorites" field.
+func (u *SubmissionUpsertOne) ClearObservedFavorites() *SubmissionUpsertOne {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.ClearObservedFavorites()
+	})
+}
+
+// SetAuthorAccountID sets the "author_account_id" field.
+func (u *SubmissionUpsertOne) SetAuthorAccountID(v string) *SubmissionUpsertOne {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.SetAuthorAccountID(v)
+	})
+}
+
+// UpdateAuthorAccountID sets the "author_account_id" field to the value that was provided on create.
+func (u *SubmissionUpsertOne) UpdateAuthorAccountID() *SubmissionUpsertOne {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.UpdateAuthorAccountID()
+	})
+}
+
+// ClearAuthorAccountID clears the value of the "author_account_id" field.
+func (u *SubmissionUpsertOne) ClearAuthorAccountID() *SubmissionUpsertOne {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.ClearAuthorAccountID()
+	})
+}
+
+// SetPublishedAt sets the "published_at" field.
+func (u *SubmissionUpsertOne) SetPublishedAt(v time.Time) *SubmissionUpsertOne {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.SetPublishedAt(v)
+	})
+}
+
+// UpdatePublishedAt sets the "published_at" field to the value that was provided on create.
+func (u *SubmissionUpsertOne) UpdatePublishedAt() *SubmissionUpsertOne {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.UpdatePublishedAt()
+	})
+}
+
+// ClearPublishedAt clears the value of the "published_at" field.
+func (u *SubmissionUpsertOne) ClearPublishedAt() *SubmissionUpsertOne {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.ClearPublishedAt()
 	})
 }
 
@@ -1264,6 +1714,174 @@ func (u *SubmissionUpsertBulk) SetPlatform(v enum.Platform) *SubmissionUpsertBul
 func (u *SubmissionUpsertBulk) UpdatePlatform() *SubmissionUpsertBulk {
 	return u.Update(func(s *SubmissionUpsert) {
 		s.UpdatePlatform()
+	})
+}
+
+// SetTrafficLimited sets the "traffic_limited" field.
+func (u *SubmissionUpsertBulk) SetTrafficLimited(v bool) *SubmissionUpsertBulk {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.SetTrafficLimited(v)
+	})
+}
+
+// UpdateTrafficLimited sets the "traffic_limited" field to the value that was provided on create.
+func (u *SubmissionUpsertBulk) UpdateTrafficLimited() *SubmissionUpsertBulk {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.UpdateTrafficLimited()
+	})
+}
+
+// SetPlaybackCount sets the "playback_count" field.
+func (u *SubmissionUpsertBulk) SetPlaybackCount(v int) *SubmissionUpsertBulk {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.SetPlaybackCount(v)
+	})
+}
+
+// AddPlaybackCount adds v to the "playback_count" field.
+func (u *SubmissionUpsertBulk) AddPlaybackCount(v int) *SubmissionUpsertBulk {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.AddPlaybackCount(v)
+	})
+}
+
+// UpdatePlaybackCount sets the "playback_count" field to the value that was provided on create.
+func (u *SubmissionUpsertBulk) UpdatePlaybackCount() *SubmissionUpsertBulk {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.UpdatePlaybackCount()
+	})
+}
+
+// ClearPlaybackCount clears the value of the "playback_count" field.
+func (u *SubmissionUpsertBulk) ClearPlaybackCount() *SubmissionUpsertBulk {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.ClearPlaybackCount()
+	})
+}
+
+// SetObservedLikes sets the "observed_likes" field.
+func (u *SubmissionUpsertBulk) SetObservedLikes(v int) *SubmissionUpsertBulk {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.SetObservedLikes(v)
+	})
+}
+
+// AddObservedLikes adds v to the "observed_likes" field.
+func (u *SubmissionUpsertBulk) AddObservedLikes(v int) *SubmissionUpsertBulk {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.AddObservedLikes(v)
+	})
+}
+
+// UpdateObservedLikes sets the "observed_likes" field to the value that was provided on create.
+func (u *SubmissionUpsertBulk) UpdateObservedLikes() *SubmissionUpsertBulk {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.UpdateObservedLikes()
+	})
+}
+
+// ClearObservedLikes clears the value of the "observed_likes" field.
+func (u *SubmissionUpsertBulk) ClearObservedLikes() *SubmissionUpsertBulk {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.ClearObservedLikes()
+	})
+}
+
+// SetObservedComments sets the "observed_comments" field.
+func (u *SubmissionUpsertBulk) SetObservedComments(v int) *SubmissionUpsertBulk {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.SetObservedComments(v)
+	})
+}
+
+// AddObservedComments adds v to the "observed_comments" field.
+func (u *SubmissionUpsertBulk) AddObservedComments(v int) *SubmissionUpsertBulk {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.AddObservedComments(v)
+	})
+}
+
+// UpdateObservedComments sets the "observed_comments" field to the value that was provided on create.
+func (u *SubmissionUpsertBulk) UpdateObservedComments() *SubmissionUpsertBulk {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.UpdateObservedComments()
+	})
+}
+
+// ClearObservedComments clears the value of the "observed_comments" field.
+func (u *SubmissionUpsertBulk) ClearObservedComments() *SubmissionUpsertBulk {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.ClearObservedComments()
+	})
+}
+
+// SetObservedFavorites sets the "observed_favorites" field.
+func (u *SubmissionUpsertBulk) SetObservedFavorites(v int) *SubmissionUpsertBulk {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.SetObservedFavorites(v)
+	})
+}
+
+// AddObservedFavorites adds v to the "observed_favorites" field.
+func (u *SubmissionUpsertBulk) AddObservedFavorites(v int) *SubmissionUpsertBulk {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.AddObservedFavorites(v)
+	})
+}
+
+// UpdateObservedFavorites sets the "observed_favorites" field to the value that was provided on create.
+func (u *SubmissionUpsertBulk) UpdateObservedFavorites() *SubmissionUpsertBulk {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.UpdateObservedFavorites()
+	})
+}
+
+// ClearObservedFavorites clears the value of the "observed_favorites" field.
+func (u *SubmissionUpsertBulk) ClearObservedFavorites() *SubmissionUpsertBulk {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.ClearObservedFavorites()
+	})
+}
+
+// SetAuthorAccountID sets the "author_account_id" field.
+func (u *SubmissionUpsertBulk) SetAuthorAccountID(v string) *SubmissionUpsertBulk {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.SetAuthorAccountID(v)
+	})
+}
+
+// UpdateAuthorAccountID sets the "author_account_id" field to the value that was provided on create.
+func (u *SubmissionUpsertBulk) UpdateAuthorAccountID() *SubmissionUpsertBulk {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.UpdateAuthorAccountID()
+	})
+}
+
+// ClearAuthorAccountID clears the value of the "author_account_id" field.
+func (u *SubmissionUpsertBulk) ClearAuthorAccountID() *SubmissionUpsertBulk {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.ClearAuthorAccountID()
+	})
+}
+
+// SetPublishedAt sets the "published_at" field.
+func (u *SubmissionUpsertBulk) SetPublishedAt(v time.Time) *SubmissionUpsertBulk {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.SetPublishedAt(v)
+	})
+}
+
+// UpdatePublishedAt sets the "published_at" field to the value that was provided on create.
+func (u *SubmissionUpsertBulk) UpdatePublishedAt() *SubmissionUpsertBulk {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.UpdatePublishedAt()
+	})
+}
+
+// ClearPublishedAt clears the value of the "published_at" field.
+func (u *SubmissionUpsertBulk) ClearPublishedAt() *SubmissionUpsertBulk {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.ClearPublishedAt()
 	})
 }
 

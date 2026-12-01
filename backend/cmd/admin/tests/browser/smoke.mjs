@@ -44,7 +44,7 @@ try {
   await page.getByLabel("密码", { exact: true }).fill(password);
   await page.getByRole("button", { name: "进入运营后台" }).click();
   await page
-    .getByRole("heading", { name: "营销分发 · 任务管理", exact: true })
+    .getByRole("heading", { name: "营销分发 · 分发任务", exact: true })
     .waitFor();
   await page
     .getByRole("button", { name: "上传营销内容", exact: true })

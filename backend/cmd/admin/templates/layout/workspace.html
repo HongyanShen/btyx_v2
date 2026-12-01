@@ -27,7 +27,7 @@
   <title>{{.Title}} · 白兔严选</title>
   {{template "assets"}}
 </head>
-<body>{{template "workspace" .}}</body>
+<body style="{{pageWatermark .User}}">{{template "workspace" .}}</body>
 </html>
 {{end}}
 {{define "workspace"}}
@@ -59,6 +59,8 @@
       {{else if .Distributors}}{{template "distributors" .Distributors}}
       {{else if .Enrollments}}{{template "enrollments" .Enrollments}}
       {{else if .Reviews}}{{template "reviews" .Reviews}}
+      {{else if .Appeals}}{{template "traffic-appeals" .Appeals}}
+      {{else if .Report}}{{template "weekly-report" .Report}}
       {{else if .Settlement}}{{template "settlements" .Settlement}}
         {{else if .Distribution}}{{template "distribution-settings" .Distribution}}
       {{else if .Creative}}{{template "creative" .Creative}}
@@ -112,7 +114,7 @@
 {{define "error-document"}}<!doctype html>
 <html lang="zh-CN">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{.Status}} · 白兔严选</title>{{template "assets"}}</head>
-<body>
+<body style="{{pageWatermark ""}}">
   <main class="server-error page">
     <h1>{{.Status}}</h1><p>{{.Message}}</p><a class="server-button" href="/">返回后台</a>
   </main>

@@ -36,10 +36,14 @@ type Tx struct {
 	CreativeTier *CreativeTierClient
 	// CreativeWork is the client for interacting with the CreativeWork builders.
 	CreativeWork *CreativeWorkClient
+	// DistributionAccount is the client for interacting with the DistributionAccount builders.
+	DistributionAccount *DistributionAccountClient
 	// Feedback is the client for interacting with the Feedback builders.
 	Feedback *FeedbackClient
 	// FileObject is the client for interacting with the FileObject builders.
 	FileObject *FileObjectClient
+	// IdentityReservation is the client for interacting with the IdentityReservation builders.
+	IdentityReservation *IdentityReservationClient
 	// Job is the client for interacting with the Job builders.
 	Job *JobClient
 	// LedgerEntry is the client for interacting with the LedgerEntry builders.
@@ -70,6 +74,8 @@ type Tx struct {
 	TaskNumberCounter *TaskNumberCounterClient
 	// TaskVersion is the client for interacting with the TaskVersion builders.
 	TaskVersion *TaskVersionClient
+	// TrafficAppeal is the client for interacting with the TrafficAppeal builders.
+	TrafficAppeal *TrafficAppealClient
 	// User is the client for interacting with the User builders.
 	User *UserClient
 	// UserEnrollment is the client for interacting with the UserEnrollment builders.
@@ -226,8 +232,10 @@ func (tx *Tx) init() {
 	tx.CreativeTask = NewCreativeTaskClient(tx.config)
 	tx.CreativeTier = NewCreativeTierClient(tx.config)
 	tx.CreativeWork = NewCreativeWorkClient(tx.config)
+	tx.DistributionAccount = NewDistributionAccountClient(tx.config)
 	tx.Feedback = NewFeedbackClient(tx.config)
 	tx.FileObject = NewFileObjectClient(tx.config)
+	tx.IdentityReservation = NewIdentityReservationClient(tx.config)
 	tx.Job = NewJobClient(tx.config)
 	tx.LedgerEntry = NewLedgerEntryClient(tx.config)
 	tx.MarketingSettings = NewMarketingSettingsClient(tx.config)
@@ -243,6 +251,7 @@ func (tx *Tx) init() {
 	tx.Task = NewTaskClient(tx.config)
 	tx.TaskNumberCounter = NewTaskNumberCounterClient(tx.config)
 	tx.TaskVersion = NewTaskVersionClient(tx.config)
+	tx.TrafficAppeal = NewTrafficAppealClient(tx.config)
 	tx.User = NewUserClient(tx.config)
 	tx.UserEnrollment = NewUserEnrollmentClient(tx.config)
 	tx.UserPlatformProfile = NewUserPlatformProfileClient(tx.config)

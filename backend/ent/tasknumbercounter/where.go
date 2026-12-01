@@ -74,6 +74,11 @@ func Name(v string) predicate.TaskNumberCounter {
 	return predicate.TaskNumberCounter(sql.FieldEQ(FieldName, v))
 }
 
+// ProjectPrefix applies equality check predicate on the "project_prefix" field. It's identical to ProjectPrefixEQ.
+func ProjectPrefix(v string) predicate.TaskNumberCounter {
+	return predicate.TaskNumberCounter(sql.FieldEQ(FieldProjectPrefix, v))
+}
+
 // LastNumber applies equality check predicate on the "last_number" field. It's identical to LastNumberEQ.
 func LastNumber(v int64) predicate.TaskNumberCounter {
 	return predicate.TaskNumberCounter(sql.FieldEQ(FieldLastNumber, v))
@@ -182,6 +187,81 @@ func NameEqualFold(v string) predicate.TaskNumberCounter {
 // NameContainsFold applies the ContainsFold predicate on the "name" field.
 func NameContainsFold(v string) predicate.TaskNumberCounter {
 	return predicate.TaskNumberCounter(sql.FieldContainsFold(FieldName, v))
+}
+
+// ProjectPrefixEQ applies the EQ predicate on the "project_prefix" field.
+func ProjectPrefixEQ(v string) predicate.TaskNumberCounter {
+	return predicate.TaskNumberCounter(sql.FieldEQ(FieldProjectPrefix, v))
+}
+
+// ProjectPrefixNEQ applies the NEQ predicate on the "project_prefix" field.
+func ProjectPrefixNEQ(v string) predicate.TaskNumberCounter {
+	return predicate.TaskNumberCounter(sql.FieldNEQ(FieldProjectPrefix, v))
+}
+
+// ProjectPrefixIn applies the In predicate on the "project_prefix" field.
+func ProjectPrefixIn(vs ...string) predicate.TaskNumberCounter {
+	return predicate.TaskNumberCounter(sql.FieldIn(FieldProjectPrefix, vs...))
+}
+
+// ProjectPrefixNotIn applies the NotIn predicate on the "project_prefix" field.
+func ProjectPrefixNotIn(vs ...string) predicate.TaskNumberCounter {
+	return predicate.TaskNumberCounter(sql.FieldNotIn(FieldProjectPrefix, vs...))
+}
+
+// ProjectPrefixGT applies the GT predicate on the "project_prefix" field.
+func ProjectPrefixGT(v string) predicate.TaskNumberCounter {
+	return predicate.TaskNumberCounter(sql.FieldGT(FieldProjectPrefix, v))
+}
+
+// ProjectPrefixGTE applies the GTE predicate on the "project_prefix" field.
+func ProjectPrefixGTE(v string) predicate.TaskNumberCounter {
+	return predicate.TaskNumberCounter(sql.FieldGTE(FieldProjectPrefix, v))
+}
+
+// ProjectPrefixLT applies the LT predicate on the "project_prefix" field.
+func ProjectPrefixLT(v string) predicate.TaskNumberCounter {
+	return predicate.TaskNumberCounter(sql.FieldLT(FieldProjectPrefix, v))
+}
+
+// ProjectPrefixLTE applies the LTE predicate on the "project_prefix" field.
+func ProjectPrefixLTE(v string) predicate.TaskNumberCounter {
+	return predicate.TaskNumberCounter(sql.FieldLTE(FieldProjectPrefix, v))
+}
+
+// ProjectPrefixContains applies the Contains predicate on the "project_prefix" field.
+func ProjectPrefixContains(v string) predicate.TaskNumberCounter {
+	return predicate.TaskNumberCounter(sql.FieldContains(FieldProjectPrefix, v))
+}
+
+// ProjectPrefixHasPrefix applies the HasPrefix predicate on the "project_prefix" field.
+func ProjectPrefixHasPrefix(v string) predicate.TaskNumberCounter {
+	return predicate.TaskNumberCounter(sql.FieldHasPrefix(FieldProjectPrefix, v))
+}
+
+// ProjectPrefixHasSuffix applies the HasSuffix predicate on the "project_prefix" field.
+func ProjectPrefixHasSuffix(v string) predicate.TaskNumberCounter {
+	return predicate.TaskNumberCounter(sql.FieldHasSuffix(FieldProjectPrefix, v))
+}
+
+// ProjectPrefixIsNil applies the IsNil predicate on the "project_prefix" field.
+func ProjectPrefixIsNil() predicate.TaskNumberCounter {
+	return predicate.TaskNumberCounter(sql.FieldIsNull(FieldProjectPrefix))
+}
+
+// ProjectPrefixNotNil applies the NotNil predicate on the "project_prefix" field.
+func ProjectPrefixNotNil() predicate.TaskNumberCounter {
+	return predicate.TaskNumberCounter(sql.FieldNotNull(FieldProjectPrefix))
+}
+
+// ProjectPrefixEqualFold applies the EqualFold predicate on the "project_prefix" field.
+func ProjectPrefixEqualFold(v string) predicate.TaskNumberCounter {
+	return predicate.TaskNumberCounter(sql.FieldEqualFold(FieldProjectPrefix, v))
+}
+
+// ProjectPrefixContainsFold applies the ContainsFold predicate on the "project_prefix" field.
+func ProjectPrefixContainsFold(v string) predicate.TaskNumberCounter {
+	return predicate.TaskNumberCounter(sql.FieldContainsFold(FieldProjectPrefix, v))
 }
 
 // LastNumberEQ applies the EQ predicate on the "last_number" field.

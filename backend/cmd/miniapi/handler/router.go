@@ -54,6 +54,8 @@ func NewRouter(services *business.Service, payments ...*wechatpay.Gateway) *gin.
 	httpx.Register(protected, httpapi.FileRoutes(services.FilesService, enum.RoleUser)...)
 	httpx.Register(protected, httpapi.AssignmentRoutes(services.TaskService)...)
 	httpx.Register(protected, httpapi.WalletRoutes(services.WalletService)...)
+	httpx.Register(protected, httpapi.AccountRoutes(services.Accounts, enum.RoleUser)...)
+	httpx.Register(protected, httpapi.AppealRoutes(services.SubmissionService, enum.RoleUser)...)
 	httpx.Register(protected, handler.creativeRoutes()...)
 	httpx.Register(protected, httpapi.FeedbackRoutes(services.FeedbackService)...)
 	httpx.Register(protected, []httpx.Route{
@@ -111,6 +113,16 @@ func NewRouter(services *business.Service, payments ...*wechatpay.Gateway) *gin.
 			Method:  http.MethodPost,
 			Path:    "/tasks/claim",
 			Handler: httpx.Adapt(handler.claimTask),
+		},
+		{
+			Method:  http.MethodPost,
+			Path:    "/assignments/:id/cancel",
+			Handler: httpx.Adapt(handler.cancelAssignment),
+		},
+		{
+			Method:  http.MethodPost,
+			Path:    "/creative/works/:id/cancel",
+			Handler: httpx.Adapt(handler.cancelCreative),
 		},
 		{
 			Method:  http.MethodPost,
