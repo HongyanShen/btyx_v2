@@ -8,6 +8,27 @@ export async function verifyEnrollment(page, screenshot) {
   assert.equal(search.hostname, "www.xiaohongshu.com");
   assert.equal(search.searchParams.get("keyword"), "xhs-fixture");
 
+  const name = applicant.getByRole("button", { name: "报名回归用户" });
+  await name.click();
+  const profile = page.getByRole("dialog", { name: "报名回归用户" });
+  await profile.getByRole("heading", { name: "实名信息" }).waitFor();
+  await profile.getByRole("link", { name: "dy-fixture" }).waitFor();
+  await profile.getByRole("link", { name: "xhs-fixture" }).waitFor();
+  await profile.getByText("今天还没有任务").waitFor();
+  await profile.getByRole("radio", { name: /创作任务/ }).check();
+  await profile.getByText("还没领过创作任务").waitFor();
+  await profile.getByRole("radio", { name: /分发任务/ }).check();
+  const originalViewport = page.viewportSize();
+  await screenshot("enrollment-applicant", profile);
+  await page.setViewportSize({ width: 320, height: 480 });
+  assert.ok(await profile.evaluate((el) => el.scrollWidth <= el.clientWidth));
+  const close = profile.getByRole("button", { name: "关闭", exact: true });
+  const bounds = await close.boundingBox();
+  assert.ok(bounds.y >= 0 && bounds.y + bounds.height <= 480);
+  await close.click();
+  await profile.waitFor({ state: "hidden" });
+  await page.setViewportSize(originalViewport);
+
   for (const [side, suffix] of [
     ["正面", "front"],
     ["反面", "back"],

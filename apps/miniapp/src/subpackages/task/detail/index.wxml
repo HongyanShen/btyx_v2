@@ -8,7 +8,7 @@
     bindtap="save"
     loading="{{savingFile === id}}"
     disabled="{{!!savingFile}}"
-  >{{saved ? '✓ 已保存' : label}}</button>
+  >{{savingFile === id ? savingText : saved ? '✓ 已保存' : label}}</button>
 </template>
 
 <template name="task-requirements">
@@ -60,9 +60,15 @@
           <view class="progress-label">{{item.label}}</view>
         </view>
       </view>
-      <view class="progress-hint">{{task.timeline.active === steps.StepSettle || task.closed || task.progress.items[2].state === 'rejected' ? task.progress.hint : '前 3 步你来做，交了链接就等运营审核'}}</view>
+      <view wx:if="{{task.exceptionOpen}}" class="progress-hint">结算前检测到平台链接不可见。可提交平台通知截图，申请复核。</view>
+      <view wx:else class="progress-hint">{{task.timeline.active === steps.StepSettle || task.closed || task.progress.items[2].state === 'rejected' ? task.progress.hint : '前 3 步你来做，交了链接就等运营审核'}}</view>
     </view>
 
+    <block wx:for="{{platforms}}" wx:key="key">
+      <settlement-appeal class="settlement-appeal" wx:if="{{item.appealID && !galleryOpen}}" submission-id="{{item.appealID}}"
+        platform="{{item.label}}" unavailable="{{item.exceptionOpen}}" amount="{{task.price}}"
+        tip="{{task.settlement_exception_tip}}" days="{{task.appeal_days}}" />
+    </block>
     <block wx:if="{{task.closed}}">
       <view class="execution-alert execution-alert-closed">
         <view>{{task.expired ? '这条任务已失效' : '工作人员已撤回这条任务'}}</view>
@@ -138,7 +144,7 @@
                       <text class="execution-label">视频 <text wx:if="{{task.filesUpdated}}" class="execution-updated">已更新</text></text>
                       <view class="execution-video-file">
                         <text class="execution-value">{{item.name}}</text>
-                        <template is="material-save" data="{{id: item.id, saved: savedFiles[item.id], savingFile: savingFile, label: '下载'}}" />
+                        <template is="material-save" data="{{id: item.id, saved: savedFiles[item.id], savingFile: savingFile, savingText: savingText, label: '下载'}}" />
                       </view>
                     </view>
                     <view class="execution-field">
@@ -149,7 +155,7 @@
                   </block>
                   <view wx:for="{{materials.attachments}}" wx:key="id" class="execution-field">
                     <text class="execution-value">{{item.name}}</text>
-                    <view><template is="material-save" data="{{id: item.id, saved: savedFiles[item.id], savingFile: savingFile, label: '保存'}}" /></view>
+                    <view><template is="material-save" data="{{id: item.id, saved: savedFiles[item.id], savingFile: savingFile, savingText: savingText, label: '保存'}}" /></view>
                   </view>
                   <view wx:if="{{task.title && (materials.videos.length !== 1 || materials.images.length || materials.attachments.length)}}" class="execution-field">
                     <text class="execution-label">标题</text>
@@ -353,11 +359,11 @@
       bindtap="saveGalleryImage"
       loading="{{savingFile === materials.images[galleryIndex].id}}"
       disabled="{{!!savingFile}}"
-    >{{savedFiles[materials.images[galleryIndex].id] ? '已保存 · 再次下载' : '下载到相册'}}</button>
+    >{{savingFile === materials.images[galleryIndex].id ? savingText : savedFiles[materials.images[galleryIndex].id] ? '已保存 · 再次下载' : '下载到相册'}}</button>
   </view>
 </view>
 
-<block wx:for="{{platforms}}" wx:key="key"><navigator wx:if="{{item.appealID && !galleryOpen}}" class="appeal-entry" url="/subpackages/task/appeal/index?submission={{item.appealID}}">{{item.label}} · 我要申诉 / 查看结果 ›</navigator></block>
+
 <view wx:if="{{canCancel && !loading && !error && !galleryOpen}}" class="task-actions-space"><view class="task-actions">
   <text>{{cancelRemaining === 0 ? '今天的放弃次数已用完' : '今天还能放弃这条任务'}}</text>
   <button class="task-abandon" disabled="{{saving || cancelRemaining === 0}}" bindtap="cancelTask">放弃这条任务</button>

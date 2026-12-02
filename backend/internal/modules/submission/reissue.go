@@ -3,6 +3,7 @@ package submission
 import (
 	"baituber.cn/yanxuan/v2/internal/platform/wxnotice"
 	"context"
+	"slices"
 	"strings"
 
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
@@ -11,6 +12,7 @@ import (
 	"baituber.cn/yanxuan/v2/ent/assignment"
 	"baituber.cn/yanxuan/v2/ent/submission"
 	"baituber.cn/yanxuan/v2/ent/task"
+	"baituber.cn/yanxuan/v2/ent/trafficappeal"
 	"baituber.cn/yanxuan/v2/ent/user"
 	agreements "baituber.cn/yanxuan/v2/internal/modules/agreement"
 	tasks "baituber.cn/yanxuan/v2/internal/modules/task"
@@ -22,10 +24,34 @@ func (s *Service) Reissue(ctx context.Context, actorID, id string, platform enum
 }
 
 func (s *Service) ReissueWithTraffic(ctx context.Context, actorID, id string, platform enum.Platform, reason string, keepPay, limited bool) (tasks.AssignmentDTO, error) {
-	if limited && keepPay {
-		return tasks.AssignmentDTO{}, app.Invalid("限流记录需通过申诉审核后结算")
-	}
+	return s.MarkPlatform(ctx, actorID, id, PlatformFlag{
+		Platform: platform,
+		Reason:   reason,
+		KeepPay:  keepPay,
+		Limited:  limited,
+	})
+}
 
+type PlatformFlag struct {
+	Platform enum.Platform
+	Revision int64
+	Reason   string
+	KeepPay  bool
+	Limited  bool
+	Material *ReissueMaterial
+}
+
+type ReissueMaterial struct {
+	VersionID string
+	Body      string
+	Files     []string
+}
+
+func (s *Service) MarkPlatform(ctx context.Context, actorID, id string, flag PlatformFlag) (tasks.AssignmentDTO, error) {
+	platform := flag.Platform
+	reason := flag.Reason
+	keepPay := flag.KeepPay
+	limited := flag.Limited
 	if !platform.Valid() {
 		return tasks.AssignmentDTO{}, app.Invalid("发布平台无效")
 	}
@@ -73,6 +99,10 @@ func (s *Service) ReissueWithTraffic(ctx context.Context, actorID, id string, pl
 			Where(assignment.RequestKeyEQ(requestKey)).
 			Only(ctx)
 		if err == nil {
+			if keepPay {
+				return "", app.Conflict("该平台已重新派发，请刷新后重试")
+			}
+
 			return old.ID, nil
 		}
 
@@ -86,6 +116,7 @@ func (s *Service) ReissueWithTraffic(ctx context.Context, actorID, id string, pl
 
 		platformSubmission, err := tx.Submission.Query().
 			Where(submission.AssignmentIDEQ(id), submission.PlatformEQ(platform)).
+			ForUpdate().
 			Only(ctx)
 		if err != nil {
 			return "", app.WrapMissing(err)
@@ -95,13 +126,34 @@ func (s *Service) ReissueWithTraffic(ctx context.Context, actorID, id string, pl
 			return "", app.Conflict("已入账，请走关联原流水的调整流程")
 		}
 
-		if platformSubmission.Status != enum.SubmissionApproved && platformSubmission.Status != enum.SubmissionWaived {
+		if flag.Revision > 0 && flag.Revision != platformSubmission.Revision {
+			return "", app.Conflict("平台提交已更新，请刷新后重试")
+		}
+
+		if platformSubmission.Status == enum.SubmissionWaived && keepPay {
+			return id, nil
+		}
+
+		if platformSubmission.Status != enum.SubmissionApproved {
 			return "", app.Conflict("仅已通过的平台可标记")
+		}
+
+		if platformSubmission.ExceptionAt != nil && platformSubmission.Visibility == enum.VisibilityUnavailable {
+			pending, err := tx.TrafficAppeal.Query().Where(trafficappeal.SubmissionIDEQ(platformSubmission.ID), trafficappeal.StatusEQ(enum.AppealPending)).Exist(ctx)
+			if err != nil {
+				return "", err
+			}
+
+			if pending || keepPay {
+				return "", app.Conflict("请先在结算异常中核对该平台，异常期间不能恢复结算")
+			}
 		}
 
 		if keepPay {
 			_, err = tx.Submission.UpdateOneID(platformSubmission.ID).
 				SetStatus(enum.SubmissionWaived).
+				SetTrafficLimited(limited).
+				SetViolationFlagged(true).
 				SetReason(reason).
 				SetReviewerID(actorID).
 				Save(ctx)
@@ -120,6 +172,17 @@ func (s *Service) ReissueWithTraffic(ctx context.Context, actorID, id string, pl
 		version, err := tx.TaskVersion.Get(ctx, taskRecord.CurrentVersionID)
 		if err != nil {
 			return "", err
+		}
+
+		if material := flag.Material; material != nil {
+			if version.ID != material.VersionID {
+				return "", app.Conflict("营销内容已更新，请重新打开弹框核对")
+			}
+
+			version, err = tasks.ReissueVersion(ctx, tx, actorID, version, material.Body, material.Files)
+			if err != nil {
+				return "", err
+			}
 		}
 
 		policy, err := tasks.LoadMarketingPolicy(ctx, tx.Client())
@@ -185,8 +248,20 @@ func (s *Service) ReissueWithTraffic(ctx context.Context, actorID, id string, pl
 			return "", err
 		}
 
-		card := wxnotice.Assignment(version.Title, "重新派发 · "+wxnotice.Platform(platform), reason, newAssignment.ID, *newAssignment.ExpiresAt)
-		if err = s.Notify(ctx, tx, assignmentRecord.UserID, "任务重新派发", reason, newAssignment.ID, card); err != nil {
+		notice := reason
+		if version.ID != assignmentRecord.VersionID {
+			originalVersion, err := tx.TaskVersion.Get(ctx, assignmentRecord.VersionID)
+			if err != nil {
+				return "", err
+			}
+
+			if originalVersion.Body != version.Body || !slices.Equal(originalVersion.Files, version.Files) {
+				notice += "，素材或发布要求已更新"
+			}
+		}
+
+		card := wxnotice.Assignment(version.Title, "重新派发 · "+wxnotice.Platform(platform), notice, newAssignment.ID, *newAssignment.ExpiresAt)
+		if err = s.Notify(ctx, tx, assignmentRecord.UserID, "任务重新派发", notice, newAssignment.ID, card); err != nil {
 			return "", err
 		}
 

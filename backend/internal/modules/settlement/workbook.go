@@ -80,6 +80,10 @@ func Workbook(week WeekDTO, profiles []identity.UserDTO) ([]byte, error) {
 }
 
 func ReportWorkbook(report WeeklyReport) ([]byte, error) {
+	if report.laborEntries != nil {
+		return laborWorkbook(report)
+	}
+
 	var sheet bytes.Buffer
 	sheet.WriteString(`<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>`)
 	if err := writeSheetRow(&sheet, report.Headers...); err != nil {

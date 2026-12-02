@@ -51,6 +51,7 @@ Page({
     uploading: "",
     completing: false,
     savingFile: "",
+    savingText: "",
     savedFiles: {},
     savedFileCount: 0,
     deadline: null,
@@ -69,7 +70,7 @@ Page({
     this.reissuePlatform = options.platform;
     this.section = options.section;
     this.drafts = {};
-    this.submittedShareTexts = {};
+    this.submittedOnLastAttempt = new Set();
   },
 
   onShow() {
@@ -131,9 +132,7 @@ Page({
         const linkLocked = readOnly || reviewed;
         const draft = this.drafts[platform];
         const submittedURL = submission?.url || "";
-        const share = this.submittedShareTexts[platform];
-        const submittedText =
-          share?.url === submittedURL ? share.text : submittedURL;
+        const submittedText = submission?.share_text || submittedURL;
         links[platform] =
           (!linkLocked ? draft?.text : undefined) ?? submittedText;
         screenshots[platform] =
@@ -142,7 +141,8 @@ Page({
           "";
 
         return {
-          appealID: (submission?.traffic_limited || submission?.violation_flagged || submission?.status === "rejected" || submission?.reason === "发布链接申诉通过") ? submission.id : "",
+          exceptionOpen: submission?.visibility === "unavailable",
+          appealID: (submission?.exception_at && ["approved", "waived", "settled"].includes(submission.status)) ? submission.id : "",
           key: platform,
           label: platformLabels[platform],
           placeholder: sharePlaceholder(platform, platformLabels[platform]),
@@ -165,6 +165,11 @@ Page({
       const deadline = taskDeadline(task);
       const summary = workCard(task);
       const progress = taskProgress(task);
+      const exceptionOpen = platforms.some((platform) => platform.appealID && platform.exceptionOpen);
+      if (exceptionOpen) {
+        progress.items = progress.items.map((item, index) => index === progress.items.length - 1 ? { ...item, label: "结算异常", state: "rejected" } : item);
+        summary.statusLabel = "结算异常";
+      }
       const platformNames = platforms.map((platform) => platform.label);
       const timeline = executionTimeline(progress, platformNames);
       const hasPlaybackPlatforms = platforms.some(
@@ -181,6 +186,7 @@ Page({
       this.setData({
         task: {
           ...task,
+          exceptionOpen,
           summary,
           files,
           price: formatFen(task.price_fen),
@@ -385,6 +391,7 @@ Page({
   changeLink(event) {
     const platform = event.currentTarget.dataset.platform;
     const text = event.detail.value;
+    this.submittedOnLastAttempt.delete(platform);
     this.drafts[platform] = { ...this.drafts[platform], text };
     this.setData({ [`links.${platform}`]: text });
   },
@@ -450,30 +457,27 @@ Page({
     const editable = platforms.filter(
       ({ key, linkLocked }) => !linkLocked && links[key]?.trim(),
     );
-    const selected = editable.filter(
-      ({ key, rejected, submittedText }) =>
-        links[key].trim() !== submittedText.trim() ||
-        (rejected && this.drafts[key]?.text !== undefined),
+    const toSubmit = editable.filter(
+      ({ key, rejected, submittedText }) => rejected || links[key] !== submittedText,
     );
 
-    // A single rejected work may be corrected in the platform app at the same URL.
-    if (!selected.length) {
-      const rejected = editable.filter((platform) => platform.rejected);
-      if (rejected.length === 1) {
-        selected.push(rejected[0]);
-      }
-    }
-
-    if (!selected.length) {
-      wx.showToast({ title: "请粘贴要提交的平台发布链接", icon: "none" });
+    if (!toSubmit.length) {
+      wx.showToast({
+        title: editable.length
+          ? "链接已提交，等待审核"
+          : "请粘贴要提交的平台发布链接",
+        icon: "none",
+      });
       return;
     }
 
+    const retry = toSubmit.filter(({ key }) => !this.submittedOnLastAttempt.has(key));
+    const selected = retry.length ? retry : toSubmit;
     const records = [];
     for (const platform of selected) {
       const text = links[platform.key].trim();
       const url =
-        text === platform.submittedURL
+        links[platform.key] === platform.submittedText || text === platform.submittedURL
           ? platform.submittedURL
           : publicationLink(platform.key, text);
       if (!url) {
@@ -493,16 +497,21 @@ Page({
     }
 
     this.setData({ saving: "links" });
-    if (wx.requestSubscribeMessage) await subscribe("links");
-    const errors = [];
     try {
-      for (const { platform, url, text, screenshot } of records) {
-        try {
-          await this.saveSubmission(platform.key, url, screenshot);
-          this.submittedShareTexts[platform.key] = { url, text };
+      if (wx.requestSubscribeMessage) await subscribe("links");
+      const results = await Promise.allSettled(
+        records.map(({ platform, url, screenshot, text }) =>
+          this.saveSubmission(platform.key, url, screenshot, text),
+        ),
+      );
+      const errors = [];
+      for (const [index, result] of results.entries()) {
+        const { platform } = records[index];
+        if (result.status === "fulfilled") {
           delete this.drafts[platform.key];
-        } catch (error) {
-          errors.push(`${platform.label}：${error.message}`);
+          this.submittedOnLastAttempt.add(platform.key);
+        } else {
+          errors.push(`${platform.label}：${result.reason.message}`);
         }
       }
 
@@ -512,6 +521,7 @@ Page({
       if (errors.length) {
         wx.showToast({ title: errors.join("\n"), icon: "none" });
       } else {
+        this.submittedOnLastAttempt.clear();
         wx.showToast({ title: "已提交审核", icon: "success" });
       }
     } finally {
@@ -556,11 +566,12 @@ Page({
     }
   },
 
-  saveSubmission(platform, url, screenshot) {
+  saveSubmission(platform, url, screenshot, shareText) {
     return post(`/assignments/${this.id}/submissions`, {
       platform,
       url,
       screenshot,
+      ...(shareText === undefined ? {} : { share_text: shareText }),
     });
   },
 
@@ -579,9 +590,9 @@ Page({
       return;
     }
 
-    this.setData({ savingFile: id });
+    this.setData({ savingFile: id, savingText: "下载中…" });
     try {
-      await saveMaterial(id);
+      await saveMaterial(id, (attempt) => this.setData({ savingText: "重试 " + attempt + "/3" }));
       const savedFiles = { ...this.data.savedFiles, [id]: true };
       this.setData({
         savedFiles,
@@ -591,7 +602,7 @@ Page({
     } catch (error) {
       wx.showToast({ title: error.message, icon: "none" });
     } finally {
-      this.setData({ savingFile: "" });
+      this.setData({ savingFile: "", savingText: "" });
     }
   },
 

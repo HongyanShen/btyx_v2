@@ -176,9 +176,51 @@ func (_c *SubmissionCreate) SetNillablePublishedAt(v *time.Time) *SubmissionCrea
 	return _c
 }
 
+// SetGuestCheckedAt sets the "guest_checked_at" field.
+func (_c *SubmissionCreate) SetGuestCheckedAt(v time.Time) *SubmissionCreate {
+	_c.mutation.SetGuestCheckedAt(v)
+	return _c
+}
+
+// SetNillableGuestCheckedAt sets the "guest_checked_at" field if the given value is not nil.
+func (_c *SubmissionCreate) SetNillableGuestCheckedAt(v *time.Time) *SubmissionCreate {
+	if v != nil {
+		_c.SetGuestCheckedAt(*v)
+	}
+	return _c
+}
+
+// SetExceptionAt sets the "exception_at" field.
+func (_c *SubmissionCreate) SetExceptionAt(v time.Time) *SubmissionCreate {
+	_c.mutation.SetExceptionAt(v)
+	return _c
+}
+
+// SetNillableExceptionAt sets the "exception_at" field if the given value is not nil.
+func (_c *SubmissionCreate) SetNillableExceptionAt(v *time.Time) *SubmissionCreate {
+	if v != nil {
+		_c.SetExceptionAt(*v)
+	}
+	return _c
+}
+
 // SetURL sets the "url" field.
 func (_c *SubmissionCreate) SetURL(v string) *SubmissionCreate {
 	_c.mutation.SetURL(v)
+	return _c
+}
+
+// SetShareText sets the "share_text" field.
+func (_c *SubmissionCreate) SetShareText(v string) *SubmissionCreate {
+	_c.mutation.SetShareText(v)
+	return _c
+}
+
+// SetNillableShareText sets the "share_text" field if the given value is not nil.
+func (_c *SubmissionCreate) SetNillableShareText(v *string) *SubmissionCreate {
+	if v != nil {
+		_c.SetShareText(*v)
+	}
 	return _c
 }
 
@@ -590,9 +632,21 @@ func (_c *SubmissionCreate) createSpec() (*Submission, *sqlgraph.CreateSpec) {
 		_spec.SetField(submission.FieldPublishedAt, field.TypeTime, value)
 		_node.PublishedAt = &value
 	}
+	if value, ok := _c.mutation.GuestCheckedAt(); ok {
+		_spec.SetField(submission.FieldGuestCheckedAt, field.TypeTime, value)
+		_node.GuestCheckedAt = &value
+	}
+	if value, ok := _c.mutation.ExceptionAt(); ok {
+		_spec.SetField(submission.FieldExceptionAt, field.TypeTime, value)
+		_node.ExceptionAt = &value
+	}
 	if value, ok := _c.mutation.URL(); ok {
 		_spec.SetField(submission.FieldURL, field.TypeString, value)
 		_node.URL = value
+	}
+	if value, ok := _c.mutation.ShareText(); ok {
+		_spec.SetField(submission.FieldShareText, field.TypeString, value)
+		_node.ShareText = value
 	}
 	if value, ok := _c.mutation.WorkKey(); ok {
 		_spec.SetField(submission.FieldWorkKey, field.TypeString, value)
@@ -882,6 +936,42 @@ func (u *SubmissionUpsert) ClearPublishedAt() *SubmissionUpsert {
 	return u
 }
 
+// SetGuestCheckedAt sets the "guest_checked_at" field.
+func (u *SubmissionUpsert) SetGuestCheckedAt(v time.Time) *SubmissionUpsert {
+	u.Set(submission.FieldGuestCheckedAt, v)
+	return u
+}
+
+// UpdateGuestCheckedAt sets the "guest_checked_at" field to the value that was provided on create.
+func (u *SubmissionUpsert) UpdateGuestCheckedAt() *SubmissionUpsert {
+	u.SetExcluded(submission.FieldGuestCheckedAt)
+	return u
+}
+
+// ClearGuestCheckedAt clears the value of the "guest_checked_at" field.
+func (u *SubmissionUpsert) ClearGuestCheckedAt() *SubmissionUpsert {
+	u.SetNull(submission.FieldGuestCheckedAt)
+	return u
+}
+
+// SetExceptionAt sets the "exception_at" field.
+func (u *SubmissionUpsert) SetExceptionAt(v time.Time) *SubmissionUpsert {
+	u.Set(submission.FieldExceptionAt, v)
+	return u
+}
+
+// UpdateExceptionAt sets the "exception_at" field to the value that was provided on create.
+func (u *SubmissionUpsert) UpdateExceptionAt() *SubmissionUpsert {
+	u.SetExcluded(submission.FieldExceptionAt)
+	return u
+}
+
+// ClearExceptionAt clears the value of the "exception_at" field.
+func (u *SubmissionUpsert) ClearExceptionAt() *SubmissionUpsert {
+	u.SetNull(submission.FieldExceptionAt)
+	return u
+}
+
 // SetURL sets the "url" field.
 func (u *SubmissionUpsert) SetURL(v string) *SubmissionUpsert {
 	u.Set(submission.FieldURL, v)
@@ -891,6 +981,24 @@ func (u *SubmissionUpsert) SetURL(v string) *SubmissionUpsert {
 // UpdateURL sets the "url" field to the value that was provided on create.
 func (u *SubmissionUpsert) UpdateURL() *SubmissionUpsert {
 	u.SetExcluded(submission.FieldURL)
+	return u
+}
+
+// SetShareText sets the "share_text" field.
+func (u *SubmissionUpsert) SetShareText(v string) *SubmissionUpsert {
+	u.Set(submission.FieldShareText, v)
+	return u
+}
+
+// UpdateShareText sets the "share_text" field to the value that was provided on create.
+func (u *SubmissionUpsert) UpdateShareText() *SubmissionUpsert {
+	u.SetExcluded(submission.FieldShareText)
+	return u
+}
+
+// ClearShareText clears the value of the "share_text" field.
+func (u *SubmissionUpsert) ClearShareText() *SubmissionUpsert {
+	u.SetNull(submission.FieldShareText)
 	return u
 }
 
@@ -1319,6 +1427,48 @@ func (u *SubmissionUpsertOne) ClearPublishedAt() *SubmissionUpsertOne {
 	})
 }
 
+// SetGuestCheckedAt sets the "guest_checked_at" field.
+func (u *SubmissionUpsertOne) SetGuestCheckedAt(v time.Time) *SubmissionUpsertOne {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.SetGuestCheckedAt(v)
+	})
+}
+
+// UpdateGuestCheckedAt sets the "guest_checked_at" field to the value that was provided on create.
+func (u *SubmissionUpsertOne) UpdateGuestCheckedAt() *SubmissionUpsertOne {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.UpdateGuestCheckedAt()
+	})
+}
+
+// ClearGuestCheckedAt clears the value of the "guest_checked_at" field.
+func (u *SubmissionUpsertOne) ClearGuestCheckedAt() *SubmissionUpsertOne {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.ClearGuestCheckedAt()
+	})
+}
+
+// SetExceptionAt sets the "exception_at" field.
+func (u *SubmissionUpsertOne) SetExceptionAt(v time.Time) *SubmissionUpsertOne {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.SetExceptionAt(v)
+	})
+}
+
+// UpdateExceptionAt sets the "exception_at" field to the value that was provided on create.
+func (u *SubmissionUpsertOne) UpdateExceptionAt() *SubmissionUpsertOne {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.UpdateExceptionAt()
+	})
+}
+
+// ClearExceptionAt clears the value of the "exception_at" field.
+func (u *SubmissionUpsertOne) ClearExceptionAt() *SubmissionUpsertOne {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.ClearExceptionAt()
+	})
+}
+
 // SetURL sets the "url" field.
 func (u *SubmissionUpsertOne) SetURL(v string) *SubmissionUpsertOne {
 	return u.Update(func(s *SubmissionUpsert) {
@@ -1330,6 +1480,27 @@ func (u *SubmissionUpsertOne) SetURL(v string) *SubmissionUpsertOne {
 func (u *SubmissionUpsertOne) UpdateURL() *SubmissionUpsertOne {
 	return u.Update(func(s *SubmissionUpsert) {
 		s.UpdateURL()
+	})
+}
+
+// SetShareText sets the "share_text" field.
+func (u *SubmissionUpsertOne) SetShareText(v string) *SubmissionUpsertOne {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.SetShareText(v)
+	})
+}
+
+// UpdateShareText sets the "share_text" field to the value that was provided on create.
+func (u *SubmissionUpsertOne) UpdateShareText() *SubmissionUpsertOne {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.UpdateShareText()
+	})
+}
+
+// ClearShareText clears the value of the "share_text" field.
+func (u *SubmissionUpsertOne) ClearShareText() *SubmissionUpsertOne {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.ClearShareText()
 	})
 }
 
@@ -1950,6 +2121,48 @@ func (u *SubmissionUpsertBulk) ClearPublishedAt() *SubmissionUpsertBulk {
 	})
 }
 
+// SetGuestCheckedAt sets the "guest_checked_at" field.
+func (u *SubmissionUpsertBulk) SetGuestCheckedAt(v time.Time) *SubmissionUpsertBulk {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.SetGuestCheckedAt(v)
+	})
+}
+
+// UpdateGuestCheckedAt sets the "guest_checked_at" field to the value that was provided on create.
+func (u *SubmissionUpsertBulk) UpdateGuestCheckedAt() *SubmissionUpsertBulk {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.UpdateGuestCheckedAt()
+	})
+}
+
+// ClearGuestCheckedAt clears the value of the "guest_checked_at" field.
+func (u *SubmissionUpsertBulk) ClearGuestCheckedAt() *SubmissionUpsertBulk {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.ClearGuestCheckedAt()
+	})
+}
+
+// SetExceptionAt sets the "exception_at" field.
+func (u *SubmissionUpsertBulk) SetExceptionAt(v time.Time) *SubmissionUpsertBulk {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.SetExceptionAt(v)
+	})
+}
+
+// UpdateExceptionAt sets the "exception_at" field to the value that was provided on create.
+func (u *SubmissionUpsertBulk) UpdateExceptionAt() *SubmissionUpsertBulk {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.UpdateExceptionAt()
+	})
+}
+
+// ClearExceptionAt clears the value of the "exception_at" field.
+func (u *SubmissionUpsertBulk) ClearExceptionAt() *SubmissionUpsertBulk {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.ClearExceptionAt()
+	})
+}
+
 // SetURL sets the "url" field.
 func (u *SubmissionUpsertBulk) SetURL(v string) *SubmissionUpsertBulk {
 	return u.Update(func(s *SubmissionUpsert) {
@@ -1961,6 +2174,27 @@ func (u *SubmissionUpsertBulk) SetURL(v string) *SubmissionUpsertBulk {
 func (u *SubmissionUpsertBulk) UpdateURL() *SubmissionUpsertBulk {
 	return u.Update(func(s *SubmissionUpsert) {
 		s.UpdateURL()
+	})
+}
+
+// SetShareText sets the "share_text" field.
+func (u *SubmissionUpsertBulk) SetShareText(v string) *SubmissionUpsertBulk {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.SetShareText(v)
+	})
+}
+
+// UpdateShareText sets the "share_text" field to the value that was provided on create.
+func (u *SubmissionUpsertBulk) UpdateShareText() *SubmissionUpsertBulk {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.UpdateShareText()
+	})
+}
+
+// ClearShareText clears the value of the "share_text" field.
+func (u *SubmissionUpsertBulk) ClearShareText() *SubmissionUpsertBulk {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.ClearShareText()
 	})
 }
 

@@ -47,7 +47,7 @@ func TestEntUpgradePreservesExistingMember(t *testing.T) {
 			ADD COLUMN reason text NOT NULL DEFAULT '',
 			ADD COLUMN tags jsonb;
 		ALTER TABLE audit_events
-			DROP CONSTRAINT audit_action_enum_v7,
+			DROP CONSTRAINT audit_action_enum_v8,
 			ADD CONSTRAINT audit_action_enum CHECK (action IN ('enrollment.apply', 'operator.create'));
 	`); err != nil {
 		t.Fatal(err)

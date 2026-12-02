@@ -61,6 +61,25 @@ func main() {
 		os.Exit(1)
 	}
 
+	checksDone := make(chan struct{})
+	go func() {
+		defer close(checksDone)
+		ticker := time.NewTicker(time.Minute)
+		defer ticker.Stop()
+		for {
+			request := logging.NewRequest(ctx)
+			if err := services.CheckDueLinks(request, services.Day()); err != nil && ctx.Err() == nil {
+				logging.Error(request, err).Msg("结算前游客链接检测失败")
+			}
+
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+			}
+		}
+	}()
+	defer func() { stop(); <-checksDone }()
 	logging.Info(ctx).Msg("worker started")
 	defer notices.Stop(context.Background())
 	runner := task.New(services, gateway)

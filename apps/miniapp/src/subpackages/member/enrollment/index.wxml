@@ -16,11 +16,10 @@
       <button class="enrollment-feedback-link" open-type="contact">联系客服</button>
     </view>
   </view>
-  <view class="enrollment-banner">
+  <view wx:if="{{user.status !== 'pending' || user.blocked}}" class="enrollment-banner">
     <view class="enrollment-title">成为营销分发员</view>
     <view class="enrollment-description">
-      平台每天给你分配 1 条视频或图文，按要求发到抖音、小红书，每个平台参考收益
-      ¥{{referencePrice}}，两个平台可累计。
+      {{dailyLimit ? '每个号每天可领 ' + dailyLimit + ' 条视频或图文' : '领取视频或图文'}}，按要求发到抖音、小红书，每个平台参考收益 ¥{{referencePrice}}，两个都发 ¥{{bothPlatformsPrice}}
     </view>
   </view>
 
@@ -32,10 +31,15 @@
   <view wx:elif="{{!user}}" class="error" bindtap="load"
     >{{error}} · 点击重试</view
   >
+  <view wx:elif="{{user.status === 'pending' && !user.blocked}}" class="pending-enrollment">
+    <image src="/assets/me/marketing.png" mode="aspectFit" />
+    <text>报名资料已提交，审核中</text>
+    <navigator class="back-work" open-type="switchTab" url="/pages/work/index">回工作台</navigator>
+  </view>
   <block wx:else>
     <view class="identity-card">
       <block wx:if="{{editable}}">
-        <view class="identity-field">
+        <view class="identity-field" id="account-dy-0">
           <label for="douyin" class="identity-label">抖音号</label>
           <input
             id="douyin"
@@ -47,11 +51,15 @@
             bindinput="change"
             disabled="{{submitting || agreementLoading}}"
           />
-          <view wx:for="{{extraDy}}" wx:key="index" class="extra-account">
-            <input class="identity-input" data-field="extraDy" data-index="{{index}}" bindinput="editAccount"
-              maxlength="100" disabled="{{submitting || agreementLoading}}" value="{{item}}" placeholder="再填一个抖音号" />
-            <button class="remove-account" aria-label="移除第 {{index + 2}} 个抖音号" disabled="{{submitting || agreementLoading}}"
-              data-field="extraDy" data-index="{{index}}" bindtap="removeAccount">×</button>
+          <view wx:if="{{accountErrors.dy[0]}}" class="identity-validation">{{accountErrors.dy[0]}}</view>
+          <view wx:for="{{extraDy}}" wx:key="index" id="account-dy-{{index + 1}}">
+            <view class="extra-account">
+              <input class="identity-input" data-field="extraDy" data-index="{{index}}" bindinput="editAccount"
+                maxlength="100" disabled="{{submitting || agreementLoading}}" value="{{item}}" placeholder="再填一个抖音号" />
+              <button class="remove-account" aria-label="移除第 {{index + 2}} 个抖音号" disabled="{{submitting || agreementLoading}}"
+                data-field="extraDy" data-index="{{index}}" bindtap="removeAccount">×</button>
+            </view>
+            <view wx:if="{{accountErrors.dy[index + 1]}}" class="identity-validation">{{accountErrors.dy[index + 1]}}</view>
           </view>
           <button wx:if="{{extraDy.length + 1 < accountLimit}}" class="add-account" disabled="{{submitting || agreementLoading}}"
             data-field="extraDy" bindtap="addAccount">
@@ -59,7 +67,7 @@
             <text>＋ 再加一个抖音号</text><text class="account-cap">（最多 {{accountLimit}} 个）</text>
           </button>
         </view>
-        <view class="identity-field">
+        <view class="identity-field" id="account-xhs-0">
           <label for="xhs" class="identity-label">小红书号</label>
           <input
             id="xhs"
@@ -71,11 +79,15 @@
             bindinput="change"
             disabled="{{submitting || agreementLoading}}"
           />
-          <view wx:for="{{extraXhs}}" wx:key="index" class="extra-account">
-            <input class="identity-input" data-field="extraXhs" data-index="{{index}}" bindinput="editAccount"
-              maxlength="512" disabled="{{submitting || agreementLoading}}" value="{{item}}" placeholder="再填一个小红书号" />
-            <button class="remove-account" aria-label="移除第 {{index + 2}} 个小红书号" disabled="{{submitting || agreementLoading}}"
-              data-field="extraXhs" data-index="{{index}}" bindtap="removeAccount">×</button>
+          <view wx:if="{{accountErrors.xhs[0]}}" class="identity-validation">{{accountErrors.xhs[0]}}</view>
+          <view wx:for="{{extraXhs}}" wx:key="index" id="account-xhs-{{index + 1}}">
+            <view class="extra-account">
+              <input class="identity-input" data-field="extraXhs" data-index="{{index}}" bindinput="editAccount"
+                maxlength="512" disabled="{{submitting || agreementLoading}}" value="{{item}}" placeholder="再填一个小红书号" />
+              <button class="remove-account" aria-label="移除第 {{index + 2}} 个小红书号" disabled="{{submitting || agreementLoading}}"
+                data-field="extraXhs" data-index="{{index}}" bindtap="removeAccount">×</button>
+            </view>
+            <view wx:if="{{accountErrors.xhs[index + 1]}}" class="identity-validation">{{accountErrors.xhs[index + 1]}}</view>
           </view>
           <button wx:if="{{extraXhs.length + 1 < accountLimit}}" class="add-account" disabled="{{submitting || agreementLoading}}"
             data-field="extraXhs" bindtap="addAccount">
@@ -90,15 +102,16 @@
         </view>
         <view class="identity-field">
           <label for="enrollment-phone" class="identity-label">手机号 <text class="required-mark">*</text></label>
-          <view class="identity-phone">
-            <input id="enrollment-phone" type="text" maxlength="16" class="identity-input" value="{{phone}}" placeholder="填写本人手机号" bindinput="changePhone" disabled="{{submitting || verifyingPhone || agreementLoading}}" />
-            <button class="identity-phone-button" open-type="getPhoneNumber" bindgetphonenumber="getPhone" loading="{{verifyingPhone}}" disabled="{{submitting || verifyingPhone || agreementLoading}}">微信一键获取</button>
+          <input id="enrollment-phone" type="text" maxlength="16" class="identity-input" value="{{phone}}" placeholder="结算报税要用，填你本人的手机号" bindinput="changePhone" disabled="{{submitting || verifyingPhone || agreementLoading}}" />
+          <view class="enrollment-phone-help">
+            <text class="identity-hint">请确认本次报名使用的联系手机号。</text>
+            <button class="enrollment-phone-authorize" open-type="getPhoneNumber" bindgetphonenumber="getPhone" loading="{{verifyingPhone}}" disabled="{{submitting || verifyingPhone || agreementLoading}}">微信一键获取</button>
           </view>
-          <view class="identity-hint phone-hint">用于结算报税，请填写本人的联系手机号。</view>
         </view>
-        <view wx:if="{{!user.identity_verified}}" class="identity-field">
+        <view class="identity-field enrollment-identity">
           <view class="identity-label">实名认证</view>
-          <identity-photos
+          <view wx:if="{{user.identity_verified}}" class="identity-verified">✓ 你已经完成实名认证，不用再传</view>
+          <identity-photos wx:else
             id="identity-photos"
             disabled="{{submitting || agreementLoading}}"
             front-id="{{document.front_file_id}}"
@@ -110,12 +123,12 @@
           <view wx:if="{{ageError}}" class="identity-validation"
             >{{ageError}}，请核对身份证照片。</view
           >
-          <view class="identity-hint after-photos"
-            >报名审核通过后即完成实名认证，领任务时不用再认证。</view
+          <view wx:if="{{!user.identity_verified}}" class="identity-hint after-photos"
+            >报名审核通过后就算实名，领任务时不用再认证。</view
           >
         </view>
         <view class="identity-hint"
-          >粉丝数不限，两个平台的账号都需要填写。请确保抖音、小红书账号已实名，未实名或被封禁的相关发布不结算。</view
+          >粉丝数不限。两个平台的号都要有。请确保抖音、小红书号已实名，未实名或被封的账号不结算。</view
         >
       </block>
       <block wx:else>
@@ -125,15 +138,20 @@
         <view class="identity-hint" wx:if="{{user.blocked}}"
           >如有疑问，可以<button class="enrollment-feedback-link" open-type="contact">联系客服</button>。</view
         >
-        <view class="identity-hint" wx:elif="{{user.status === 'pending'}}"
-          >资料已提交，请等待工作人员审核。</view
-        >
         <view class="identity-hint" wx:elif="{{user.consented}}"
           >报名已通过，可以领取营销分发任务。</view
         >
         <view class="identity-hint" wx:else
           >报名已通过，请在领取任务前确认营销分发任务协议。</view
         >
+        <block wx:if="{{user.status === 'approved'}}">
+          <view wx:for="{{submittedAccounts}}" wx:key="platform" class="submitted-platform">
+            <view class="identity-label">{{item.label}}</view>
+            <view wx:for="{{item.values}}" wx:for-item="account" wx:key="*this" class="submitted-account">{{account}}</view>
+            <view wx:if="{{!item.values.length}}" class="identity-hint">—</view>
+          </view>
+          <navigator class="identity-submit manage-enrolled-accounts" url="/subpackages/member/accounts/index">管理营销分发账号</navigator>
+        </block>
       </block>
     </view>
     <view wx:if="{{error}}" class="error">{{error}}</view>

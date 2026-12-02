@@ -17,6 +17,7 @@ func (TrafficAppeal) Mixin() []ent.Mixin {
 
 func (TrafficAppeal) Fields() []ent.Field {
 	return []ent.Field{
+		field.Bool("settlement_exception").Default(false),
 		field.String("submission_id").Immutable(),
 		field.String("creative_work_id").Default("").Immutable(),
 		field.Int("revision").Default(0).Immutable(),

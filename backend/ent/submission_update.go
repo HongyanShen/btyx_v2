@@ -239,6 +239,46 @@ func (_u *SubmissionUpdate) ClearPublishedAt() *SubmissionUpdate {
 	return _u
 }
 
+// SetGuestCheckedAt sets the "guest_checked_at" field.
+func (_u *SubmissionUpdate) SetGuestCheckedAt(v time.Time) *SubmissionUpdate {
+	_u.mutation.SetGuestCheckedAt(v)
+	return _u
+}
+
+// SetNillableGuestCheckedAt sets the "guest_checked_at" field if the given value is not nil.
+func (_u *SubmissionUpdate) SetNillableGuestCheckedAt(v *time.Time) *SubmissionUpdate {
+	if v != nil {
+		_u.SetGuestCheckedAt(*v)
+	}
+	return _u
+}
+
+// ClearGuestCheckedAt clears the value of the "guest_checked_at" field.
+func (_u *SubmissionUpdate) ClearGuestCheckedAt() *SubmissionUpdate {
+	_u.mutation.ClearGuestCheckedAt()
+	return _u
+}
+
+// SetExceptionAt sets the "exception_at" field.
+func (_u *SubmissionUpdate) SetExceptionAt(v time.Time) *SubmissionUpdate {
+	_u.mutation.SetExceptionAt(v)
+	return _u
+}
+
+// SetNillableExceptionAt sets the "exception_at" field if the given value is not nil.
+func (_u *SubmissionUpdate) SetNillableExceptionAt(v *time.Time) *SubmissionUpdate {
+	if v != nil {
+		_u.SetExceptionAt(*v)
+	}
+	return _u
+}
+
+// ClearExceptionAt clears the value of the "exception_at" field.
+func (_u *SubmissionUpdate) ClearExceptionAt() *SubmissionUpdate {
+	_u.mutation.ClearExceptionAt()
+	return _u
+}
+
 // SetURL sets the "url" field.
 func (_u *SubmissionUpdate) SetURL(v string) *SubmissionUpdate {
 	_u.mutation.SetURL(v)
@@ -250,6 +290,26 @@ func (_u *SubmissionUpdate) SetNillableURL(v *string) *SubmissionUpdate {
 	if v != nil {
 		_u.SetURL(*v)
 	}
+	return _u
+}
+
+// SetShareText sets the "share_text" field.
+func (_u *SubmissionUpdate) SetShareText(v string) *SubmissionUpdate {
+	_u.mutation.SetShareText(v)
+	return _u
+}
+
+// SetNillableShareText sets the "share_text" field if the given value is not nil.
+func (_u *SubmissionUpdate) SetNillableShareText(v *string) *SubmissionUpdate {
+	if v != nil {
+		_u.SetShareText(*v)
+	}
+	return _u
+}
+
+// ClearShareText clears the value of the "share_text" field.
+func (_u *SubmissionUpdate) ClearShareText() *SubmissionUpdate {
+	_u.mutation.ClearShareText()
 	return _u
 }
 
@@ -567,8 +627,26 @@ func (_u *SubmissionUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 	if _u.mutation.PublishedAtCleared() {
 		_spec.ClearField(submission.FieldPublishedAt, field.TypeTime)
 	}
+	if value, ok := _u.mutation.GuestCheckedAt(); ok {
+		_spec.SetField(submission.FieldGuestCheckedAt, field.TypeTime, value)
+	}
+	if _u.mutation.GuestCheckedAtCleared() {
+		_spec.ClearField(submission.FieldGuestCheckedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.ExceptionAt(); ok {
+		_spec.SetField(submission.FieldExceptionAt, field.TypeTime, value)
+	}
+	if _u.mutation.ExceptionAtCleared() {
+		_spec.ClearField(submission.FieldExceptionAt, field.TypeTime)
+	}
 	if value, ok := _u.mutation.URL(); ok {
 		_spec.SetField(submission.FieldURL, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.ShareText(); ok {
+		_spec.SetField(submission.FieldShareText, field.TypeString, value)
+	}
+	if _u.mutation.ShareTextCleared() {
+		_spec.ClearField(submission.FieldShareText, field.TypeString)
 	}
 	if value, ok := _u.mutation.WorkKey(); ok {
 		_spec.SetField(submission.FieldWorkKey, field.TypeString, value)
@@ -842,6 +920,46 @@ func (_u *SubmissionUpdateOne) ClearPublishedAt() *SubmissionUpdateOne {
 	return _u
 }
 
+// SetGuestCheckedAt sets the "guest_checked_at" field.
+func (_u *SubmissionUpdateOne) SetGuestCheckedAt(v time.Time) *SubmissionUpdateOne {
+	_u.mutation.SetGuestCheckedAt(v)
+	return _u
+}
+
+// SetNillableGuestCheckedAt sets the "guest_checked_at" field if the given value is not nil.
+func (_u *SubmissionUpdateOne) SetNillableGuestCheckedAt(v *time.Time) *SubmissionUpdateOne {
+	if v != nil {
+		_u.SetGuestCheckedAt(*v)
+	}
+	return _u
+}
+
+// ClearGuestCheckedAt clears the value of the "guest_checked_at" field.
+func (_u *SubmissionUpdateOne) ClearGuestCheckedAt() *SubmissionUpdateOne {
+	_u.mutation.ClearGuestCheckedAt()
+	return _u
+}
+
+// SetExceptionAt sets the "exception_at" field.
+func (_u *SubmissionUpdateOne) SetExceptionAt(v time.Time) *SubmissionUpdateOne {
+	_u.mutation.SetExceptionAt(v)
+	return _u
+}
+
+// SetNillableExceptionAt sets the "exception_at" field if the given value is not nil.
+func (_u *SubmissionUpdateOne) SetNillableExceptionAt(v *time.Time) *SubmissionUpdateOne {
+	if v != nil {
+		_u.SetExceptionAt(*v)
+	}
+	return _u
+}
+
+// ClearExceptionAt clears the value of the "exception_at" field.
+func (_u *SubmissionUpdateOne) ClearExceptionAt() *SubmissionUpdateOne {
+	_u.mutation.ClearExceptionAt()
+	return _u
+}
+
 // SetURL sets the "url" field.
 func (_u *SubmissionUpdateOne) SetURL(v string) *SubmissionUpdateOne {
 	_u.mutation.SetURL(v)
@@ -853,6 +971,26 @@ func (_u *SubmissionUpdateOne) SetNillableURL(v *string) *SubmissionUpdateOne {
 	if v != nil {
 		_u.SetURL(*v)
 	}
+	return _u
+}
+
+// SetShareText sets the "share_text" field.
+func (_u *SubmissionUpdateOne) SetShareText(v string) *SubmissionUpdateOne {
+	_u.mutation.SetShareText(v)
+	return _u
+}
+
+// SetNillableShareText sets the "share_text" field if the given value is not nil.
+func (_u *SubmissionUpdateOne) SetNillableShareText(v *string) *SubmissionUpdateOne {
+	if v != nil {
+		_u.SetShareText(*v)
+	}
+	return _u
+}
+
+// ClearShareText clears the value of the "share_text" field.
+func (_u *SubmissionUpdateOne) ClearShareText() *SubmissionUpdateOne {
+	_u.mutation.ClearShareText()
 	return _u
 }
 
@@ -1200,8 +1338,26 @@ func (_u *SubmissionUpdateOne) sqlSave(ctx context.Context) (_node *Submission, 
 	if _u.mutation.PublishedAtCleared() {
 		_spec.ClearField(submission.FieldPublishedAt, field.TypeTime)
 	}
+	if value, ok := _u.mutation.GuestCheckedAt(); ok {
+		_spec.SetField(submission.FieldGuestCheckedAt, field.TypeTime, value)
+	}
+	if _u.mutation.GuestCheckedAtCleared() {
+		_spec.ClearField(submission.FieldGuestCheckedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.ExceptionAt(); ok {
+		_spec.SetField(submission.FieldExceptionAt, field.TypeTime, value)
+	}
+	if _u.mutation.ExceptionAtCleared() {
+		_spec.ClearField(submission.FieldExceptionAt, field.TypeTime)
+	}
 	if value, ok := _u.mutation.URL(); ok {
 		_spec.SetField(submission.FieldURL, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.ShareText(); ok {
+		_spec.SetField(submission.FieldShareText, field.TypeString, value)
+	}
+	if _u.mutation.ShareTextCleared() {
+		_spec.ClearField(submission.FieldShareText, field.TypeString)
 	}
 	if value, ok := _u.mutation.WorkKey(); ok {
 		_spec.SetField(submission.FieldWorkKey, field.TypeString, value)

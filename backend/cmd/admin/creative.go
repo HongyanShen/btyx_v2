@@ -1,9 +1,7 @@
 package main
 
 import (
-	"baituber.cn/yanxuan/v2/ent/tasknumbercounter"
 	"context"
-	"strings"
 	"time"
 
 	"baituber.cn/yanxuan/v2/ent"
@@ -11,7 +9,7 @@ import (
 	"baituber.cn/yanxuan/v2/ent/user"
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
 	"baituber.cn/yanxuan/v2/internal/modules/creative"
-	"baituber.cn/yanxuan/v2/internal/modules/submission"
+
 	"baituber.cn/yanxuan/v2/internal/modules/task"
 	"github.com/gin-gonic/gin"
 	"github.com/shopspring/decimal"
@@ -36,7 +34,6 @@ type creativeTaskRow struct {
 
 type creativePage struct {
 	Projects      []string
-	Appeals       []submission.Appeal
 	CSRF          string
 	ByTask        bool
 	CanViewWorks  bool
@@ -82,14 +79,12 @@ func (admin *admin) loadCreative(ctx *gin.Context, path string) (*creativePage, 
 		CanAward:      canCall(account, "POST /creative/works/:id/award"),
 	}
 	if page.CanCreate && path == creativeTasksRoute.Path {
-		names, err := admin.services.Client.TaskNumberCounter.Query().Where(tasknumbercounter.NameHasPrefix("project:")).Order(ent.Asc(tasknumbercounter.FieldName)).Select(tasknumbercounter.FieldName).Strings(ctx.Request.Context())
+		names, err := admin.services.ProjectNames(ctx.Request.Context())
 		if err != nil {
 			return nil, err
 		}
 
-		for _, name := range names {
-			page.Projects = append(page.Projects, strings.TrimPrefix(name, "project:"))
-		}
+		page.Projects = names
 	}
 
 	var err error

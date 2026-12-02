@@ -23,14 +23,10 @@ func (s *Service) ReviewAtRevision(ctx context.Context, actorID, id string, inpu
 			Revision: input.Revision,
 		},
 	}
-	return s.reviewAtRevisions(ctx, actorID, id, targets, input.Approved, input.Reason, false)
+	return s.ReviewAtRevisions(ctx, actorID, id, targets, input.Approved, input.Reason)
 }
 
 func (s *Service) ReviewAtRevisions(ctx context.Context, actorID, id string, targets []ReviewRevision, approved bool, reason string) error {
-	return s.reviewAtRevisions(ctx, actorID, id, targets, approved, reason, approved)
-}
-
-func (s *Service) reviewAtRevisions(ctx context.Context, actorID, id string, targets []ReviewRevision, approved bool, reason string, requireAllPending bool) error {
 	if len(targets) == 0 {
 		return app.Invalid("请选择发布平台")
 	}
@@ -72,7 +68,7 @@ func (s *Service) reviewAtRevisions(ctx context.Context, actorID, id string, tar
 			return false, app.WrapMissing(err)
 		}
 
-		if requireAllPending {
+		if approved {
 			unreviewed, err := tx.Submission.Query().
 				Where(
 					submission.AssignmentIDEQ(id),

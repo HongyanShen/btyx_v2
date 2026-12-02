@@ -11,6 +11,17 @@
   color: #655692; font-size: 24rpx; line-height: 52rpx;
 }
 .media-open::after { border: 0; }
+.materials .media-image, .materials .media-placeholder, .material-clip {
+  display: block; width: 100%; height: 174rpx; border-radius: 14rpx;
+}
+.material-tile { width: calc((100% - 24rpx) / 3); min-width: 0; }
+.materials .media-image { z-index: auto; }
+.material-clip { position: relative; overflow: hidden; background: #201c2b; }
+.material-play {
+  position: absolute; right: 8rpx; bottom: 8rpx; width: 42rpx; line-height: 42rpx;
+  border-radius: 50%; background: rgba(0,0,0,.65); color: white; font-size: 22rpx; text-align: center;
+}
+.materials .media-open { margin: 0 auto; }
 .media-grid .media-placeholder {
   display: flex; align-items: center; justify-content: center; margin: 0; padding: 0;
   color: #655692; font-size: 23rpx; line-height: 1.4;

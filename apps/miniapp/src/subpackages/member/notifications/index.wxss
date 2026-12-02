@@ -1,1 +1,62 @@
-/* subpackages/member/notifications/index.wxss */
+.messages {
+  padding: 24rpx 28rpx;
+}
+.message-tabs {
+  display: flex;
+  background: #ededf0;
+  border-radius: 24rpx;
+  padding: 8rpx;
+  margin-bottom: 24rpx;
+}
+.message-tab {
+  flex: 1;
+  text-align: center;
+  padding: 14rpx 0;
+  border-radius: 18rpx;
+  font-size: 26rpx;
+  color: #666;
+}
+.message-tab.selected {
+  background: #fff;
+  color: #8b82be;
+  font-weight: 700;
+}
+.message-item {
+  background: #fff;
+  border-radius: 24rpx;
+  padding: 20rpx 24rpx;
+  margin-bottom: 16rpx;
+}
+.message-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+  font-size: 28rpx;
+  font-weight: 700;
+}
+.unread-dot {
+  flex: none;
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: 50%;
+  background: #e8536b;
+}
+.message-copy {
+  margin-top: 8rpx;
+  color: #3b3568;
+  font-size: 26rpx;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+.message-meta {
+  color: #9d97b8;
+  font-size: 22rpx;
+  margin-top: 10rpx;
+}
+.message-empty {
+  padding: 80rpx 20rpx;
+  color: #9d97b8;
+  text-align: center;
+  font-size: 26rpx;
+}

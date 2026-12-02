@@ -22,6 +22,11 @@ test("a rejected application prefills its accounts and lets the owner reuse both
   };
   const submissions = [];
   const subscriptionReceipts = [];
+  let accountIssues = [];
+  let accountCheckUnavailable = false;
+  const checks = [];
+  let agreementReads = 0;
+  let lateIssues;
   let agreementUnavailable = false;
   let agreement = {
     id: "agreement-one",
@@ -41,7 +46,26 @@ test("a rejected application prefills its accounts and lets the owner reuse both
         return;
       }
 
+      if (url.endsWith("/tasks/today")) {
+        success({ statusCode: 200, data: { code: 0, data: { account_limit: 4, daily_limit: 2, price_fen: "1250" } } });
+        return;
+      }
+
+      if (url.endsWith("/enrollment/check-accounts")) {
+        checks.push(data);
+        if (accountCheckUnavailable) {
+          success({ statusCode: 503, data: { code: 503, msg: "平台数据暂时无法核实，请稍后重试", data: { issues: [
+            { platform: "dy", index: 0, message: "未找到该账号，请核对账号后再试" },
+            { platform: "xhs", index: 0, message: "平台数据暂时无法核实，请稍后重试" },
+          ] } } });
+          return;
+        }
+        success({ statusCode: 200, data: { code: 0, data: { issues: accountIssues } } });
+        return;
+      }
+
       if (url.endsWith("/agreement")) {
+        agreementReads++;
         if (agreementUnavailable) {
           success({
             statusCode: 409,
@@ -55,6 +79,10 @@ test("a rejected application prefills its accounts and lets the owner reuse both
       }
 
       if (method !== "GET") {
+        if (lateIssues) {
+          success({ statusCode: 409, data: { code: 409, msg: "该平台账号已经绑定", data: { issues: lateIssues } } });
+          return;
+        }
         submissions.push(data);
         if (data.agreement_id !== agreement.id) {
           success({
@@ -92,6 +120,10 @@ test("a rejected application prefills its accounts and lets the owner reuse both
   try {
     await page.load();
     assert.equal(page.data.rejected, true);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(page.data.dailyLimit, 2);
+    assert.equal(page.data.referencePrice, "12.50");
+    assert.equal(page.data.bothPlatformsPrice, "25.00");
     assert.equal(page.data.douyin, "douyin-owner");
     assert.equal(page.data.xhs, "");
     assert.equal(page.data.needsXiaohongshuNumber, true);
@@ -102,7 +134,7 @@ test("a rejected application prefills its accounts and lets the owner reuse both
 
     page.data.xhs = "https://www.xiaohongshu.com/user/profile/old";
     await page.submit();
-    assert.match(page.data.error, /请填写小红书号/);
+    assert.match(page.data.accountErrors.xhs[0], /请填写小红书号/);
     assert.equal(submissions.length, 0);
 
     page.data.xhs = "xhs_2026";
@@ -124,6 +156,24 @@ test("a rejected application prefills its accounts and lets the owner reuse both
     assert.match(page.data.error, /手机号/);
     assert.equal(page.data.agreementOpen, false);
     page.data.phone = "13800000000";
+    page.data.extraDy = ["missing"];
+    accountIssues = [{ platform: "dy", index: 1, message: "未找到该账号，请核对账号后再试" }];
+    await Promise.all([page.submit(), page.submit()]);
+    assert.deepEqual(checks, [{ platform_accounts: { dy: ["douyin-owner", "missing"], xhs: ["xhs_2026"] } }]);
+    assert.equal(agreementReads, 0);
+    assert.equal(page.data.agreementOpen, false);
+    assert.equal(page.data.accountErrors.dy[1], accountIssues[0].message);
+    page.removeAccount({ currentTarget: { dataset: { field: "extraDy", index: 0 } } });
+    assert.ok(!page.data.accountErrors.dy[1]);
+    accountIssues = [];
+    accountCheckUnavailable = true;
+    await page.submit();
+    assert.match(page.data.accountErrors.dy[0], /未找到/);
+    assert.match(page.data.accountErrors.xhs[0], /稍后重试/);
+    assert.equal(page.data.agreementOpen, false);
+    assert.equal(agreementReads, 0);
+    assert.equal(page.data.xhs, "xhs_2026");
+    accountCheckUnavailable = false;
     agreementUnavailable = true;
     const attempt = page.submit();
     assert.equal(page.data.agreementOpen, false);
@@ -144,6 +194,12 @@ test("a rejected application prefills its accounts and lets the owner reuse both
     assert.equal(submissions.length, 0);
     assert.equal(page.data.xhs, "xhs_2026");
 
+    await page.submit();
+    lateIssues = [{ platform: "xhs", index: 0, message: "该平台账号已经绑定" }];
+    await page.confirmEnrollment();
+    assert.equal(page.data.agreementOpen, false);
+    assert.equal(page.data.accountErrors.xhs[0], lateIssues[0].message);
+    lateIssues = null;
     await page.submit();
     agreement = { ...agreement, id: "agreement-two", body: "新版协议正文" };
     await page.confirmEnrollment();
@@ -167,7 +223,7 @@ test("a rejected application prefills its accounts and lets the owner reuse both
     assert.equal(submissions.length, 2);
     assert.equal(page.data.agreementOpen, false);
     assert.equal(page.data.user.status, "pending");
-    assert.equal(subscriptionReceipts.length, 2);
+    assert.equal(subscriptionReceipts.length, 3);
     for (const receipt of subscriptionReceipts) {
       assert.equal(receipt.scene, "enrollment");
       assert.equal(receipt.choices[0].template_id, "lRpXa_GcSSdTfsMcNX1vl4fC9jCsvAiQSr_fjp66nls");
@@ -176,4 +232,15 @@ test("a rejected application prefills its accounts and lets the owner reuse both
   } finally {
     delete global.wx;
   }
+});
+
+test("营销分发账号先进入报名页，通过后可从报名页管理账号", () => {
+  const { readFileSync } = require("node:fs");
+  const { join } = require("node:path");
+  const me = readFileSync(join(__dirname, "../src/pages/me/index.wxml"), "utf8");
+  const form = readFileSync(join(__dirname, "../src/subpackages/member/enrollment/index.wxml"), "utf8");
+  const card = me.match(/<navigator[^>]+marketing-accounts[^>]*>/)?.[0];
+  assert.ok(card && card.includes('url="/subpackages/member/enrollment/index"'));
+  assert.match(form, /url="\/subpackages\/member\/accounts\/index"/);
+  assert.match(form, /你已经完成实名认证，不用再传/);
 });

@@ -52,6 +52,20 @@ func (_c *TrafficAppealCreate) SetNillableUpdatedAt(v *time.Time) *TrafficAppeal
 	return _c
 }
 
+// SetSettlementException sets the "settlement_exception" field.
+func (_c *TrafficAppealCreate) SetSettlementException(v bool) *TrafficAppealCreate {
+	_c.mutation.SetSettlementException(v)
+	return _c
+}
+
+// SetNillableSettlementException sets the "settlement_exception" field if the given value is not nil.
+func (_c *TrafficAppealCreate) SetNillableSettlementException(v *bool) *TrafficAppealCreate {
+	if v != nil {
+		_c.SetSettlementException(*v)
+	}
+	return _c
+}
+
 // SetSubmissionID sets the "submission_id" field.
 func (_c *TrafficAppealCreate) SetSubmissionID(v string) *TrafficAppealCreate {
 	_c.mutation.SetSubmissionID(v)
@@ -217,6 +231,10 @@ func (_c *TrafficAppealCreate) defaults() {
 		v := trafficappeal.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
+	if _, ok := _c.mutation.SettlementException(); !ok {
+		v := trafficappeal.DefaultSettlementException
+		_c.mutation.SetSettlementException(v)
+	}
 	if _, ok := _c.mutation.CreativeWorkID(); !ok {
 		v := trafficappeal.DefaultCreativeWorkID
 		_c.mutation.SetCreativeWorkID(v)
@@ -250,6 +268,9 @@ func (_c *TrafficAppealCreate) check() error {
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		return &ValidationError{Name: "updated_at", err: errors.New(`ent: missing required field "TrafficAppeal.updated_at"`)}
+	}
+	if _, ok := _c.mutation.SettlementException(); !ok {
+		return &ValidationError{Name: "settlement_exception", err: errors.New(`ent: missing required field "TrafficAppeal.settlement_exception"`)}
 	}
 	if _, ok := _c.mutation.SubmissionID(); !ok {
 		return &ValidationError{Name: "submission_id", err: errors.New(`ent: missing required field "TrafficAppeal.submission_id"`)}
@@ -331,6 +352,10 @@ func (_c *TrafficAppealCreate) createSpec() (*TrafficAppeal, *sqlgraph.CreateSpe
 	if value, ok := _c.mutation.UpdatedAt(); ok {
 		_spec.SetField(trafficappeal.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
+	}
+	if value, ok := _c.mutation.SettlementException(); ok {
+		_spec.SetField(trafficappeal.FieldSettlementException, field.TypeBool, value)
+		_node.SettlementException = value
 	}
 	if value, ok := _c.mutation.SubmissionID(); ok {
 		_spec.SetField(trafficappeal.FieldSubmissionID, field.TypeString, value)
@@ -433,6 +458,18 @@ func (u *TrafficAppealUpsert) SetUpdatedAt(v time.Time) *TrafficAppealUpsert {
 // UpdateUpdatedAt sets the "updated_at" field to the value that was provided on create.
 func (u *TrafficAppealUpsert) UpdateUpdatedAt() *TrafficAppealUpsert {
 	u.SetExcluded(trafficappeal.FieldUpdatedAt)
+	return u
+}
+
+// SetSettlementException sets the "settlement_exception" field.
+func (u *TrafficAppealUpsert) SetSettlementException(v bool) *TrafficAppealUpsert {
+	u.Set(trafficappeal.FieldSettlementException, v)
+	return u
+}
+
+// UpdateSettlementException sets the "settlement_exception" field to the value that was provided on create.
+func (u *TrafficAppealUpsert) UpdateSettlementException() *TrafficAppealUpsert {
+	u.SetExcluded(trafficappeal.FieldSettlementException)
 	return u
 }
 
@@ -555,6 +592,20 @@ func (u *TrafficAppealUpsertOne) SetUpdatedAt(v time.Time) *TrafficAppealUpsertO
 func (u *TrafficAppealUpsertOne) UpdateUpdatedAt() *TrafficAppealUpsertOne {
 	return u.Update(func(s *TrafficAppealUpsert) {
 		s.UpdateUpdatedAt()
+	})
+}
+
+// SetSettlementException sets the "settlement_exception" field.
+func (u *TrafficAppealUpsertOne) SetSettlementException(v bool) *TrafficAppealUpsertOne {
+	return u.Update(func(s *TrafficAppealUpsert) {
+		s.SetSettlementException(v)
+	})
+}
+
+// UpdateSettlementException sets the "settlement_exception" field to the value that was provided on create.
+func (u *TrafficAppealUpsertOne) UpdateSettlementException() *TrafficAppealUpsertOne {
+	return u.Update(func(s *TrafficAppealUpsert) {
+		s.UpdateSettlementException()
 	})
 }
 
@@ -850,6 +901,20 @@ func (u *TrafficAppealUpsertBulk) SetUpdatedAt(v time.Time) *TrafficAppealUpsert
 func (u *TrafficAppealUpsertBulk) UpdateUpdatedAt() *TrafficAppealUpsertBulk {
 	return u.Update(func(s *TrafficAppealUpsert) {
 		s.UpdateUpdatedAt()
+	})
+}
+
+// SetSettlementException sets the "settlement_exception" field.
+func (u *TrafficAppealUpsertBulk) SetSettlementException(v bool) *TrafficAppealUpsertBulk {
+	return u.Update(func(s *TrafficAppealUpsert) {
+		s.SetSettlementException(v)
+	})
+}
+
+// UpdateSettlementException sets the "settlement_exception" field to the value that was provided on create.
+func (u *TrafficAppealUpsertBulk) UpdateSettlementException() *TrafficAppealUpsertBulk {
+	return u.Update(func(s *TrafficAppealUpsert) {
+		s.UpdateSettlementException()
 	})
 }
 

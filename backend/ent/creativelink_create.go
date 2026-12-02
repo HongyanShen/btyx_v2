@@ -134,6 +134,48 @@ func (_c *CreativeLinkCreate) SetNillablePublishedAt(v *time.Time) *CreativeLink
 	return _c
 }
 
+// SetGuestCheckedAt sets the "guest_checked_at" field.
+func (_c *CreativeLinkCreate) SetGuestCheckedAt(v time.Time) *CreativeLinkCreate {
+	_c.mutation.SetGuestCheckedAt(v)
+	return _c
+}
+
+// SetNillableGuestCheckedAt sets the "guest_checked_at" field if the given value is not nil.
+func (_c *CreativeLinkCreate) SetNillableGuestCheckedAt(v *time.Time) *CreativeLinkCreate {
+	if v != nil {
+		_c.SetGuestCheckedAt(*v)
+	}
+	return _c
+}
+
+// SetExceptionAt sets the "exception_at" field.
+func (_c *CreativeLinkCreate) SetExceptionAt(v time.Time) *CreativeLinkCreate {
+	_c.mutation.SetExceptionAt(v)
+	return _c
+}
+
+// SetNillableExceptionAt sets the "exception_at" field if the given value is not nil.
+func (_c *CreativeLinkCreate) SetNillableExceptionAt(v *time.Time) *CreativeLinkCreate {
+	if v != nil {
+		_c.SetExceptionAt(*v)
+	}
+	return _c
+}
+
+// SetVisibility sets the "visibility" field.
+func (_c *CreativeLinkCreate) SetVisibility(v enum.Visibility) *CreativeLinkCreate {
+	_c.mutation.SetVisibility(v)
+	return _c
+}
+
+// SetNillableVisibility sets the "visibility" field if the given value is not nil.
+func (_c *CreativeLinkCreate) SetNillableVisibility(v *enum.Visibility) *CreativeLinkCreate {
+	if v != nil {
+		_c.SetVisibility(*v)
+	}
+	return _c
+}
+
 // SetURL sets the "url" field.
 func (_c *CreativeLinkCreate) SetURL(v string) *CreativeLinkCreate {
 	_c.mutation.SetURL(v)
@@ -239,6 +281,10 @@ func (_c *CreativeLinkCreate) defaults() {
 		v := creativelink.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
+	if _, ok := _c.mutation.Visibility(); !ok {
+		v := creativelink.DefaultVisibility
+		_c.mutation.SetVisibility(v)
+	}
 	if _, ok := _c.mutation.Screenshot(); !ok {
 		v := creativelink.DefaultScreenshot
 		_c.mutation.SetScreenshot(v)
@@ -270,6 +316,14 @@ func (_c *CreativeLinkCreate) check() error {
 	if v, ok := _c.mutation.Platform(); ok {
 		if err := creativelink.PlatformValidator(v); err != nil {
 			return &ValidationError{Name: "platform", err: fmt.Errorf(`ent: validator failed for field "CreativeLink.platform": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.Visibility(); !ok {
+		return &ValidationError{Name: "visibility", err: errors.New(`ent: missing required field "CreativeLink.visibility"`)}
+	}
+	if v, ok := _c.mutation.Visibility(); ok {
+		if err := creativelink.VisibilityValidator(v); err != nil {
+			return &ValidationError{Name: "visibility", err: fmt.Errorf(`ent: validator failed for field "CreativeLink.visibility": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.URL(); !ok {
@@ -362,6 +416,18 @@ func (_c *CreativeLinkCreate) createSpec() (*CreativeLink, *sqlgraph.CreateSpec)
 	if value, ok := _c.mutation.PublishedAt(); ok {
 		_spec.SetField(creativelink.FieldPublishedAt, field.TypeTime, value)
 		_node.PublishedAt = &value
+	}
+	if value, ok := _c.mutation.GuestCheckedAt(); ok {
+		_spec.SetField(creativelink.FieldGuestCheckedAt, field.TypeTime, value)
+		_node.GuestCheckedAt = &value
+	}
+	if value, ok := _c.mutation.ExceptionAt(); ok {
+		_spec.SetField(creativelink.FieldExceptionAt, field.TypeTime, value)
+		_node.ExceptionAt = &value
+	}
+	if value, ok := _c.mutation.Visibility(); ok {
+		_spec.SetField(creativelink.FieldVisibility, field.TypeEnum, value)
+		_node.Visibility = value
 	}
 	if value, ok := _c.mutation.URL(); ok {
 		_spec.SetField(creativelink.FieldURL, field.TypeString, value)
@@ -572,6 +638,54 @@ func (u *CreativeLinkUpsert) UpdatePublishedAt() *CreativeLinkUpsert {
 // ClearPublishedAt clears the value of the "published_at" field.
 func (u *CreativeLinkUpsert) ClearPublishedAt() *CreativeLinkUpsert {
 	u.SetNull(creativelink.FieldPublishedAt)
+	return u
+}
+
+// SetGuestCheckedAt sets the "guest_checked_at" field.
+func (u *CreativeLinkUpsert) SetGuestCheckedAt(v time.Time) *CreativeLinkUpsert {
+	u.Set(creativelink.FieldGuestCheckedAt, v)
+	return u
+}
+
+// UpdateGuestCheckedAt sets the "guest_checked_at" field to the value that was provided on create.
+func (u *CreativeLinkUpsert) UpdateGuestCheckedAt() *CreativeLinkUpsert {
+	u.SetExcluded(creativelink.FieldGuestCheckedAt)
+	return u
+}
+
+// ClearGuestCheckedAt clears the value of the "guest_checked_at" field.
+func (u *CreativeLinkUpsert) ClearGuestCheckedAt() *CreativeLinkUpsert {
+	u.SetNull(creativelink.FieldGuestCheckedAt)
+	return u
+}
+
+// SetExceptionAt sets the "exception_at" field.
+func (u *CreativeLinkUpsert) SetExceptionAt(v time.Time) *CreativeLinkUpsert {
+	u.Set(creativelink.FieldExceptionAt, v)
+	return u
+}
+
+// UpdateExceptionAt sets the "exception_at" field to the value that was provided on create.
+func (u *CreativeLinkUpsert) UpdateExceptionAt() *CreativeLinkUpsert {
+	u.SetExcluded(creativelink.FieldExceptionAt)
+	return u
+}
+
+// ClearExceptionAt clears the value of the "exception_at" field.
+func (u *CreativeLinkUpsert) ClearExceptionAt() *CreativeLinkUpsert {
+	u.SetNull(creativelink.FieldExceptionAt)
+	return u
+}
+
+// SetVisibility sets the "visibility" field.
+func (u *CreativeLinkUpsert) SetVisibility(v enum.Visibility) *CreativeLinkUpsert {
+	u.Set(creativelink.FieldVisibility, v)
+	return u
+}
+
+// UpdateVisibility sets the "visibility" field to the value that was provided on create.
+func (u *CreativeLinkUpsert) UpdateVisibility() *CreativeLinkUpsert {
+	u.SetExcluded(creativelink.FieldVisibility)
 	return u
 }
 
@@ -851,6 +965,62 @@ func (u *CreativeLinkUpsertOne) UpdatePublishedAt() *CreativeLinkUpsertOne {
 func (u *CreativeLinkUpsertOne) ClearPublishedAt() *CreativeLinkUpsertOne {
 	return u.Update(func(s *CreativeLinkUpsert) {
 		s.ClearPublishedAt()
+	})
+}
+
+// SetGuestCheckedAt sets the "guest_checked_at" field.
+func (u *CreativeLinkUpsertOne) SetGuestCheckedAt(v time.Time) *CreativeLinkUpsertOne {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.SetGuestCheckedAt(v)
+	})
+}
+
+// UpdateGuestCheckedAt sets the "guest_checked_at" field to the value that was provided on create.
+func (u *CreativeLinkUpsertOne) UpdateGuestCheckedAt() *CreativeLinkUpsertOne {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.UpdateGuestCheckedAt()
+	})
+}
+
+// ClearGuestCheckedAt clears the value of the "guest_checked_at" field.
+func (u *CreativeLinkUpsertOne) ClearGuestCheckedAt() *CreativeLinkUpsertOne {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.ClearGuestCheckedAt()
+	})
+}
+
+// SetExceptionAt sets the "exception_at" field.
+func (u *CreativeLinkUpsertOne) SetExceptionAt(v time.Time) *CreativeLinkUpsertOne {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.SetExceptionAt(v)
+	})
+}
+
+// UpdateExceptionAt sets the "exception_at" field to the value that was provided on create.
+func (u *CreativeLinkUpsertOne) UpdateExceptionAt() *CreativeLinkUpsertOne {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.UpdateExceptionAt()
+	})
+}
+
+// ClearExceptionAt clears the value of the "exception_at" field.
+func (u *CreativeLinkUpsertOne) ClearExceptionAt() *CreativeLinkUpsertOne {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.ClearExceptionAt()
+	})
+}
+
+// SetVisibility sets the "visibility" field.
+func (u *CreativeLinkUpsertOne) SetVisibility(v enum.Visibility) *CreativeLinkUpsertOne {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.SetVisibility(v)
+	})
+}
+
+// UpdateVisibility sets the "visibility" field to the value that was provided on create.
+func (u *CreativeLinkUpsertOne) UpdateVisibility() *CreativeLinkUpsertOne {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.UpdateVisibility()
 	})
 }
 
@@ -1307,6 +1477,62 @@ func (u *CreativeLinkUpsertBulk) UpdatePublishedAt() *CreativeLinkUpsertBulk {
 func (u *CreativeLinkUpsertBulk) ClearPublishedAt() *CreativeLinkUpsertBulk {
 	return u.Update(func(s *CreativeLinkUpsert) {
 		s.ClearPublishedAt()
+	})
+}
+
+// SetGuestCheckedAt sets the "guest_checked_at" field.
+func (u *CreativeLinkUpsertBulk) SetGuestCheckedAt(v time.Time) *CreativeLinkUpsertBulk {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.SetGuestCheckedAt(v)
+	})
+}
+
+// UpdateGuestCheckedAt sets the "guest_checked_at" field to the value that was provided on create.
+func (u *CreativeLinkUpsertBulk) UpdateGuestCheckedAt() *CreativeLinkUpsertBulk {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.UpdateGuestCheckedAt()
+	})
+}
+
+// ClearGuestCheckedAt clears the value of the "guest_checked_at" field.
+func (u *CreativeLinkUpsertBulk) ClearGuestCheckedAt() *CreativeLinkUpsertBulk {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.ClearGuestCheckedAt()
+	})
+}
+
+// SetExceptionAt sets the "exception_at" field.
+func (u *CreativeLinkUpsertBulk) SetExceptionAt(v time.Time) *CreativeLinkUpsertBulk {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.SetExceptionAt(v)
+	})
+}
+
+// UpdateExceptionAt sets the "exception_at" field to the value that was provided on create.
+func (u *CreativeLinkUpsertBulk) UpdateExceptionAt() *CreativeLinkUpsertBulk {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.UpdateExceptionAt()
+	})
+}
+
+// ClearExceptionAt clears the value of the "exception_at" field.
+func (u *CreativeLinkUpsertBulk) ClearExceptionAt() *CreativeLinkUpsertBulk {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.ClearExceptionAt()
+	})
+}
+
+// SetVisibility sets the "visibility" field.
+func (u *CreativeLinkUpsertBulk) SetVisibility(v enum.Visibility) *CreativeLinkUpsertBulk {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.SetVisibility(v)
+	})
+}
+
+// UpdateVisibility sets the "visibility" field to the value that was provided on create.
+func (u *CreativeLinkUpsertBulk) UpdateVisibility() *CreativeLinkUpsertBulk {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.UpdateVisibility()
 	})
 }
 

@@ -53,7 +53,10 @@ type PublishedLink struct {
 }
 
 type Link struct {
-	AuthorAccountID string `json:"author_account_id,omitempty"`
+	ID              string          `json:"id"`
+	Visibility      enum.Visibility `json:"visibility"`
+	ExceptionAt     *time.Time      `json:"exception_at,omitempty"`
+	AuthorAccountID string          `json:"author_account_id,omitempty"`
 	PublishedLink
 	Likes *int `json:"likes"`
 }
@@ -107,6 +110,8 @@ type LinksInput struct {
 }
 
 type Catalog struct {
+	AppealDays               int       `json:"appeal_days"`
+	SettlementExceptionTip   string    `json:"settlement_exception_tip"`
 	AllowMixedClaims         bool      `json:"allow_mixed_claims"`
 	ClaimedDistributionToday bool      `json:"claimed_distribution_today"`
 	Tasks                    []TaskDTO `json:"tasks"`

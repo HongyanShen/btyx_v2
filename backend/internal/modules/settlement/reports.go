@@ -5,6 +5,7 @@ import (
 	"baituber.cn/yanxuan/v2/internal/platform/app"
 	"context"
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"github.com/shopspring/decimal"
 	"strconv"
@@ -17,15 +18,46 @@ type PlaybackEvidence struct {
 	Screenshot string `json:"screenshot"`
 }
 
+type Publication struct {
+	Date      string
+	Project   string
+	Code      string
+	Title     string
+	Kind      string
+	Publisher string
+	Platform  string
+	Format    string
+	URL       string
+	Plays     string
+	Likes     string
+	Comments  string
+	Favorites string
+	Source    string
+	Evidence  PlaybackEvidence
+}
+
+type PublicationTotals struct {
+	Works              int
+	Platforms          int
+	AwaitingScreenshot int
+	Douyin             int64
+	Xiaohongshu        int64
+	Likes              int64
+	Comments           int64
+	Favorites          int64
+}
+
 type WeeklyReport struct {
-	Evidence []PlaybackEvidence `json:"-"`
-	Overview string             `json:"overview,omitempty"`
-	Title    string             `json:"title"`
-	Start    string             `json:"start"`
-	End      string             `json:"end"`
-	Headers  []string           `json:"headers"`
-	Rows     [][]string         `json:"rows"`
-	Total    string             `json:"total,omitempty"`
+	laborEntries []laborEntry
+	Publications []Publication     `json:"-"`
+	Metrics      PublicationTotals `json:"-"`
+	Overview     string            `json:"overview,omitempty"`
+	Title        string            `json:"title"`
+	Start        string            `json:"start"`
+	End          string            `json:"end"`
+	Headers      []string          `json:"headers"`
+	Rows         [][]string        `json:"rows"`
+	Total        string            `json:"total,omitempty"`
 }
 
 func reportWeek(date string, now time.Time) (time.Time, time.Time, error) {
@@ -44,13 +76,20 @@ func reportWeek(date string, now time.Time) (time.Time, time.Time, error) {
 }
 
 type laborEntry struct {
-	member, project, code, name, document, phone, day, urls, kind, posting, work string
-	amount                                                                       decimal.Decimal
+	member, project, code, name, document, phone, day, kind, posting, work string
+	links                                                                  []laborPublication
+	amount                                                                 decimal.Decimal
+}
+
+type laborPublication struct {
+	Day string `json:"day"`
+	URL string `json:"url"`
 }
 
 const laborQuery = `
 WITH fees AS (
- SELECT a.user_id,v.project,t.project_code,a.id AS work,COALESCE(s.published_at,s.created_at) AS published,s.url,
+ SELECT a.user_id,v.project,t.project_code,a.id AS work,COALESCE(s.published_at,s.created_at) AS published,
+ json_build_array(json_build_object('url',s.url,'day',to_char(COALESCE(s.published_at,s.created_at) AT TIME ZONE 'Asia/Shanghai','YYYY-MM-DD'))) AS links,
  '分发费' AS kind,COALESCE(l.amount_fen,a.price_fen) AS amount,(s.settlement_id <> '') AS credited,s.id
  FROM submissions s JOIN assignments a ON a.id=s.assignment_id JOIN task_versions v ON v.id=a.version_id
  LEFT JOIN tasks t ON t.id=a.task_id AND NOT t.deleted LEFT JOIN settlement_lines l ON l.submission_id=s.id
@@ -59,12 +98,13 @@ WITH fees AS (
  UNION ALL
  SELECT e.user_id,t.project,t.project_code,w.id,
  COALESCE((SELECT min(COALESCE(link.published_at,link.created_at)) FROM creative_links link WHERE link.work_id=w.id),w.created_at),
- (SELECT string_agg(url,chr(10) ORDER BY platform) FROM creative_links WHERE work_id=w.id),
+ (SELECT json_agg(json_build_object('url',url,'day',to_char(COALESCE(published_at,created_at) AT TIME ZONE 'Asia/Shanghai','YYYY-MM-DD')) ORDER BY platform)
+  FROM creative_links WHERE work_id=w.id),
  CASE WHEN e.likes_reward THEN '点赞奖励' ELSE '创作费' END,e.amount_fen,(e.batch_id<>''),e.id
  FROM creative_earnings e JOIN creative_works w ON w.id=e.work_id JOIN creative_tasks t ON t.id=w.task_id
- WHERE e.eligible_at >= $3 AND e.eligible_at < $4 AND e.amount_fen>0
+ WHERE (e.batch_id<>'' OR NOT EXISTS (SELECT 1 FROM creative_links ck WHERE ck.work_id=e.work_id AND ck.visibility IN ('unknown','unavailable'))) AND e.eligible_at >= $3 AND e.eligible_at < $4 AND e.amount_fen>0
 )
-SELECT f.user_id,f.project,COALESCE(f.project_code,''),f.work,f.published,COALESCE(f.url,''),f.kind,f.amount,f.credited,
+SELECT f.user_id,f.project,COALESCE(f.project_code,''),f.work,f.published,COALESCE(f.links,'[]'::json),f.kind,f.amount,f.credited,
  COALESCE(v.name_cipher,''),COALESCE(v.identity_cipher,''),COALESCE(NULLIF(en.contact_phone_cipher,''),v.contact_phone_cipher,'')
 FROM fees f LEFT JOIN user_verifications v ON v.user_id=f.user_id AND v.verified_at IS NOT NULL
 LEFT JOIN user_enrollments en ON en.user_id=f.user_id AND en.is_current AND en.status='approved'
@@ -89,7 +129,12 @@ func (s *Service) LaborReport(ctx context.Context, date, filter string, includeP
 		var published time.Time
 		var credited bool
 		var name, document, phone string
-		if err := rows.Scan(&fee.member, &fee.project, &fee.code, &fee.work, &published, &fee.urls, &fee.kind, &fee.amount, &credited, &name, &document, &phone); err != nil {
+		var links []byte
+		if err := rows.Scan(&fee.member, &fee.project, &fee.code, &fee.work, &published, &links, &fee.kind, &fee.amount, &credited, &name, &document, &phone); err != nil {
+			return WeeklyReport{}, err
+		}
+
+		if err := json.Unmarshal(links, &fee.links); err != nil {
 			return WeeklyReport{}, err
 		}
 
@@ -117,10 +162,15 @@ func (s *Service) LaborReport(ctx context.Context, date, filter string, includeP
 }
 
 func laborTable(entries []laborEntry) WeeklyReport {
+	if entries == nil {
+		entries = []laborEntry{}
+	}
+
 	report := WeeklyReport{
-		Title:   "每周应付劳务报表",
-		Headers: []string{"项目", "艺人", "任务编号", "姓名", "身份证号", "联系电话", "分发费（元）", "创作费（元）", "点赞奖励（元）", "任务条数", "应付合计（元）"},
-		Rows:    [][]string{},
+		laborEntries: entries,
+		Title:        "每周应付劳务报表",
+		Headers:      []string{"项目", "艺人", "任务编号", "姓名", "身份证号", "联系电话", "分发费（元）", "创作费（元）", "点赞奖励（元）", "任务条数", "应付合计（元）"},
+		Rows:         [][]string{},
 	}
 	type group struct {
 		entries []laborEntry
@@ -163,7 +213,12 @@ func laborTable(entries []laborEntry) WeeklyReport {
 		d, c, l := g.amounts["分发费"], g.amounts["创作费"], g.amounts["点赞奖励"]
 		row := []string{f.project, f.project, f.code, f.name, f.document, f.phone, d.Shift(-2).StringFixed(2), c.Shift(-2).StringFixed(2), l.Shift(-2).StringFixed(2), strconv.Itoa(len(g.works)), d.Add(c).Add(l).Shift(-2).StringFixed(2)}
 		for _, entry := range g.entries {
-			row = append(row, entry.day, entry.urls, entry.kind, entry.amount.Shift(-2).StringFixed(2), entry.posting)
+			var urls []string
+			for _, link := range entry.links {
+				urls = append(urls, link.URL)
+			}
+
+			row = append(row, entry.day, strings.Join(urls, "\n"), entry.kind, entry.amount.Shift(-2).StringFixed(2), entry.posting)
 		}
 
 		report.Rows = append(report.Rows, row)
@@ -210,7 +265,7 @@ func (s *Service) StatisticsReport(ctx context.Context, date, filter string) (We
 		Rows:    [][]string{},
 	}
 	works := map[string]bool{}
-	var totals [5]int64
+	totals := &report.Metrics
 	for rows.Next() {
 		var project, code, title, kind, platform, link string
 		var likes, comments, favorites, plays sql.NullInt64
@@ -246,28 +301,47 @@ func (s *Service) StatisticsReport(ctx context.Context, date, filter string) (We
 		}
 
 		works[work] = true
-		totals[0] += likes.Int64
-		totals[1] += comments.Int64
-		totals[2] += favorites.Int64
+		totals.Likes += likes.Int64
+		totals.Comments += comments.Int64
+		totals.Favorites += favorites.Int64
 		if platform == "dy" {
-			totals[3] += plays.Int64
+			totals.Douyin += plays.Int64
 		} else {
-			totals[4] += plays.Int64
+			totals.Xiaohongshu += plays.Int64
 		}
 
-		evidence := PlaybackEvidence{}
+		evidence := PlaybackEvidence{Screenshot: shot}
 		if kind == "分发任务" {
-			evidence = PlaybackEvidence{
-				ID:         id,
-				Screenshot: shot,
-			}
+			evidence.ID = id
 		}
 
-		report.Evidence = append(report.Evidence, evidence)
+		if shot == "" && !plays.Valid {
+			totals.AwaitingScreenshot++
+		}
+
+		report.Publications = append(report.Publications, Publication{
+			Date:      app.BusinessDay(published),
+			Project:   project,
+			Code:      code,
+			Title:     title,
+			Kind:      kind,
+			Publisher: nickname,
+			Platform:  name,
+			Format:    form,
+			URL:       link,
+			Plays:     countText(plays),
+			Likes:     countText(likes),
+			Comments:  countText(comments),
+			Favorites: countText(favorites),
+			Source:    playSource,
+			Evidence:  evidence,
+		})
 		report.Rows = append(report.Rows, []string{project, code, title, kind, nickname, name, form, "外部分发", app.BusinessDay(published), link, countText(likes), countText(comments), countText(favorites), countText(plays), source, playSource})
 	}
 
-	report.Overview = fmt.Sprintf("发布 %d 条 · 平台记录 %d 条 · 抖音播放 %d · 小红书浏览 %d · 点赞 %d · 评论 %d · 收藏 %d", len(works), len(report.Rows), totals[3], totals[4], totals[0], totals[1], totals[2])
+	totals.Works = len(works)
+	totals.Platforms = len(report.Rows)
+	report.Overview = fmt.Sprintf("发布 %d 条 · 平台记录 %d 条 · 抖音播放 %d · 小红书浏览 %d · 点赞 %d · 评论 %d · 收藏 %d", len(works), len(report.Rows), totals.Douyin, totals.Xiaohongshu, totals.Likes, totals.Comments, totals.Favorites)
 	return report, rows.Err()
 }
 

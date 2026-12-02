@@ -105,6 +105,16 @@ func PublishedAt(v time.Time) predicate.CreativeLink {
 	return predicate.CreativeLink(sql.FieldEQ(FieldPublishedAt, v))
 }
 
+// GuestCheckedAt applies equality check predicate on the "guest_checked_at" field. It's identical to GuestCheckedAtEQ.
+func GuestCheckedAt(v time.Time) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldEQ(FieldGuestCheckedAt, v))
+}
+
+// ExceptionAt applies equality check predicate on the "exception_at" field. It's identical to ExceptionAtEQ.
+func ExceptionAt(v time.Time) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldEQ(FieldExceptionAt, v))
+}
+
 // URL applies equality check predicate on the "url" field. It's identical to URLEQ.
 func URL(v string) predicate.CreativeLink {
 	return predicate.CreativeLink(sql.FieldEQ(FieldURL, v))
@@ -573,6 +583,136 @@ func PublishedAtIsNil() predicate.CreativeLink {
 // PublishedAtNotNil applies the NotNil predicate on the "published_at" field.
 func PublishedAtNotNil() predicate.CreativeLink {
 	return predicate.CreativeLink(sql.FieldNotNull(FieldPublishedAt))
+}
+
+// GuestCheckedAtEQ applies the EQ predicate on the "guest_checked_at" field.
+func GuestCheckedAtEQ(v time.Time) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldEQ(FieldGuestCheckedAt, v))
+}
+
+// GuestCheckedAtNEQ applies the NEQ predicate on the "guest_checked_at" field.
+func GuestCheckedAtNEQ(v time.Time) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldNEQ(FieldGuestCheckedAt, v))
+}
+
+// GuestCheckedAtIn applies the In predicate on the "guest_checked_at" field.
+func GuestCheckedAtIn(vs ...time.Time) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldIn(FieldGuestCheckedAt, vs...))
+}
+
+// GuestCheckedAtNotIn applies the NotIn predicate on the "guest_checked_at" field.
+func GuestCheckedAtNotIn(vs ...time.Time) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldNotIn(FieldGuestCheckedAt, vs...))
+}
+
+// GuestCheckedAtGT applies the GT predicate on the "guest_checked_at" field.
+func GuestCheckedAtGT(v time.Time) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldGT(FieldGuestCheckedAt, v))
+}
+
+// GuestCheckedAtGTE applies the GTE predicate on the "guest_checked_at" field.
+func GuestCheckedAtGTE(v time.Time) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldGTE(FieldGuestCheckedAt, v))
+}
+
+// GuestCheckedAtLT applies the LT predicate on the "guest_checked_at" field.
+func GuestCheckedAtLT(v time.Time) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldLT(FieldGuestCheckedAt, v))
+}
+
+// GuestCheckedAtLTE applies the LTE predicate on the "guest_checked_at" field.
+func GuestCheckedAtLTE(v time.Time) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldLTE(FieldGuestCheckedAt, v))
+}
+
+// GuestCheckedAtIsNil applies the IsNil predicate on the "guest_checked_at" field.
+func GuestCheckedAtIsNil() predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldIsNull(FieldGuestCheckedAt))
+}
+
+// GuestCheckedAtNotNil applies the NotNil predicate on the "guest_checked_at" field.
+func GuestCheckedAtNotNil() predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldNotNull(FieldGuestCheckedAt))
+}
+
+// ExceptionAtEQ applies the EQ predicate on the "exception_at" field.
+func ExceptionAtEQ(v time.Time) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldEQ(FieldExceptionAt, v))
+}
+
+// ExceptionAtNEQ applies the NEQ predicate on the "exception_at" field.
+func ExceptionAtNEQ(v time.Time) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldNEQ(FieldExceptionAt, v))
+}
+
+// ExceptionAtIn applies the In predicate on the "exception_at" field.
+func ExceptionAtIn(vs ...time.Time) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldIn(FieldExceptionAt, vs...))
+}
+
+// ExceptionAtNotIn applies the NotIn predicate on the "exception_at" field.
+func ExceptionAtNotIn(vs ...time.Time) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldNotIn(FieldExceptionAt, vs...))
+}
+
+// ExceptionAtGT applies the GT predicate on the "exception_at" field.
+func ExceptionAtGT(v time.Time) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldGT(FieldExceptionAt, v))
+}
+
+// ExceptionAtGTE applies the GTE predicate on the "exception_at" field.
+func ExceptionAtGTE(v time.Time) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldGTE(FieldExceptionAt, v))
+}
+
+// ExceptionAtLT applies the LT predicate on the "exception_at" field.
+func ExceptionAtLT(v time.Time) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldLT(FieldExceptionAt, v))
+}
+
+// ExceptionAtLTE applies the LTE predicate on the "exception_at" field.
+func ExceptionAtLTE(v time.Time) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldLTE(FieldExceptionAt, v))
+}
+
+// ExceptionAtIsNil applies the IsNil predicate on the "exception_at" field.
+func ExceptionAtIsNil() predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldIsNull(FieldExceptionAt))
+}
+
+// ExceptionAtNotNil applies the NotNil predicate on the "exception_at" field.
+func ExceptionAtNotNil() predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldNotNull(FieldExceptionAt))
+}
+
+// VisibilityEQ applies the EQ predicate on the "visibility" field.
+func VisibilityEQ(v enum.Visibility) predicate.CreativeLink {
+	vc := v
+	return predicate.CreativeLink(sql.FieldEQ(FieldVisibility, vc))
+}
+
+// VisibilityNEQ applies the NEQ predicate on the "visibility" field.
+func VisibilityNEQ(v enum.Visibility) predicate.CreativeLink {
+	vc := v
+	return predicate.CreativeLink(sql.FieldNEQ(FieldVisibility, vc))
+}
+
+// VisibilityIn applies the In predicate on the "visibility" field.
+func VisibilityIn(vs ...enum.Visibility) predicate.CreativeLink {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.CreativeLink(sql.FieldIn(FieldVisibility, v...))
+}
+
+// VisibilityNotIn applies the NotIn predicate on the "visibility" field.
+func VisibilityNotIn(vs ...enum.Visibility) predicate.CreativeLink {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.CreativeLink(sql.FieldNotIn(FieldVisibility, v...))
 }
 
 // URLEQ applies the EQ predicate on the "url" field.

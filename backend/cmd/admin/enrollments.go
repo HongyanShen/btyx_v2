@@ -2,7 +2,7 @@ package main
 
 import (
 	"baituber.cn/yanxuan/v2/ent"
-	"baituber.cn/yanxuan/v2/ent/distributionaccount"
+	"baituber.cn/yanxuan/v2/ent/userenrollment"
 	"net/http"
 	"net/url"
 	"slices"
@@ -64,7 +64,8 @@ type enrollmentView struct {
 }
 
 type enrollmentDialog struct {
-	AccountRows     []*ent.DistributionAccount
+	Profile         *applicantProfile
+	PreviousReason  string
 	Row             enrollmentView
 	Mode            string
 	Title           string
@@ -400,6 +401,14 @@ func (admin *admin) openEnrollmentDialog(ctx *gin.Context, page *enrollmentsPage
 			}
 		}
 
+		if mode == "details" {
+			var err error
+			dialog.Profile, err = admin.applicantProfile(ctx, dialog.Row)
+			if err != nil {
+				return nil, err
+			}
+		}
+
 		return dialog, nil
 	}
 
@@ -407,16 +416,36 @@ func (admin *admin) openEnrollmentDialog(ctx *gin.Context, page *enrollmentsPage
 		return nil, app.Forbidden("当前报名不可复核")
 	}
 
-	configureEnrollmentReview(dialog, page, tags)
-	if mode == "review" && !dialog.PortraitOnly && !dialog.TagOnly {
-		rows, err := admin.services.Client.DistributionAccount.Query().Where(distributionaccount.EnrollmentIDEQ(record), distributionaccount.UserIDEQ(id)).Order(ent.Asc(distributionaccount.FieldPlatform)).All(ctx.Request.Context())
-		if err != nil {
+	if mode == "review" && dialog.Row.Status == enum.EnrollmentPending {
+		previous, err := admin.services.Client.UserEnrollment.Query().
+			Where(
+				userenrollment.UserIDEQ(id),
+				userenrollment.IsCurrentEQ(false),
+				userenrollment.StatusEQ(enum.EnrollmentRejected),
+			).
+			Order(ent.Desc(userenrollment.FieldCreatedAt, userenrollment.FieldID)).
+			First(ctx.Request.Context())
+		if err != nil && !ent.IsNotFound(err) {
 			return nil, err
 		}
 
-		dialog.AccountRows = rows
+		if previous != nil {
+			dialog.PreviousReason = label(previous.Reason, "—")
+			dialog.Row.EnrollmentRecentPost = previous.RecentPost
+			dialog.Row.EnrollmentNewAccount = previous.NewAccount
+			dialog.Row.EnrollmentAgeGroup = previous.AgeGroup
+			if len(dialog.Row.Tags) == 0 {
+				for _, tag := range tags {
+					if slices.Contains(previous.Tags, tag.Key) {
+						dialog.Row.Tags = append(dialog.Row.Tags, tag.Key)
+					}
+				}
+			}
+		}
+
 	}
 
+	configureEnrollmentReview(dialog, page, tags)
 	dialog.Action = "/users/" + id + "/review?" + dialog.BackQuery
 	return dialog, nil
 }
@@ -431,7 +460,9 @@ func configureEnrollmentReview(dialog *enrollmentDialog, page *enrollmentsPage, 
 	}
 
 	dialog.Title = "复核 " + row.DisplayName + " 的报名"
-	if dialog.TagOnly {
+	if dialog.PreviousReason != "" {
+		dialog.Title = "重新复核 " + row.DisplayName + " 的报名"
+	} else if dialog.TagOnly {
 		dialog.Title = "编辑 " + row.DisplayName + " 的标签"
 	} else if dialog.PortraitOnly {
 		dialog.Title = "改 " + row.DisplayName + " 的画像 / 标签"
@@ -445,9 +476,11 @@ func configureEnrollmentReview(dialog *enrollmentDialog, page *enrollmentsPage, 
 		dialog.NewAccount = strconv.FormatBool(*row.EnrollmentNewAccount)
 	}
 
-	dialog.Ages = slices.Clone(enrollmentAges)
-	for i := range dialog.Ages {
-		dialog.Ages[i].Selected = row.EnrollmentAgeGroup != nil && dialog.Ages[i].Key == string(*row.EnrollmentAgeGroup)
+	for _, age := range enrollmentAges {
+		age.Selected = row.EnrollmentAgeGroup != nil && age.Key == string(*row.EnrollmentAgeGroup)
+		if age.Key != string(enum.EnrollmentAgeUnknown) || age.Selected {
+			dialog.Ages = append(dialog.Ages, age)
+		}
 	}
 
 	dialog.TagChoices = enrollmentTagChoices(tags, row.Tags, row.Tags)
@@ -486,14 +519,6 @@ func (admin *admin) saveEnrollment(ctx *gin.Context) {
 		PortraitOnly: ctx.PostForm("portrait") == "1",
 		TagsOnly:     ctx.PostForm("tags_only") == "1",
 	}
-	input.AccountDecisions = make(map[string]bool)
-	for _, id := range ctx.PostFormArray("account_id") {
-		choice := ctx.PostForm("decision_" + id)
-		if choice == "approve" || choice == "reject" {
-			input.AccountDecisions[id] = choice == "approve"
-		}
-	}
-
 	if input.PortraitOnly && ctx.PostForm("portrait_changed") == "" {
 		input.TagsOnly = true
 	}

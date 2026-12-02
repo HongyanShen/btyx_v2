@@ -1,6 +1,7 @@
 package settlement
 
 import (
+	"baituber.cn/yanxuan/v2/ent/trafficappeal"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -44,6 +45,8 @@ type WeekDTO struct {
 }
 
 type WeekLineDTO struct {
+	Exception     bool                  `json:"settlement_exception,omitempty"`
+	AppealStatus  enum.AppealStatus     `json:"appeal_status,omitempty"`
 	Creative      bool                  `json:"creative,omitempty"`
 	ID            string                `json:"id"`
 	AssignmentID  string                `json:"assignment_id"`
@@ -252,6 +255,14 @@ func (s *Service) loadMonthLines(ctx context.Context, start, end string, periods
 			AmountFen:    "0",
 			EligibleAt:   row.SettlementEligibleAt,
 		}
+		if row.ExceptionAt != nil {
+			line.Exception = true
+			line.AppealStatus, err = s.exceptionStatus(ctx, row.ID)
+			if err != nil {
+				return err
+			}
+		}
+
 		if access.Screenshots {
 			line.Screenshot = row.Screenshot
 		}
@@ -330,7 +341,7 @@ func (s *Service) monthTasks(ctx context.Context, rows []*ent.Submission) (map[s
 }
 
 func settlementRevision(row *ent.Submission, record *ent.Assignment) string {
-	return row.ID + ":" + strconv.FormatInt(row.Revision, 10) + ":" + row.UpdatedAt.UTC().Format(time.RFC3339Nano) + ":" + record.PriceFen.String()
+	return row.ID + ":" + strconv.FormatInt(row.Revision, 10) + ":" + row.Screenshot + ":" + row.EligibleDate + ":" + string(row.Status) + ":" + record.PriceFen.String()
 }
 
 func reviewToken(revisions []string) string {
@@ -347,4 +358,17 @@ func previewToken(preview SettlementPreview) string {
 	}
 
 	return reviewToken(revisions)
+}
+
+func (s *Service) exceptionStatus(ctx context.Context, linkID string) (enum.AppealStatus, error) {
+	row, err := s.Client.TrafficAppeal.Query().Where(trafficappeal.SubmissionIDEQ(linkID), trafficappeal.SettlementExceptionEQ(true)).Order(ent.Desc(trafficappeal.FieldCreatedAt)).First(ctx)
+	if ent.IsNotFound(err) {
+		return "", nil
+	}
+
+	if err != nil {
+		return "", err
+	}
+
+	return row.Status, nil
 }

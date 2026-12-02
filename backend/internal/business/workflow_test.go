@@ -124,18 +124,37 @@ func TestWorkflowPriceSnapshotPlatformReviewSettlementAndWithdrawal(t *testing.T
 		t.Fatal(err)
 	}
 
+	const xhsShare = "  原始分享🍂\nhttps\\://xhslink.cn/o/abc123  打开小红书  "
 	if err := okdatafixture.Submit(ctx, s.SubmissionService, uid, a.ID, SubmitInput{
 		Platform:   "xhs",
+		ShareText:  "第一版 " + xhsShare,
 		URL:        "https://xhslink.cn/o/abc123",
 		Screenshot: "test-shot-2",
 	}); err != nil {
 		t.Fatal(err)
 	}
 
-	if err := s.ReviewAtRevision(ctx, "admin", a.ID, submission.ReviewInput{
-		Platform: enum.PlatformDouyin,
-		Revision: 1,
-		Approved: true,
+	checkShare := func(detail AssignmentDTO, want string) {
+		t.Helper()
+		for _, record := range detail.Submissions {
+			if record.Platform == enum.PlatformXiaohongshu && record.ShareText == want && record.URL == "https://xhslink.cn/o/abc123" {
+				return
+			}
+		}
+
+		t.Fatal("assignment did not return the original share text with its verified URL")
+	}
+	submitted, err := s.Assignment(ctx, uid, a.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	checkShare(submitted, "第一版 "+xhsShare)
+	if err := s.SubmissionService.Submit(ctx, uid, a.ID, SubmitInput{
+		Platform:   "xhs",
+		URL:        "https://xhslink.cn/o/abc123",
+		Screenshot: "test-shot-2",
+		ShareText:  xhsShare,
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -145,6 +164,14 @@ func TestWorkflowPriceSnapshotPlatformReviewSettlementAndWithdrawal(t *testing.T
 		Revision: 1,
 		Approved: false,
 		Reason:   "缺少指定话题",
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := s.ReviewAtRevision(ctx, "admin", a.ID, submission.ReviewInput{
+		Platform: enum.PlatformDouyin,
+		Revision: 1,
+		Approved: true,
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -161,6 +188,8 @@ func TestWorkflowPriceSnapshotPlatformReviewSettlementAndWithdrawal(t *testing.T
 	if d.Status != "rejected" {
 		t.Fatalf("got status %s", d.Status)
 	}
+
+	checkShare(d, xhsShare)
 
 	w, err := s.Wallet(ctx, uid)
 	if err != nil || w.PendingFen != "750" || w.EarnedFen != "0" {
@@ -184,6 +213,7 @@ func TestWorkflowPriceSnapshotPlatformReviewSettlementAndWithdrawal(t *testing.T
 	}
 
 	d, _ = s.Assignment(ctx, uid, a.ID)
+	checkShare(d, xhsShare)
 	if d.Status != "pending_settlement" {
 		t.Fatalf("got %s", d.Status)
 	}

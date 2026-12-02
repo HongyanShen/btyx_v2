@@ -30,6 +30,68 @@
 .creative-tasks-table strong {
   font-size: 13px;
 }
+.creative-count {
+  color: #695aa5;
+  font-weight: 700;
+  text-decoration: underline;
+}
+.server-dialog.creative-roster {
+  box-sizing: border-box;
+  width: min(620px, calc(100% - 24px));
+  padding: 0;
+}
+.creative-roster-body {
+  padding: 18px 20px;
+  overflow-y: auto;
+}
+.creative-roster-body header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.creative-roster-body h3 {
+  margin: 0;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.creative-roster-body .creative-close {
+  padding: 2px 6px;
+  border: 0;
+  background: transparent;
+  color: #777;
+  font-size: 20px;
+}
+.creative-roster-scroll {
+  margin-top: 10px;
+  overflow-x: auto;
+}
+.creative-roster-scroll .server-table {
+  table-layout: auto;
+  width: 100%;
+  font-size: 12px;
+}
+.creative-roster-scroll :is(td, th) {
+  white-space: nowrap;
+}
+.creative-roster-body p {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: #716b7e;
+}
+.creative-roster [data-work-status="pending"] {
+  color: #895311;
+  background: #fff5d9;
+}
+.creative-roster [data-work-status="rejected"] {
+  color: #ae3838;
+  background: #fdeaea;
+}
+.creative-roster
+  :is([data-work-status="approved"], [data-work-status="linked"]) {
+  color: #217750;
+  background: #e6f5ed;
+}
 .creative-row-actions {
   display: flex;
   gap: 8px;

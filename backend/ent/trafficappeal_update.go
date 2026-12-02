@@ -35,6 +35,20 @@ func (_u *TrafficAppealUpdate) SetUpdatedAt(v time.Time) *TrafficAppealUpdate {
 	return _u
 }
 
+// SetSettlementException sets the "settlement_exception" field.
+func (_u *TrafficAppealUpdate) SetSettlementException(v bool) *TrafficAppealUpdate {
+	_u.mutation.SetSettlementException(v)
+	return _u
+}
+
+// SetNillableSettlementException sets the "settlement_exception" field if the given value is not nil.
+func (_u *TrafficAppealUpdate) SetNillableSettlementException(v *bool) *TrafficAppealUpdate {
+	if v != nil {
+		_u.SetSettlementException(*v)
+	}
+	return _u
+}
+
 // SetStatus sets the "status" field.
 func (_u *TrafficAppealUpdate) SetStatus(v enum.AppealStatus) *TrafficAppealUpdate {
 	_u.mutation.SetStatus(v)
@@ -143,6 +157,9 @@ func (_u *TrafficAppealUpdate) sqlSave(ctx context.Context) (_node int, err erro
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(trafficappeal.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if value, ok := _u.mutation.SettlementException(); ok {
+		_spec.SetField(trafficappeal.FieldSettlementException, field.TypeBool, value)
+	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(trafficappeal.FieldStatus, field.TypeEnum, value)
 	}
@@ -178,6 +195,20 @@ type TrafficAppealUpdateOne struct {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *TrafficAppealUpdateOne) SetUpdatedAt(v time.Time) *TrafficAppealUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetSettlementException sets the "settlement_exception" field.
+func (_u *TrafficAppealUpdateOne) SetSettlementException(v bool) *TrafficAppealUpdateOne {
+	_u.mutation.SetSettlementException(v)
+	return _u
+}
+
+// SetNillableSettlementException sets the "settlement_exception" field if the given value is not nil.
+func (_u *TrafficAppealUpdateOne) SetNillableSettlementException(v *bool) *TrafficAppealUpdateOne {
+	if v != nil {
+		_u.SetSettlementException(*v)
+	}
 	return _u
 }
 
@@ -318,6 +349,9 @@ func (_u *TrafficAppealUpdateOne) sqlSave(ctx context.Context) (_node *TrafficAp
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(trafficappeal.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.SettlementException(); ok {
+		_spec.SetField(trafficappeal.FieldSettlementException, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(trafficappeal.FieldStatus, field.TypeEnum, value)

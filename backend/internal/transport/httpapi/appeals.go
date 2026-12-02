@@ -14,7 +14,7 @@ func AppealRoutes(service *submission.Service, role enum.Role) []httpx.Route {
 			{
 				Method: http.MethodGet,
 				Path:   "/traffic-appeals",
-				Label:  "查看限流申诉",
+				Label:  "查看结算异常申诉",
 				Handler: httpx.Adapt(func(ctx *gin.Context) ([]submission.Appeal, error) {
 					return service.Appeals(ctx.Request.Context(), "", ctx.Query("submission"))
 				}),
@@ -22,7 +22,7 @@ func AppealRoutes(service *submission.Service, role enum.Role) []httpx.Route {
 			{
 				Method: http.MethodPost,
 				Path:   "/traffic-appeals/:id/review",
-				Label:  "审核限流申诉",
+				Label:  "审核结算异常申诉",
 				Handler: httpx.JSON(func(ctx *gin.Context, in submission.AppealDecision) (*httpx.NoData, error) {
 					return nil, service.ReviewAppeal(ctx.Request.Context(), CurrentUser(ctx), ctx.Param("id"), in)
 				}),

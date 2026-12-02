@@ -1,4 +1,15 @@
 @import "../actions.wxss";
+
+.task-actions-space { height: calc(92rpx + env(safe-area-inset-bottom)); }
+.task-actions { padding: 12rpx 28rpx calc(12rpx + env(safe-area-inset-bottom)); }
+.task-actions .task-abandon {
+  flex: none;
+  width: auto;
+  height: 68rpx;
+  padding: 0 24rpx;
+  line-height: 68rpx;
+  font-size: 26rpx;
+}
 .task-execution {
   padding: 24rpx 28rpx calc(38rpx + env(safe-area-inset-bottom));
   font-size: 26rpx;

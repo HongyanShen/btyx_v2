@@ -20,17 +20,16 @@ type ApplyInput struct {
 }
 
 type ReviewInput struct {
-	AccountDecisions map[string]bool    `json:"account_decisions,omitempty"`
-	EnrollmentID     string             `json:"enrollment_id,omitempty"`
-	Approved         bool               `json:"approved"`
-	Reason           string             `json:"reason"`
-	Tags             []string           `json:"tags"`
-	UpdatedAt        *time.Time         `json:"enrollment_updated_at"`
-	RecentPost       *bool              `json:"recent_post"`
-	NewAccount       *bool              `json:"new_account"`
-	AgeGroup         enum.EnrollmentAge `json:"age_group"`
-	PortraitOnly     bool               `json:"portrait_only"`
-	TagsOnly         bool               `json:"tags_only"`
+	EnrollmentID string             `json:"enrollment_id,omitempty"`
+	Approved     bool               `json:"approved"`
+	Reason       string             `json:"reason"`
+	Tags         []string           `json:"tags"`
+	UpdatedAt    *time.Time         `json:"enrollment_updated_at"`
+	RecentPost   *bool              `json:"recent_post"`
+	NewAccount   *bool              `json:"new_account"`
+	AgeGroup     enum.EnrollmentAge `json:"age_group"`
+	PortraitOnly bool               `json:"portrait_only"`
+	TagsOnly     bool               `json:"tags_only"`
 }
 
 type MarketingTagDTO struct {

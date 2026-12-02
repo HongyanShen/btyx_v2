@@ -63,8 +63,8 @@ func (AuditEvent) Indexes() []ent.Index {
 
 func (AuditEvent) Annotations() []schema.Annotation {
 	checks := mixin.EnumChecks((AuditEvent{}).Fields())
-	// Replace the previous action check so existing databases accept failed requests.
-	checks.Checks["audit_action_enum_v7"] = checks.Checks["action_enum"]
+	// Ent replaces the old check by name when the allowed audit actions change.
+	checks.Checks["audit_action_enum_v8"] = checks.Checks["action_enum"]
 	delete(checks.Checks, "action_enum")
 
 	return []schema.Annotation{

@@ -24,6 +24,8 @@ export interface AppealInput {
 }
 
 export interface Assignment {
+  "appeal_days"?: number;
+  "settlement_exception_tip": string;
   "publishing_handles"?: Partial<Record<Enums.Platform, string>>;
   "cancel_remaining"?: number | null;
   "can_cancel": boolean;
@@ -84,6 +86,8 @@ export interface CreativeAwardInput {
 }
 
 export interface CreativeCatalog {
+  "appeal_days": number;
+  "settlement_exception_tip": string;
   "allow_mixed_claims": boolean;
   "claimed_distribution_today": boolean;
   "tasks": CreativeTaskDTO[];
@@ -101,6 +105,9 @@ export interface CreativeEarning {
 }
 
 export interface CreativeLink {
+  "id": string;
+  "visibility": Enums.Visibility;
+  "exception_at"?: string | null;
   "author_account_id"?: string;
   "platform": Enums.Platform;
   "url": string;
@@ -228,6 +235,7 @@ export interface DistributionAccount {
 }
 
 export interface DistributionAccounts {
+  "daily_limit": number;
   "limit": number;
   "accounts": DistributionAccount[];
 }
@@ -280,6 +288,7 @@ export interface Feedback {
 }
 
 export interface FileDownload {
+  "size": number;
   "preview_state"?: Enums.VideoPreviewState;
   "poster_url"?: string;
   "storage": Enums.FileStorage;
@@ -392,6 +401,7 @@ export interface MarketingSettings {
   "repeat_appeal": boolean;
   "pay_both": boolean;
   "announcement": string;
+  "settlement_exception_tip": string;
   "appeal_days": number;
   "cancel_limit": number;
   "account_limit": number;
@@ -416,6 +426,7 @@ export interface MarketingSettingsInput {
   "repeat_appeal"?: boolean | null;
   "pay_both"?: boolean | null;
   "announcement"?: string | null;
+  "settlement_exception_tip"?: string | null;
   "appeal_days"?: number | null;
   "cancel_limit"?: number | null;
   "account_limit"?: number | null;
@@ -551,6 +562,8 @@ export interface SettlementWeek {
 }
 
 export interface SettlementWeekLine {
+  "settlement_exception"?: boolean;
+  "appeal_status"?: Enums.AppealStatus;
   "creative"?: boolean;
   "id": string;
   "assignment_id": string;
@@ -579,11 +592,13 @@ export interface Step {
 }
 
 export interface Submission {
+  "exception_at"?: string | null;
   "violation_flagged": boolean;
   "traffic_limited": boolean;
   "id": string;
   "platform": Enums.Platform;
   "url": string;
+  "share_text"?: string;
   "screenshot": string;
   "status": Enums.SubmissionStatus;
   "reason": string;
@@ -647,6 +662,7 @@ export interface TaskVersion {
 }
 
 export interface TrafficAppeal {
+  "settlement_exception": boolean;
   "creative_work_id"?: string;
   "revision": number;
   "review_due_at"?: string | null;

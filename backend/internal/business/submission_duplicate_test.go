@@ -66,6 +66,9 @@ func TestSameWorkLinkCanBeSubmittedForDifferentAssignments(t *testing.T) {
 	}
 
 	secondLink := "https://v.douyin.com/first-work?source=share#video"
+	published := service.Now().UTC().Truncate(time.Second)
+	reader := service.Accounts.Reader.(*okdatafixture.Reader)
+	reader.PublishedAt = &published
 	if err := submit(second, secondLink); err != nil {
 		t.Fatalf("updating a pending submission with another share of the same work: %v", err)
 	}
@@ -82,5 +85,20 @@ func TestSameWorkLinkCanBeSubmittedForDifferentAssignments(t *testing.T) {
 	if len(current.Submissions) != 1 || current.Submissions[0].URL != secondLink ||
 		current.Submissions[0].Revision != 2 {
 		t.Fatalf("expected one updated submission after retry: %+v", current.Submissions)
+	}
+
+	saved, err := service.Client.Submission.Get(ctx, current.Submissions[0].ID)
+	if err != nil || saved.PublishedAt == nil || !saved.PublishedAt.Equal(published) {
+		t.Fatalf("updated publication time was not saved: %v", err)
+	}
+
+	reader.PublishedAt = nil
+	if err := submit(second, firstLink); err != nil {
+		t.Fatal(err)
+	}
+
+	saved, err = service.Client.Submission.Get(ctx, saved.ID)
+	if err != nil || saved.PublishedAt != nil || saved.Revision != 3 {
+		t.Fatalf("replacement kept the previous work's publication time: %v", err)
 	}
 }

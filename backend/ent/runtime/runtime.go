@@ -275,15 +275,15 @@ func init() {
 	// creativelink.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	creativelink.UpdateDefaultUpdatedAt = creativelinkDescUpdatedAt.UpdateDefault.(func() time.Time)
 	// creativelinkDescScreenshot is the schema descriptor for screenshot field.
-	creativelinkDescScreenshot := creativelinkFields[8].Descriptor()
+	creativelinkDescScreenshot := creativelinkFields[11].Descriptor()
 	// creativelink.DefaultScreenshot holds the default value on creation for the screenshot field.
 	creativelink.DefaultScreenshot = creativelinkDescScreenshot.Default.(string)
 	// creativelinkDescEvidenceReason is the schema descriptor for evidence_reason field.
-	creativelinkDescEvidenceReason := creativelinkFields[9].Descriptor()
+	creativelinkDescEvidenceReason := creativelinkFields[12].Descriptor()
 	// creativelink.DefaultEvidenceReason holds the default value on creation for the evidence_reason field.
 	creativelink.DefaultEvidenceReason = creativelinkDescEvidenceReason.Default.(string)
 	// creativelinkDescLikes is the schema descriptor for likes field.
-	creativelinkDescLikes := creativelinkFields[10].Descriptor()
+	creativelinkDescLikes := creativelinkFields[13].Descriptor()
 	// creativelink.LikesValidator is a validator for the "likes" field. It is called by the builders before save.
 	creativelink.LikesValidator = creativelinkDescLikes.Validators[0].(func(int) error)
 	// creativelinkDescID is the schema descriptor for id field.
@@ -698,74 +698,78 @@ func init() {
 	marketingsettingsDescAnnouncement := marketingsettingsFields[12].Descriptor()
 	// marketingsettings.DefaultAnnouncement holds the default value on creation for the announcement field.
 	marketingsettings.DefaultAnnouncement = marketingsettingsDescAnnouncement.Default.(string)
+	// marketingsettingsDescSettlementExceptionTip is the schema descriptor for settlement_exception_tip field.
+	marketingsettingsDescSettlementExceptionTip := marketingsettingsFields[13].Descriptor()
+	// marketingsettings.DefaultSettlementExceptionTip holds the default value on creation for the settlement_exception_tip field.
+	marketingsettings.DefaultSettlementExceptionTip = marketingsettingsDescSettlementExceptionTip.Default.(string)
 	// marketingsettingsDescAppealDays is the schema descriptor for appeal_days field.
-	marketingsettingsDescAppealDays := marketingsettingsFields[13].Descriptor()
+	marketingsettingsDescAppealDays := marketingsettingsFields[14].Descriptor()
 	// marketingsettings.DefaultAppealDays holds the default value on creation for the appeal_days field.
 	marketingsettings.DefaultAppealDays = marketingsettingsDescAppealDays.Default.(int)
 	// marketingsettings.AppealDaysValidator is a validator for the "appeal_days" field. It is called by the builders before save.
 	marketingsettings.AppealDaysValidator = marketingsettingsDescAppealDays.Validators[0].(func(int) error)
 	// marketingsettingsDescCancelLimit is the schema descriptor for cancel_limit field.
-	marketingsettingsDescCancelLimit := marketingsettingsFields[14].Descriptor()
+	marketingsettingsDescCancelLimit := marketingsettingsFields[15].Descriptor()
 	// marketingsettings.DefaultCancelLimit holds the default value on creation for the cancel_limit field.
 	marketingsettings.DefaultCancelLimit = marketingsettingsDescCancelLimit.Default.(int)
 	// marketingsettings.CancelLimitValidator is a validator for the "cancel_limit" field. It is called by the builders before save.
 	marketingsettings.CancelLimitValidator = marketingsettingsDescCancelLimit.Validators[0].(func(int) error)
 	// marketingsettingsDescAccountLimit is the schema descriptor for account_limit field.
-	marketingsettingsDescAccountLimit := marketingsettingsFields[15].Descriptor()
+	marketingsettingsDescAccountLimit := marketingsettingsFields[16].Descriptor()
 	// marketingsettings.DefaultAccountLimit holds the default value on creation for the account_limit field.
 	marketingsettings.DefaultAccountLimit = marketingsettingsDescAccountLimit.Default.(int)
 	// marketingsettings.AccountLimitValidator is a validator for the "account_limit" field. It is called by the builders before save.
 	marketingsettings.AccountLimitValidator = marketingsettingsDescAccountLimit.Validators[0].(func(int) error)
 	// marketingsettingsDescWithdrawalStart is the schema descriptor for withdrawal_start field.
-	marketingsettingsDescWithdrawalStart := marketingsettingsFields[16].Descriptor()
+	marketingsettingsDescWithdrawalStart := marketingsettingsFields[17].Descriptor()
 	// marketingsettings.DefaultWithdrawalStart holds the default value on creation for the withdrawal_start field.
 	marketingsettings.DefaultWithdrawalStart = marketingsettingsDescWithdrawalStart.Default.(int)
 	// marketingsettings.WithdrawalStartValidator is a validator for the "withdrawal_start" field. It is called by the builders before save.
 	marketingsettings.WithdrawalStartValidator = marketingsettingsDescWithdrawalStart.Validators[0].(func(int) error)
 	// marketingsettingsDescWithdrawalEnd is the schema descriptor for withdrawal_end field.
-	marketingsettingsDescWithdrawalEnd := marketingsettingsFields[17].Descriptor()
+	marketingsettingsDescWithdrawalEnd := marketingsettingsFields[18].Descriptor()
 	// marketingsettings.DefaultWithdrawalEnd holds the default value on creation for the withdrawal_end field.
 	marketingsettings.DefaultWithdrawalEnd = marketingsettingsDescWithdrawalEnd.Default.(int)
 	// marketingsettings.WithdrawalEndValidator is a validator for the "withdrawal_end" field. It is called by the builders before save.
 	marketingsettings.WithdrawalEndValidator = marketingsettingsDescWithdrawalEnd.Validators[0].(func(int) error)
 	// marketingsettingsDescAllowMixedClaims is the schema descriptor for allow_mixed_claims field.
-	marketingsettingsDescAllowMixedClaims := marketingsettingsFields[18].Descriptor()
+	marketingsettingsDescAllowMixedClaims := marketingsettingsFields[19].Descriptor()
 	// marketingsettings.DefaultAllowMixedClaims holds the default value on creation for the allow_mixed_claims field.
 	marketingsettings.DefaultAllowMixedClaims = marketingsettingsDescAllowMixedClaims.Default.(bool)
 	// marketingsettingsDescCreativeOnline is the schema descriptor for creative_online field.
-	marketingsettingsDescCreativeOnline := marketingsettingsFields[19].Descriptor()
+	marketingsettingsDescCreativeOnline := marketingsettingsFields[20].Descriptor()
 	// marketingsettings.DefaultCreativeOnline holds the default value on creation for the creative_online field.
 	marketingsettings.DefaultCreativeOnline = marketingsettingsDescCreativeOnline.Default.(bool)
 	// marketingsettingsDescExpiryMinutes is the schema descriptor for expiry_minutes field.
-	marketingsettingsDescExpiryMinutes := marketingsettingsFields[21].Descriptor()
+	marketingsettingsDescExpiryMinutes := marketingsettingsFields[22].Descriptor()
 	// marketingsettings.DefaultExpiryMinutes holds the default value on creation for the expiry_minutes field.
 	marketingsettings.DefaultExpiryMinutes = marketingsettingsDescExpiryMinutes.Default.(int)
 	// marketingsettingsDescSettlementWeekday is the schema descriptor for settlement_weekday field.
-	marketingsettingsDescSettlementWeekday := marketingsettingsFields[23].Descriptor()
+	marketingsettingsDescSettlementWeekday := marketingsettingsFields[24].Descriptor()
 	// marketingsettings.DefaultSettlementWeekday holds the default value on creation for the settlement_weekday field.
 	marketingsettings.DefaultSettlementWeekday = marketingsettingsDescSettlementWeekday.Default.(int)
 	// marketingsettingsDescSettlementMonthDay is the schema descriptor for settlement_month_day field.
-	marketingsettingsDescSettlementMonthDay := marketingsettingsFields[24].Descriptor()
+	marketingsettingsDescSettlementMonthDay := marketingsettingsFields[25].Descriptor()
 	// marketingsettings.DefaultSettlementMonthDay holds the default value on creation for the settlement_month_day field.
 	marketingsettings.DefaultSettlementMonthDay = marketingsettingsDescSettlementMonthDay.Default.(int)
 	// marketingsettingsDescSettlementClock is the schema descriptor for settlement_clock field.
-	marketingsettingsDescSettlementClock := marketingsettingsFields[25].Descriptor()
+	marketingsettingsDescSettlementClock := marketingsettingsFields[26].Descriptor()
 	// marketingsettings.DefaultSettlementClock holds the default value on creation for the settlement_clock field.
 	marketingsettings.DefaultSettlementClock = marketingsettingsDescSettlementClock.Default.(string)
 	// marketingsettingsDescSettlementDelayMinutes is the schema descriptor for settlement_delay_minutes field.
-	marketingsettingsDescSettlementDelayMinutes := marketingsettingsFields[26].Descriptor()
+	marketingsettingsDescSettlementDelayMinutes := marketingsettingsFields[27].Descriptor()
 	// marketingsettings.DefaultSettlementDelayMinutes holds the default value on creation for the settlement_delay_minutes field.
 	marketingsettings.DefaultSettlementDelayMinutes = marketingsettingsDescSettlementDelayMinutes.Default.(int)
 	// marketingsettingsDescPlaybackCutoffClock is the schema descriptor for playback_cutoff_clock field.
-	marketingsettingsDescPlaybackCutoffClock := marketingsettingsFields[27].Descriptor()
+	marketingsettingsDescPlaybackCutoffClock := marketingsettingsFields[28].Descriptor()
 	// marketingsettings.DefaultPlaybackCutoffClock holds the default value on creation for the playback_cutoff_clock field.
 	marketingsettings.DefaultPlaybackCutoffClock = marketingsettingsDescPlaybackCutoffClock.Default.(string)
 	// marketingsettingsDescPlaybackCutoffMinutes is the schema descriptor for playback_cutoff_minutes field.
-	marketingsettingsDescPlaybackCutoffMinutes := marketingsettingsFields[28].Descriptor()
+	marketingsettingsDescPlaybackCutoffMinutes := marketingsettingsFields[29].Descriptor()
 	// marketingsettings.DefaultPlaybackCutoffMinutes holds the default value on creation for the playback_cutoff_minutes field.
 	marketingsettings.DefaultPlaybackCutoffMinutes = marketingsettingsDescPlaybackCutoffMinutes.Default.(int)
 	// marketingsettingsDescPlaybackDeferralPeriods is the schema descriptor for playback_deferral_periods field.
-	marketingsettingsDescPlaybackDeferralPeriods := marketingsettingsFields[29].Descriptor()
+	marketingsettingsDescPlaybackDeferralPeriods := marketingsettingsFields[30].Descriptor()
 	// marketingsettings.DefaultPlaybackDeferralPeriods holds the default value on creation for the playback_deferral_periods field.
 	marketingsettings.DefaultPlaybackDeferralPeriods = marketingsettingsDescPlaybackDeferralPeriods.Default.(int)
 	// marketingsettingsDescID is the schema descriptor for id field.
@@ -1021,27 +1025,27 @@ func init() {
 	// submission.PlaybackCountValidator is a validator for the "playback_count" field. It is called by the builders before save.
 	submission.PlaybackCountValidator = submissionDescPlaybackCount.Validators[0].(func(int) error)
 	// submissionDescScreenshot is the schema descriptor for screenshot field.
-	submissionDescScreenshot := submissionFields[12].Descriptor()
+	submissionDescScreenshot := submissionFields[15].Descriptor()
 	// submission.DefaultScreenshot holds the default value on creation for the screenshot field.
 	submission.DefaultScreenshot = submissionDescScreenshot.Default.(string)
 	// submissionDescReason is the schema descriptor for reason field.
-	submissionDescReason := submissionFields[14].Descriptor()
+	submissionDescReason := submissionFields[17].Descriptor()
 	// submission.DefaultReason holds the default value on creation for the reason field.
 	submission.DefaultReason = submissionDescReason.Default.(string)
 	// submissionDescReviewerID is the schema descriptor for reviewer_id field.
-	submissionDescReviewerID := submissionFields[15].Descriptor()
+	submissionDescReviewerID := submissionFields[18].Descriptor()
 	// submission.DefaultReviewerID holds the default value on creation for the reviewer_id field.
 	submission.DefaultReviewerID = submissionDescReviewerID.Default.(string)
 	// submissionDescRevision is the schema descriptor for revision field.
-	submissionDescRevision := submissionFields[16].Descriptor()
+	submissionDescRevision := submissionFields[19].Descriptor()
 	// submission.DefaultRevision holds the default value on creation for the revision field.
 	submission.DefaultRevision = submissionDescRevision.Default.(int64)
 	// submissionDescSettlementID is the schema descriptor for settlement_id field.
-	submissionDescSettlementID := submissionFields[18].Descriptor()
+	submissionDescSettlementID := submissionFields[21].Descriptor()
 	// submission.DefaultSettlementID holds the default value on creation for the settlement_id field.
 	submission.DefaultSettlementID = submissionDescSettlementID.Default.(string)
 	// submissionDescEligibleDate is the schema descriptor for eligible_date field.
-	submissionDescEligibleDate := submissionFields[19].Descriptor()
+	submissionDescEligibleDate := submissionFields[22].Descriptor()
 	// submission.DefaultEligibleDate holds the default value on creation for the eligible_date field.
 	submission.DefaultEligibleDate = submissionDescEligibleDate.Default.(string)
 	// submissionDescID is the schema descriptor for id field.
@@ -1191,20 +1195,24 @@ func init() {
 	trafficappeal.DefaultUpdatedAt = trafficappealDescUpdatedAt.Default.(func() time.Time)
 	// trafficappeal.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	trafficappeal.UpdateDefaultUpdatedAt = trafficappealDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// trafficappealDescSettlementException is the schema descriptor for settlement_exception field.
+	trafficappealDescSettlementException := trafficappealFields[0].Descriptor()
+	// trafficappeal.DefaultSettlementException holds the default value on creation for the settlement_exception field.
+	trafficappeal.DefaultSettlementException = trafficappealDescSettlementException.Default.(bool)
 	// trafficappealDescCreativeWorkID is the schema descriptor for creative_work_id field.
-	trafficappealDescCreativeWorkID := trafficappealFields[1].Descriptor()
+	trafficappealDescCreativeWorkID := trafficappealFields[2].Descriptor()
 	// trafficappeal.DefaultCreativeWorkID holds the default value on creation for the creative_work_id field.
 	trafficappeal.DefaultCreativeWorkID = trafficappealDescCreativeWorkID.Default.(string)
 	// trafficappealDescRevision is the schema descriptor for revision field.
-	trafficappealDescRevision := trafficappealFields[2].Descriptor()
+	trafficappealDescRevision := trafficappealFields[3].Descriptor()
 	// trafficappeal.DefaultRevision holds the default value on creation for the revision field.
 	trafficappeal.DefaultRevision = trafficappealDescRevision.Default.(int)
 	// trafficappealDescReviewerID is the schema descriptor for reviewer_id field.
-	trafficappealDescReviewerID := trafficappealFields[8].Descriptor()
+	trafficappealDescReviewerID := trafficappealFields[9].Descriptor()
 	// trafficappeal.DefaultReviewerID holds the default value on creation for the reviewer_id field.
 	trafficappeal.DefaultReviewerID = trafficappealDescReviewerID.Default.(string)
 	// trafficappealDescReason is the schema descriptor for reason field.
-	trafficappealDescReason := trafficappealFields[9].Descriptor()
+	trafficappealDescReason := trafficappealFields[10].Descriptor()
 	// trafficappeal.DefaultReason holds the default value on creation for the reason field.
 	trafficappeal.DefaultReason = trafficappealDescReason.Default.(string)
 	// trafficappealDescID is the schema descriptor for id field.

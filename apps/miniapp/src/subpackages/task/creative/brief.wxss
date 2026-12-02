@@ -56,11 +56,10 @@ button.brief-link {
   flex: none; width: auto; margin: 0; padding: 4rpx 12rpx; border: 1px solid #e2dff0;
   border-radius: 16rpx; background: white; color: #756ba5; font-size: 23rpx; line-height: 1.5;
 }
-.brief-file, .brief-tier, .brief-dates, .brief-bar, .work-row {
+.brief-tier, .brief-dates, .brief-bar, .work-row {
   display: flex; align-items: center; gap: 16rpx;
 }
-.brief-file, .work-row { justify-content: space-between; }
-.brief-file { padding: 12rpx 0; font-size: 26rpx; overflow-wrap: anywhere; }
+.work-row { justify-content: space-between; }
 .brief-tier { margin: 10rpx 0; }
 .brief-track {
   position: relative; flex: 1; min-width: 0; overflow: hidden;
@@ -79,6 +78,12 @@ button.brief-link {
 .brief-dates > view { flex: 1; min-width: 0; padding: 16rpx 20rpx; border-radius: 20rpx; background: #f6f5fa; }
 .brief-dates > view > view { font-size: 24rpx; font-weight: 650; line-height: 1.5; }
 .brief-dates text { color: #9d97b8; font-size: 22rpx; }
+.brief-dates { align-items: stretch; font-variant-numeric: tabular-nums; }
+.brief-dates > text { align-self: center; }
+@media (max-width: 375px) {
+  .brief-dates { flex-direction: column; }
+  .brief-dates > text { display: none; }
+}
 .brief-reminder { text-align: center; font-size: 24rpx; }
 .brief-footer {
   position: fixed; z-index: 2; left: 0; right: 0; bottom: 0;
@@ -116,3 +121,18 @@ button.work-pick {
 .work-no-reward { color: #777385; }
 .work-field { margin: 18rpx 0; font-size: 26rpx; }
 .work-primary { display: block; width: 100%; margin-top: 20rpx; }
+.work-review-actions { height: calc(92rpx + env(safe-area-inset-bottom)); }
+.work-review-actions .task-actions {
+  gap: 20rpx;
+  padding: 12rpx 24rpx calc(12rpx + env(safe-area-inset-bottom));
+}
+.work-review-actions .task-actions button {
+  flex: 4 1 0%;
+  width: auto;
+  height: 68rpx;
+  margin: 0;
+  padding: 0 24rpx;
+  font-size: 26rpx;
+  line-height: 68rpx;
+}
+.work-review-actions .task-actions .submit-work { flex-grow: 5; }

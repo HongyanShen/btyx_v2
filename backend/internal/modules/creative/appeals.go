@@ -2,26 +2,39 @@ package creative
 
 import (
 	"baituber.cn/yanxuan/v2/ent"
+	"baituber.cn/yanxuan/v2/ent/creativeearning"
+	"baituber.cn/yanxuan/v2/ent/creativelink"
 	"baituber.cn/yanxuan/v2/ent/trafficappeal"
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
 	"baituber.cn/yanxuan/v2/internal/modules/submission"
 	"baituber.cn/yanxuan/v2/internal/platform/app"
 	"context"
 	"strings"
+	"time"
 )
 
 type AppealInput struct {
 	submission.AppealInput
-	Revision int `json:"revision"`
+	LinkID   string `json:"link_id"`
+	Revision int    `json:"revision"`
 }
 
 func (s *Service) SubmitAppeal(ctx context.Context, uid, id string, in AppealInput) error {
 	return s.change(ctx, id, uid, func(tx *ent.Tx, w *ent.CreativeWork, t *ent.CreativeTask) error {
-		if w.Status != enum.CreativeRejected || w.Revision != in.Revision {
-			return app.Conflict("仅当前被驳回的作品可以申诉")
+		if w.Revision != in.Revision {
+			return app.Conflict("作品版本已变化")
 		}
 
-		return submission.SaveAppeal(ctx, tx, uid, "", id, w.Revision, in.AppealInput, s.Now())
+		eligible, err := tx.CreativeLink.Query().Where(creativelink.IDEQ(in.LinkID), creativelink.WorkIDEQ(id), creativelink.VisibilityEQ(enum.VisibilityUnavailable)).Exist(ctx)
+		if err != nil {
+			return err
+		}
+
+		if !eligible {
+			return app.Conflict("仅结算异常的平台链接可以申诉")
+		}
+
+		return submission.SaveAppeal(ctx, tx, uid, in.LinkID, id, w.Revision, in.AppealInput, s.Now())
 	})
 }
 
@@ -56,9 +69,6 @@ func (s *Service) DecideAppeal(ctx context.Context, actor, id string, in submiss
 	}
 
 	in.Reason = strings.TrimSpace(in.Reason)
-	if !in.Approve && in.Reason == "" {
-		return app.Invalid("请填写驳回原因")
-	}
 
 	return s.change(ctx, appeal.CreativeWorkID, "", func(tx *ent.Tx, w *ent.CreativeWork, t *ent.CreativeTask) error {
 		row, err := tx.TrafficAppeal.Query().Where(trafficappeal.IDEQ(id)).ForUpdate().Only(ctx)
@@ -75,11 +85,34 @@ func (s *Service) DecideAppeal(ctx context.Context, actor, id string, in submiss
 			return nil
 		}
 
-		if w.Status != enum.CreativeRejected || w.Revision != row.Revision || row.Status != enum.AppealPending {
+		if w.Revision != row.Revision || row.Status != enum.AppealPending {
 			return app.Conflict("作品或申诉状态已变化，请刷新")
 		}
 
-		if in.Approve {
+		if row.SettlementException {
+			link, err := tx.CreativeLink.Query().Where(creativelink.IDEQ(row.SubmissionID), creativelink.WorkIDEQ(w.ID)).ForUpdate().Only(ctx)
+			if err != nil {
+				return err
+			}
+
+			if link.Visibility != enum.VisibilityUnavailable {
+				return app.Conflict("结算异常已变化")
+			}
+
+			if in.Approve {
+				if err := tx.CreativeLink.UpdateOne(link).SetVisibility(enum.VisibilityManualVerified).Exec(ctx); err != nil {
+					return err
+				}
+
+				now := app.BeijingTime(s.Now())
+				monday := time.Date(now.Year(), now.Month(), now.Day()+(8-int(now.Weekday()))%7, 0, 0, 0, 0, now.Location())
+				if err := tx.CreativeEarning.Update().Where(creativeearning.WorkIDEQ(w.ID), creativeearning.BatchIDEQ(""), creativeearning.EligibleAtLT(monday)).SetEligibleAt(monday).Exec(ctx); err != nil {
+					return err
+				}
+			}
+		} else if w.Status != enum.CreativeRejected {
+			return app.Conflict("原作品已变化")
+		} else if in.Approve {
 			if err := tx.CreativeWork.UpdateOne(w).SetStatus(enum.CreativeApproved).SetReviewerID(actor).SetReason("").Exec(ctx); err != nil {
 				return err
 			}

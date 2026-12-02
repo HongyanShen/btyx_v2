@@ -38,18 +38,6 @@
     <view class="identity-card" hidden="{{verificationResult && !user.identity_verified}}">
       <view wx:if="{{editingIdentity || !user.identity_verified}}" hidden="{{!!verificationResult}}">
         <view class="identity-field">
-          <view class="identity-label">身份证照片</view>
-          <identity-photos
-            id="identity-photos"
-            disabled="{{submitting}}"
-            front-id="{{document.front_file_id}}"
-            back-id="{{document.back_file_id}}"
-            bind:photo="photoChanged"
-            bind:busy="photoBusy"
-            bind:recognize="identityRecognized"
-          />
-        </view>
-        <view class="identity-field">
           <label for="name" class="identity-label">真实姓名</label>
           <input
             id="name"
@@ -75,6 +63,18 @@
           <view wx:if="{{ageError}}" class="identity-validation"
             >{{ageError}}</view
           >
+        </view>
+        <view class="identity-field">
+          <view class="identity-label">身份证照片</view>
+          <identity-photos
+            id="identity-photos"
+            disabled="{{submitting}}"
+            front-id="{{document.front_file_id}}"
+            back-id="{{document.back_file_id}}"
+            bind:photo="photoChanged"
+            bind:busy="photoBusy"
+            bind:recognize="identityRecognized"
+          />
         </view>
       </view>
       <block wx:elif="{{user.identity_verified}}">
@@ -136,7 +136,17 @@
       <block wx:if="{{!verificationResult && (editingIdentity || !user.identity_verified)}}">
         <view class="identity-field">
           <view class="identity-contact-label">
-            <label for="phone" class="identity-label">联系手机号（必填）</label>
+            <label for="phone" class="identity-label">手机号</label>
+            <text class="identity-hint">工作人员找你时用</text>
+            <button
+              class="identity-phone-button"
+              open-type="getPhoneNumber"
+              bindgetphonenumber="getPhone"
+              loading="{{verifyingPhone}}"
+              disabled="{{submitting || verifyingPhone}}"
+            >
+              微信一键获取
+            </button>
           </view>
           <view class="identity-phone">
             <input
@@ -148,15 +158,7 @@
               bindinput="changePhone"
               disabled="{{submitting || verifyingPhone}}"
             />
-            <button
-              class="identity-phone-button"
-              open-type="getPhoneNumber"
-              bindgetphonenumber="getPhone"
-              loading="{{verifyingPhone}}"
-              disabled="{{submitting || verifyingPhone}}"
-            >
-              微信一键获取
-            </button>
+
           </view>
         </view>
         <view>
@@ -192,8 +194,7 @@
       wx:if="{{!verificationResult && (editingIdentity || !user.identity_verified)}}"
       class="identity-hint identity-note"
     >
-      领取任务前需完成实名，满 18
-      周岁方可领取。一个身份证只能认证一个微信。实名资料也用于结算及相关税务处理。
+      领任务前要先实名（结算要用），满 18 岁才能领；一个身份证只能认证一个微信；也用于收益代缴个税和挂车资格。
     </view>
     <view wx:if="{{error}}" class="error">{{error}}</view>
     <button

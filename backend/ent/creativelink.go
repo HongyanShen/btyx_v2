@@ -36,6 +36,12 @@ type CreativeLink struct {
 	AuthorAccountID string `json:"author_account_id,omitempty"`
 	// PublishedAt holds the value of the "published_at" field.
 	PublishedAt *time.Time `json:"published_at,omitempty"`
+	// GuestCheckedAt holds the value of the "guest_checked_at" field.
+	GuestCheckedAt *time.Time `json:"guest_checked_at,omitempty"`
+	// ExceptionAt holds the value of the "exception_at" field.
+	ExceptionAt *time.Time `json:"exception_at,omitempty"`
+	// Visibility holds the value of the "visibility" field.
+	Visibility enum.Visibility `json:"visibility,omitempty"`
 	// URL holds the value of the "url" field.
 	URL string `json:"url,omitempty"`
 	// Screenshot holds the value of the "screenshot" field.
@@ -54,9 +60,9 @@ func (*CreativeLink) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case creativelink.FieldObservedLikes, creativelink.FieldObservedComments, creativelink.FieldObservedFavorites, creativelink.FieldLikes:
 			values[i] = new(sql.NullInt64)
-		case creativelink.FieldID, creativelink.FieldWorkID, creativelink.FieldPlatform, creativelink.FieldAuthorAccountID, creativelink.FieldURL, creativelink.FieldScreenshot, creativelink.FieldEvidenceReason:
+		case creativelink.FieldID, creativelink.FieldWorkID, creativelink.FieldPlatform, creativelink.FieldAuthorAccountID, creativelink.FieldVisibility, creativelink.FieldURL, creativelink.FieldScreenshot, creativelink.FieldEvidenceReason:
 			values[i] = new(sql.NullString)
-		case creativelink.FieldCreatedAt, creativelink.FieldUpdatedAt, creativelink.FieldPublishedAt:
+		case creativelink.FieldCreatedAt, creativelink.FieldUpdatedAt, creativelink.FieldPublishedAt, creativelink.FieldGuestCheckedAt, creativelink.FieldExceptionAt:
 			values[i] = new(sql.NullTime)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -136,6 +142,26 @@ func (_m *CreativeLink) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.PublishedAt = new(time.Time)
 				*_m.PublishedAt = value.Time
+			}
+		case creativelink.FieldGuestCheckedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field guest_checked_at", values[i])
+			} else if value.Valid {
+				_m.GuestCheckedAt = new(time.Time)
+				*_m.GuestCheckedAt = value.Time
+			}
+		case creativelink.FieldExceptionAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field exception_at", values[i])
+			} else if value.Valid {
+				_m.ExceptionAt = new(time.Time)
+				*_m.ExceptionAt = value.Time
+			}
+		case creativelink.FieldVisibility:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field visibility", values[i])
+			} else if value.Valid {
+				_m.Visibility = enum.Visibility(value.String)
 			}
 		case creativelink.FieldURL:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -232,6 +258,19 @@ func (_m *CreativeLink) String() string {
 		builder.WriteString("published_at=")
 		builder.WriteString(v.Format(time.ANSIC))
 	}
+	builder.WriteString(", ")
+	if v := _m.GuestCheckedAt; v != nil {
+		builder.WriteString("guest_checked_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
+	if v := _m.ExceptionAt; v != nil {
+		builder.WriteString("exception_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
+	builder.WriteString("visibility=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Visibility))
 	builder.WriteString(", ")
 	builder.WriteString("url=")
 	builder.WriteString(_m.URL)

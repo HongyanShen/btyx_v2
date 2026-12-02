@@ -1,9 +1,6 @@
 package main
 
 import (
-	"baituber.cn/yanxuan/v2/ent/trafficappeal"
-	"fmt"
-	"math"
 	"net/http"
 	"net/url"
 	"slices"
@@ -42,7 +39,6 @@ var submissionStateLabels = map[enum.SubmissionStatus]string{
 }
 
 type reviewsPage struct {
-	CanAppeals   bool
 	Rows         []reviewRow
 	Pager        pagination
 	Statuses     []contentTagChoice
@@ -55,9 +51,6 @@ type reviewsPage struct {
 }
 
 type reviewRow struct {
-	AppealID   string
-	AppealNote string
-	Overdue    bool
 	task.AssignmentDTO
 	Owner         *identity.UserDTO
 	OwnerName     string
@@ -83,12 +76,6 @@ type reviewPlatform struct {
 	Selected     bool
 }
 
-type appealBadge struct {
-	ID      string
-	Note    string
-	Overdue bool
-}
-
 type reviewDrawer struct {
 	Row           reviewRow
 	Pager         pagination
@@ -109,6 +96,7 @@ type reviewDialog struct {
 	Reason   string
 	Selected []string
 	KeepPay  bool
+	Flag     reviewFlagForm
 	Error    string
 }
 
@@ -145,7 +133,6 @@ func (admin *admin) loadReviews(ctx *gin.Context) (*reviewsPage, error) {
 	}
 
 	page := &reviewsPage{
-		CanAppeals:   canViewPage(account, appealsRoute) && canCall(account, appealsRoute.Endpoint),
 		Pager:        reviewPager(number, total, status, platform),
 		Username:     account.Username,
 		CanReadLocal: canCall(account, "GET /files/:id"),
@@ -166,46 +153,8 @@ func (admin *admin) loadReviews(ctx *gin.Context) (*reviewsPage, error) {
 		})
 	}
 
-	pending := make(map[string]appealBadge)
-	if page.CanAppeals {
-		var ids []string
-		for _, record := range records {
-			for _, sub := range record.Submissions {
-				ids = append(ids, sub.ID)
-			}
-		}
-
-		if len(ids) > 0 {
-			rows, err := admin.services.Client.TrafficAppeal.Query().Where(trafficappeal.SubmissionIDIn(ids...), trafficappeal.StatusEQ(enum.AppealPending)).All(request)
-			if err != nil {
-				return nil, err
-			}
-
-			for _, row := range rows {
-				badge := appealBadge{ID: row.ID}
-				if row.ReviewDueAt != nil {
-					remaining := row.ReviewDueAt.Sub(admin.services.Now())
-					badge.Overdue = remaining <= 0
-					badge.Note = fmt.Sprintf("还剩 %d 天", int(math.Ceil(remaining.Hours()/24)))
-					if badge.Overdue {
-						badge.Note = "已超时"
-					}
-				}
-
-				pending[row.SubmissionID] = badge
-			}
-		}
-	}
-
 	for _, assignment := range records {
 		row := makeReviewRow(assignment, users[assignment.UserID], account)
-		for _, result := range row.Results {
-			if badge, ok := pending[result.ID]; ok {
-				row.AppealID, row.AppealNote, row.Overdue = badge.ID, badge.Note, badge.Overdue
-				break
-			}
-		}
-
 		page.Rows = append(page.Rows, row)
 	}
 
@@ -357,6 +306,11 @@ func (admin *admin) loadReviewOverlay(ctx *gin.Context, page *reviewsPage, accou
 
 		if row.ID == id && action != "" {
 			page.Dialog = buildReviewDialog(ctx, account, page.Pager, row, action)
+			if action == "flag" && page.Dialog != nil {
+				if err := admin.loadReviewFlag(ctx, account, page.Dialog); err != nil {
+					return err
+				}
+			}
 		}
 	}
 
@@ -376,7 +330,7 @@ func buildReviewDialog(ctx *gin.Context, account identity.OperatorDTO, pager pag
 	case "reject":
 		dialog.Title, dialog.Confirm = "驳回发布链接", "确认驳回"
 	case "flag":
-		dialog.Title, dialog.Confirm = "标记违规 / 限流", "确认处理"
+		dialog.Title, dialog.Confirm = "标记违规 / 限流", "确认标记"
 	case "revoke":
 		if canCall(account, "POST /assignments/:id/revoke") && row.Source == enum.SourceAssigned && len(row.Results) == 0 && row.Status != enum.AssignmentRevoked {
 			dialog.Title, dialog.Confirm = "撤回这次指派？", "确定"
@@ -392,9 +346,9 @@ func buildReviewDialog(ctx *gin.Context, account identity.OperatorDTO, pager pag
 	}
 
 	var names []string
+	selectedPlatform := ctx.Query("selected_platform")
 	for _, result := range row.Results {
-		selectedPlatform := ctx.Query("selected_platform")
-		if selectedPlatform != "" && selectedPlatform != string(result.Platform) {
+		if action != "approve" && selectedPlatform != "" && selectedPlatform != string(result.Platform) {
 			continue
 		}
 
@@ -408,7 +362,7 @@ func buildReviewDialog(ctx *gin.Context, account identity.OperatorDTO, pager pag
 		return nil
 	}
 
-	if len(dialog.Choices) == 1 {
+	if len(dialog.Choices) == 1 || action == "flag" {
 		dialog.Selected = []string{dialog.Choices[0].RevisionKey}
 		dialog.Choices[0].Selected = true
 	}
@@ -507,10 +461,6 @@ func (admin *admin) applyReview(ctx *gin.Context, action string) error {
 		return app.Invalid("请填写驳回原因")
 	}
 
-	if reason == "" && action == "flag" {
-		return app.Invalid("请填写处理原因")
-	}
-
 	choices := make([]submission.ReviewRevision, 0, len(selected))
 	for _, key := range selected {
 		platform, rawRevision, _ := strings.Cut(key, ":")
@@ -530,8 +480,7 @@ func (admin *admin) applyReview(ctx *gin.Context, action string) error {
 			return app.Invalid("请选择一个发布平台")
 		}
 
-		_, err := admin.services.ReissueWithTraffic(request, account.ID, id, choices[0].Platform, reason, ctx.PostForm("keep_pay") == "1", ctx.PostForm("traffic_limited") == "1")
-		return err
+		return admin.markReviewPlatform(ctx, account, id, choices[0])
 	}
 
 	return admin.services.ReviewAtRevisions(request, account.ID, id, choices, action == "approve", reason)
@@ -556,6 +505,14 @@ func (admin *admin) renderReviewError(ctx *gin.Context, action string, actionErr
 	}
 
 	page.Dialog.KeepPay = ctx.PostForm("keep_pay") == "1"
+	if action == "flag" {
+		page.Dialog.Flag.Limited = ctx.PostForm("traffic_limited") == "1"
+		if page.Dialog.Flag.VersionID == ctx.PostForm("version_id") {
+			page.Dialog.Flag.Copy = postedReviewCopy(ctx, page.Dialog.Flag.Copy)
+			page.Dialog.Flag.Files = ctx.PostFormArray("files")
+		}
+	}
+
 	page.Dialog.Error = message
 	if partialRequest(ctx) {
 		ctx.Header("X-Admin-Form", "review")

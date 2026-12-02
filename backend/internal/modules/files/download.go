@@ -23,6 +23,7 @@ func (s *Service) fileTicket(ctx context.Context, userID string, role enum.Role,
 	}
 
 	ticket := DownloadDTO{
+		Size:      record.Size,
 		Storage:   record.Storage,
 		Name:      record.Name,
 		MediaType: record.MediaType,

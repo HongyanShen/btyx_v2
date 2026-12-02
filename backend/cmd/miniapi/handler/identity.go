@@ -74,6 +74,10 @@ func (handler *Handler) verifyIdentity(ctx *gin.Context, input identity.VerifyId
 	return nil, handler.services.VerifyIdentity(ctx.Request.Context(), httpapi.CurrentUser(ctx), input)
 }
 
+func (handler *Handler) checkEnrollmentAccounts(ctx *gin.Context, input enrollment.CheckAccountsInput) (enrollment.AccountCheck, error) {
+	return handler.services.CheckEnrollmentAccounts(ctx.Request.Context(), httpapi.CurrentUser(ctx), input)
+}
+
 func (handler *Handler) applyEnrollment(ctx *gin.Context, input enrollment.ApplyInput) (*httpx.NoData, error) {
 	if input.PlatformAccounts == nil {
 		input.PlatformAccounts = map[enum.Platform][]string{

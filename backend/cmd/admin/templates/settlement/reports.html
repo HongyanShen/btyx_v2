@@ -1,25 +1,20 @@
 {{define "weekly-report"}}
-<section class="workspace-page">
-  <h2>{{.Title}}</h2><p>{{.Start}} 至 {{.End}}（北京时间）</p>
-  <form class="table-toolbar" method="get" action="{{.Path}}">
+{{if .Weeks}}{{template "statistics-report" .}}{{else}}
+<section class="workspace-page labor-report-page">
+  <h2>{{.Title}}</h2><p class="labor-period">{{.Start}} 至 {{.End}}（北京时间）</p>
+  <form class="labor-filters" method="get" action="{{.Path}}">
     <label>选择周内日期 <input type="date" name="date" value="{{.Start}}" required></label>
     <label>项目或任务编号 <input type="search" name="q" value="{{.Filter}}"></label>
     <button class="server-button">查询</button>
   </form>
   {{template "labor-report-table" .}}
 </section>
-{{end}}
+{{end}}{{end}}
 {{define "labor-report-table"}}
-  <div class="weekly-report-preview">{{if .Export}}<a class="server-button" href="{{.Export}}">下载 Excel</a>{{end}}
-  {{with .Overview}}<p>{{.}}</p>{{end}}
-  {{if .Total}}<p>本周应付劳务费合计 <strong>¥{{.Total}}</strong></p>{{end}}
-  <div class="server-table-scroll" tabindex="0"><table class="server-table"><thead><tr>{{range .Headers}}<th scope="col">{{.}}</th>{{end}}{{if .Evidence}}<th>播放截图</th>{{end}}</tr></thead>
-    <tbody>{{range $i,$row := .Rows}}<tr>{{range $col,$cell := $row}}<td>{{if and $.Evidence (eq $col 9)}}<a href="{{$cell}}" target="_blank" rel="noreferrer">查看作品</a>{{else}}{{$cell}}{{end}}</td>{{end}}
-    {{if $.Evidence}}{{$item := index $.Evidence $i}}<td>{{if $item.Screenshot}}{{if $.CanFiles}}<button type="button" data-gallery-cover data-gallery-asset="{{$item.Screenshot}}">预览截图<span data-gallery-id="{{$item.Screenshot}}" hidden></span></button>{{end}}
-    {{if and $.CanRecord $.CanFiles}}<form method="post" action="/reports/statistics/{{$item.ID}}/playback"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="shot" value="{{$item.Screenshot}}"><input type="hidden" name="date" value="{{$.Start}}"><input type="hidden" name="q" value="{{$.Filter}}"><label>播放量<input type="number" name="plays" min="0" max="2147483647" required></label><button>保存</button></form>{{end}}{{else}}—{{end}}</td>{{end}}</tr>{{else}}<tr><td colspan="{{len .Headers}}" class="server-empty">本周暂无符合条件的记录</td></tr>{{end}}</tbody>
-  </table></div>{{if and .Evidence .CanFiles}}{{template "marketing-gallery-dialog" .}}{{end}}
-</div>
+  <div class="weekly-report-preview"><div class="labor-summary">{{if .Total}}<span>本周应付劳务费合计 <strong>¥{{.Total}}</strong></span>{{end}}{{if .Export}}<a class="server-button" href="{{.Export}}">下载 Excel</a>{{end}}</div>
+  <div class="server-table-scroll labor-scroll" role="region" aria-label="劳务报表明细" tabindex="0"><table class="server-table labor-table"><thead><tr>{{range .Headers}}<th scope="col">{{.}}</th>{{end}}</tr></thead>
+  <tbody>{{range $row := .Rows}}<tr>{{range $i,$header := $.Headers}}<td>{{if lt $i (len $row)}}{{$cell := index $row $i}}{{with laborLinks $i $cell}}{{range .}}<a class="labor-work-link" href="{{.}}" target="_blank" rel="noopener noreferrer" title="{{.}}">{{.}}</a>{{end}}{{else}}{{if $cell}}{{$cell}}{{else}}—{{end}}{{end}}{{else}}—{{end}}</td>{{end}}</tr>{{else}}<tr><td colspan="{{len .Headers}}" class="server-empty">本周暂无符合条件的记录</td></tr>{{end}}</tbody></table></div></div>
 {{end}}
 {{define "labor-report-dialog"}}
-<dialog class="server-dialog" data-server-dialog aria-label="导出劳务报表"><header><h3>劳务报表 · {{.Start}} 至 {{.End}}</h3><button class="server-button" type="button" data-close-dialog>关闭</button></header>{{template "labor-report-table" .}}</dialog>
+<dialog class="server-dialog labor-dialog" data-server-dialog aria-label="导出劳务报表"><header><h3>劳务报表 · {{.Start}} 至 {{.End}}</h3><button class="server-button" type="button" data-close-dialog>关闭</button></header>{{template "labor-report-table" .}}</dialog>
 {{end}}

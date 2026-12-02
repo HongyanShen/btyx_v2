@@ -35,6 +35,7 @@ func OpenTest(ctx context.Context, path string) (*Service, func(), error) {
 		return nil, nil, e
 	}
 
+	s.SettlementService.GuestCheck = func(context.Context, enum.Platform, string) enum.Visibility { return enum.VisibilityVisible }
 	s.Accounts.Reader = &okdatafixture.Reader{}
 	s.Now = func() time.Time {
 		return time.Date(2026, 11, 16, 10, 0, 0, 0, time.FixedZone("CST", 8*3600))

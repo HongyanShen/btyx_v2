@@ -3,4 +3,3 @@
 .task-actions text { flex: 1; font-size: 24rpx; color: #6b6494; }
 .task-actions button { flex: 1; margin: 0; }
 .task-actions .task-abandon { background: #f4f1f8; color: #574f73; font-size: 28rpx; }
-.appeal-entry { margin: 16rpx 28rpx; border: 1px solid #e5b9c0; border-radius: 16rpx; padding: 18rpx; color: #983549; background: #fff5f6; }

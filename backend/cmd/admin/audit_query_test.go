@@ -364,7 +364,7 @@ func TestAuditMigrationKeepsHistoricalEvents(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := service.DB.ExecContext(ctx, `ALTER TABLE audit_events DROP CONSTRAINT audit_action_enum_v7,
+	if _, err := service.DB.ExecContext(ctx, `ALTER TABLE audit_events DROP CONSTRAINT audit_action_enum_v8,
 		ADD CONSTRAINT audit_action_enum_v6 CHECK (action <> 'request.failed')`); err != nil {
 		t.Fatal(err)
 	}

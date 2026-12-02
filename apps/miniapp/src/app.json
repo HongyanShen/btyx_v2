@@ -19,6 +19,7 @@
         "enrollment/index",
         "agreement/index",
         "feedback/index",
+        "guide/index",
         "notifications/index",
         "withdrawal/index",
         "withdrawal-records/index",

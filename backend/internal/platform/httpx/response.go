@@ -44,10 +44,16 @@ func RespondError(ctx *gin.Context, err error) {
 			Str("error_code", string(businessError.Code)).
 			Msg("business request rejected")
 
-		ctx.JSON(businessError.Status, Envelope[*NoData]{
+		var details any
+		var public interface{ PublicErrorData() any }
+		if errors.As(err, &public) {
+			details = public.PublicErrorData()
+		}
+
+		ctx.JSON(businessError.Status, Envelope[any]{
 			Code: businessError.Status,
 			Msg:  businessError.Message,
-			Data: nil,
+			Data: details,
 		})
 
 		return

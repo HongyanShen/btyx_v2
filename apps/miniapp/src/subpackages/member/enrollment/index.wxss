@@ -66,7 +66,48 @@ button.add-account {
 .xhs-icon { width: 38rpx; height: 24rpx; }
 .account-cap { color: #6b6494; font-size: 24rpx; font-weight: 400; }
 .required-mark { color: #c23030; }
-.phone-hint { margin-top: 12rpx; }
+.enrollment-phone-help {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12rpx;
+  margin-top: 12rpx;
+}
+button.enrollment-phone-authorize {
+  flex: none;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: #655692;
+  font-size: 24rpx;
+  line-height: 44rpx;
+}
+.enrollment-identity { margin-bottom: 20rpx; }
+.identity-verified {
+  padding: 20rpx 24rpx;
+  border: 1rpx solid #a6ddb9;
+  border-radius: 24rpx;
+  background: #e6f7ec;
+  color: #156b37;
+  font-size: 26rpx;
+}
+.pending-enrollment { text-align: center; color: #9d97b8; font-size: 26rpx; }
+.pending-enrollment image { display: block; width: 128rpx; height: 128rpx; margin: 80rpx auto 20rpx; }
+.back-work {
+  margin-top: 120rpx;
+  line-height: 80rpx;
+  border: 2rpx solid #8b82be;
+  border-radius: 44rpx;
+  background: white;
+  color: #7b72aa;
+  font-size: 28rpx;
+  font-weight: 600;
+}
+.submitted-platform { margin-top: 28rpx; }
+.submitted-account { margin: 8rpx 0; color: #6b6494; overflow-wrap: anywhere; }
+.manage-enrolled-accounts { margin-top: 32rpx; text-align: center; }
+
 
 .after-photos {
   margin-top: 14rpx;

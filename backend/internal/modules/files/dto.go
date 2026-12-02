@@ -29,6 +29,7 @@ type UploadTicket struct {
 }
 
 type DownloadDTO struct {
+	Size         int64                  `json:"size"`
 	PreviewState enum.VideoPreviewState `json:"preview_state,omitempty"`
 	PosterURL    string                 `json:"poster_url,omitempty"`
 	Storage      enum.FileStorage       `json:"storage"`

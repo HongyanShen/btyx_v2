@@ -151,7 +151,7 @@ func (s *Service) SaveEnrollmentReview(ctx context.Context, actorID, userID stri
 		}
 
 		if !input.PortraitOnly {
-			if err := reviewAccounts(ctx, tx, enrollment, input); err != nil {
+			if err := reviewAccounts(ctx, tx, enrollment, status, input.Reason); err != nil {
 				return false, err
 			}
 
@@ -314,40 +314,25 @@ func enrollmentDocument(member *ent.User, application *ent.UserEnrollment) ident
 	}
 }
 
-func reviewAccounts(ctx context.Context, tx *ent.Tx, application *ent.UserEnrollment, input ReviewInput) error {
-	if !application.AccountSelectionRequired {
-		return nil
+func reviewAccounts(ctx context.Context, tx *ent.Tx, application *ent.UserEnrollment, status enum.EnrollmentStatus, reason string) error {
+	if status == enum.EnrollmentApproved {
+		reason = ""
 	}
 
-	rows, err := tx.DistributionAccount.Query().Where(distributionaccount.EnrollmentIDEQ(application.ID)).ForUpdate().All(ctx)
+	count, err := tx.DistributionAccount.Update().
+		Where(
+			distributionaccount.EnrollmentIDEQ(application.ID),
+			distributionaccount.UserIDEQ(application.UserID),
+		).
+		SetReviewStatus(status).
+		SetReviewReason(reason).
+		Save(ctx)
 	if err != nil {
 		return err
 	}
 
-	approved := 0
-	for _, row := range rows {
-		decision, exists := input.AccountDecisions[row.ID]
-		if input.Approved && !exists {
-			return app.Invalid("请逐个选择报名账号通过或不通过")
-		}
-
-		status := enum.EnrollmentRejected
-		reason := input.Reason
-		if input.Approved && decision {
-			status = enum.EnrollmentApproved
-			reason = ""
-			approved++
-		} else if reason == "" {
-			reason = "报名账号未通过复核"
-		}
-
-		if err := tx.DistributionAccount.UpdateOne(row).SetReviewStatus(status).SetReviewReason(reason).Exec(ctx); err != nil {
-			return err
-		}
-	}
-
-	if input.Approved && approved == 0 {
-		return app.Invalid("至少通过一个报名账号")
+	if application.AccountSelectionRequired && status == enum.EnrollmentApproved && count == 0 {
+		return app.Conflict("报名账号缺失，请核对报名资料")
 	}
 
 	return nil

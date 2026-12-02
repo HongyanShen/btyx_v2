@@ -6,7 +6,12 @@ const {
   openLogin,
   pendingSession,
 } = require("../../services/session");
-const { subscribeTasks } = require("../../services/subscriptions");
+const { accountGroups } = require("../../services/distribution-accounts");
+const {
+  settings,
+  scenes,
+  subscribeTasks,
+} = require("../../services/subscriptions");
 
 Page({
   data: {
@@ -16,12 +21,14 @@ Page({
     user: null,
     avatar: "",
     identityTag: "",
+    accountCaption: "",
+    showSubscription: false,
     identityAction: "去认证",
     unread: 0,
   },
 
   onShow() {
-    this.load();
+    return this.load();
   },
 
   async load() {
@@ -34,7 +41,11 @@ Page({
 
     const token = wx.getStorageSync(tokenKey);
     const isCurrent = () => this.loadID === loadID && isCurrentSession(token);
-    this.setData({ signedIn: !!token, loading: !!token });
+    this.setData({
+      signedIn: !!token,
+      loading: !!token,
+      showSubscription: false,
+    });
     if (!token) {
       this.setData({ user: null, avatar: "", identityAction: "去认证" });
 
@@ -54,6 +65,16 @@ Page({
       this.profileToken = wx.getStorageSync(tokenKey);
       this.setData({
         user,
+        phoneLabel: user.verified_phone
+          ? "手机 " +
+            user.verified_phone.replace(/^(\d{3})\d{4}(\d{4})$/, "$1****$2")
+          : "未验证手机号",
+        accountCaption:
+          {
+            approved: "正在读取账号…",
+            pending: "报名审核中",
+            rejected: "报名未通过，可查看原因并重新报名",
+          }[user.status] || "还没报名，报名通过后在这里管理号",
         avatar:
           this.data.user?.avatar_file_id === user.avatar_file_id
             ? this.data.avatar
@@ -70,6 +91,28 @@ Page({
             : "去认证",
       });
       await Promise.all([
+        this.checkSubscription(isCurrent),
+        user.status === "approved" &&
+          request("/me/accounts")
+            .then((result) => {
+              if (!isCurrent()) return;
+              const { groups, limit } = accountGroups(result);
+              this.setData({
+                accountCaption:
+                  groups
+                    .map((g) => g.name + " " + g.approved + " 个")
+                    .join(" · ") +
+                  "（每个平台最多 " +
+                  limit +
+                  " 个）",
+              });
+            })
+            .catch(() => {
+              if (isCurrent())
+                this.setData({
+                  accountCaption: "报名已通过，可管理账号",
+                });
+            }),
         profilePhotoURL(user.avatar_file_id).then((avatar) => {
           if (isCurrent()) this.setData({ avatar });
         }),
@@ -100,6 +143,12 @@ Page({
 
   openLogin,
 
+  openAccounts() {
+    if (!hasSession()) return openLogin();
+    const page = this.data.user?.status === "approved" ? "accounts" : "enrollment";
+    wx.navigateTo({ url: "/subpackages/member/" + page + "/index" });
+  },
+
   openProfile() {
     if (!hasSession() && !pendingSession()) return openLogin();
 
@@ -118,9 +167,26 @@ Page({
     wx.showToast({ title: "即将上线，敬请期待", icon: "none" });
   },
 
-  subscribe() {
+  async checkSubscription(isCurrent) {
+    const prefs = await settings();
+    if (isCurrent())
+      this.setData({
+        showSubscription:
+          prefs.mainSwitch === false ||
+          scenes.tasks.some((id) => prefs.itemSettings?.[id] === "reject"),
+      });
+  },
+
+  async subscribe() {
     if (!hasSession()) return openLogin();
 
-    return subscribeTasks();
+    if (this.subscribing) return;
+    this.subscribing = true;
+    try {
+      await subscribeTasks();
+      await this.checkSubscription(hasSession);
+    } finally {
+      this.subscribing = false;
+    }
   },
 });

@@ -49,6 +49,8 @@ type MarketingSettings struct {
 	PayBoth bool `json:"pay_both,omitempty"`
 	// Announcement holds the value of the "announcement" field.
 	Announcement string `json:"announcement,omitempty"`
+	// SettlementExceptionTip holds the value of the "settlement_exception_tip" field.
+	SettlementExceptionTip string `json:"settlement_exception_tip,omitempty"`
 	// AppealDays holds the value of the "appeal_days" field.
 	AppealDays int `json:"appeal_days,omitempty"`
 	// CancelLimit holds the value of the "cancel_limit" field.
@@ -97,7 +99,7 @@ func (*MarketingSettings) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case marketingsettings.FieldDailyLimit, marketingsettings.FieldCreativeLimit, marketingsettings.FieldAppealDays, marketingsettings.FieldCancelLimit, marketingsettings.FieldAccountLimit, marketingsettings.FieldWithdrawalStart, marketingsettings.FieldWithdrawalEnd, marketingsettings.FieldExpiryMinutes, marketingsettings.FieldSettlementWeekday, marketingsettings.FieldSettlementMonthDay, marketingsettings.FieldSettlementDelayMinutes, marketingsettings.FieldPlaybackCutoffMinutes, marketingsettings.FieldPlaybackDeferralPeriods:
 			values[i] = new(sql.NullInt64)
-		case marketingsettings.FieldID, marketingsettings.FieldScope, marketingsettings.FieldDistributionCancel, marketingsettings.FieldCreativeCancel, marketingsettings.FieldAnnouncement, marketingsettings.FieldExpiryMode, marketingsettings.FieldSettlementFrequency, marketingsettings.FieldSettlementClock, marketingsettings.FieldPlaybackCutoffClock:
+		case marketingsettings.FieldID, marketingsettings.FieldScope, marketingsettings.FieldDistributionCancel, marketingsettings.FieldCreativeCancel, marketingsettings.FieldAnnouncement, marketingsettings.FieldSettlementExceptionTip, marketingsettings.FieldExpiryMode, marketingsettings.FieldSettlementFrequency, marketingsettings.FieldSettlementClock, marketingsettings.FieldPlaybackCutoffClock:
 			values[i] = new(sql.NullString)
 		case marketingsettings.FieldCreatedAt, marketingsettings.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -211,6 +213,12 @@ func (_m *MarketingSettings) assignValues(columns []string, values []any) error 
 				return fmt.Errorf("unexpected type %T for field announcement", values[i])
 			} else if value.Valid {
 				_m.Announcement = value.String
+			}
+		case marketingsettings.FieldSettlementExceptionTip:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field settlement_exception_tip", values[i])
+			} else if value.Valid {
+				_m.SettlementExceptionTip = value.String
 			}
 		case marketingsettings.FieldAppealDays:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -394,6 +402,9 @@ func (_m *MarketingSettings) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("announcement=")
 	builder.WriteString(_m.Announcement)
+	builder.WriteString(", ")
+	builder.WriteString("settlement_exception_tip=")
+	builder.WriteString(_m.SettlementExceptionTip)
 	builder.WriteString(", ")
 	builder.WriteString("appeal_days=")
 	builder.WriteString(fmt.Sprintf("%v", _m.AppealDays))

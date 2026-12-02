@@ -2,9 +2,7 @@ package displaynumber
 
 import (
 	"context"
-	"errors"
 	"fmt"
-	"regexp"
 	"strconv"
 	"strings"
 
@@ -17,6 +15,10 @@ func projectInitials(name string) string {
 	var out strings.Builder
 	args := pinyin.NewArgs()
 	args.Style = pinyin.FirstLetter
+	if name != "未分项目" && name != "项目" {
+		name = strings.TrimSpace(strings.TrimSuffix(name, "项目"))
+	}
+
 	for _, r := range strings.ToUpper(name) {
 		if r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' {
 			out.WriteRune(r)
@@ -39,46 +41,76 @@ func NextProjectCode(ctx context.Context, tx *ent.Tx, project, category string) 
 		project = "未分项目"
 	}
 
-	name := "project:" + project
+	row, _, err := EnsureProject(ctx, tx, project)
+	if err != nil {
+		return "", err
+	}
+
+	row, err = tx.TaskNumberCounter.UpdateOne(row).AddLastNumber(1).Save(ctx)
+	if err != nil {
+		return "", err
+	}
+
+	if category == "" {
+		return fmt.Sprintf("%s-%03d", row.ProjectPrefix, row.LastNumber), nil
+	}
+
+	return fmt.Sprintf("%s-%s-%03d", row.ProjectPrefix, category, row.LastNumber), nil
+}
+
+// EnsureProject reserves an automatic prefix without consuming a task number.
+func EnsureProject(ctx context.Context, tx *ent.Tx, project string) (*ent.TaskNumberCounter, bool, error) {
+	if err := lockPrefixes(ctx, tx); err != nil {
+		return nil, false, err
+	}
+
 	counters := tx.TaskNumberCounter
-	row, err := counters.Query().Where(tasknumbercounter.NameEQ(name)).ForUpdate().Only(ctx)
-	if ent.IsNotFound(err) {
-		// Serialize new prefix allocation, including literal names that end in digits.
-		if err := lockPrefixes(ctx, tx); err != nil {
-			return "", err
+	name := "project:" + project
+	current, err := counters.Query().Where(tasknumbercounter.NameEQ(name)).Only(ctx)
+	if err != nil && !ent.IsNotFound(err) {
+		return nil, false, err
+	}
+
+	base := projectInitials(project)
+	prefix := base
+	for suffix := 2; ; suffix++ {
+		owner, err := counters.Query().Where(tasknumbercounter.ProjectPrefixEQ(prefix)).Only(ctx)
+		if ent.IsNotFound(err) {
+			break
 		}
 
-		row, err = counters.Query().Where(tasknumbercounter.NameEQ(name)).ForUpdate().Only(ctx)
-		if ent.IsNotFound(err) {
-			base := projectInitials(project)
-			prefix := base
-			for suffix := 2; ; suffix++ {
-				exists, err := counters.Query().Where(tasknumbercounter.ProjectPrefixEQ(prefix)).Exist(ctx)
-				if err != nil {
-					return "", err
-				}
+		if err != nil {
+			return nil, false, err
+		}
 
-				if !exists {
-					break
-				}
+		if owner.Name == name {
+			return owner, false, nil
+		}
 
-				prefix = base + strconv.Itoa(suffix)
+		if owner.Name == "retired:"+project+":"+prefix {
+			if err := counters.DeleteOne(owner).Exec(ctx); err != nil {
+				return nil, false, err
 			}
 
-			row, err = counters.Create().SetName(name).SetProjectPrefix(prefix).SetLastNumber(0).Save(ctx)
+			break
 		}
+
+		prefix = base + strconv.Itoa(suffix)
 	}
 
+	if current == nil {
+		row, err := counters.Create().SetName(name).SetProjectPrefix(prefix).SetLastNumber(0).Save(ctx)
+		return row, true, err
+	}
+
+	old := current.ProjectPrefix
+	row, err := counters.UpdateOne(current).SetProjectPrefix(prefix).Save(ctx)
 	if err != nil {
-		return "", err
+		return nil, false, err
 	}
 
-	row, err = counters.UpdateOne(row).AddLastNumber(1).Save(ctx)
-	if err != nil {
-		return "", err
-	}
-
-	return fmt.Sprintf("%s-%s%03d", row.ProjectPrefix, category, row.LastNumber), nil
+	err = counters.Create().SetName("retired:" + project + ":" + old).SetProjectPrefix(old).SetLastNumber(0).Exec(ctx)
+	return row, false, err
 }
 
 func lockPrefixes(ctx context.Context, tx *ent.Tx) error {
@@ -93,57 +125,4 @@ func lockPrefixes(ctx context.Context, tx *ent.Tx) error {
 	}
 
 	return nil
-}
-
-var ErrInvalidPrefix = errors.New("请填写项目名称及 1–20 位英文字母或数字缩写")
-var ErrOccupiedPrefix = errors.New("该缩写已由其他项目使用")
-
-var validPrefix = regexp.MustCompile(`^[A-Z0-9]{1,20}$`)
-
-func SetProjectPrefix(ctx context.Context, tx *ent.Tx, project, prefix string) error {
-	project = strings.TrimSpace(project)
-	prefix = strings.ToUpper(strings.TrimSpace(prefix))
-	if project == "" || len([]rune(project)) > 128 || !validPrefix.MatchString(prefix) {
-		return ErrInvalidPrefix
-	}
-
-	if err := lockPrefixes(ctx, tx); err != nil {
-		return err
-	}
-
-	counters := tx.TaskNumberCounter
-	name := "project:" + project
-	row, err := counters.Query().Where(tasknumbercounter.NameEQ(name)).ForUpdate().Only(ctx)
-	if err != nil && !ent.IsNotFound(err) {
-		return err
-	}
-
-	if row != nil && row.ProjectPrefix == prefix {
-		return nil
-	}
-
-	occupied, err := counters.Query().Where(tasknumbercounter.ProjectPrefixEQ(prefix)).Only(ctx)
-	if err != nil && !ent.IsNotFound(err) {
-		return err
-	}
-
-	if occupied != nil {
-		if occupied.Name != "retired:"+project+":"+prefix {
-			return ErrOccupiedPrefix
-		}
-
-		if err := counters.DeleteOne(occupied).Exec(ctx); err != nil {
-			return err
-		}
-	}
-
-	if row == nil {
-		return counters.Create().SetName(name).SetProjectPrefix(prefix).SetLastNumber(0).Exec(ctx)
-	}
-
-	if err := counters.UpdateOne(row).SetProjectPrefix(prefix).Exec(ctx); err != nil {
-		return err
-	}
-
-	return counters.Create().SetName("retired:" + project + ":" + row.ProjectPrefix).SetProjectPrefix(row.ProjectPrefix).SetLastNumber(0).Exec(ctx)
 }

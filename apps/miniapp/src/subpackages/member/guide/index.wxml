@@ -1,0 +1,11 @@
+<view class="guide-page">
+  <view class="guide-notice">平台<text>协助</text>你完成抖音挂车配置，<text>不保证一定通过</text>，以抖音审核结果为准。</view>
+  <view class="guide-list">
+    <view wx:for="{{steps}}" wx:key="title" class="guide-step">
+      <text class="guide-number">{{index + 1}}</text>
+      <view><view class="guide-title">{{item.title}}</view><view class="guide-copy">{{item.body}} <navigator wx:if="{{index === 0}}" url="../wallet-upcoming/index?type=rookie">去起号 ›</navigator></view></view>
+    </view>
+  </view>
+  <navigator class="guide-feedback" url="../feedback/index?from=guide">遇到问题？提交反馈</navigator>
+</view>
+<page-watermark id="page-watermark" />

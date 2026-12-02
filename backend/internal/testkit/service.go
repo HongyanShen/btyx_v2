@@ -1,6 +1,7 @@
 package testkit
 
 import (
+	"baituber.cn/yanxuan/v2/internal/domain/enum"
 	"baituber.cn/yanxuan/v2/internal/testkit/okdatafixture"
 	"context"
 	"path/filepath"
@@ -35,6 +36,7 @@ func Service(t testing.TB, root string) *business.Service {
 		t.Fatal(err)
 	}
 
+	service.SettlementService.GuestCheck = func(context.Context, enum.Platform, string) enum.Visibility { return enum.VisibilityVisible }
 	service.Accounts.Reader = &okdatafixture.Reader{}
 	t.Cleanup(func() {
 		_ = service.Close()

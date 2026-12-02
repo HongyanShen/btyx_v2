@@ -1,3 +1,4 @@
+import "../components/project-picker.js";
 import "../modules/tasks/creative.js";
 import "../components/date-time-picker.js";
 import { initOperatorPermissions } from "../modules/operators/permissions.js";
@@ -7,6 +8,7 @@ import "../modules/settlement/month-selection.js";
 import "../modules/settlement/settings.js";
 import { syncMarketingFilePicker } from "../modules/tasks/marketing-file-state.js";
 import { uploadContentFile } from "../modules/content/content-files.js";
+import "../modules/reviews/flag-material.js";
 import {
   observeMarketingCovers,
   releaseMarketingCovers,

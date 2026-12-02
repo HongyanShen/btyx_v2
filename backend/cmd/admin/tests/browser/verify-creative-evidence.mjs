@@ -30,7 +30,36 @@ try {
     .getByRole("row")
     .filter({ hasText: "双平台创作 · 点赞核实验收" });
   const code = await task.locator(".creative-code").innerText();
-  assert.match(code, /^[A-Z0-9]+-C[0-9]{3,}$/);
+  const people = task.getByRole("link", { name: /领取人执行详情/ });
+  await people.click();
+  const roster = page.getByRole("dialog", {
+    name: /双平台创作 · 点赞核实验收 · 已领 1 人/,
+  });
+  await roster.getByText("抖音：qc-douyin-1").waitFor();
+  await roster.getByText("小红书：qc-xhs-1").waitFor();
+  await roster.getByRole("cell", { name: "待兑奖", exact: true }).waitFor();
+  await roster.screenshot({
+    path: path.resolve(
+      import.meta.dirname,
+      "../../../../../artifacts/screenshots/creative-participants.png",
+    ),
+  });
+  await page.keyboard.press("Escape");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await people.click();
+  const scroll = roster.locator(".creative-roster-scroll");
+  assert.ok(
+    await scroll.evaluate((el) => {
+      el.scrollLeft = el.scrollWidth;
+      return (
+        el.scrollLeft > 0 && document.documentElement.scrollWidth <= innerWidth
+      );
+    }),
+  );
+  await page.mouse.click(2, 2);
+  await roster.waitFor({ state: "hidden" });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  assert.match(code, /^[A-Z0-9]+-C-[0-9]{3,}$/);
   await page.goto(base + "/creative/works");
   await page.getByRole("link", { name: "已通过 1", exact: true }).click();
   const reviewed = page

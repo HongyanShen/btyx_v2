@@ -241,10 +241,7 @@ func (s *Service) Links(ctx context.Context, uid, id string, in LinksInput) erro
 			return nil
 		}
 
-		amount := t.CreationFen
-		for range t.Platforms {
-			amount = amount.Add(w.PublishFen)
-		}
+		amount := workCreationFee(t, w)
 
 		if err := addEarning(ctx, tx, w, amount, false, s.Now()); err != nil {
 			return err
@@ -256,6 +253,16 @@ func (s *Service) Links(ctx context.Context, uid, id string, in LinksInput) erro
 
 		return app.Audit(ctx, tx, uid, enum.AuditCreativeLink, id, "", fmt.Sprintf("平台数：%d", len(in.Links)))
 	})
+}
+
+// Historical works keep the original per-platform component in their claim snapshot.
+func workCreationFee(task *ent.CreativeTask, work *ent.CreativeWork) decimal.Decimal {
+	amount := task.CreationFen
+	for range task.Platforms {
+		amount = amount.Add(work.PublishFen)
+	}
+
+	return amount
 }
 
 func addEarning(ctx context.Context, tx *ent.Tx, w *ent.CreativeWork, amount decimal.Decimal, likes bool, now time.Time) error {

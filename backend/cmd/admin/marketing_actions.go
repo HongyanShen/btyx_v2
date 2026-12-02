@@ -59,14 +59,13 @@ func (admin *admin) saveMarketingTask(ctx *gin.Context) {
 		if err == nil && mode == "new" {
 			_, err = admin.services.CreateTask(request, actor.ID, input)
 		} else if err == nil {
-			versions, versionErr := admin.services.Versions(request, id)
+			original, versionErr := admin.services.CurrentVersion(request, id)
 			err = versionErr
-			if err == nil && (len(versions) == 0 || versions[0].ID != ctx.PostForm("version_id")) {
+			if err == nil && original.ID != ctx.PostForm("version_id") {
 				err = app.Conflict("营销内容已更新，请刷新后重试")
 			}
 
 			if err == nil {
-				original := versions[0]
 				input.ContentID = original.ContentID
 				input.Deadline = original.Deadline
 				if splitMarketingBody(input.Body) == splitMarketingBody(original.Body) {
@@ -112,22 +111,16 @@ func marketingFormInput(ctx *gin.Context) (task.TaskInput, error) {
 		}
 	}
 
-	body := []string{copy}
-	if tags := strings.TrimSpace(ctx.PostForm("topics")); tags != "" {
-		body = append(body, "TAG："+tags)
-	}
-
-	if mention := strings.TrimSpace(ctx.PostForm("mention")); mention != "" {
-		body = append(body, "@账号："+mention)
-	}
-
-	if count, _ := strconv.Atoi(minimum); count > 0 {
-		body = append(body, "话题至少带满 "+minimum+" 个（含必带 TAG）")
+	body := marketingCopy{
+		Text:    copy,
+		Tags:    strings.TrimSpace(ctx.PostForm("topics")),
+		Mention: strings.TrimSpace(ctx.PostForm("mention")),
+		Minimum: minimum,
 	}
 
 	return task.TaskInput{
 		Title:     ctx.PostForm("title"),
-		Body:      strings.Join(body, "\n"),
+		Body:      joinMarketingBody(body),
 		Project:   strings.TrimSpace(ctx.PostForm("project")),
 		Files:     append([]string{}, ctx.PostFormArray("files")...),
 		Platforms: platforms,

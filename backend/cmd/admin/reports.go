@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
+	"time"
 )
 
 var laborRoute = workspacePage{
@@ -19,7 +21,14 @@ var statisticsRoute = workspacePage{
 	Endpoint: "GET /reports/statistics",
 }
 
+type reportWeekLink struct {
+	Label    string
+	URL      string
+	Selected bool
+}
+
 type weeklyReportPage struct {
+	Weeks []reportWeekLink
 	settlement.WeeklyReport
 	CanRecord    bool
 	CanFiles     bool
@@ -79,6 +88,10 @@ func (admin *admin) loadWeeklyReport(ctx *gin.Context, page workspacePage) (*wee
 		Filter:       filter,
 		Path:         page.Path,
 	}
+	if page.Path == statisticsRoute.Path {
+		result.Weeks = statisticsWeeks(admin.services.Now(), report.Start, filter)
+	}
+
 	account := currentOperator(ctx)
 	result.CanRecord = page.Path == statisticsRoute.Path && canCall(account, "POST /reports/statistics/:id/playback")
 	result.CanFiles = canCall(account, "GET /files/:id/download")
@@ -94,4 +107,39 @@ func (admin *admin) loadWeeklyReport(ctx *gin.Context, page workspacePage) (*wee
 	}
 
 	return result, nil
+}
+
+func statisticsWeeks(now time.Time, selected, filter string) []reportWeekLink {
+	day := now.In(beijing)
+	monday := day.AddDate(0, 0, -(int(day.Weekday())+6)%7)
+	labels := []string{"本周 ", "上周 ", "", ""}
+	var weeks []reportWeekLink
+	for index, label := range labels {
+		start := monday.AddDate(0, 0, -7*index)
+		date := start.Format(time.DateOnly)
+		query := url.Values{
+			"date": {date},
+			"q":    {filter},
+		}
+		weeks = append(weeks, reportWeekLink{
+			Label:    label + start.Format("01/02") + "–" + start.AddDate(0, 0, 6).Format("01/02"),
+			URL:      statisticsRoute.Path + "?" + query.Encode(),
+			Selected: date == selected,
+		})
+	}
+
+	return weeks
+}
+
+func (page *weeklyReportPage) StatisticsHeaders() []string {
+	return []string{"发布日期", "项目", "发布人", "发布平台", "发布形式", "发布渠道", "内容", "发布链接", "播放 / 浏览", "点赞", "评论", "收藏", "播放量怎么来的"}
+}
+
+// Each payment entry adds date, links, fee type, amount and posting status after the eleven summary columns.
+func laborLinks(column int, value string) []string {
+	if column < 12 || (column-12)%5 != 0 {
+		return nil
+	}
+
+	return strings.Fields(value)
 }

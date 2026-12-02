@@ -219,6 +219,23 @@ func settlementWaiting(line settlement.WeekLineDTO) bool {
 }
 
 func settlementCheckText(line settlement.WeekLineDTO) string {
+	if line.Exception {
+		switch line.AppealStatus {
+		case enum.AppealPending:
+			return "游客看不到 · 申诉中"
+		case enum.AppealApproved:
+			return "申诉通过 · 照常结算"
+		case enum.AppealRejected:
+			return "申诉未通过 · 不予结算"
+		default:
+			return "游客看不到 · 结算异常，尚未申诉"
+		}
+	}
+
+	if line.Visibility == enum.VisibilityUnknown {
+		return "游客访问结果待核实"
+	}
+
 	if line.Creative {
 		return line.Project
 	}

@@ -24,7 +24,7 @@ func navigation(account identity.OperatorDTO, selected string) []navigationGroup
 	menus := []menuDefinition{
 		{
 			Label: "营销分发",
-			Paths: []string{"/tasks", creativeTasksRoute.Path, creativeWorksRoute.Path, "/users", "/users/manage", "/reviews", appealsRoute.Path, "/settlements", laborRoute.Path, statisticsRoute.Path, "/withdrawals", distributionSettingsPath},
+			Paths: []string{"/tasks", creativeTasksRoute.Path, creativeWorksRoute.Path, "/users", "/users/manage", "/reviews", "/settlements", laborRoute.Path, statisticsRoute.Path, "/withdrawals", distributionSettingsPath},
 		},
 		{
 			Label: "报名审核",

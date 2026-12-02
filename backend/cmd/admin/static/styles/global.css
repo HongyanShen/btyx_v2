@@ -130,7 +130,8 @@ textarea {
   color: #fff !important;
 }
 .workspace-content {
-  padding: 22px 28px;
+  --workspace-gutter: 28px;
+  padding: 22px var(--workspace-gutter);
   min-width: 0;
   background: #fff;
 }
@@ -913,7 +914,8 @@ textarea {
     font-size: 22px;
   }
   .workspace-content {
-    padding: 20px 16px;
+    --workspace-gutter: 16px;
+    padding: 20px var(--workspace-gutter);
   }
   .workspace-content .ant-card-body {
     padding: 16px;

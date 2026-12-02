@@ -178,6 +178,16 @@ func (s *Service) enrollmentProfiles(ctx context.Context, query *ent.UserEnrollm
 
 		profile.Name = MaskIdentityName(s.Decrypt(record.NameCipher))
 		profile.Nickname = record.ApplicantNickname
+		profile.Phone = MaskPhone(s.Decrypt(record.ContactPhoneCipher))
+		profile.Douyin = ""
+		profile.XHS = ""
+		if record.Douyin != nil {
+			profile.Douyin = *record.Douyin
+		}
+
+		if record.Xhs != nil {
+			profile.XHS = *record.Xhs
+		}
 
 		if submittedAt, exists := submissionDates[record.UserID]; exists && record.IsCurrent && record.SubmittedAt == nil {
 			profile.EnrollmentSubmittedAt = &submittedAt

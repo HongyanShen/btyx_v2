@@ -13,6 +13,7 @@ import (
 	"baituber.cn/yanxuan/v2/ent/wallet"
 	"baituber.cn/yanxuan/v2/ent/withdrawal"
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
+	"baituber.cn/yanxuan/v2/internal/modules/creative"
 	"baituber.cn/yanxuan/v2/internal/modules/task"
 	"baituber.cn/yanxuan/v2/internal/platform/app"
 	"entgo.io/ent/dialect/sql"
@@ -56,6 +57,7 @@ func (s *Service) Wallet(ctx context.Context, userID string) (WalletDTO, error) 
 		Where(
 			submission.StatusIn(enum.SubmissionApproved, enum.SubmissionWaived),
 			submission.SettlementIDEQ(""),
+			submission.VisibilityNotIn(enum.VisibilityUnknown, enum.VisibilityUnavailable),
 		).
 		Aggregate(func(selector *sql.Selector) string {
 			assignments := sql.Table(assignment.Table)
@@ -67,7 +69,7 @@ func (s *Service) Wallet(ctx context.Context, userID string) (WalletDTO, error) 
 		return WalletDTO{}, err
 	}
 
-	creativePending, err := sumWalletAmount(ctx, tx.CreativeEarning.Query().Where(creativeearning.UserIDEQ(userID), creativeearning.BatchIDEQ("")).Aggregate(ent.As(ent.Sum(creativeearning.FieldAmountFen), "amount")))
+	creativePending, err := sumWalletAmount(ctx, tx.CreativeEarning.Query().Where(creativeearning.UserIDEQ(userID), creativeearning.BatchIDEQ(""), creative.PayableWork).Aggregate(ent.As(ent.Sum(creativeearning.FieldAmountFen), "amount")))
 	if err != nil {
 		return WalletDTO{}, err
 	}

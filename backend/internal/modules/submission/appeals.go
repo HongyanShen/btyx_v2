@@ -25,19 +25,20 @@ type AppealDecision struct {
 	Reason  string `json:"reason"`
 }
 type Appeal struct {
-	CreativeWorkID string            `json:"creative_work_id,omitempty"`
-	Revision       int               `json:"revision"`
-	ReviewDueAt    *time.Time        `json:"review_due_at,omitempty"`
-	Overdue        bool              `json:"overdue"`
-	CanResubmit    bool              `json:"can_resubmit"`
-	ID             string            `json:"id"`
-	Member         string            `json:"member"`
-	SubmissionID   string            `json:"submission_id"`
-	Files          []string          `json:"files"`
-	Explanation    string            `json:"explanation"`
-	Status         enum.AppealStatus `json:"status"`
-	Reason         string            `json:"reason"`
-	At             time.Time         `json:"at"`
+	SettlementException bool              `json:"settlement_exception"`
+	CreativeWorkID      string            `json:"creative_work_id,omitempty"`
+	Revision            int               `json:"revision"`
+	ReviewDueAt         *time.Time        `json:"review_due_at,omitempty"`
+	Overdue             bool              `json:"overdue"`
+	CanResubmit         bool              `json:"can_resubmit"`
+	ID                  string            `json:"id"`
+	Member              string            `json:"member"`
+	SubmissionID        string            `json:"submission_id"`
+	Files               []string          `json:"files"`
+	Explanation         string            `json:"explanation"`
+	Status              enum.AppealStatus `json:"status"`
+	Reason              string            `json:"reason"`
+	At                  time.Time         `json:"at"`
 }
 
 func (s *Service) Appeals(ctx context.Context, uid, submissionID string) ([]Appeal, error) {
@@ -72,19 +73,20 @@ func AppealRows(ctx context.Context, db *ent.Client, query *ent.TrafficAppealQue
 	out := make([]Appeal, 0, len(rows))
 	for _, row := range rows {
 		out = append(out, Appeal{
-			CreativeWorkID: row.CreativeWorkID,
-			Revision:       row.Revision,
-			ReviewDueAt:    row.ReviewDueAt,
-			Overdue:        row.Status == enum.AppealPending && row.ReviewDueAt != nil && !now.Before(*row.ReviewDueAt),
-			CanResubmit:    allowRepeat && row.Status == enum.AppealRejected,
-			ID:             row.ID,
-			Member:         row.UserID,
-			SubmissionID:   row.SubmissionID,
-			Files:          row.Files,
-			Explanation:    row.Explanation,
-			Status:         row.Status,
-			Reason:         row.Reason,
-			At:             row.CreatedAt,
+			SettlementException: row.SettlementException,
+			CreativeWorkID:      row.CreativeWorkID,
+			Revision:            row.Revision,
+			ReviewDueAt:         row.ReviewDueAt,
+			Overdue:             row.Status == enum.AppealPending && row.ReviewDueAt != nil && !now.Before(*row.ReviewDueAt),
+			CanResubmit:         row.SettlementException && allowRepeat && row.Status == enum.AppealRejected,
+			ID:                  row.ID,
+			Member:              row.UserID,
+			SubmissionID:        row.SubmissionID,
+			Files:               row.Files,
+			Explanation:         row.Explanation,
+			Status:              row.Status,
+			Reason:              row.Reason,
+			At:                  row.CreatedAt,
 		})
 	}
 
@@ -92,7 +94,7 @@ func AppealRows(ctx context.Context, db *ent.Client, query *ent.TrafficAppealQue
 }
 
 func acceptsAppeal(record *ent.Submission) bool {
-	return record.SettlementID == "" && (record.Status == enum.SubmissionRejected || record.Status == enum.SubmissionInvalid && (record.TrafficLimited || record.ViolationFlagged))
+	return record.SettlementID == "" && record.Status == enum.SubmissionApproved && record.Visibility == enum.VisibilityUnavailable
 }
 
 func (s *Service) SubmitAppeal(ctx context.Context, uid, id string, input AppealInput) error {
@@ -123,7 +125,7 @@ func (s *Service) SubmitAppeal(ctx context.Context, uid, id string, input Appeal
 func SaveAppeal(ctx context.Context, tx *ent.Tx, uid, id, workID string, revision int, input AppealInput, now time.Time) error {
 	input.Explanation = strings.TrimSpace(input.Explanation)
 	if input.Explanation == "" || utf8.RuneCountInString(input.Explanation) > 2000 || len(input.Files) == 0 || len(input.Files) > 9 {
-		return app.Invalid("请填写 1–2000 字说明并上传 1–9 个图片或视频附件")
+		return app.Invalid("请填写 1–2000 字说明并上传 1–9 张能看清原因的平台违规或下架通知截图")
 	}
 
 	policy, err := task.LoadMarketingPolicy(ctx, tx.Client())
@@ -131,7 +133,7 @@ func SaveAppeal(ctx context.Context, tx *ent.Tx, uid, id, workID string, revisio
 		return err
 	}
 
-	last, err := tx.TrafficAppeal.Query().Where(trafficappeal.SubmissionIDEQ(id), trafficappeal.CreativeWorkIDEQ(workID), trafficappeal.RevisionEQ(revision)).Order(ent.Desc(trafficappeal.FieldCreatedAt)).First(ctx)
+	last, err := tx.TrafficAppeal.Query().Where(trafficappeal.SubmissionIDEQ(id), trafficappeal.CreativeWorkIDEQ(workID), trafficappeal.RevisionEQ(revision), trafficappeal.SettlementExceptionEQ(true)).Order(ent.Desc(trafficappeal.FieldCreatedAt)).First(ctx)
 	if err != nil && !ent.IsNotFound(err) {
 		return err
 	}
@@ -148,7 +150,7 @@ func SaveAppeal(ctx context.Context, tx *ent.Tx, uid, id, workID string, revisio
 		return app.Conflict("未开放再次申诉")
 	}
 
-	count, err := tx.FileObject.Query().Where(fileobject.IDIn(input.Files...), fileobject.OwnerIDEQ(uid), fileobject.StatusEQ(enum.FileReady), fileobject.IdentityPrivateEQ(false)).Count(ctx)
+	count, err := tx.FileObject.Query().Where(fileobject.IDIn(input.Files...), fileobject.OwnerIDEQ(uid), fileobject.StatusEQ(enum.FileReady), fileobject.IdentityPrivateEQ(false), fileobject.MediaTypeIn(enum.FileJPEG, enum.FilePNG, enum.FileGIF, enum.FileWEBP)).Count(ctx)
 	if err != nil {
 		return err
 	}
@@ -157,7 +159,7 @@ func SaveAppeal(ctx context.Context, tx *ent.Tx, uid, id, workID string, revisio
 		return app.Invalid("附件无效、重复或尚未上传完成")
 	}
 
-	appeal, err := tx.TrafficAppeal.Create().SetUserID(uid).SetSubmissionID(id).SetCreativeWorkID(workID).SetRevision(revision).SetExplanation(input.Explanation).
+	appeal, err := tx.TrafficAppeal.Create().SetSettlementException(true).SetUserID(uid).SetSubmissionID(id).SetCreativeWorkID(workID).SetRevision(revision).SetExplanation(input.Explanation).
 		SetReviewDueAt(now.AddDate(0, 0, policy.AppealDays)).SetFiles(input.Files).Save(ctx)
 	if err != nil {
 		return err
@@ -168,9 +170,6 @@ func SaveAppeal(ctx context.Context, tx *ent.Tx, uid, id, workID string, revisio
 
 func (s *Service) ReviewAppeal(ctx context.Context, actor, id string, in AppealDecision) error {
 	in.Reason = strings.TrimSpace(in.Reason)
-	if !in.Approve && in.Reason == "" {
-		return app.Invalid("请填写驳回原因")
-	}
 
 	_, err := app.Transaction(ctx, s.Runtime, func(tx *ent.Tx) (bool, error) {
 		appeal, err := tx.TrafficAppeal.Query().Where(trafficappeal.IDEQ(id), trafficappeal.CreativeWorkIDEQ("")).ForUpdate().Only(ctx)
@@ -205,7 +204,12 @@ func (s *Service) ReviewAppeal(ctx context.Context, actor, id string, in AppealD
 			return false, err
 		}
 
-		if !acceptsAppeal(record) || appeal.Revision != 0 && int64(appeal.Revision) != record.Revision {
+		eligible := acceptsAppeal(record)
+		if !appeal.SettlementException {
+			eligible = record.SettlementID == "" && (record.Status == enum.SubmissionRejected || record.Status == enum.SubmissionInvalid && (record.TrafficLimited || record.ViolationFlagged))
+		}
+
+		if !eligible || appeal.Revision != 0 && int64(appeal.Revision) != record.Revision {
 			return false, app.Conflict("原记录状态已变化")
 		}
 
@@ -215,13 +219,21 @@ func (s *Service) ReviewAppeal(ctx context.Context, actor, id string, in AppealD
 				return false, err
 			}
 
-			if !policy.PayBoth {
+			if !appeal.SettlementException && !policy.PayBoth {
 				if err := stopReplacementPayment(ctx, tx, record); err != nil {
 					return false, err
 				}
 			}
 
-			if err := tx.Submission.UpdateOne(record).SetStatus(enum.SubmissionWaived).SetVisibility(enum.VisibilityManualVerified).SetReason("发布链接申诉通过").SetReviewerID(actor).Exec(ctx); err != nil {
+			update := tx.Submission.UpdateOne(record).SetStatus(enum.SubmissionWaived).SetVisibility(enum.VisibilityManualVerified).SetReason("发布链接申诉通过").SetReviewerID(actor)
+			if appeal.SettlementException {
+				eligibleAt := policy.Schedule.AppealSettlementAt(s.Now())
+				if record.SettlementEligibleAt == nil || eligibleAt.After(*record.SettlementEligibleAt) {
+					update.SetSettlementEligibleAt(eligibleAt).SetEligibleDate(app.BusinessDay(eligibleAt))
+				}
+			}
+
+			if err := update.Exec(ctx); err != nil {
 				return false, err
 			}
 

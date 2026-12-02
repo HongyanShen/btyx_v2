@@ -215,6 +215,9 @@ var (
 		{Name: "observed_favorites", Type: field.TypeInt, Nullable: true},
 		{Name: "author_account_id", Type: field.TypeString, Nullable: true},
 		{Name: "published_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "guest_checked_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "exception_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "visibility", Type: field.TypeEnum, Enums: []string{"unchecked", "manual_verified", "visible", "unavailable", "unknown"}, Default: "unchecked"},
 		{Name: "url", Type: field.TypeString},
 		{Name: "screenshot", Type: field.TypeString, Default: ""},
 		{Name: "evidence_reason", Type: field.TypeString, Default: ""},
@@ -499,6 +502,7 @@ var (
 		{Name: "repeat_appeal", Type: field.TypeBool, Default: false},
 		{Name: "pay_both", Type: field.TypeBool, Default: true},
 		{Name: "announcement", Type: field.TypeString, Default: ""},
+		{Name: "settlement_exception_tip", Type: field.TypeString, Size: 2147483647, Default: "如果是平台或版权原因下架、不是你自己账号的问题，可以申诉，工作人员核实后照常结算"},
 		{Name: "appeal_days", Type: field.TypeInt, Default: 3},
 		{Name: "cancel_limit", Type: field.TypeInt, Default: 0},
 		{Name: "account_limit", Type: field.TypeInt, Default: 3},
@@ -683,7 +687,10 @@ var (
 		{Name: "observed_favorites", Type: field.TypeInt, Nullable: true},
 		{Name: "author_account_id", Type: field.TypeString, Nullable: true},
 		{Name: "published_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "guest_checked_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "exception_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "timestamptz"}},
 		{Name: "url", Type: field.TypeString},
+		{Name: "share_text", Type: field.TypeString, Nullable: true, Size: 2147483647},
 		{Name: "work_key", Type: field.TypeString},
 		{Name: "screenshot", Type: field.TypeString, Default: ""},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"pending", "approved", "rejected", "invalid", "waived"}, Default: "pending"},
@@ -819,6 +826,7 @@ var (
 		{Name: "id", Type: field.TypeString, Size: 27},
 		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
 		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "settlement_exception", Type: field.TypeBool, Default: false},
 		{Name: "submission_id", Type: field.TypeString},
 		{Name: "creative_work_id", Type: field.TypeString, Default: ""},
 		{Name: "revision", Type: field.TypeInt, Default: 0},
@@ -839,17 +847,17 @@ var (
 			{
 				Name:    "trafficappeal_creative_work_id_revision_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{TrafficAppealsColumns[4], TrafficAppealsColumns[5], TrafficAppealsColumns[1]},
+				Columns: []*schema.Column{TrafficAppealsColumns[5], TrafficAppealsColumns[6], TrafficAppealsColumns[1]},
 			},
 			{
 				Name:    "trafficappeal_submission_id_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{TrafficAppealsColumns[3], TrafficAppealsColumns[1]},
+				Columns: []*schema.Column{TrafficAppealsColumns[4], TrafficAppealsColumns[1]},
 			},
 			{
 				Name:    "trafficappeal_status_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{TrafficAppealsColumns[9], TrafficAppealsColumns[1]},
+				Columns: []*schema.Column{TrafficAppealsColumns[10], TrafficAppealsColumns[1]},
 			},
 		},
 	}
@@ -1095,12 +1103,13 @@ func init() {
 	}
 	AuditEventsTable.Annotation = &entsql.Annotation{}
 	AuditEventsTable.Annotation.Checks = map[string]string{
-		"audit_action_enum_v7": "\"action\" IN ('request.failed', 'creative.create', 'creative.visibility', 'creative.claim', 'creative.submit', 'creative.review', 'creative.link', 'creative.evidence', 'creative.reward', 'enrollment.apply', 'enrollment.approved', 'enrollment.rejected', 'enrollment.portrait_updated', 'marketing_tag.create', 'marketing_tag.rename', 'marketing_tag.delete', 'user.block', 'user.profile_update', 'task.member_cancel', 'submission.traffic_appeal', 'submission.traffic_decision', 'submission.playback_record', 'account.bind', 'account.unbind', 'user.phone_verify', 'user.identity_verify', 'user.identity_verify_failed', 'enrollment.identity_verify', 'enrollment.identity_verify_failed', 'agreement.consent', 'agreement.publish', 'task.create', 'task.publish_version', 'task.visibility', 'task.claim', 'task.assigned', 'task.revoke', 'task.reissue', 'task.expire', 'marketing.settings', 'submission.submit', 'submission.approved', 'submission.rejected', 'submission.waive', 'settlement.credit', 'withdrawal.request', 'ledger.adjust', 'content.create', 'content.tags_updated', 'feedback.reply', 'operator.create', 'operator.update')",
+		"audit_action_enum_v8": "\"action\" IN ('request.failed', 'creative.create', 'creative.visibility', 'creative.claim', 'creative.submit', 'creative.review', 'creative.link', 'creative.evidence', 'creative.reward', 'enrollment.apply', 'enrollment.approved', 'enrollment.rejected', 'enrollment.portrait_updated', 'marketing_tag.create', 'marketing_tag.rename', 'marketing_tag.delete', 'user.block', 'user.profile_update', 'task.member_cancel', 'submission.traffic_appeal', 'submission.traffic_decision', 'submission.playback_record', 'account.bind', 'account.unbind', 'user.phone_verify', 'user.identity_verify', 'user.identity_verify_failed', 'enrollment.identity_verify', 'enrollment.identity_verify_failed', 'agreement.consent', 'agreement.publish', 'task.create', 'task.publish_version', 'task.visibility', 'task.claim', 'task.assigned', 'task.revoke', 'task.reissue', 'task.expire', 'marketing.settings', 'submission.submit', 'submission.approved', 'submission.rejected', 'submission.waive', 'settlement.credit', 'withdrawal.request', 'ledger.adjust', 'content.create', 'content.tags_updated', 'feedback.reply', 'operator.create', 'operator.update')",
 		"platform_enum":        "\"platform\" IN ('admin', 'miniapp')",
 	}
 	CreativeLinksTable.Annotation = &entsql.Annotation{}
 	CreativeLinksTable.Annotation.Checks = map[string]string{
-		"platform_enum": "\"platform\" IN ('dy', 'xhs')",
+		"platform_enum":   "\"platform\" IN ('dy', 'xhs')",
+		"visibility_enum": "\"visibility\" IN ('unchecked', 'manual_verified', 'visible', 'unavailable', 'unknown')",
 	}
 	CreativeWorksTable.Annotation = &entsql.Annotation{}
 	CreativeWorksTable.Annotation.Checks = map[string]string{

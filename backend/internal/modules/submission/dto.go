@@ -5,6 +5,7 @@ import "baituber.cn/yanxuan/v2/internal/domain/enum"
 type SubmitInput struct {
 	Platform   enum.Platform `json:"platform"`
 	URL        string        `json:"url"`
+	ShareText  string        `json:"share_text,omitempty"`
 	Screenshot string        `json:"screenshot"`
 }
 

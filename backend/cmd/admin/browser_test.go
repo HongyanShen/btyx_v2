@@ -73,19 +73,16 @@ func TestAdminBrowser(t *testing.T) {
 	review := browserAssignment(t, ctx, services, account.UserID, "双平台待审核任务", []enum.Platform{enum.PlatformDouyin, enum.PlatformXiaohongshu})
 	approval := browserAssignment(t, ctx, services, account.UserID, "双平台通过验收任务", []enum.Platform{enum.PlatformDouyin, enum.PlatformXiaohongshu})
 	credit := browserAssignment(t, ctx, services, account.UserID, "结算验收任务", []enum.Platform{enum.PlatformDouyin, enum.PlatformXiaohongshu})
-	if err := services.ReviewAtRevision(ctx, account.UserID, credit.ID, submission.ReviewInput{
-		Platform: enum.PlatformDouyin,
-		Revision: 1,
-		Approved: true,
-	}); err != nil {
-		t.Fatal(err)
-	}
-
-	if err := services.ReviewAtRevision(ctx, account.UserID, credit.ID, submission.ReviewInput{
-		Platform: enum.PlatformXiaohongshu,
-		Revision: 1,
-		Approved: true,
-	}); err != nil {
+	if err := services.ReviewAtRevisions(ctx, account.UserID, credit.ID, []submission.ReviewRevision{
+		{
+			Platform: enum.PlatformDouyin,
+			Revision: 1,
+		},
+		{
+			Platform: enum.PlatformXiaohongshu,
+			Revision: 1,
+		},
+	}, true, ""); err != nil {
 		t.Fatal(err)
 	}
 
@@ -288,6 +285,7 @@ func browserSettlementFixtures(t *testing.T, ctx context.Context, services *busi
 
 	if err := services.Client.Submission.Update().
 		Where(entsubmission.AssignmentIDEQ(credit.ID), entsubmission.PlatformEQ(enum.PlatformDouyin)).
+		SetPublishedAt(services.Now()).
 		SetScreenshot(screenshot.ID).
 		Exec(ctx); err != nil {
 		t.Fatal(err)
@@ -295,6 +293,7 @@ func browserSettlementFixtures(t *testing.T, ctx context.Context, services *busi
 
 	if err := services.Client.Submission.Update().
 		Where(entsubmission.AssignmentIDEQ(credit.ID), entsubmission.PlatformEQ(enum.PlatformXiaohongshu)).
+		SetPublishedAt(services.Now()).
 		SetScreenshot("").
 		Exec(ctx); err != nil {
 		t.Fatal(err)
@@ -402,13 +401,16 @@ func browserCreativeAward(t *testing.T, ctx context.Context, s *business.Service
 
 	for _, platform := range []enum.Platform{enum.PlatformDouyin, enum.PlatformXiaohongshu} {
 		url := "https://v.douyin.com/creativeQC/"
+		author := "qc-douyin-1"
 		if platform == enum.PlatformXiaohongshu {
 			url = "https://xhslink.cn/a/creativeQC"
+			author = "qc-xhs-1"
 		}
 
 		err = s.Client.CreativeLink.Create().
 			SetWorkID(work.ID).
 			SetPlatform(platform).
+			SetAuthorAccountID(author).
 			SetURL(url).
 			SetCreatedAt(when).
 			Exec(ctx)

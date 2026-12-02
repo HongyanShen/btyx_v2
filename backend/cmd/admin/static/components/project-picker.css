@@ -1,0 +1,70 @@
+.project-picker {
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  width: 22rem;
+}
+.project-toggle,
+.project-options button {
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+  background: white;
+}
+.project-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 34px;
+  padding: 5px 10px;
+  border: 1px solid #d4d7df;
+  border-radius: 6px;
+}
+.project-toggle span,
+.project-options button {
+  overflow-wrap: anywhere;
+}
+.project-menu {
+  position: absolute;
+  z-index: 5;
+  inset-inline: 0;
+  top: 100%;
+  padding: 6px;
+  background: white;
+  border: 1px solid #ddd;
+  border-radius: 7px;
+  box-shadow: 0 4px 14px #0002;
+}
+.project-options {
+  max-height: 170px;
+  overflow-y: auto;
+}
+.project-options button {
+  display: block;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+}
+.project-options button:hover,
+.project-options button:focus-visible {
+  background: #f4f1ff;
+}
+.project-add {
+  display: flex;
+  gap: 6px;
+  padding: 6px 0 0;
+}
+.project-add input {
+  flex: 1;
+  min-width: 0;
+  width: 0;
+}
+.project-add button {
+  white-space: nowrap;
+}
+.project-menu [role="alert"] {
+  color: #a32023;
+}

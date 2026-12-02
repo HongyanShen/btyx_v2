@@ -5,10 +5,12 @@ import (
 	"baituber.cn/yanxuan/v2/internal/integrations/okdata"
 	"baituber.cn/yanxuan/v2/internal/modules/task"
 	"context"
+	"errors"
 	"maps"
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -319,46 +321,192 @@ func (s *Service) resolveAccounts(ctx context.Context, input ApplyInput) (map[en
 		return nil, nil
 	}
 
-	policy, err := task.LoadMarketingPolicy(ctx, s.Client)
+	for platform, values := range input.PlatformAccounts {
+		if len(values) > 0 && (platform == enum.PlatformDouyin && values[0] != input.Douyin || platform == enum.PlatformXiaohongshu && values[0] != input.XHS) {
+			return nil, app.Invalid("请核对报名主账号")
+		}
+	}
+
+	resolved, check, err := s.checkAccounts(ctx, input.PlatformAccounts)
 	if err != nil {
 		return nil, err
 	}
 
-	if len(input.PlatformAccounts) != 2 {
-		return nil, app.Invalid("请填写两个平台的报名账号")
+	if len(check.Issues) > 0 {
+		return nil, &accountCheckError{
+			error: app.Invalid(check.Issues[0].Message),
+			check: check,
+		}
+	}
+
+	return resolved, nil
+}
+
+type CheckAccountsInput struct {
+	PlatformAccounts map[enum.Platform][]string `json:"platform_accounts"`
+}
+
+type AccountIssue struct {
+	Platform enum.Platform `json:"platform"`
+	Index    int           `json:"index"`
+	Message  string        `json:"message"`
+}
+
+type AccountCheck struct {
+	Issues []AccountIssue `json:"issues"`
+}
+
+type accountCheckError struct {
+	error
+	check AccountCheck
+}
+
+func (e *accountCheckError) Unwrap() error {
+	return e.error
+}
+
+func (e *accountCheckError) PublicErrorData() any {
+	return e.check
+}
+
+func (check *AccountCheck) addIssue(platform enum.Platform, index int, message string) {
+	check.Issues = append(check.Issues, AccountIssue{
+		Platform: platform,
+		Index:    index,
+		Message:  message,
+	})
+}
+
+func (s *Service) CheckEnrollmentAccounts(ctx context.Context, uid string, input CheckAccountsInput) (AccountCheck, error) {
+	resolved, check, err := s.checkAccounts(ctx, input.PlatformAccounts)
+	if err != nil {
+		return AccountCheck{}, err
+	}
+
+	for platform, rows := range resolved {
+		for index, row := range rows {
+			if row.ID == "" {
+				continue
+			}
+
+			bound, err := s.Client.DistributionAccount.Query().
+				Where(
+					distributionaccount.PlatformEQ(platform),
+					distributionaccount.AccountIDEQ(row.ID),
+					distributionaccount.Or(distributionaccount.UserIDNEQ(uid), distributionaccount.ReviewStatusNEQ(enum.EnrollmentRejected)),
+				).
+				Exist(ctx)
+			if err != nil {
+				return AccountCheck{}, err
+			}
+
+			if bound {
+				check.addIssue(platform, index, "该平台账号已经绑定")
+			}
+		}
+	}
+
+	return check, nil
+}
+
+type enrollmentAccountLookup struct {
+	account okdata.Account
+	err     error
+}
+
+func (s *Service) lookupPlatformAccounts(ctx context.Context, platform enum.Platform, values []string) []enrollmentAccountLookup {
+	results := make([]enrollmentAccountLookup, len(values))
+	for index, value := range values {
+		if ctx.Err() != nil {
+			break
+		}
+
+		if !xiaohongshuNumberPattern.MatchString(value) || len(value) > 512 {
+			results[index].err = app.Invalid("报名请填写平台账号，不要粘贴分享链接")
+			continue
+		}
+
+		results[index].account, results[index].err = s.Accounts.Reader.Account(ctx, platform, value)
+	}
+
+	return results
+}
+
+func (s *Service) checkAccounts(ctx context.Context, accounts map[enum.Platform][]string) (map[enum.Platform][]okdata.Account, AccountCheck, error) {
+	check := AccountCheck{Issues: []AccountIssue{}}
+	policy, err := task.LoadMarketingPolicy(ctx, s.Client)
+	if err != nil {
+		return nil, check, err
+	}
+
+	if len(accounts) != 2 {
+		return nil, check, app.Invalid("请填写两个平台的报名账号")
+	}
+
+	platforms := []enum.Platform{enum.PlatformDouyin, enum.PlatformXiaohongshu}
+	for _, platform := range platforms {
+		values := accounts[platform]
+		if len(values) == 0 || len(values) > policy.AccountLimit {
+			return nil, check, app.Invalid("报名账号数量超过平台上限或未填写")
+		}
+	}
+
+	var workers sync.WaitGroup
+	lookups := make([][]enrollmentAccountLookup, len(platforms))
+	for index, platform := range platforms {
+		workers.Go(func() {
+			lookups[index] = s.lookupPlatformAccounts(ctx, platform, accounts[platform])
+		})
+	}
+
+	workers.Wait()
+	if err := ctx.Err(); err != nil {
+		return nil, check, err
 	}
 
 	out := make(map[enum.Platform][]okdata.Account)
-	for platform, values := range input.PlatformAccounts {
-		if !platform.Valid() || len(values) == 0 || len(values) > policy.AccountLimit {
-			return nil, app.Invalid("报名账号数量超过平台上限或未填写")
-		}
-
-		if platform == enum.PlatformDouyin && values[0] != input.Douyin || platform == enum.PlatformXiaohongshu && values[0] != input.XHS {
-			return nil, app.Invalid("请核对报名主账号")
-		}
-
+	var unavailable error
+	for position, platform := range platforms {
 		seen := make(map[string]bool)
-		for _, value := range values {
-			if !xiaohongshuNumberPattern.MatchString(value) || len(value) > 512 {
-				return nil, app.Invalid("报名请填写平台账号，不要粘贴分享链接")
+		out[platform] = make([]okdata.Account, len(lookups[position]))
+		for index, result := range lookups[position] {
+			if err := result.err; err != nil {
+				var problem *app.Error
+				if !errors.As(err, &problem) {
+					return nil, check, err
+				}
+
+				switch problem.Code {
+				case enum.ErrorUnavailable:
+					unavailable = err
+				case enum.ErrorInvalidArgument:
+				default:
+					return nil, check, err
+				}
+
+				check.addIssue(platform, index, problem.Message)
+				continue
 			}
 
-			account, err := s.Accounts.Reader.Account(ctx, platform, value)
-			if err != nil {
-				return nil, err
-			}
-
+			account := result.account
 			if seen[account.ID] {
-				return nil, app.Invalid("同一平台不能重复报名同一个号")
+				check.addIssue(platform, index, "同一平台不能重复报名同一个号")
+				continue
 			}
 
 			seen[account.ID] = true
-			out[platform] = append(out[platform], account)
+			out[platform][index] = account
 		}
 	}
 
-	return out, nil
+	if unavailable != nil {
+		return nil, check, &accountCheckError{
+			error: unavailable,
+			check: check,
+		}
+	}
+
+	return out, check, nil
 }
 
 func saveAccounts(ctx context.Context, tx *ent.Tx, uid, enrollmentID string, resolved map[enum.Platform][]okdata.Account) error {
@@ -386,11 +534,17 @@ func saveAccounts(ctx context.Context, tx *ent.Tx, uid, enrollmentID string, res
 			return app.Conflict("报名账号已超出平台限额")
 		}
 
-		for _, row := range rows {
+		for index, row := range rows {
 			err := tx.DistributionAccount.Create().SetUserID(uid).SetPlatform(platform).SetAccountID(row.ID).
 				SetHandle(row.Username).SetNickname(row.Name).SetEnrollmentID(enrollmentID).SetReviewStatus(enum.EnrollmentPending).Exec(ctx)
 			if ent.IsConstraintError(err) {
-				return app.Conflict("该平台账号已经绑定")
+				const message = "该平台账号已经绑定"
+				var check AccountCheck
+				check.addIssue(platform, index, message)
+				return &accountCheckError{
+					error: app.Conflict(message),
+					check: check,
+				}
 			}
 
 			if err != nil {

@@ -91,6 +91,11 @@ func NewRouter(services *business.Service, payments ...*wechatpay.Gateway) *gin.
 		},
 		{
 			Method:  http.MethodPost,
+			Path:    "/enrollment/check-accounts",
+			Handler: httpx.JSON(handler.checkEnrollmentAccounts),
+		},
+		{
+			Method:  http.MethodPost,
 			Path:    "/enrollment",
 			Handler: httpx.JSON(handler.applyEnrollment),
 		},

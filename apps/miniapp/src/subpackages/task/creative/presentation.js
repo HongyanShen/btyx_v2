@@ -45,8 +45,8 @@ function taskBrief(task) {
     ideas: [...new Set((task.ideas || "").split(/[、\n]/).map((idea) => idea.trim()).filter(Boolean))],
     ladder,
     startsAt: beijingDateTime(task.starts_at),
-    endsAt: beijingDateTime(task.ends_at),
-    rewardAt: beijingDateTime(task.reward_at),
+    endsAt: task.endsAt,
+    rewardAt: task.rewardAt,
     rewardUntil: beijingDateTime(task.reward_until),
   };
 }

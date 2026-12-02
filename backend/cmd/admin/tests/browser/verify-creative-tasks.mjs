@@ -20,6 +20,15 @@ export async function verifyCreativeTasks(page, screenshot, fileID) {
   const submit = dialog.getByRole("button", { name: "新建并上架" });
   const rows = dialog.locator("[data-creative-tier]");
   await open.click();
+  const rewardPlatform = dialog.getByRole("group", {
+    name: "点赞奖励按哪个平台算",
+  });
+  assert.ok(
+    await rewardPlatform.isVisible(),
+    "新建时应能看到点赞奖励的核算平台",
+  );
+  await rewardPlatform.getByText("按抖音点赞数核算").waitFor();
+  assert.equal(await rewardPlatform.getByRole("radio").count(), 0);
   assert.equal(await dialog.locator('input[name="material_note"]').count(), 0);
   const materials = dialog.getByRole("group", { name: "可用素材" });
   assert.equal(await materials.innerText(), "上传素材");
@@ -43,7 +52,12 @@ export async function verifyCreativeTasks(page, screenshot, fileID) {
   );
   assert.equal(await dialog.getByText(/每个平台 ¥8.15/).count(), 0);
   assert.equal(await dialog.getByLabel("总领取人数").inputValue(), "1");
-  await dialog.getByLabel("艺人／项目").fill("后会有期");
+  await dialog.getByRole("button", { name: "选择项目" }).click();
+  await dialog.getByPlaceholder("新项目名称").fill("后会有期");
+  await dialog.getByRole("button", { name: "新增并选用" }).click();
+  await dialog
+    .locator('input[name="project"][value="后会有期"]')
+    .waitFor({ state: "attached" });
   const viewport = page.viewportSize();
   await page.setViewportSize({ width: 1360, height: 1330 });
   await screenshot("creative-editor", dialog);
@@ -97,9 +111,18 @@ export async function verifyCreativeTasks(page, screenshot, fileID) {
   await open.click();
   await dialog.getByLabel("抖音", { exact: true }).uncheck();
   assert.ok(await dialog.getByLabel("小红书", { exact: true }).isChecked());
-  assert.equal(await dialog.getByText("两个平台都发时").isVisible(), false);
+  await rewardPlatform.getByText("按小红书点赞数核算").waitFor();
+  assert.equal(await rewardPlatform.getByRole("radio").count(), 0);
   await dialog.getByLabel("抖音", { exact: true }).check();
+  assert.equal(await rewardPlatform.getByRole("radio").count(), 3);
+  assert.ok(await rewardPlatform.getByLabel("双平台取最高").isChecked());
+  await rewardPlatform.getByLabel("仅抖音核算奖励").check();
   await dialog.getByLabel("仅小红书核算奖励").check();
+  await screenshot("creative-reward-platform", dialog);
+  await dialog.getByLabel("小红书", { exact: true }).uncheck();
+  await rewardPlatform.getByText("按抖音点赞数核算").waitFor();
+  await dialog.getByLabel("小红书", { exact: true }).check();
+  assert.ok(await rewardPlatform.getByLabel("仅小红书核算奖励").isChecked());
   await dialog.getByLabel("双平台取最高").check();
   await dialog.getByLabel("类型", { exact: true }).selectOption("image/jpeg");
   await dialog.getByLabel("难度", { exact: true }).selectOption("medium");
@@ -116,7 +139,8 @@ export async function verifyCreativeTasks(page, screenshot, fileID) {
   await rows.first().getByLabel("到", { exact: true }).press("Tab");
   assert.equal(await rows.last().getByLabel("点赞从").inputValue(), "8000");
 
-  await dialog.getByLabel("艺人／项目").fill("后会有期");
+  await dialog.getByRole("button", { name: "选择项目" }).click();
+  await dialog.getByRole("button", { name: "后会有期", exact: true }).click();
   await dialog.getByLabel("总领取人数").fill("3");
   await dialog
     .getByLabel("网盘链接")
@@ -213,6 +237,7 @@ export async function verifyCreativeTasks(page, screenshot, fileID) {
   await submit.click();
   const saved = await response;
   assert.equal(saved.status(), 200);
+  assert.equal(saved.request().postDataJSON().reward_mode, "highest");
   assert.deepEqual(saved.request().postDataJSON().files, [fileID]);
   assert.deepEqual(photoUpload.sequence, ["metadata", "tos", "confirmed"]);
   const row = page.getByRole("row").filter({ hasText: "浏览器创作验收" });
@@ -220,7 +245,27 @@ export async function verifyCreativeTasks(page, screenshot, fileID) {
   assert.match(await row.innerText(), /图文 · 难度中等/);
   assert.match(await row.innerText(), /双平台取最高/);
   assert.match(await row.innerText(), /40.25/);
-  assert.match(await row.innerText(), /0\s*\/\s*3 人/);
+  assert.match(await row.innerText(), /0 人\s*上限 3 人/);
+  const people = row.getByRole("link", { name: /领取人执行详情/ });
+  const listURL = page.url();
+  await people.click();
+  const roster = page.getByRole("dialog", {
+    name: "浏览器创作验收 · 已领 0 人 / 上限 3 人",
+  });
+  await roster.getByText("还没人领").waitFor();
+  assert.equal(page.url(), listURL);
+  assert.deepEqual(await roster.getByRole("columnheader").allTextContents(), [
+    "分发员",
+    "用的号",
+    "领取时间",
+    "走到哪一步",
+    "状态",
+  ]);
+  await roster.getByRole("button", { name: "关闭" }).click();
+  assert.equal(
+    await people.evaluate((link) => document.activeElement === link),
+    true,
+  );
   const detailURL = await row
     .getByRole("link", { name: /领取人执行详情/ })
     .getAttribute("href");
@@ -328,6 +373,18 @@ export async function verifyCreativeTasks(page, screenshot, fileID) {
       .waitFor();
   }
   await screenshot("1126-creative-tasks");
+  await open.click();
+  await dialog.getByRole("button", { name: "选择项目" }).click();
+  await dialog.getByRole("button", { name: "后会有期", exact: true }).click();
+  await dialog.getByLabel("任务标题").fill("奖励平台验收");
+  await dialog
+    .getByLabel("参与方式")
+    .fill("抖音和小红书都发布，按小红书点赞核算。");
+  await dialog.getByLabel("小红书", { exact: true }).check();
+  await rewardPlatform.getByLabel("仅小红书核算奖励").check();
+  await submit.click();
+  const xhsRow = page.getByRole("row").filter({ hasText: "奖励平台验收" });
+  await xhsRow.getByText("仅小红书核算奖励", { exact: true }).waitFor();
   page.off("dialog", dismissUnexpected);
   assert.deepEqual(nativeDialogs, []);
 }

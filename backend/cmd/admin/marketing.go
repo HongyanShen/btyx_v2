@@ -230,7 +230,7 @@ func (admin *admin) loadMarketing(ctx *gin.Context) (*marketingPage, error) {
 	page.Pager = pager
 	page.Rows = filtered[start:end]
 	if mode := ctx.Query("dialog"); mode != "" {
-		page.Dialog, err = buildMarketingDialog(ctx, page, mode, all, eligible, tags)
+		page.Dialog, err = admin.buildMarketingDialog(ctx, page, mode, all, eligible, tags)
 		if err == nil && mode == "assign" && page.Dialog != nil {
 			page.Dialog.AccountURL = ctx.Request.URL.RequestURI()
 			uid := ctx.Query("user_id")
@@ -347,7 +347,7 @@ func marketingSettings(settings task.MarketingSettingsDTO, canEdit bool) *market
 	return view
 }
 
-func buildMarketingDialog(ctx *gin.Context, page *marketingPage, mode string, rows []marketingRow, users []identity.UserDTO, tags []enrollment.MarketingTagDTO) (*marketingDialog, error) {
+func (admin *admin) buildMarketingDialog(ctx *gin.Context, page *marketingPage, mode string, rows []marketingRow, users []identity.UserDTO, tags []enrollment.MarketingTagDTO) (*marketingDialog, error) {
 	account := currentOperator(ctx)
 	form := &marketingDialog{
 		Mode:         mode,
@@ -360,10 +360,13 @@ func buildMarketingDialog(ctx *gin.Context, page *marketingPage, mode string, ro
 		Platform:     "both",
 		Key:          business.NewID(),
 	}
-	for _, project := range page.Artists {
-		if project != "未分项目" {
-			form.Projects = append(form.Projects, project)
+	if mode == "new" || mode == "edit" {
+		names, err := admin.services.ProjectNames(ctx.Request.Context())
+		if err != nil {
+			return nil, err
 		}
+
+		form.Projects = names
 	}
 
 	query := "?" + marketingQuery(page.Filter) + "&page=" + strconv.Itoa(page.Filter.Page)

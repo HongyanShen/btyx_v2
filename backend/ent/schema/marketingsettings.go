@@ -45,6 +45,8 @@ func (MarketingSettings) Fields() []ent.Field {
 
 		field.String("announcement").Default(""),
 
+		field.Text("settlement_exception_tip").Default("如果是平台或版权原因下架、不是你自己账号的问题，可以申诉，工作人员核实后照常结算"),
+
 		field.Int("appeal_days").Positive().Default(3),
 
 		field.Int("cancel_limit").NonNegative().Default(0),

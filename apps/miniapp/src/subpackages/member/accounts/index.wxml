@@ -1,26 +1,53 @@
-<view class="page">
-  <view wx:if="{{loading}}">正在加载账号…</view>
-  <view wx:if="{{error}}" class="error">{{error}} <text bindtap="load">刷新</text></view>
-  <block wx:if="{{limit}}">
-    <view class="card">
-      <view>今日剩余名额 · 抖音 {{remainingByPlatform[0]}} 条 · 小红书 {{remainingByPlatform[1]}} 条</view>
-      <view>可用账号 · 抖音 {{counts[0]}} 个 · 小红书 {{counts[1]}} 个</view>
-      <text class="muted">每个平台最多可绑定 {{limit}} 个分发账号</text>
-    </view>
-    <view class="card">
-      <view class="account-tabs"><button wx:for="{{platforms}}" wx:key="*this" data-index="{{index}}" disabled="{{busy}}" class="{{platformIndex === index ? 'selected' : ''}}" bindtap="select">{{item}}号</button></view>
-      <view wx:for="{{groups[platformIndex]}}" wx:key="id" class="account-row">
-        <view>{{item.nickname}}<view class="muted">{{item.handle}} · {{item.status === 'approved' ? '已通过' : item.status === 'pending' ? '等运营审核' : '未通过'}}</view>
-        <text wx:if="{{item.status === 'approved'}}" class="muted">今日已领 {{item.today_used}} 条</text><text wx:if="{{item.reason}}" class="muted">{{item.reason}}</text></view>
-        <button wx:if="{{item.status !== 'pending'}}" size="mini" disabled="{{busy}}" data-id="{{item.id}}" data-name="{{item.nickname}}" class="{{item.remove_reason ? 'remove-blocked' : ''}}" data-reason="{{item.remove_reason}}" bindtap="remove">删除</button>
+<view class="accounts-page">
+  <view wx:if="{{loading && !group}}" class="account-message">正在加载账号…</view>
+  <view wx:if="{{error}}" class="account-message error">{{error}}<button class="retry" bindtap="load">重新加载</button></view>
+  <block wx:if="{{group}}">
+    <view class="quota">
+      <view class="quota-title">今天还能领</view>
+      <view class="quota-line"><text class="quota-value">{{remaining}}</text><text>条</text><text class="quota-policy">每个号每天 {{dailyLimit}} 条</text></view>
+      <view class="platform-quotas">
+        <view wx:for="{{groups}}" wx:key="key" class="platform-quota">{{item.name}}号<view><text class="usable">{{item.approved}}</text> 能用 / 最多 {{limit}}</view></view>
       </view>
-      <view wx:if="{{!groups[platformIndex].length}}" class="muted">还没有绑定{{platforms[platformIndex]}}号</view>
-      <block wx:if="{{groups[platformIndex].length < limit}}">
-        <button wx:if="{{!adding}}" class="add-account" bindtap="showForm">＋ 添加{{platforms[platformIndex]}}号</button>
-        <block wx:else><textarea placeholder="填写账号 ID，或粘贴主页分享文案、链接" value="{{value}}" maxlength="4096" bindinput="input" disabled="{{busy}}" />
-          <button loading="{{busy}}" disabled="{{busy || !value}}" bindtap="bind">核验并绑定账号</button></block>
-      </block>
     </view>
+    <view class="account-tabs">
+      <view class="tab-indicator {{group.key}}"></view>
+      <button wx:for="{{groups}}" wx:key="key" data-index="{{index}}" class="tab tab-{{item.key}} {{platformIndex === index ? 'active' : ''}}" bindtap="select">
+        <image class="platform-mark" src="../enrollment/{{item.key}}-icon.png" mode="aspectFit" />{{item.name}}号 {{item.count}}
+      </button>
+    </view>
+    <view class="account-list">
+      <view wx:for="{{group.rows}}" wx:key="id" class="account-row">
+        <view class="row-main">
+          <view class="brand-circle {{group.key}}"><image class="platform-mark" src="../enrollment/{{group.key}}-icon.png" mode="aspectFit" /></view>
+          <view class="identifier"><view class="handle">{{item.handle || item.nickname || '—'}}</view>
+            <view class="row-status"><text class="badge {{item.status}}">{{item.status === 'approved' ? '已通过' : item.status === 'pending' ? '审核中' : '已拒绝'}}</text><text wx:if="{{item.status === 'approved'}}">今日 {{item.today_used}}/{{dailyLimit}}</text><text wx:if="{{item.enrollment_id}}">报名时填的</text></view>
+          </view>
+          <text wx:if="{{item.status === 'pending'}}" class="waiting">等运营审核</text>
+          <button wx:else size="mini" class="remove {{item.remove_reason ? 'blocked' : ''}}" data-id="{{item.id}}" bindtap="remove">删除</button>
+        </view>
+        <view wx:if="{{item.status === 'rejected' && item.reason}}" class="rejection">没通过：{{item.reason}}</view>
+      </view>
+      <view wx:if="{{adding}}" class="add-form">
+        <view class="form-title">加一个{{group.name}}号</view>
+        <input class="account-input" value="{{value}}" maxlength="4096" disabled="{{busy}}" bindinput="input" placeholder="{{group.key === 'dy' ? '抖音 → 我 → 头像下面的「抖音号」' : '填写小红书号，或粘贴主页分享链接'}}"/>
+        <text wx:if="{{actionError && !removing}}" class="action-error">{{actionError}}</text>
+        <view class="form-actions"><button class="cancel" disabled="{{busy}}" bindtap="cancelForm">取消</button><button class="submit" loading="{{busy}}" disabled="{{busy || !value}}" bindtap="bind">提交审核</button></view>
+      </view>
+      <block wx:elif="{{group.slots.length}}">
+        <button wx:for="{{group.slots}}" wx:key="*this" class="add-slot" bindtap="showForm">＋ 添加{{group.name}}号</button>
+      </block>
+      <view wx:else class="full">{{group.name}}号已经 {{group.count}} 个，加满了</view>
+    </view>
+    <view class="explanation">新加的号要运营审核；要换号就先加新号，再删旧号，通过后才能领任务；领任务时选用哪个号发。每个平台最多几个号、每个号每天领几条，以运营设置为准</view>
   </block>
+</view>
+<view wx:if="{{removing}}" class="modal-mask">
+  <view class="remove-dialog">
+    <view class="dialog-title">{{removing.remove_reason ? '暂时不能删除' : '删除这个号？'}}</view>
+    <view class="dialog-copy">{{removing.handle || removing.nickname}}</view>
+    <view class="dialog-copy">{{removing.remove_reason || '删除后这个号不能再领任务；已经交了链接的照常审核、结算。'}}</view>
+    <text wx:if="{{actionError}}" class="action-error">{{actionError}}</text>
+    <view class="form-actions"><button class="{{removing.remove_reason ? 'submit' : 'cancel'}}" disabled="{{busy}}" bindtap="dismiss">{{removing.remove_reason ? '知道了' : '取消'}}</button><button wx:if="{{!removing.remove_reason}}" class="confirm-remove" disabled="{{busy}}" loading="{{busy}}" bindtap="confirmRemove">确认删除</button></view>
+  </view>
 </view>
 <page-watermark id="page-watermark" />

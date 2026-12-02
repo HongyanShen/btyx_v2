@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"baituber.cn/yanxuan/v2/ent/content"
+	"baituber.cn/yanxuan/v2/ent/fileobject"
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
 	contents "baituber.cn/yanxuan/v2/internal/modules/content"
 	"baituber.cn/yanxuan/v2/internal/modules/files"
@@ -14,6 +15,7 @@ import (
 
 	"baituber.cn/yanxuan/v2/ent"
 	"baituber.cn/yanxuan/v2/ent/task"
+	"baituber.cn/yanxuan/v2/ent/taskversion"
 	"baituber.cn/yanxuan/v2/internal/platform/app"
 	"baituber.cn/yanxuan/v2/internal/platform/displaynumber"
 	"baituber.cn/yanxuan/v2/internal/platform/money"
@@ -95,6 +97,78 @@ func writeVersion(ctx context.Context, tx *ent.Tx, actorID, taskID string, versi
 		SetDeadline(input.Deadline).
 		SetCreatorID(actorID).
 		Save(ctx)
+}
+
+// The caller holds the task row lock. Pool releases and reissues share the immutable version history.
+func nextVersion(ctx context.Context, tx *ent.Tx, actorID, taskID string, input TaskInput) (*ent.TaskVersion, error) {
+	last, err := tx.TaskVersion.Query().
+		Where(taskversion.TaskIDEQ(taskID)).
+		Order(ent.Desc(taskversion.FieldNumber)).
+		First(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	return writeVersion(ctx, tx, actorID, taskID, last.Number+1, input)
+}
+
+func ReissueVersion(ctx context.Context, tx *ent.Tx, actorID string, base *ent.TaskVersion, body string, replacements []string) (*ent.TaskVersion, error) {
+	input := versionDTO(base, "").TaskInput
+	input.Body = body
+	if len(replacements) > 0 {
+		if len(replacements) > 9 {
+			return nil, app.Invalid("最多可选择 9 个素材")
+		}
+
+		for i, id := range replacements {
+			if slices.Contains(replacements[:i], id) {
+				return nil, app.Invalid("素材不能重复")
+			}
+
+			if err := files.ValidateOperatorReference(ctx, tx, actorID, id); err != nil {
+				return nil, err
+			}
+		}
+
+		originalMedia, err := tx.FileObject.Query().
+			Where(fileobject.IDIn(base.Files...)).
+			GroupBy(fileobject.FieldMediaType).
+			Strings(ctx)
+		if err != nil {
+			return nil, err
+		}
+
+		media, err := tx.FileObject.Query().
+			Where(fileobject.IDIn(replacements...)).
+			GroupBy(fileobject.FieldMediaType).
+			Strings(ctx)
+		if err != nil {
+			return nil, err
+		}
+
+		video := slices.Contains(media, string(enum.FileMP4))
+		wasVideo := slices.Contains(originalMedia, string(enum.FileMP4))
+		switch {
+		case video && len(replacements) != 1:
+			return nil, app.Invalid("视频素材只能选择一个 MP4 文件")
+		case video && len(originalMedia) > 0 && !wasVideo:
+			return nil, app.Invalid("请选择替换图片")
+		case !video && wasVideo && len(originalMedia) == 1:
+			return nil, app.Invalid("请选择替换视频")
+		}
+
+		input.Files = replacements
+	}
+
+	if base.Body == body && slices.Equal(base.Files, input.Files) {
+		return base, nil
+	}
+
+	if err := validateTask(input); err != nil {
+		return nil, err
+	}
+
+	return nextVersion(ctx, tx, actorID, base.TaskID, input)
 }
 
 func (s *Service) CreateTask(ctx context.Context, actorID string, input TaskInput) (VersionDTO, error) {
@@ -224,7 +298,7 @@ func (s *Service) PublishVersion(ctx context.Context, actorID, taskID string, in
 			return VersionDTO{}, err
 		}
 
-		version, err := writeVersion(ctx, tx, actorID, taskID, old.Number+1, input)
+		version, err := nextVersion(ctx, tx, actorID, taskID, input)
 		if err != nil {
 			return VersionDTO{}, err
 		}

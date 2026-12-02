@@ -171,7 +171,8 @@ func New(ctx context.Context, cfg config.Config) (*Service, error) {
 			Accounts:    accountService,
 		},
 		SettlementService: &settlement.Service{
-			Runtime: runtime,
+			GuestCheck: settlement.GuestVisibility,
+			Runtime:    runtime,
 		},
 		WalletService: &wallet.Service{
 			Runtime: runtime,

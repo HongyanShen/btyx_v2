@@ -35,7 +35,7 @@ func TestFailedTaskCreationConsumesOnlyItsNumber(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if created.TaskCode != "WFXM-F001" {
+	if created.TaskCode != "WFXM-F-001" {
 		t.Fatalf("unexpected task number after rollback: %s, %v", created.TaskCode, err)
 	}
 
@@ -80,7 +80,7 @@ func TestPoolShowsActualMediaAndOriginalUploadTime(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if !regexp.MustCompile(`^[A-Z0-9]+-F[0-9]{3}$`).MatchString(first.TaskCode) || updated.TaskCode != first.TaskCode || len(pool) != 1 || pool[0].TaskCode != first.TaskCode {
+	if !regexp.MustCompile(`^[A-Z0-9]+-F-[0-9]{3}$`).MatchString(first.TaskCode) || updated.TaskCode != first.TaskCode || len(pool) != 1 || pool[0].TaskCode != first.TaskCode {
 		t.Fatalf("task code must start at four characters and survive version changes")
 	}
 

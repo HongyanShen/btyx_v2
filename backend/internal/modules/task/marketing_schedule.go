@@ -237,3 +237,20 @@ func scheduleTime(day time.Time, clock string) time.Time {
 	value, _ := time.Parse("15:04", clock)
 	return time.Date(day.Year(), day.Month(), day.Day(), value.Hour(), value.Minute(), 0, 0, day.Location())
 }
+
+// AppealSettlementAt returns the next calendar settlement, including today's open batch.
+func (schedule MarketingSchedule) AppealSettlementAt(now time.Time) time.Time {
+	if schedule.SettlementFrequency == enum.SettlementAfterDelay {
+		return now
+	}
+
+	day := scheduleTime(now, "00:00")
+	for {
+		_, _, opens, scheduled := schedule.CalendarPeriod(day)
+		if scheduled {
+			return opens
+		}
+
+		day = day.AddDate(0, 0, 1)
+	}
+}

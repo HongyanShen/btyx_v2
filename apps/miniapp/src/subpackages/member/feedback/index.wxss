@@ -1,1 +1,31 @@
-/* subpackages/member/feedback/index.wxss */
+.feedback-page {
+  padding: 28rpx;
+}
+.feedback-card {
+  padding: 28rpx;
+  background: #fff;
+  border-radius: 32rpx;
+}
+.feedback-label {
+  color: #3b3568;
+  font-size: 26rpx;
+  font-weight: 700;
+  margin-bottom: 12rpx;
+}
+.feedback-card textarea {
+  width: 100%;
+  min-height: 144rpx;
+  padding: 20rpx;
+  border: 2rpx solid #e2dff0;
+  border-radius: 20rpx;
+  margin-bottom: 20rpx;
+}
+.feedback-sent {
+  color: #156b37;
+  margin-bottom: 18rpx;
+}
+.feedback-contact {
+  color: #6b6494;
+  background: transparent;
+  font-size: 26rpx;
+}

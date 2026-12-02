@@ -33,6 +33,12 @@ const (
 	FieldAuthorAccountID = "author_account_id"
 	// FieldPublishedAt holds the string denoting the published_at field in the database.
 	FieldPublishedAt = "published_at"
+	// FieldGuestCheckedAt holds the string denoting the guest_checked_at field in the database.
+	FieldGuestCheckedAt = "guest_checked_at"
+	// FieldExceptionAt holds the string denoting the exception_at field in the database.
+	FieldExceptionAt = "exception_at"
+	// FieldVisibility holds the string denoting the visibility field in the database.
+	FieldVisibility = "visibility"
 	// FieldURL holds the string denoting the url field in the database.
 	FieldURL = "url"
 	// FieldScreenshot holds the string denoting the screenshot field in the database.
@@ -57,6 +63,9 @@ var Columns = []string{
 	FieldObservedFavorites,
 	FieldAuthorAccountID,
 	FieldPublishedAt,
+	FieldGuestCheckedAt,
+	FieldExceptionAt,
+	FieldVisibility,
 	FieldURL,
 	FieldScreenshot,
 	FieldEvidenceReason,
@@ -99,6 +108,18 @@ func PlatformValidator(pl enum.Platform) error {
 		return nil
 	default:
 		return fmt.Errorf("creativelink: invalid enum value for platform field: %q", pl)
+	}
+}
+
+const DefaultVisibility enum.Visibility = "unchecked"
+
+// VisibilityValidator is a validator for the "visibility" field enum values. It is called by the builders before save.
+func VisibilityValidator(v enum.Visibility) error {
+	switch v {
+	case "unchecked", "manual_verified", "visible", "unavailable", "unknown":
+		return nil
+	default:
+		return fmt.Errorf("creativelink: invalid enum value for visibility field: %q", v)
 	}
 }
 
@@ -153,6 +174,21 @@ func ByAuthorAccountID(opts ...sql.OrderTermOption) OrderOption {
 // ByPublishedAt orders the results by the published_at field.
 func ByPublishedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldPublishedAt, opts...).ToFunc()
+}
+
+// ByGuestCheckedAt orders the results by the guest_checked_at field.
+func ByGuestCheckedAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldGuestCheckedAt, opts...).ToFunc()
+}
+
+// ByExceptionAt orders the results by the exception_at field.
+func ByExceptionAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldExceptionAt, opts...).ToFunc()
+}
+
+// ByVisibility orders the results by the visibility field.
+func ByVisibility(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldVisibility, opts...).ToFunc()
 }
 
 // ByURL orders the results by the url field.

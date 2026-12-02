@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/url"
@@ -98,8 +99,13 @@ var unavailable = &app.Error{
 	Message: "平台数据暂时无法核实，请稍后重试",
 }
 var notFound = errors.New("platform object not found")
+var temporaryNoteFailure = fmt.Errorf("temporary note lookup failure: %w", unavailable)
 
 func fetch[T any](ctx context.Context, client Client, path, param, value string) (T, error) {
+	return fetchWithKey[T](ctx, client, path, param, value, "")
+}
+
+func fetchWithKey[T any](ctx context.Context, client Client, path, param, value, key string) (T, error) {
 	var empty T
 	if client.Key == "" {
 		return empty, &app.Error{
@@ -116,6 +122,10 @@ func fetch[T any](ctx context.Context, client Client, path, param, value string)
 	}
 
 	req.Header.Set("Authorization", "Bearer "+client.Key)
+	if key != "" {
+		req.Header.Set("Idempotency-Key", key)
+	}
+
 	response, err := transport.Do(req)
 	if err != nil {
 		return empty, unavailable
@@ -123,8 +133,10 @@ func fetch[T any](ctx context.Context, client Client, path, param, value string)
 
 	defer response.Body.Close()
 	var envelope struct {
-		Code string `json:"code"`
-		Data T      `json:"data"`
+		Code              string          `json:"code"`
+		Data              T               `json:"data"`
+		Retry             json.RawMessage `json:"retry"`
+		RetryAfterSeconds int             `json:"retry_after_seconds"`
 	}
 
 	if err := json.NewDecoder(io.LimitReader(response.Body, 4<<20)).Decode(&envelope); err != nil {
@@ -136,6 +148,12 @@ func fetch[T any](ctx context.Context, client Client, path, param, value string)
 	}
 
 	if response.StatusCode != 200 || envelope.Code != "ok" {
+		if path == "xiaohongshu/notes/get" && response.StatusCode >= 500 &&
+			(envelope.Code == "fetch_failed" || envelope.Code == "upstream_failed" || envelope.Code == "upstream_busy" || envelope.Code == "timeout") &&
+			string(envelope.Retry) != `"no"` && envelope.RetryAfterSeconds == 0 && response.Header.Get("Retry-After") == "" {
+			return empty, temporaryNoteFailure
+		}
+
 		return empty, unavailable
 	}
 
@@ -149,6 +167,7 @@ func (client Client) Account(ctx context.Context, platform enum.Platform, value 
 	}
 
 	path := platformName(platform) + "/users/"
+	var candidates []Account
 	// Public account handles and internal platform IDs are distinct.
 	if param == "id" && !strings.HasPrefix(value, "MS4") && !(platform == enum.PlatformXiaohongshu && len(value) == 24) {
 		result, err := fetch[struct {
@@ -172,33 +191,95 @@ func (client Client) Account(ctx context.Context, platform enum.Platform, value 
 		if match.ID != "" {
 			return match, nil
 		}
+
+		if platform == enum.PlatformDouyin {
+			candidates = result.Items
+			if strings.Trim(value, "0123456789") != "" {
+				return client.douyinProfileByHandle(ctx, value, candidates)
+			}
+		}
 	}
 
-	result, err := fetch[struct {
-		Item Account `json:"item"`
-	}](ctx, client, path+"get", param, value)
+	account, err := client.accountProfile(ctx, platform, param, value)
 	if err != nil && !errors.Is(err, notFound) {
 		return Account{}, err
 	}
 
-	if result.Item.ID == "" || param == "id" && result.Item.ID != value && !strings.EqualFold(result.Item.Username, value) {
-		return Account{}, app.Invalid("找不到该账号，请检查号码或粘贴个人主页链接")
+	if account.ID == "" || param == "id" && account.ID != value && !strings.EqualFold(account.Username, value) {
+		if len(candidates) > 0 {
+			return client.douyinProfileByHandle(ctx, value, candidates)
+		}
+
+		return Account{}, app.Invalid("未找到该账号，请核对账号后再试")
 	}
 
-	return result.Item, nil
+	return account, nil
+}
+
+func (client Client) accountProfile(ctx context.Context, platform enum.Platform, param, value string) (Account, error) {
+	result, err := fetch[struct {
+		Item Account `json:"item"`
+	}](ctx, client, platformName(platform)+"/users/get", param, value)
+	return result.Item, err
+}
+
+func (client Client) douyinProfileByHandle(ctx context.Context, handle string, candidates []Account) (Account, error) {
+	// Search can omit the public handle. Bound paid profile lookups per input.
+	const maxProfiles = 5
+	checked := make(map[string]bool)
+	incomplete := false
+	for _, candidate := range candidates {
+		if candidate.ID == "" || candidate.Username != "" || checked[candidate.ID] {
+			continue
+		}
+
+		if len(checked) == maxProfiles {
+			incomplete = true
+			break
+		}
+
+		checked[candidate.ID] = true
+		profile, err := client.accountProfile(ctx, enum.PlatformDouyin, "id", candidate.ID)
+		if errors.Is(err, notFound) {
+			continue
+		}
+
+		if err != nil {
+			return Account{}, err
+		}
+
+		if profile.ID != candidate.ID || profile.Username == "" {
+			incomplete = true
+			continue
+		}
+
+		if strings.EqualFold(profile.Username, handle) {
+			return profile, nil
+		}
+	}
+
+	if incomplete {
+		return Account{}, unavailable
+	}
+
+	return Account{}, app.Invalid("未找到该账号，请核对账号后再试")
 }
 
 func (client Client) Post(ctx context.Context, platform enum.Platform, link string) (Post, error) {
-	path := "douyin/videos/get"
-	if platform == enum.PlatformXiaohongshu {
-		path = "xiaohongshu/notes/get"
-	} else if platform != enum.PlatformDouyin {
+	switch platform {
+	case enum.PlatformXiaohongshu:
+		return client.note(ctx, link)
+	case enum.PlatformDouyin:
+		return client.lookupPost(ctx, "douyin/videos/get", "url", link, "", "")
+	default:
 		return Post{}, app.Invalid("请选择发布平台")
 	}
+}
 
-	result, err := fetch[struct {
+func (client Client) lookupPost(ctx context.Context, path, param, value, key, expectedID string) (Post, error) {
+	result, err := fetchWithKey[struct {
 		Item Post `json:"item"`
-	}](ctx, client, path, "url", link)
+	}](ctx, client, path, param, value, key)
 	if errors.Is(err, notFound) {
 		return Post{}, app.Invalid("未查到该作品，请确认链接有效并公开")
 	}
@@ -207,7 +288,7 @@ func (client Client) Post(ctx context.Context, platform enum.Platform, link stri
 		return Post{}, err
 	}
 
-	if result.Item.Author.ID == "" || result.Item.ID == "" {
+	if result.Item.Author.ID == "" || result.Item.ID == "" || (expectedID != "" && result.Item.ID != expectedID) {
 		return Post{}, unavailable
 	}
 

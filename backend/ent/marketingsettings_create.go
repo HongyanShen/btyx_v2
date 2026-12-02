@@ -219,6 +219,20 @@ func (_c *MarketingSettingsCreate) SetNillableAnnouncement(v *string) *Marketing
 	return _c
 }
 
+// SetSettlementExceptionTip sets the "settlement_exception_tip" field.
+func (_c *MarketingSettingsCreate) SetSettlementExceptionTip(v string) *MarketingSettingsCreate {
+	_c.mutation.SetSettlementExceptionTip(v)
+	return _c
+}
+
+// SetNillableSettlementExceptionTip sets the "settlement_exception_tip" field if the given value is not nil.
+func (_c *MarketingSettingsCreate) SetNillableSettlementExceptionTip(v *string) *MarketingSettingsCreate {
+	if v != nil {
+		_c.SetSettlementExceptionTip(*v)
+	}
+	return _c
+}
+
 // SetAppealDays sets the "appeal_days" field.
 func (_c *MarketingSettingsCreate) SetAppealDays(v int) *MarketingSettingsCreate {
 	_c.mutation.SetAppealDays(v)
@@ -558,6 +572,10 @@ func (_c *MarketingSettingsCreate) defaults() {
 		v := marketingsettings.DefaultAnnouncement
 		_c.mutation.SetAnnouncement(v)
 	}
+	if _, ok := _c.mutation.SettlementExceptionTip(); !ok {
+		v := marketingsettings.DefaultSettlementExceptionTip
+		_c.mutation.SetSettlementExceptionTip(v)
+	}
 	if _, ok := _c.mutation.AppealDays(); !ok {
 		v := marketingsettings.DefaultAppealDays
 		_c.mutation.SetAppealDays(v)
@@ -698,6 +716,9 @@ func (_c *MarketingSettingsCreate) check() error {
 	}
 	if _, ok := _c.mutation.Announcement(); !ok {
 		return &ValidationError{Name: "announcement", err: errors.New(`ent: missing required field "MarketingSettings.announcement"`)}
+	}
+	if _, ok := _c.mutation.SettlementExceptionTip(); !ok {
+		return &ValidationError{Name: "settlement_exception_tip", err: errors.New(`ent: missing required field "MarketingSettings.settlement_exception_tip"`)}
 	}
 	if _, ok := _c.mutation.AppealDays(); !ok {
 		return &ValidationError{Name: "appeal_days", err: errors.New(`ent: missing required field "MarketingSettings.appeal_days"`)}
@@ -885,6 +906,10 @@ func (_c *MarketingSettingsCreate) createSpec() (*MarketingSettings, *sqlgraph.C
 	if value, ok := _c.mutation.Announcement(); ok {
 		_spec.SetField(marketingsettings.FieldAnnouncement, field.TypeString, value)
 		_node.Announcement = value
+	}
+	if value, ok := _c.mutation.SettlementExceptionTip(); ok {
+		_spec.SetField(marketingsettings.FieldSettlementExceptionTip, field.TypeString, value)
+		_node.SettlementExceptionTip = value
 	}
 	if value, ok := _c.mutation.AppealDays(); ok {
 		_spec.SetField(marketingsettings.FieldAppealDays, field.TypeInt, value)
@@ -1171,6 +1196,18 @@ func (u *MarketingSettingsUpsert) SetAnnouncement(v string) *MarketingSettingsUp
 // UpdateAnnouncement sets the "announcement" field to the value that was provided on create.
 func (u *MarketingSettingsUpsert) UpdateAnnouncement() *MarketingSettingsUpsert {
 	u.SetExcluded(marketingsettings.FieldAnnouncement)
+	return u
+}
+
+// SetSettlementExceptionTip sets the "settlement_exception_tip" field.
+func (u *MarketingSettingsUpsert) SetSettlementExceptionTip(v string) *MarketingSettingsUpsert {
+	u.Set(marketingsettings.FieldSettlementExceptionTip, v)
+	return u
+}
+
+// UpdateSettlementExceptionTip sets the "settlement_exception_tip" field to the value that was provided on create.
+func (u *MarketingSettingsUpsert) UpdateSettlementExceptionTip() *MarketingSettingsUpsert {
+	u.SetExcluded(marketingsettings.FieldSettlementExceptionTip)
 	return u
 }
 
@@ -1691,6 +1728,20 @@ func (u *MarketingSettingsUpsertOne) SetAnnouncement(v string) *MarketingSetting
 func (u *MarketingSettingsUpsertOne) UpdateAnnouncement() *MarketingSettingsUpsertOne {
 	return u.Update(func(s *MarketingSettingsUpsert) {
 		s.UpdateAnnouncement()
+	})
+}
+
+// SetSettlementExceptionTip sets the "settlement_exception_tip" field.
+func (u *MarketingSettingsUpsertOne) SetSettlementExceptionTip(v string) *MarketingSettingsUpsertOne {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.SetSettlementExceptionTip(v)
+	})
+}
+
+// UpdateSettlementExceptionTip sets the "settlement_exception_tip" field to the value that was provided on create.
+func (u *MarketingSettingsUpsertOne) UpdateSettlementExceptionTip() *MarketingSettingsUpsertOne {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.UpdateSettlementExceptionTip()
 	})
 }
 
@@ -2423,6 +2474,20 @@ func (u *MarketingSettingsUpsertBulk) SetAnnouncement(v string) *MarketingSettin
 func (u *MarketingSettingsUpsertBulk) UpdateAnnouncement() *MarketingSettingsUpsertBulk {
 	return u.Update(func(s *MarketingSettingsUpsert) {
 		s.UpdateAnnouncement()
+	})
+}
+
+// SetSettlementExceptionTip sets the "settlement_exception_tip" field.
+func (u *MarketingSettingsUpsertBulk) SetSettlementExceptionTip(v string) *MarketingSettingsUpsertBulk {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.SetSettlementExceptionTip(v)
+	})
+}
+
+// UpdateSettlementExceptionTip sets the "settlement_exception_tip" field to the value that was provided on create.
+func (u *MarketingSettingsUpsertBulk) UpdateSettlementExceptionTip() *MarketingSettingsUpsertBulk {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.UpdateSettlementExceptionTip()
 	})
 }
 

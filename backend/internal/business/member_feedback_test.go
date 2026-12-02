@@ -41,7 +41,7 @@ func TestMemberCancelOwnerCheckAppealAndWeeklyReports(t *testing.T) {
 	input.Project = "花海远去"
 	second, err := s.CreateTask(ctx, "operator", input)
 	must(err)
-	if first.TaskCode != "HHYQ-F001" || second.TaskCode != "HHYQ2-F001" {
+	if first.TaskCode != "HHYQ-F-001" || second.TaskCode != "HHYQ2-F-001" {
 		t.Fatal(first.TaskCode, second.TaskCode)
 	}
 
@@ -116,8 +116,7 @@ func TestMemberCancelOwnerCheckAppealAndWeeklyReports(t *testing.T) {
 		t.Fatal("按截图录入的播放量没有进入周报", stats.Rows)
 	}
 
-	_, err = s.ReissueWithTraffic(ctx, "operator", work.ID, enum.PlatformDouyin, "平台提示限流", false, true)
-	must(err)
+	must(s.Client.Submission.UpdateOne(original).SetVisibility(enum.VisibilityUnavailable).SetExceptionAt(s.Now()).SetGuestCheckedAt(s.Now()).Exec(ctx))
 	file, err := s.Client.FileObject.Create().SetOwnerID(uid).SetName("report.png").SetMediaType(enum.FilePNG).SetSize(100).Save(ctx)
 	must(err)
 	appeal := submission.AppealInput{
@@ -246,6 +245,10 @@ func TestPublishingAccountQuotaAndProjectPrefix(t *testing.T) {
 	}))
 	list, err := s.Accounts.List(ctx, uid)
 	must(err)
+	if list.DailyLimit != 1 {
+		t.Fatal("账号页应返回每号每日名额")
+	}
+
 	ids := map[string]string{}
 	for _, row := range list.Accounts {
 		ids[row.Handle] = row.ID
@@ -258,18 +261,43 @@ func TestPublishingAccountQuotaAndProjectPrefix(t *testing.T) {
 		PriceFen:  "750",
 		Platforms: []enum.Platform{enum.PlatformDouyin, enum.PlatformXiaohongshu},
 	}
-	must(s.SetProjectPrefix(ctx, "operator", input.Project, "QC"))
+	// An old installation reserved a manual prefix for this project.
+	must(s.Client.TaskNumberCounter.Create().SetName("project:" + input.Project).SetProjectPrefix("QC").SetLastNumber(0).Exec(ctx))
 	first, err := s.CreateTask(ctx, "operator", input)
 	must(err)
-	must(s.SetProjectPrefix(ctx, "operator", input.Project, "QA"))
+
 	second, err := s.CreateTask(ctx, "operator", input)
 	must(err)
-	if first.TaskCode != "QC-F001" || second.TaskCode != "QA-F002" {
+	if first.TaskCode != "XHYS-F-001" || second.TaskCode != "XHYS-F-002" {
 		t.Fatal(first.TaskCode, second.TaskCode)
 	}
 
-	if err := s.SetProjectPrefix(ctx, "operator", "其他项目", "QC"); err == nil {
-		t.Fatal("已用缩写可以分给其他项目")
+	otherTask := input
+	otherTask.Project = "QC"
+	historical, err := s.CreateTask(ctx, "operator", otherTask)
+	must(err)
+	if historical.TaskCode != "QC2-F-001" {
+		t.Fatal("历史编号前缀未保留", historical.TaskCode)
+	}
+
+	for _, name := range []string{"张三项目", "张三项目", "周四"} {
+		saved, err := s.AddProject(ctx, "operator", name)
+		must(err)
+		if saved != name {
+			t.Fatal(saved)
+		}
+	}
+
+	for _, example := range []struct{ name, code string }{
+		{"张三项目", "ZS-F-001"},
+		{"周四", "ZS2-F-001"},
+	} {
+		otherTask.Project = example.name
+		row, err := s.CreateTask(ctx, "operator", otherTask)
+		must(err)
+		if row.TaskCode != example.code {
+			t.Fatalf("%s: %s", example.name, row.TaskCode)
+		}
 	}
 
 	claim := func(key string, accounts map[enum.Platform]string) (task.AssignmentDTO, error) {
@@ -354,14 +382,18 @@ func TestRejectedPublicationAppeal(t *testing.T) {
 	days := 4
 	_, err = s.UpdateMarketingSettings(ctx, "operator", task.MarketingSettingsInput{AppealDays: &days})
 	must(err)
-	must(s.SubmitAppeal(ctx, uid, original.ID, submission.AppealInput{
-		Explanation: "请复核原发布账号",
-		Files:       []string{file.ID},
-	}))
-	if err := s.Submit(ctx, uid, work.ID, link); err == nil {
-		t.Fatal("待审核申诉期间允许替换发布链接")
+	appeal := submission.AppealInput{Explanation: "平台下架通知",
+		Files: []string{file.ID}}
+	if err := s.SubmitAppeal(ctx, uid, original.ID, appeal); err == nil {
+		t.Fatal("审核驳回仍可申诉")
 	}
 
+	must(s.Submit(ctx, uid, work.ID, link))
+	must(s.ReviewAtRevision(ctx, "operator", work.ID, submission.ReviewInput{Platform: link.Platform,
+		Revision: 2,
+		Approved: true}))
+	must(s.Client.Submission.UpdateOne(original).SetVisibility(enum.VisibilityUnavailable).SetExceptionAt(s.Now()).SetGuestCheckedAt(s.Now()).Exec(ctx))
+	must(s.SubmitAppeal(ctx, uid, original.ID, appeal))
 	rows, err := s.Appeals(ctx, uid, original.ID)
 	must(err)
 	if len(rows) != 1 || rows[0].ReviewDueAt == nil || rows[0].ReviewDueAt.Sub(s.Now().AddDate(0, 0, 4)).Abs() > time.Minute {

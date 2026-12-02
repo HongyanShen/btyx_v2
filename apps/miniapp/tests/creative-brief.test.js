@@ -13,8 +13,10 @@ const task = {
 test("创作要求按任务快照展示总价、原话题、阶梯和北京时间", () => {
   const view = taskView(task);
   const brief = taskBrief(view);
-  assert.equal(view.baseAmount, "35.00");
+  assert.equal(view.baseAmount, "20.00");
   assert.equal(view.maxReward, "100.00");
+  assert.equal(view.hasMaterials, false);
+  assert.equal(taskView({ ...task, files: ["video"] }).hasMaterials, true);
   assert.deepEqual(brief.topics, ["#冬日", "#BGM"]);
   assert.deepEqual(brief.ideas, ["街景", "穿搭"]);
   assert.deepEqual(brief.ladder.map((row) => row.range), ["1K 起", "100 – 1K"]);
@@ -34,7 +36,7 @@ test("最高档保留配置的上界，缺省建议、话题和素材仍可查�
   assert.deepEqual(brief.ideas, []);
   assert.equal(brief.ladder[0].range, "500 – 1K+");
   assert.equal(view.perPlatformReward, false);
-  assert.equal(view.baseAmount, "27.50");
+  assert.equal(view.baseAmount, "20.00");
 });
 
 test("微信拒绝写剪贴板时展开可手动复制的完整话题，原生写入成功后才显示已复制", (t) => {

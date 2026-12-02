@@ -50,7 +50,8 @@ func newAdminRouter(services *business.Service, secureCookies bool) (*gin.Engine
 		"distributorLink":    distributorLink,
 		"enrollmentLink":     enrollmentLink,
 		"reviewLink":         reviewLink,
-		"queryEscape":        url.QueryEscape,
+		"laborLinks": laborLinks,
+        "queryEscape":        url.QueryEscape,
 		"pageWatermark":      pageWatermark,
 		"settlementLink":     settlementLink,
 		"marketingLink":      marketingLink,
@@ -71,6 +72,7 @@ func newAdminRouter(services *business.Service, secureCookies bool) (*gin.Engine
 	router.Use(admin.securityHeaders())
 	router.StaticFS("/assets", http.FS(assets))
 	admin.catalog = operations.Register(router, services, admin.apiAuth(), assignablePages(workspacePages))
+	router.POST("/api/v1/task-projects", admin.apiAuth(), httpx.JSON(admin.addTaskProject))
 	router.GET("/api/v1/navigation/pending", admin.apiAuth(), httpx.Adapt(admin.navigationPending))
 
 	router.GET("/login", admin.loginPage)
@@ -98,7 +100,6 @@ func newAdminRouter(services *business.Service, secureCookies bool) (*gin.Engine
 	protected.POST("/traffic-appeals/:id/review", admin.decideAppeal)
 	protected.POST("/reviews/:id/:action", admin.saveReview)
 	protected.POST("/settlements", admin.confirmSettlement)
-	protected.POST(distributionSettingsPath+"/prefix", admin.saveProjectPrefix)
 	protected.POST(distributionSettingsPath+"/marketing", admin.saveDispatchControls)
 	protected.POST(distributionSettingsPath, admin.saveDistributionSettings)
 	protected.POST("/tasks", admin.saveMarketingTask)

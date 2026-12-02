@@ -77,7 +77,7 @@ func (s *Service) listWorks(ctx context.Context, query *ent.CreativeWorkQuery) (
 			return nil, err
 		}
 
-		td.PublishFen = r.PublishFen.String()
+		td.CreationFen = workCreationFee(t, r).String()
 		w := WorkDTO{
 			CanCancel:    creativeCancellable(r, policy, s.Day()),
 			ID:           r.ID,
@@ -107,6 +107,9 @@ func (s *Service) listWorks(ctx context.Context, query *ent.CreativeWorkQuery) (
 
 		for _, link := range links {
 			w.Links = append(w.Links, Link{
+				ID:              link.ID,
+				Visibility:      link.Visibility,
+				ExceptionAt:     link.ExceptionAt,
 				AuthorAccountID: link.AuthorAccountID,
 				PublishedLink: PublishedLink{
 					Platform: link.Platform,
@@ -146,10 +149,12 @@ func (s *Service) Catalog(ctx context.Context, uid string) (Catalog, error) {
 	}
 
 	out := Catalog{
-		AllowMixedClaims: policy.AllowMixedClaims,
-		Online:           policy.CreativeOnline,
-		Limit:            policy.CreativeLimit,
-		Tasks:            []TaskDTO{},
+		AppealDays:             policy.AppealDays,
+		SettlementExceptionTip: policy.SettlementExceptionTip,
+		AllowMixedClaims:       policy.AllowMixedClaims,
+		Online:                 policy.CreativeOnline,
+		Limit:                  policy.CreativeLimit,
+		Tasks:                  []TaskDTO{},
 	}
 	out.Mine, err = s.Works(ctx, uid)
 	if err != nil {

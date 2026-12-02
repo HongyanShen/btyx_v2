@@ -3,6 +3,7 @@ package main
 import (
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -15,6 +16,23 @@ import (
 var bodyTagLine = regexp.MustCompile(`(?i)^TAG[：:](.*)$`)
 var bodyMentionLine = regexp.MustCompile(`^@账号[：:](.*)$`)
 var bodyMinimumLine = regexp.MustCompile(`^话题至少带满 ([0-9]+) 个（含必带 TAG）\s*$`)
+
+func joinMarketingBody(copy marketingCopy) string {
+	lines := []string{copy.Text}
+	if copy.Tags != "" {
+		lines = append(lines, "TAG："+copy.Tags)
+	}
+
+	if copy.Mention != "" {
+		lines = append(lines, "@账号："+copy.Mention)
+	}
+
+	if count, _ := strconv.Atoi(copy.Minimum); count > 0 {
+		lines = append(lines, "话题至少带满 "+copy.Minimum+" 个（含必带 TAG）")
+	}
+
+	return strings.Join(lines, "\n")
+}
 
 func splitMarketingBody(body string) marketingCopy {
 	result := marketingCopy{}

@@ -120,9 +120,24 @@ func PublishedAt(v time.Time) predicate.Submission {
 	return predicate.Submission(sql.FieldEQ(FieldPublishedAt, v))
 }
 
+// GuestCheckedAt applies equality check predicate on the "guest_checked_at" field. It's identical to GuestCheckedAtEQ.
+func GuestCheckedAt(v time.Time) predicate.Submission {
+	return predicate.Submission(sql.FieldEQ(FieldGuestCheckedAt, v))
+}
+
+// ExceptionAt applies equality check predicate on the "exception_at" field. It's identical to ExceptionAtEQ.
+func ExceptionAt(v time.Time) predicate.Submission {
+	return predicate.Submission(sql.FieldEQ(FieldExceptionAt, v))
+}
+
 // URL applies equality check predicate on the "url" field. It's identical to URLEQ.
 func URL(v string) predicate.Submission {
 	return predicate.Submission(sql.FieldEQ(FieldURL, v))
+}
+
+// ShareText applies equality check predicate on the "share_text" field. It's identical to ShareTextEQ.
+func ShareText(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldEQ(FieldShareText, v))
 }
 
 // WorkKey applies equality check predicate on the "work_key" field. It's identical to WorkKeyEQ.
@@ -690,6 +705,106 @@ func PublishedAtNotNil() predicate.Submission {
 	return predicate.Submission(sql.FieldNotNull(FieldPublishedAt))
 }
 
+// GuestCheckedAtEQ applies the EQ predicate on the "guest_checked_at" field.
+func GuestCheckedAtEQ(v time.Time) predicate.Submission {
+	return predicate.Submission(sql.FieldEQ(FieldGuestCheckedAt, v))
+}
+
+// GuestCheckedAtNEQ applies the NEQ predicate on the "guest_checked_at" field.
+func GuestCheckedAtNEQ(v time.Time) predicate.Submission {
+	return predicate.Submission(sql.FieldNEQ(FieldGuestCheckedAt, v))
+}
+
+// GuestCheckedAtIn applies the In predicate on the "guest_checked_at" field.
+func GuestCheckedAtIn(vs ...time.Time) predicate.Submission {
+	return predicate.Submission(sql.FieldIn(FieldGuestCheckedAt, vs...))
+}
+
+// GuestCheckedAtNotIn applies the NotIn predicate on the "guest_checked_at" field.
+func GuestCheckedAtNotIn(vs ...time.Time) predicate.Submission {
+	return predicate.Submission(sql.FieldNotIn(FieldGuestCheckedAt, vs...))
+}
+
+// GuestCheckedAtGT applies the GT predicate on the "guest_checked_at" field.
+func GuestCheckedAtGT(v time.Time) predicate.Submission {
+	return predicate.Submission(sql.FieldGT(FieldGuestCheckedAt, v))
+}
+
+// GuestCheckedAtGTE applies the GTE predicate on the "guest_checked_at" field.
+func GuestCheckedAtGTE(v time.Time) predicate.Submission {
+	return predicate.Submission(sql.FieldGTE(FieldGuestCheckedAt, v))
+}
+
+// GuestCheckedAtLT applies the LT predicate on the "guest_checked_at" field.
+func GuestCheckedAtLT(v time.Time) predicate.Submission {
+	return predicate.Submission(sql.FieldLT(FieldGuestCheckedAt, v))
+}
+
+// GuestCheckedAtLTE applies the LTE predicate on the "guest_checked_at" field.
+func GuestCheckedAtLTE(v time.Time) predicate.Submission {
+	return predicate.Submission(sql.FieldLTE(FieldGuestCheckedAt, v))
+}
+
+// GuestCheckedAtIsNil applies the IsNil predicate on the "guest_checked_at" field.
+func GuestCheckedAtIsNil() predicate.Submission {
+	return predicate.Submission(sql.FieldIsNull(FieldGuestCheckedAt))
+}
+
+// GuestCheckedAtNotNil applies the NotNil predicate on the "guest_checked_at" field.
+func GuestCheckedAtNotNil() predicate.Submission {
+	return predicate.Submission(sql.FieldNotNull(FieldGuestCheckedAt))
+}
+
+// ExceptionAtEQ applies the EQ predicate on the "exception_at" field.
+func ExceptionAtEQ(v time.Time) predicate.Submission {
+	return predicate.Submission(sql.FieldEQ(FieldExceptionAt, v))
+}
+
+// ExceptionAtNEQ applies the NEQ predicate on the "exception_at" field.
+func ExceptionAtNEQ(v time.Time) predicate.Submission {
+	return predicate.Submission(sql.FieldNEQ(FieldExceptionAt, v))
+}
+
+// ExceptionAtIn applies the In predicate on the "exception_at" field.
+func ExceptionAtIn(vs ...time.Time) predicate.Submission {
+	return predicate.Submission(sql.FieldIn(FieldExceptionAt, vs...))
+}
+
+// ExceptionAtNotIn applies the NotIn predicate on the "exception_at" field.
+func ExceptionAtNotIn(vs ...time.Time) predicate.Submission {
+	return predicate.Submission(sql.FieldNotIn(FieldExceptionAt, vs...))
+}
+
+// ExceptionAtGT applies the GT predicate on the "exception_at" field.
+func ExceptionAtGT(v time.Time) predicate.Submission {
+	return predicate.Submission(sql.FieldGT(FieldExceptionAt, v))
+}
+
+// ExceptionAtGTE applies the GTE predicate on the "exception_at" field.
+func ExceptionAtGTE(v time.Time) predicate.Submission {
+	return predicate.Submission(sql.FieldGTE(FieldExceptionAt, v))
+}
+
+// ExceptionAtLT applies the LT predicate on the "exception_at" field.
+func ExceptionAtLT(v time.Time) predicate.Submission {
+	return predicate.Submission(sql.FieldLT(FieldExceptionAt, v))
+}
+
+// ExceptionAtLTE applies the LTE predicate on the "exception_at" field.
+func ExceptionAtLTE(v time.Time) predicate.Submission {
+	return predicate.Submission(sql.FieldLTE(FieldExceptionAt, v))
+}
+
+// ExceptionAtIsNil applies the IsNil predicate on the "exception_at" field.
+func ExceptionAtIsNil() predicate.Submission {
+	return predicate.Submission(sql.FieldIsNull(FieldExceptionAt))
+}
+
+// ExceptionAtNotNil applies the NotNil predicate on the "exception_at" field.
+func ExceptionAtNotNil() predicate.Submission {
+	return predicate.Submission(sql.FieldNotNull(FieldExceptionAt))
+}
+
 // URLEQ applies the EQ predicate on the "url" field.
 func URLEQ(v string) predicate.Submission {
 	return predicate.Submission(sql.FieldEQ(FieldURL, v))
@@ -753,6 +868,81 @@ func URLEqualFold(v string) predicate.Submission {
 // URLContainsFold applies the ContainsFold predicate on the "url" field.
 func URLContainsFold(v string) predicate.Submission {
 	return predicate.Submission(sql.FieldContainsFold(FieldURL, v))
+}
+
+// ShareTextEQ applies the EQ predicate on the "share_text" field.
+func ShareTextEQ(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldEQ(FieldShareText, v))
+}
+
+// ShareTextNEQ applies the NEQ predicate on the "share_text" field.
+func ShareTextNEQ(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldNEQ(FieldShareText, v))
+}
+
+// ShareTextIn applies the In predicate on the "share_text" field.
+func ShareTextIn(vs ...string) predicate.Submission {
+	return predicate.Submission(sql.FieldIn(FieldShareText, vs...))
+}
+
+// ShareTextNotIn applies the NotIn predicate on the "share_text" field.
+func ShareTextNotIn(vs ...string) predicate.Submission {
+	return predicate.Submission(sql.FieldNotIn(FieldShareText, vs...))
+}
+
+// ShareTextGT applies the GT predicate on the "share_text" field.
+func ShareTextGT(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldGT(FieldShareText, v))
+}
+
+// ShareTextGTE applies the GTE predicate on the "share_text" field.
+func ShareTextGTE(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldGTE(FieldShareText, v))
+}
+
+// ShareTextLT applies the LT predicate on the "share_text" field.
+func ShareTextLT(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldLT(FieldShareText, v))
+}
+
+// ShareTextLTE applies the LTE predicate on the "share_text" field.
+func ShareTextLTE(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldLTE(FieldShareText, v))
+}
+
+// ShareTextContains applies the Contains predicate on the "share_text" field.
+func ShareTextContains(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldContains(FieldShareText, v))
+}
+
+// ShareTextHasPrefix applies the HasPrefix predicate on the "share_text" field.
+func ShareTextHasPrefix(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldHasPrefix(FieldShareText, v))
+}
+
+// ShareTextHasSuffix applies the HasSuffix predicate on the "share_text" field.
+func ShareTextHasSuffix(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldHasSuffix(FieldShareText, v))
+}
+
+// ShareTextIsNil applies the IsNil predicate on the "share_text" field.
+func ShareTextIsNil() predicate.Submission {
+	return predicate.Submission(sql.FieldIsNull(FieldShareText))
+}
+
+// ShareTextNotNil applies the NotNil predicate on the "share_text" field.
+func ShareTextNotNil() predicate.Submission {
+	return predicate.Submission(sql.FieldNotNull(FieldShareText))
+}
+
+// ShareTextEqualFold applies the EqualFold predicate on the "share_text" field.
+func ShareTextEqualFold(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldEqualFold(FieldShareText, v))
+}
+
+// ShareTextContainsFold applies the ContainsFold predicate on the "share_text" field.
+func ShareTextContainsFold(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldContainsFold(FieldShareText, v))
 }
 
 // WorkKeyEQ applies the EQ predicate on the "work_key" field.

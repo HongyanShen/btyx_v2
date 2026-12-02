@@ -83,38 +83,42 @@ type DistributorTaskDTO struct {
 }
 
 type AssignmentDTO struct {
-	PublishingHandles    map[enum.Platform]string `json:"publishing_handles,omitempty"`
-	CancelRemaining      *int                     `json:"cancel_remaining,omitempty"`
-	CanCancel            bool                     `json:"can_cancel"`
-	TaskCode             string                   `json:"task_code,omitempty"`
-	ID                   string                   `json:"id"`
-	UserID               string                   `json:"user_id"`
-	TaskID               string                   `json:"task_id"`
-	VersionID            string                   `json:"version_id"`
-	PriceFen             string                   `json:"price_fen"`
-	Title                string                   `json:"title"`
-	Body                 string                   `json:"body"`
-	Files                []string                 `json:"files"`
-	Platforms            []enum.Platform          `json:"platforms"`
-	Status               enum.AssignmentStatus    `json:"status"`
-	Source               enum.AssignmentSource    `json:"source"`
-	SourceID             string                   `json:"source_id"`
-	Date                 string                   `json:"date"`
-	DueDate              string                   `json:"due_date"`
-	ExpiresAt            *time.Time               `json:"expires_at,omitempty"`
-	PlaybackDeadline     *time.Time               `json:"playback_deadline,omitempty"`
-	PlaybackSettlementAt *time.Time               `json:"playback_settlement_at,omitempty"`
-	SettlementFrequency  enum.SettlementFrequency `json:"settlement_frequency,omitempty"`
-	Steps                []StepDTO                `json:"steps"`
-	Submissions          []SubmissionDTO          `json:"submissions"`
+	AppealDays             int                      `json:"appeal_days,omitempty"`
+	SettlementExceptionTip string                   `json:"settlement_exception_tip"`
+	PublishingHandles      map[enum.Platform]string `json:"publishing_handles,omitempty"`
+	CancelRemaining        *int                     `json:"cancel_remaining,omitempty"`
+	CanCancel              bool                     `json:"can_cancel"`
+	TaskCode               string                   `json:"task_code,omitempty"`
+	ID                     string                   `json:"id"`
+	UserID                 string                   `json:"user_id"`
+	TaskID                 string                   `json:"task_id"`
+	VersionID              string                   `json:"version_id"`
+	PriceFen               string                   `json:"price_fen"`
+	Title                  string                   `json:"title"`
+	Body                   string                   `json:"body"`
+	Files                  []string                 `json:"files"`
+	Platforms              []enum.Platform          `json:"platforms"`
+	Status                 enum.AssignmentStatus    `json:"status"`
+	Source                 enum.AssignmentSource    `json:"source"`
+	SourceID               string                   `json:"source_id"`
+	Date                   string                   `json:"date"`
+	DueDate                string                   `json:"due_date"`
+	ExpiresAt              *time.Time               `json:"expires_at,omitempty"`
+	PlaybackDeadline       *time.Time               `json:"playback_deadline,omitempty"`
+	PlaybackSettlementAt   *time.Time               `json:"playback_settlement_at,omitempty"`
+	SettlementFrequency    enum.SettlementFrequency `json:"settlement_frequency,omitempty"`
+	Steps                  []StepDTO                `json:"steps"`
+	Submissions            []SubmissionDTO          `json:"submissions"`
 }
 
 type SubmissionDTO struct {
+	ExceptionAt          *time.Time            `json:"exception_at,omitempty"`
 	ViolationFlagged     bool                  `json:"violation_flagged"`
 	TrafficLimited       bool                  `json:"traffic_limited"`
 	ID                   string                `json:"id"`
 	Platform             enum.Platform         `json:"platform"`
 	URL                  string                `json:"url"`
+	ShareText            string                `json:"share_text,omitempty"`
 	Screenshot           string                `json:"screenshot"`
 	Status               enum.SubmissionStatus `json:"status"`
 	Reason               string                `json:"reason"`

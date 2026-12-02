@@ -26,6 +26,17 @@ func (s *Service) Settle(ctx context.Context, actorID string, input SettlementIn
 		return BatchDTO{}, app.Invalid("只能结算已到期的记录")
 	}
 
+	exists, err := s.Client.SettlementBatch.Query().Where(settlementbatch.RequestKeyEQ(input.Key)).Exist(ctx)
+	if err != nil {
+		return BatchDTO{}, err
+	}
+
+	if !exists {
+		if err := s.CheckDueLinks(ctx, input.Through); err != nil {
+			return BatchDTO{}, err
+		}
+	}
+
 	return app.Transaction(ctx, s.Runtime, func(tx *ent.Tx) (BatchDTO, error) {
 		old, err := existingBatch(ctx, tx, input)
 		if err == nil {
@@ -138,7 +149,7 @@ func (s *Service) Settle(ctx context.Context, actorID string, input SettlementIn
 		credited := make(map[string]decimal.Decimal)
 		for _, line := range preview.Lines {
 			if line.Creative {
-				amount, err := creditCreative(ctx, tx, batch.ID, line)
+				amount, err := creditCreative(ctx, tx, batch.ID, line, now)
 				if err != nil {
 					return BatchDTO{}, err
 				}
@@ -156,7 +167,7 @@ func (s *Service) Settle(ctx context.Context, actorID string, input SettlementIn
 				return BatchDTO{}, app.Conflict("核对期间记录已变化，请重新核对")
 			}
 
-			if platformSubmission.Screenshot == "" || platformSubmission.EligibleDate == "" || platformSubmission.EligibleDate > input.Through ||
+			if platformSubmission.Status == enum.SubmissionApproved && (platformSubmission.GuestCheckedAt == nil || app.BusinessDay(*platformSubmission.GuestCheckedAt) != app.BusinessDay(now)) || platformSubmission.Screenshot == "" || platformSubmission.EligibleDate == "" || platformSubmission.EligibleDate > input.Through ||
 				(exactPeriod && platformSubmission.EligibleDate != input.Through) ||
 				(platformSubmission.SettlementEligibleAt != nil && platformSubmission.SettlementEligibleAt.After(now)) ||
 				platformSubmission.Visibility != enum.VisibilityVisible && platformSubmission.Visibility != enum.VisibilityManualVerified {

@@ -7,8 +7,10 @@
       <a href="/settlements?month={{.Month}}" {{if not .Category}}aria-current="page"{{end}}>全部</a>
       <a href="/settlements?month={{.Month}}&amp;category=distribution" {{if eq .Category "distribution"}}aria-current="page"{{end}}>分发任务</a>
       <a href="/settlements?month={{.Month}}&amp;category=creative" {{if eq .Category "creative"}}aria-current="page"{{end}}>创作任务</a>
+      {{if .CanExceptions}}<a href="/settlements?month={{.Month}}&amp;category=exceptions" {{if eq .Category "exceptions"}}aria-current="page"{{end}}>结算异常{{if .PendingAppeals}} <strong class="settlement-exception-count">{{.PendingAppeals}}</strong>{{end}}</a>{{end}}
     </div>
   </nav>
+  {{if .Exceptions}}{{template "traffic-appeals" .Exceptions}}{{else}}
   {{if or (eq .Category "distribution") (eq .Category "creative")}}
   <p class="settlement-category-note">这里只看{{if eq .Category "creative"}}创作任务{{else}}分发任务{{end}}的钱。分发和创作一起确认入账，请在「全部」中操作。</p>
   {{end}}
@@ -58,7 +60,7 @@
   </section>
   {{else}}<p class="settlement-note">所选月份暂无结算记录</p>{{end}}
   <div id="settlement-dialog-slot">{{with .Detail}}{{template "settlement-detail" .}}{{end}}{{with .Confirm}}{{template "settlement-confirm" .}}{{end}}{{with .Person}}{{template "distributor-dialog" .}}{{end}}</div>
-  {{template "playback-dialog" .}}
+  {{template "playback-dialog" .}}{{end}}
 </section>
 {{end}}
 {{define "settlement-months"}}

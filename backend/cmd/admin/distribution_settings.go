@@ -1,8 +1,6 @@
 package main
 
 import (
-	"baituber.cn/yanxuan/v2/ent"
-	"baituber.cn/yanxuan/v2/ent/tasknumbercounter"
 	"net/http"
 	"strconv"
 	"strings"
@@ -23,7 +21,6 @@ var distributionSettingsRoute = workspacePage{
 }
 
 type distributionSettingsPage struct {
-	ProjectPrefixes map[string]string
 	task.DistributionSettings
 	CanManageCreative bool
 	Marketing         *marketingSettingsView
@@ -148,16 +145,6 @@ func (admin *admin) addMarketingControls(ctx *gin.Context, page *distributionSet
 		return err
 	}
 
-	projects, err := admin.services.Client.TaskNumberCounter.Query().Where(tasknumbercounter.NameHasPrefix("project:")).Order(ent.Asc(tasknumbercounter.FieldName)).All(ctx.Request.Context())
-	if err != nil {
-		return err
-	}
-
-	page.ProjectPrefixes = make(map[string]string, len(projects))
-	for _, project := range projects {
-		page.ProjectPrefixes[strings.TrimPrefix(project.Name, "project:")] = project.ProjectPrefix
-	}
-
 	page.CanManageCreative = canViewPage(account, creativeTasksRoute) && canCall(account, creativeTasksRoute.Endpoint)
 	page.Marketing = marketingSettings(settings, canCall(account, marketingSettingsPermission))
 	page.HistoryPage, _ = strconv.Atoi(ctx.Query("history_page"))
@@ -253,6 +240,10 @@ func (admin *admin) saveDispatchControls(ctx *gin.Context) {
 		input.PayBoth = &value
 	}
 
+	if value, exists := ctx.GetPostForm("settlement_exception_tip"); exists {
+		input.SettlementExceptionTip = &value
+	}
+
 	if value, exists := ctx.GetPostForm("announcement"); exists {
 		notice := strings.TrimSpace(value)
 		input.Announcement = &notice
@@ -303,20 +294,6 @@ func (admin *admin) saveDispatchControls(ctx *gin.Context) {
 	if err != nil {
 		status, message := adminErrorMessage(ctx, err)
 		admin.failure(ctx, status, message)
-		return
-	}
-
-	redirect(ctx, distributionSettingsPath)
-}
-
-func (admin *admin) saveProjectPrefix(ctx *gin.Context) {
-	if !admin.allowForm(ctx) || !admin.allowPageAction(ctx, distributionSettingsRoute, marketingSettingsPermission) || !admin.allowPageAction(ctx, distributionSettingsRoute, "GET /marketing-settings") {
-		return
-	}
-
-	if err := admin.services.SetProjectPrefix(ctx.Request.Context(), currentOperator(ctx).ID, ctx.PostForm("project"), ctx.PostForm("prefix")); err != nil {
-		status, msg := adminErrorMessage(ctx, err)
-		admin.failure(ctx, status, msg)
 		return
 	}
 

@@ -30,6 +30,7 @@
           <label>允许取消后重新领取同一任务<select name="reclaim_same"><option value="true" {{if .ReclaimSame}}selected{{end}}>是</option><option value="false" {{if not .ReclaimSame}}selected{{end}}>否</option></select></label>
           <label>允许驳回后再次申诉<select name="repeat_appeal"><option value="true" {{if .RepeatAppeal}}selected{{end}}>是</option><option value="false" {{if not .RepeatAppeal}}selected{{end}}>否</option></select></label>
           <label>允许原任务与重派任务分别结算<select name="pay_both"><option value="true" {{if .PayBoth}}selected{{end}}>是</option><option value="false" {{if not .PayBoth}}selected{{end}}>否</option></select></label>
+          <label><span>结算异常提示<small>分发和创作共用。显示在异常平台和暂缓金额下方，留空时隐藏这段说明。</small></span><textarea name="settlement_exception_tip" rows="3">{{.SettlementExceptionTip}}</textarea></label>
 </fieldset></section>
       <section class="settings-group"><div class="settings-caption"><h3 id="account-settings">分发员账号</h3></div>
         <fieldset aria-labelledby="account-settings" {{if not .CanEdit}}disabled{{end}}>
@@ -66,8 +67,6 @@
       </section>
     </div>
   </form>
-  <section class="settings-section"><h3>项目编号缩写</h3>{{range $project,$prefix := $.ProjectPrefixes}}<p>{{$project}} · {{$prefix}}</p>{{end}}
-  {{if .CanEdit}}<form action="/distribution/settings/prefix" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><label>项目 <input name="project" list="prefix-projects" required maxlength="128"></label><datalist id="prefix-projects">{{range $project,$prefix := $.ProjectPrefixes}}<option value="{{$project}}"></option>{{end}}</datalist> <label>缩写 <input name="prefix" required maxlength="20" pattern="[A-Za-z0-9]+"></label> <button class="server-button" type="submit">保存项目缩写</button><p>仅用于新建任务，原编号保留。</p></form>{{end}}</section>
   {{else}}<h2>营销分发 · 营销设置</h2>{{end}}
   {{if .Marketing}}
   <dialog id="settings-history" class="server-dialog settings-history" aria-labelledby="settings-history-title">

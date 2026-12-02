@@ -1,16 +1,16 @@
 <view class="work-panel work-overview" bindtap="showBrief" aria-role="link">
   <view class="work-row"><text class="work-title">{{task.title}}</text><text class="work-more">看要求 ›</text></view>
   <view class="brief-copy">{{task.kind}} · 发 {{task.platformNames}} · 领取于 {{work.business_date}}</view>
-  <text wx:if="{{stage < 4}}" class="work-deadline">投稿截止 {{task.end}}，截止前要交作品并发布、交链接</text>
+  <text wx:if="{{stage < 4}}" class="work-deadline">投稿截止 {{task.endsAt}}，截止前要交作品并发布、交链接</text>
 </view>
 <view class="work-steps">
-  <view wx:for="{{steps}}" wx:key="*this" class="work-step {{index < stage ? 'done' : index === stage ? (work.status === 'rejected' ? 'rejected' : 'active') : ''}}">
+  <view wx:for="{{steps}}" wx:key="*this" class="work-step {{settlementException && index === 5 ? 'rejected' : index < stage ? 'done' : index === stage ? (work.status === 'rejected' ? 'rejected' : 'active') : ''}}">
     <text>{{index < stage ? '✓' : index + 1}}</text>{{item}}
   </view>
 </view>
 <view wx:if="{{work.status === 'rejected'}}" id="work-current" class="work-panel work-rejection">
   <view class="work-title">作品被驳回</view><view class="brief-copy">{{work.reason}}</view>
-  <navigator url="/subpackages/task/appeal/index?work={{work.id}}&amp;revision={{work.revision}}">我要申诉 / 查看答复 ›</navigator>
+  <view class="brief-copy">按原因修改后重新提交审核。</view>
 </view>
 <view wx:if="{{work.status === 'draft' || work.status === 'rejected'}}" id="{{work.status === 'draft' ? 'work-current' : 'work-upload'}}" class="work-panel">
   <view class="work-title">上传作品</view>
@@ -24,19 +24,24 @@
   <view class="work-title">作品审核中</view><view class="brief-copy">运营审核通过后，再去发布。</view>
 </view>
 <view wx:elif="{{work.status === 'approved'}}" id="work-current" class="work-panel">
-  <view class="work-title">审核通过，可以发布了</view><navigator url="/subpackages/task/appeal/index?work={{work.id}}&amp;revision={{work.revision}}&amp;view=1">查看申诉记录 ›</navigator><view class="brief-copy">按审核通过的作品和文案，发到{{task.platformNames}}，再交发布链接。</view>
+  <view class="work-title">审核通过，可以发布了</view><view class="brief-copy">按审核通过的作品和文案，发到{{task.platformNames}}，再交发布链接。</view>
   <view wx:for="{{platformRows}}" wx:key="id" class="work-field">
     <text>{{item.label}}</text>
     <textarea class="work-input" data-platform="{{item.id}}" value="{{urls[item.id]}}" placeholder="粘贴{{item.label}}分享内容" bindinput="editUrl" maxlength="-1" />
   </view>
   <button class="work-primary submit-links" disabled="{{busy}}" bindtap="submitLinks">交链接</button>
 </view>
+<block wx:for="{{work.links}}" wx:key="id">
+  <settlement-appeal class="settlement-appeal" wx:if="{{item.exception_at}}" submission-id="{{item.id}}" work-id="{{work.id}}" revision="{{work.revision}}"
+    platform="{{item.platform === 'dy' ? '抖音' : '小红书'}}" unavailable="{{item.visibility === 'unavailable'}}"
+    amount="{{work.heldAmount}}" tip="{{settlementExceptionTip}}" days="{{appealDays}}" />
+</block>
 <view wx:if="{{work.status === 'linked'}}" id="work-current" class="work-panel">
   <view class="work-title">已交链接</view>
-  <view class="work-row work-field"><text>{{task.publish_fen !== '0' ? '创作费 + 发布费' : '创作费'}}</text><text>¥{{work.base.amount}}</text></view>
-  <view class="brief-copy">{{work.base.batch_id ? '已入账' : work.base.date + '（周一）结算'}}</view>
+  <view class="work-row work-field"><text>创作费</text><text>¥{{work.base.amount}}</text></view>
+  <view class="brief-copy">{{work.base.batch_id ? '已入账' : settlementException ? '结算异常，暂缓入账' : work.base.date + '（周一）结算'}}</view>
   <view class="work-row work-field"><text>点赞奖励</text><text>待兑奖</text></view>
-  <view class="brief-copy">{{work.rewardDate}} 起兑奖。作品发布满 {{task.publish_days}} 天后，运营按各平台发布链接核实点赞数。</view>
+  <view class="brief-copy">{{task.rewardAt}} 起兑奖。作品发布满 {{task.publish_days}} 天后，运营按各平台发布链接核实点赞数。</view>
 </view>
 <view wx:elif="{{work.status === 'rewarded'}}" id="work-current" class="work-panel">
   <view class="work-title">{{work.paid ? '已结算' : '兑奖结果'}}</view>
@@ -44,9 +49,9 @@
     <text>{{item.label}}　{{item.likes}} 赞</text><text>{{item.reward}}</text>
   </view>
   <view class="work-row work-field"><text>点赞奖励合计</text><text>¥{{work.bonus.amount}}</text></view>
-  <view wx:if="{{work.bonus.amount_fen !== '0'}}" class="brief-copy">{{work.bonus.batch_id ? '已入账' : work.bonus.date + '（周一）待结算'}}</view>
-  <view class="work-row work-field"><text>{{task.publish_fen !== '0' ? '创作费 + 发布费' : '创作费'}}</text><text>¥{{work.base.amount}}</text></view>
-  <view class="brief-copy">{{work.base.batch_id ? '已入账' : work.base.date + '（周一）待结算'}}</view>
+  <view wx:if="{{work.bonus.amount_fen !== '0'}}" class="brief-copy">{{work.bonus.batch_id ? '已入账' : settlementException ? '结算异常，暂缓入账' : work.bonus.date + '（周一）待结算'}}</view>
+  <view class="work-row work-field"><text>创作费</text><text>¥{{work.base.amount}}</text></view>
+  <view class="brief-copy">{{work.base.batch_id ? '已入账' : settlementException ? '结算异常，暂缓入账' : work.base.date + '（周一）待结算'}}</view>
   <block wx:if="{{work.paid}}">
     <view class="work-row work-field"><text>合计</text><text>¥{{work.totalAmount}}</text></view>
     <navigator class="work-primary wallet-link" open-type="switchTab" url="/pages/wallet/index">去收益看看</navigator>
@@ -58,7 +63,7 @@
 </view>
 <view wx:if="{{actionError}}" class="brief-error" aria-role="alert">{{actionError}}</view>
 
-<view wx:if="{{work.can_cancel || work.status === 'draft' || work.status === 'rejected'}}" class="task-actions-space"><view class="task-actions">
+<view wx:if="{{work.can_cancel || work.status === 'draft' || work.status === 'rejected'}}" class="task-actions-space {{work.can_cancel && (work.status === 'draft' || work.status === 'rejected') ? 'work-review-actions' : ''}}"><view class="task-actions">
   <button wx:if="{{work.can_cancel}}" class="task-abandon" disabled="{{busy || work.cancel_remaining === 0}}" bindtap="cancelTask">{{work.cancel_remaining === 0 ? '今日放弃次数已用完' : '放弃这个任务'}}</button>
   <button wx:if="{{work.status === 'draft' || work.status === 'rejected'}}" class="work-primary submit-work" disabled="{{busy}}" bindtap="submit">{{work.status === 'rejected' ? '重新提交审核' : '提交审核'}}</button>
 </view></view>

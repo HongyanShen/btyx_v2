@@ -8,7 +8,7 @@
   </header>
   <form data-creative-action="create" novalidate>
     <div class="creative-fields">
-      <label for="creative-project">艺人／项目</label><input id="creative-project" name="project" list="creative-project-options" required><datalist id="creative-project-options">{{range .Projects}}<option value="{{.}}"></option>{{end}}</datalist>
+      <label for="creative-project">艺人／项目</label>{{template "project-picker" .ProjectPicker}}
       <label for="creative-title">任务标题</label><input id="creative-title" name="title" required>
       <label for="creative-type">类型</label><div><select id="creative-type" name="media_type"><option value="video/mp4">视频</option><option value="image/jpeg">图文</option></select></div>
       <span id="creative-platforms">发布平台</span>
@@ -16,6 +16,15 @@
         <label><input type="checkbox" name="platforms" value="dy" checked> 抖音</label>
         <label><input type="checkbox" name="platforms" value="xhs"> 小红书</label>
         <small>每个任务自己定，可以只发抖音</small>
+      </div>
+      <span id="creative-reward-platform">点赞奖励按哪个平台算</span>
+      <div role="group" aria-labelledby="creative-reward-platform">
+        <div data-single-reward><span data-reward-platform-name>按抖音点赞数核算</span><small>同时勾选抖音和小红书后，可选择核算规则。</small></div>
+        <div class="creative-inline" data-dual-reward hidden>
+          <label><input type="radio" name="like_mode" value="dy"> 仅抖音核算奖励</label>
+          <label><input type="radio" name="like_mode" value="xhs"> 仅小红书核算奖励</label>
+          <label><input type="radio" name="like_mode" value="highest" checked> 双平台取最高</label>
+        </div>
       </div>
       <label for="creative-fee">创作费</label>
       <div class="creative-inline creative-fee">¥ <input name="fee" id="creative-fee" inputmode="decimal" value="20" required><small>含发布，交齐链接后计入待结算</small>
@@ -46,11 +55,6 @@
         </tr></template>
         <button type="button" class="server-button creative-secondary" data-add-tier>＋ 加一档</button>
         <small>最高一档的“到”只是显示用，超过也按这一档发</small>
-      </div>
-      <span data-like-mode hidden>两个平台都发时</span><div class="creative-inline" data-like-mode hidden>
-        <label><input type="radio" name="like_mode" value="dy"> 仅抖音核算奖励</label>
-        <label><input type="radio" name="like_mode" value="xhs"> 仅小红书核算奖励</label>
-        <label><input type="radio" name="like_mode" value="highest" checked> 双平台取最高</label>
       </div>
       <label for="creative-days">发布满几天</label><div class="creative-inline"><input type="number" min="1" max="3660" id="creative-days" name="days" value="3" required> 天以上才算</div>
       <span>投稿时间</span><div class="creative-dates">

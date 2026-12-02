@@ -93,6 +93,14 @@ document.addEventListener("submit", async (event) => {
     form.querySelector('[data-file-widget][aria-busy="true"]')
   )
     return;
+  if (
+    form.dataset.creativeAction === "create" &&
+    !form.elements.project.value
+  ) {
+    form.querySelector("output").textContent = "请选择艺人／项目";
+    form.querySelector("[data-project-toggle]").focus();
+    return;
+  }
   if (!validateFields(form, form.elements)) return;
   if (button.dataset.confirm) {
     const id = form.dataset.id;
@@ -190,6 +198,18 @@ function appendTier(group, values) {
   group.querySelector("tbody").append(row);
 }
 
+function showRewardPlatforms(form) {
+  const selected = form.querySelectorAll('[name="platforms"]:checked');
+  const single = selected.length === 1;
+  form.querySelector("[data-single-reward]").hidden = !single;
+  form.querySelector("[data-dual-reward]").hidden = single;
+  if (single) {
+    const platform = selected[0].labels[0].textContent.trim();
+    form.querySelector("[data-reward-platform-name]").textContent =
+      "按" + platform + "点赞数核算";
+  }
+}
+
 function openEditor(dialog) {
   const form = dialog.querySelector("form");
   form.reset();
@@ -199,8 +219,7 @@ function openEditor(dialog) {
   const group = form.querySelector("[data-creative-tiers]");
   group.querySelector("tbody").replaceChildren();
   for (const tier of defaultTiers) appendTier(group, tier);
-  for (const field of form.querySelectorAll("[data-like-mode]"))
-    field.hidden = true;
+  showRewardPlatforms(form);
   const list = form.querySelector("[data-file-list]");
   if (list) {
     releaseMarketingCovers(list);
@@ -278,8 +297,7 @@ document.addEventListener("change", (event) => {
     const platforms = [...form.querySelectorAll("[name=platforms]")];
     if (!platforms.some((box) => box.checked))
       platforms.find((box) => box !== field).checked = true;
-    for (const element of form.querySelectorAll("[data-like-mode]"))
-      element.hidden = !platforms.every((box) => box.checked);
+    showRewardPlatforms(form);
   } else if (field.name === "tier_upper") {
     const next = field.closest("tr").nextElementSibling;
     if (next) next.querySelector("[name=tier_likes]").value = field.value;

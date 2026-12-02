@@ -23,6 +23,8 @@ type TrafficAppeal struct {
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
+	// SettlementException holds the value of the "settlement_exception" field.
+	SettlementException bool `json:"settlement_exception,omitempty"`
 	// SubmissionID holds the value of the "submission_id" field.
 	SubmissionID string `json:"submission_id,omitempty"`
 	// CreativeWorkID holds the value of the "creative_work_id" field.
@@ -53,6 +55,8 @@ func (*TrafficAppeal) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case trafficappeal.FieldFiles:
 			values[i] = new([]byte)
+		case trafficappeal.FieldSettlementException:
+			values[i] = new(sql.NullBool)
 		case trafficappeal.FieldRevision:
 			values[i] = new(sql.NullInt64)
 		case trafficappeal.FieldID, trafficappeal.FieldSubmissionID, trafficappeal.FieldCreativeWorkID, trafficappeal.FieldUserID, trafficappeal.FieldExplanation, trafficappeal.FieldStatus, trafficappeal.FieldReviewerID, trafficappeal.FieldReason:
@@ -91,6 +95,12 @@ func (_m *TrafficAppeal) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field updated_at", values[i])
 			} else if value.Valid {
 				_m.UpdatedAt = value.Time
+			}
+		case trafficappeal.FieldSettlementException:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field settlement_exception", values[i])
+			} else if value.Valid {
+				_m.SettlementException = value.Bool
 			}
 		case trafficappeal.FieldSubmissionID:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -196,6 +206,9 @@ func (_m *TrafficAppeal) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("updated_at=")
 	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
+	builder.WriteString(", ")
+	builder.WriteString("settlement_exception=")
+	builder.WriteString(fmt.Sprintf("%v", _m.SettlementException))
 	builder.WriteString(", ")
 	builder.WriteString("submission_id=")
 	builder.WriteString(_m.SubmissionID)

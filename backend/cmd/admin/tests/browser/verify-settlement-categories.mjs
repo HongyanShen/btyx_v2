@@ -12,6 +12,10 @@ export async function verifySettlementCategories(page) {
   );
   const active = filters.locator('[aria-current="page"]');
   assert.equal(await active.innerText(), "全部");
+  await filters.getByRole("link", { name: /结算异常/ }).click();
+  await page.getByRole("columnheader", { name: "检测时间" }).waitFor();
+  await filters.getByRole("link", { name: "全部", exact: true }).click();
+  await page.locator("[data-month-picker]").waitFor();
   for (const label of ["分发任务", "创作任务", "全部"]) {
     await filters.getByRole("link", { name: label, exact: true }).click();
     await active.filter({ hasText: label }).waitFor();

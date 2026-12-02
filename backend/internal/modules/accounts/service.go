@@ -41,8 +41,9 @@ type Account struct {
 }
 
 type List struct {
-	Limit    int       `json:"limit"`
-	Accounts []Account `json:"accounts"`
+	DailyLimit int       `json:"daily_limit"`
+	Limit      int       `json:"limit"`
+	Accounts   []Account `json:"accounts"`
 }
 
 func (s *Service) List(ctx context.Context, uid string) (List, error) {
@@ -58,8 +59,9 @@ func (s *Service) List(ctx context.Context, uid string) (List, error) {
 	}
 
 	out := List{
-		Limit:    policy.AccountLimit,
-		Accounts: make([]Account, 0, len(rows)),
+		DailyLimit: policy.DailyLimit,
+		Limit:      policy.AccountLimit,
+		Accounts:   make([]Account, 0, len(rows)),
 	}
 	options, err := task.PublishingOptions(ctx, s.Client, uid, s.Day(), policy.DailyLimit)
 	if err != nil {
@@ -232,7 +234,7 @@ func (s *Service) Review(ctx context.Context, actor, uid, id string, approve boo
 			}
 
 			if application.Status == enum.EnrollmentPending {
-				return false, app.Conflict("请在报名复核中审核此账号")
+				return false, app.Conflict("请先处理该账号所属的报名")
 			}
 		}
 

@@ -2,6 +2,11 @@
   <view class="wallet-card upcoming-card">
     <image class="upcoming-icon" src="{{page.icon}}" mode="aspectFit" />
     <view>即将上线，敬请期待</view>
+    <block wx:if="{{page.description}}">
+      <view class="upcoming-caption">{{page.description}}</view>
+      <navigator class="primary" url="/subpackages/task/market/index">先去看看营销分发</navigator>
+      <navigator class="upcoming-home" open-type="switchTab" url="/pages/home/index">回首页</navigator>
+    </block>
   </view>
 </view>
 <page-watermark id="page-watermark" />

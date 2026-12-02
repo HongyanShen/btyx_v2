@@ -16,6 +16,7 @@ function sendRequest(path, options = {}, token = "") {
         if (response.statusCode >= 400 || response.data?.code !== 0) {
           const error = new Error(response.data?.msg || "操作失败，请重试");
           error.status = response.statusCode;
+          error.data = response.data?.data;
           reject(error);
 
           return;

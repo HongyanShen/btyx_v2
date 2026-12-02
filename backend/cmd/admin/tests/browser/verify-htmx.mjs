@@ -1,3 +1,4 @@
+import { verifyStatistics } from "./verify-statistics.mjs";
 import { verifyCreativeTasks } from "./verify-creative-tasks.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
@@ -55,9 +56,8 @@ const destinations = [
   ["发布链接审核", reviews],
   ["分发结算", "营销分发 · 分发结算"],
   ["营销设置", "营销分发 · 营销设置"],
-  ["限流申诉", "限流申诉"],
   ["财务劳务报表", "每周应付劳务报表"],
-  ["数据统计", "数据统计"],
+  ["数据统计", "营销分发 · 数据统计"],
   ["提现记录", "提现记录"],
   ["实名认证记录", "报名审核 · 实名认证记录"],
   ["余额流水", "余额流水"],
@@ -383,7 +383,6 @@ try {
     "分发员报名审核",
     "分发员管理",
     "发布链接审核",
-    "限流申诉",
     "分发结算",
     "财务劳务报表",
     "数据统计",
@@ -409,6 +408,36 @@ try {
   await page.waitForURL(`${base}/tasks`);
   await page.getByRole("heading", { name: tasks, exact: true }).waitFor();
 
+  await visit("营销设置", "营销分发 · 营销设置");
+  assert.equal(
+    await page.getByText("项目编号缩写", { exact: true }).count(),
+    0,
+  );
+  await verifyStatistics(page, base, screenshot);
+  await page.goto(base + "/tasks?dialog=new");
+  const distributionEditor = page.getByRole("dialog", { name: /新建任务/ });
+  await distributionEditor.getByRole("button", { name: "选择项目" }).click();
+  await distributionEditor.getByRole("button", { name: "新增并选用" }).click();
+  await distributionEditor.getByText("请输入项目名称").waitFor();
+  await distributionEditor.getByPlaceholder("新项目名称").fill("跨任务项目");
+  await distributionEditor.getByRole("button", { name: "新增并选用" }).click();
+  await distributionEditor
+    .locator('input[name="project"][value="跨任务项目"]')
+    .waitFor({ state: "attached" });
+  await page.goto(base + "/creative/tasks");
+  await page.getByRole("button", { name: "＋ 新建创作任务" }).click();
+  const creativeEditor = page.getByRole("dialog", { name: "新建创作任务" });
+  await creativeEditor.getByRole("button", { name: "选择项目" }).click();
+  await creativeEditor
+    .getByRole("button", { name: "跨任务项目", exact: true })
+    .click();
+  assert.equal(
+    await creativeEditor.locator('input[name="project"]').inputValue(),
+    "跨任务项目",
+  );
+  await creativeEditor
+    .getByRole("button", { name: "关闭", exact: true })
+    .click();
   await visit("营销设置", "营销分发 · 营销设置");
   const marketingPolicyForm = page.locator(
     'form[action="/distribution/settings/marketing"]',
@@ -516,6 +545,83 @@ try {
   await laborPreview.getByRole("link", { name: "下载 Excel" }).waitFor();
   await laborPreview.getByRole("button", { name: "关闭" }).click();
   await visit("财务劳务报表", "每周应付劳务报表");
+  const laborFilter = page.getByRole("button", { name: "查询" });
+  const field = page.getByRole("searchbox", { name: "项目或任务编号" });
+  const fieldBox = await field.boundingBox();
+  const queryBox = await laborFilter.boundingBox();
+  assert.ok(
+    queryBox.x - fieldBox.x - fieldBox.width < 32,
+    "查询按钮应紧邻筛选条件",
+  );
+  await page.getByLabel("选择周内日期").fill("2026-11-16");
+  await laborFilter.click();
+  const laborTable = page.getByRole("region", { name: "劳务报表明细" });
+  await laborTable.getByText("本周暂无符合条件的记录").waitFor();
+  await page.setViewportSize({ width: 1920, height: 900 });
+  const emptyRegion = await laborTable.boundingBox();
+  const lastHeader = await laborTable
+    .getByRole("columnheader")
+    .last()
+    .boundingBox();
+  const emptyCell = await laborTable.getByRole("cell").boundingBox();
+  assert.ok(
+    Math.abs(
+      lastHeader.x + lastHeader.width - emptyRegion.x - emptyRegion.width,
+    ) <= 1 && Math.abs(emptyCell.width - emptyRegion.width) <= 1,
+    "宽屏空表的末列表头和空状态行都应铺到工作区右侧",
+  );
+  await screenshot("labor-report-empty-1920");
+  await page.setViewportSize({ width: 390, height: 900 });
+  assert.ok(
+    await laborTable.evaluate(
+      (el) =>
+        el.scrollWidth > el.clientWidth &&
+        document.documentElement.scrollWidth <= innerWidth,
+    ),
+    "窄屏空表应在表格内滚动",
+  );
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByLabel("选择周内日期").fill("2026-11-23");
+  await laborFilter.click();
+  const workLink = laborTable.getByRole("link").first();
+  await workLink.waitFor();
+  const href = await workLink.getAttribute("href");
+  assert.match(href, /^https:\/\//);
+  await page
+    .context()
+    .route(href, (route) => route.fulfill({ status: 200, body: "Test work" }));
+  const [linkedWork] = await Promise.all([
+    page.waitForEvent("popup"),
+    workLink.click(),
+  ]);
+  await linkedWork.waitForURL(href);
+  await linkedWork.close();
+  await page.context().unroute(href);
+  assert.ok((await laborTable.locator("tbody td").count()) > 10);
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    const workspaceBox = await page.getByRole("main").boundingBox();
+    const tableBox = await laborTable.boundingBox();
+    assert.ok(
+      Math.abs(tableBox.x - workspaceBox.x) <= 1 &&
+        Math.abs(tableBox.width - workspaceBox.width) <= 1,
+      `劳务报表明细应横向铺满 ${width}px 视口下的工作区`,
+    );
+    assert.ok(
+      await laborTable.evaluate((el) => {
+        el.scrollLeft = el.scrollWidth;
+        return (
+          el.scrollLeft > 0 &&
+          document.documentElement.scrollWidth <= innerWidth
+        );
+      }),
+    );
+    await laborTable.evaluate((el) => {
+      el.scrollLeft = 0;
+    });
+    await screenshot("labor-report-" + width);
+  }
+  await page.setViewportSize({ width: 1440, height: 1000 });
   const [laborDownload] = await Promise.all([
     page.waitForEvent("download"),
     page.getByRole("link", { name: "下载 Excel" }).click(),
@@ -524,6 +630,14 @@ try {
   const laborWorkbook = await fs.readFile(await laborDownload.path());
   assert.equal(laborWorkbook.subarray(0, 2).toString(), "PK");
   assert.ok(laborWorkbook.includes(Buffer.from("xl/worksheets/sheet1.xml")));
+  assert.ok(
+    laborWorkbook.includes(Buffer.from("xl/worksheets/_rels/sheet1.xml.rels")),
+    "下载的财务工作簿应保留作品超链接",
+  );
+  await fs.writeFile(
+    path.join(screenshotDirectory, "htmx-labor-report.xlsx"),
+    laborWorkbook,
+  );
   await verifyIdentityRecords(page, base, screenshot, expectNoOverflow);
   await visit("运营账号");
   await page.getByRole("button", { name: "新建运营账号" }).click();
@@ -1392,6 +1506,24 @@ try {
   );
 
   await page.goto(base + "/feedback");
+  const deniedProject = await page.request.post(
+    base + "/api/v1/task-projects",
+    {
+      headers: {
+        "X-CSRF-Token": await page
+          .locator("#admin-workspace")
+          .getAttribute("data-csrf"),
+      },
+      data: { name: "权限检查" },
+    },
+  );
+  assert.equal(deniedProject.status(), 403);
+  assert.equal(
+    (
+      await page.request.get(base + "/api/v1/reports/statistics/export")
+    ).status(),
+    403,
+  );
   await page.getByRole("button", { name: "打开导航菜单" }).click();
   await page
     .getByRole("dialog", { name: "导航菜单" })

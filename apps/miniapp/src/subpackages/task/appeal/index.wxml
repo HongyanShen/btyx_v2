@@ -1,7 +1,7 @@
 <view class="card"><view wx:for="{{records}}" wx:key="id"><text>{{item.label}}</text><view wx:if="{{item.status === 'pending' && item.due}}">{{item.overdue ? '已超过处理时限' : '预计处理截止'}} · {{item.due}}（北京时间）</view><view>{{item.explanation}}</view><view>{{item.reason}}</view>
 <button wx:for="{{item.files}}" wx:for-item="file" wx:key="*this" data-id="{{file}}" bindtap="preview">预览附件 {{index + 1}}</button></view>
 <block wx:if="{{!closed}}"><textarea placeholder="请写明申诉理由" maxlength="2000" value="{{explanation}}" bindinput="edit" />
-<button disabled="{{busy}}" bindtap="add">添加图片或视频（{{files.length}}/9）</button><block wx:for="{{files}}" wx:key="id"><image class="appeal-attachment" wx:if="{{item.type === 'image'}}" src="{{item.src}}" mode="aspectFit"/><video class="appeal-attachment" wx:else src="{{item.src}}" controls/></block>
+<button disabled="{{busy}}" bindtap="add">上传平台违规 / 下架通知截图（须看清原因）（{{files.length}}/9）</button><block wx:for="{{files}}" wx:key="id"><image class="appeal-attachment" wx:if="{{item.type === 'image'}}" src="{{item.src}}" mode="aspectFit"/><video class="appeal-attachment" wx:else src="{{item.src}}" controls/></block>
 <button disabled="{{busy}}" loading="{{busy}}" bindtap="submit">提交申诉</button></block>
 <text wx:if="{{error}}">{{error}}</text></view>
 <page-watermark id="page-watermark" />

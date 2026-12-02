@@ -226,6 +226,18 @@ func (admin *admin) page(page workspacePage) gin.HandlerFunc {
 			return
 		}
 
+		if page.Path == creativeWorksRoute.Path && partialRequest(ctx) && ctx.GetHeader("HX-Target") == "creative-roster-slot" {
+			participants, err := admin.services.Creative.Participants(ctx.Request.Context(), ctx.Query("task"))
+			if err != nil {
+				status, message := adminErrorMessage(ctx, err)
+				admin.failure(ctx, status, message)
+				return
+			}
+
+			admin.render(ctx, http.StatusOK, "creative-roster-dialog", participants)
+			return
+		}
+
 		var err error
 		switch page.Path {
 		case "/audits":
@@ -255,7 +267,8 @@ func (admin *admin) page(page workspacePage) gin.HandlerFunc {
 		case reviewsRoute.Path:
 			data.Reviews, err = admin.loadReviews(ctx)
 		case appealsRoute.Path:
-			data.Appeals, err = admin.loadAppeals(ctx)
+			redirect(ctx, "/settlements?category=exceptions")
+			return
 		case laborRoute.Path, statisticsRoute.Path:
 			data.Report, err = admin.loadWeeklyReport(ctx, page)
 		case settlementsRoute.Path:

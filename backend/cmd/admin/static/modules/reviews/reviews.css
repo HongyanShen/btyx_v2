@@ -2,6 +2,188 @@
   margin-bottom: 12px;
 }
 
+.server-dialog.review-flag-dialog {
+  width: min(600px, calc(100% - 32px));
+  max-height: 88dvh;
+  padding: 0;
+  border-radius: 12px;
+  color: #3b3568;
+  font-size: 13px;
+  line-height: normal;
+  box-shadow: 0 10px 40px #0003;
+}
+.server-dialog.review-flag-dialog::backdrop {
+  background: #0006;
+}
+.server-dialog.review-flag-dialog > header {
+  padding: 18px 22px 12px;
+  align-items: flex-start;
+  border-bottom: 1px solid #e2dff0;
+}
+.server-dialog.review-flag-dialog > header button {
+  flex: none;
+  border-radius: 50%;
+  width: 30px;
+  height: 30px;
+  background: #f6f5fa;
+  color: #6b6494;
+  font-size: 20px;
+}
+.review-flag-dialog p,
+.review-flag-dialog small {
+  margin: 6px 0 0;
+  color: #888;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.review-flag-dialog .server-dialog-body {
+  padding: 16px 22px;
+}
+.flag-grid {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+.flag-grid > span,
+.review-flag-dialog .flag-grid > label,
+#flag-handling,
+.flag-reissue > div:first-child {
+  margin: 0;
+  color: #6b6494;
+}
+.review-flag-dialog .flag-chip,
+.review-flag-dialog .flag-card,
+.review-flag-dialog .flag-picker {
+  position: relative;
+  cursor: pointer;
+  margin: 0;
+}
+.review-flag-dialog .flag-chip {
+  display: inline-block;
+  padding: 4px 14px;
+  margin-right: 6px;
+  border: 1px solid #c9c4e0;
+  border-radius: 12px;
+}
+.flag-chip input,
+.flag-card input,
+.flag-picker input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.flag-chip:has(:focus-visible),
+.flag-card:has(:focus-visible),
+.flag-picker:has(:focus-visible) {
+  outline: 2px solid #3b3568;
+  outline-offset: 2px;
+}
+.review-flag-dialog .flag-chip:has(:checked) {
+  background: #8b82be;
+  border-color: #8b82be;
+  color: white;
+}
+#flag-handling {
+  margin: 16px 0 8px;
+}
+.flag-methods {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.review-flag-dialog .flag-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1.5px solid #c9c4e0;
+  border-radius: 10px;
+  line-height: 1.55;
+}
+.flag-card b {
+  font-size: 14px;
+}
+.flag-card span {
+  font-size: 12px;
+  color: #6b6494;
+}
+.review-flag-dialog .flag-card:has(:checked) {
+  border-color: #8b82be;
+  background: #fbf6f9;
+  box-shadow: 0 0 0 1px #8b82be;
+}
+.flag-card:has(:checked) b::before {
+  content: "✓ ";
+  color: #8b82be;
+}
+.flag-card:has(:disabled) {
+  opacity: 0.55;
+}
+.flag-reissue {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px dashed #c9c4e0;
+}
+.flag-reissue .flag-grid {
+  margin-top: 10px;
+}
+.review-flag-dialog:has([name="keep_pay"][value="1"]:checked) .flag-reissue {
+  display: none;
+}
+.review-flag-dialog .flag-grid textarea {
+  min-height: 56px;
+}
+.review-flag-dialog .flag-grid input:not([type]),
+.review-flag-dialog .flag-grid textarea {
+  padding: 6px 10px;
+  border-color: #c9c4e0;
+  font: inherit;
+}
+.flag-reissue [data-flag-files] {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.review-flag-dialog .flag-picker,
+.flag-reissue button {
+  border: 1px solid #c9c4e0;
+  border-radius: 6px;
+  color: #3b3568;
+  background: white;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.review-flag-dialog .flag-picker {
+  border-color: #8b82be;
+}
+.flag-replaced {
+  background: #fff1e0;
+  color: #985300;
+  border-radius: 6px;
+  padding: 2px 6px;
+}
+.review-flag-dialog footer {
+  padding: 12px 22px 16px;
+  border-top: 1px solid #e2dff0;
+}
+.review-flag-dialog footer button {
+  height: auto;
+  padding: 8px 18px;
+}
+.review-flag-dialog footer [data-close-dialog] {
+  background: #eee;
+  border-color: #eee;
+  color: #333;
+}
+.review-flag-dialog [hidden] {
+  display: none;
+}
+
 .review-filters select {
   min-width: 110px;
 }

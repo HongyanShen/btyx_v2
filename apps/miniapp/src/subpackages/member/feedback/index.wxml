@@ -1,4 +1,11 @@
-<view class="page">
-  <button class="primary" open-type="contact">联系微信客服</button>
+<view class="feedback-page">
+  <view wx:if="{{form}}" class="feedback-card">
+    <view class="feedback-label">提交新反馈</view>
+    <textarea value="{{body}}" maxlength="2000" disabled="{{busy}}" bindinput="input" placeholder="遇到什么问题？尽量写清楚是哪个任务、哪一步" />
+    <view wx:if="{{error}}" class="error">{{error}}</view>
+    <view wx:if="{{sent}}" class="feedback-sent">已提交，我们会尽快处理</view>
+    <button class="primary" disabled="{{busy}}" loading="{{busy}}" bindtap="submit">提交</button>
+  </view>
+  <button class="{{form ? 'feedback-contact' : 'primary'}}" open-type="contact">联系微信客服</button>
 </view>
 <page-watermark id="page-watermark" />

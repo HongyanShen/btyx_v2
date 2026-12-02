@@ -1,6 +1,8 @@
 package main
 
 import (
+	"baituber.cn/yanxuan/v2/ent/trafficappeal"
+	"baituber.cn/yanxuan/v2/internal/domain/enum"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -22,6 +24,9 @@ var settlementsRoute = workspacePage{
 }
 
 type settlementPage struct {
+	Exceptions     *appealsPage
+	CanExceptions  bool
+	PendingAppeals int
 	Category       string
 	Month          string
 	Latest         string
@@ -177,6 +182,23 @@ func (admin *admin) loadSettlement(ctx *gin.Context) (*settlementPage, error) {
 		CanLaborReport: canViewPage(account, laborRoute) && canCall(account, laborRoute.Endpoint),
 		CanSettings:    canViewPage(account, distributionSettingsRoute) && canCall(account, readDistributionSettings),
 	}
+	page.CanExceptions = canCall(account, appealsRoute.Endpoint)
+	if page.CanExceptions {
+		page.PendingAppeals, err = admin.services.Client.TrafficAppeal.Query().Where(trafficappeal.StatusEQ(enum.AppealPending)).Count(request)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	if page.Category == "exceptions" {
+		if !page.CanExceptions {
+			return nil, app.Forbidden("无权查看结算异常")
+		}
+
+		page.Exceptions, err = admin.loadAppeals(ctx)
+		return page, err
+	}
+
 	for _, shortcut := range []string{latest, previous} {
 		page.Shortcuts = append(page.Shortcuts, contentTagChoice{
 			Key:      shortcut,

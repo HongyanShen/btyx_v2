@@ -2,5 +2,8 @@
   "navigationBarTitleText": "创作任务",
   "navigationBarBackgroundColor": "#ffffff",
   "enablePullDownRefresh": true,
-  "usingComponents": { "upload-preview": "../components/upload-preview/index" }
+  "usingComponents": {
+    "upload-preview": "../components/upload-preview/index",
+    "settlement-appeal": "../components/settlement-appeal/index"
+  }
 }

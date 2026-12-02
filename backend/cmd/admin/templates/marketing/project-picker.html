@@ -1,0 +1,11 @@
+{{define "project-picker"}}
+<div class="project-picker" data-project-picker>
+  <input type="hidden" name="project" value="{{.Selected}}">
+  <button class="project-toggle" type="button" id="{{.ID}}" data-project-toggle aria-label="选择项目" aria-expanded="false" aria-controls="{{.ID}}-options"><span>{{if .Selected}}{{.Selected}}{{else}}选择项目{{end}}</span> ▾</button>
+  <div id="{{.ID}}-options" class="project-menu" hidden>
+    <div class="project-options">{{range .Projects}}<button type="button" data-project-option>{{.}}</button>{{end}}</div>
+    <div class="project-add"><input type="text" aria-label="新项目名称" placeholder="新项目名称" maxlength="128"><button class="server-button" type="button" data-project-add>新增并选用</button></div>
+    <small role="alert" hidden></small>
+  </div>
+</div>
+{{end}}

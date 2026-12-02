@@ -1,24 +1,24 @@
 page {
-  background: #f5f3f9;
+  background: #f6f5fa;
 }
 
 .me-hero {
-  padding: 16rpx 36rpx 104rpx;
+  padding: 12rpx 36rpx 100rpx;
   border-radius: 0 0 52rpx 52rpx;
-  background: linear-gradient(180deg, #7d74a9 0%, #8b82be 60%, #d4a8c0 100%);
+  background: linear-gradient(180deg, #7b72aa 0%, #8b82be 60%, #d4a8c0 100%);
   color: #fff;
 }
 
 .me-summary {
   display: flex;
-  min-height: 130rpx;
+  min-height: 108rpx;
   align-items: center;
   gap: 24rpx;
 }
 
 .me-avatar {
-  width: 110rpx;
-  height: 110rpx;
+  width: 108rpx;
+  height: 108rpx;
   border: 4rpx solid #ffffffb3;
   color: #929399;
   font-size: 37rpx;
@@ -57,31 +57,32 @@ page {
 
 .me-feature {
   display: flex;
-  min-height: 128rpx;
+  min-height: 120rpx;
   align-items: center;
   gap: 20rpx;
   margin-bottom: 20rpx;
-  padding: 22rpx 28rpx;
-  border: 2rpx solid #e4def0;
+  padding: 24rpx 28rpx;
+  border: 2rpx solid #e2dff0;
   border-radius: 32rpx;
-  background: linear-gradient(135deg, #fff, #f1edf8);
+  background: linear-gradient(135deg, #fff, #f0edf8);
   box-shadow: 0 12rpx 40rpx #2d265413;
 }
 
 .invite-feature {
-  min-height: 134rpx;
+  min-height: 120rpx;
 }
 
 .me-feature-icon {
-  display: grid;
+  display: block;
   flex: none;
   width: 72rpx;
   height: 72rpx;
-  place-items: center;
   border-radius: 20rpx;
 }
 
 .douyin-icon {
+  display: grid;
+  place-items: center;
   background: #f1f1f3;
 }
 
@@ -97,35 +98,36 @@ page {
 
 .me-feature-name {
   font-size: 30rpx;
-  font-weight: 750;
+  font-weight: 700;
 }
 
 .me-feature-caption {
   margin-top: 4rpx;
-  color: #786e9e;
+  color: #6b6494;
   font-size: 23rpx;
 }
 
 .me-feature-action {
   flex: none;
   padding: 7rpx 18rpx;
-  border: 2rpx solid #e4def0;
+  border: 2rpx solid #e2dff0;
   border-radius: 28rpx;
   background: #fff;
-  color: #54497e;
+  color: #3b3568;
   font-size: 23rpx;
 }
 
 .me-row {
+  box-sizing: border-box;
   display: flex;
-  min-height: 94rpx;
+  min-height: 92rpx;
   align-items: center;
-  gap: 22rpx;
+  gap: 24rpx;
   margin-bottom: 16rpx;
-  padding: 22rpx 28rpx;
+  padding: 24rpx 28rpx;
   border-radius: 28rpx;
   background: #fff;
-  color: #3b3568;
+  color: #2d2654;
   font-size: 28rpx;
 }
 
@@ -152,7 +154,7 @@ page {
 
 .me-future {
   background: #faf9fd;
-  color: #837b9e;
+  color: #9d97b8;
 }
 
 .me-future image {
@@ -160,10 +162,13 @@ page {
 }
 
 .me-soon-label {
-  padding: 3rpx 10rpx;
+  padding: 0 12rpx;
   border-radius: 16rpx;
-  background: #e9e6f1;
-  color: #6d6587;
+  background: #9d97b8;
+  color: #fff;
+  white-space: nowrap;
+  flex: none;
+  line-height: 32rpx;
   font-size: 20rpx;
 }
 
@@ -183,4 +188,62 @@ page {
 
 .me-pressed {
   opacity: 0.82;
+}
+
+.me-feature.me-future {
+  background: #f3f3f6;
+  border-color: #ececf1;
+  box-shadow: none;
+}
+.me-feature.me-future .me-feature-name,
+.me-feature.me-future .me-feature-caption {
+  color: #9d97b8;
+}
+.me-future image {
+  filter: grayscale(1);
+}
+.duo-icon {
+  width: 76rpx;
+  height: 76rpx;
+}
+.me-notify {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  background: #eef9f2;
+  border: 2rpx solid #bce6cb;
+  color: #156b37;
+  border-radius: 24rpx;
+  padding: 18rpx 24rpx;
+  margin-bottom: 16rpx;
+  font-size: 25rpx;
+}
+.me-notify image {
+  width: 32rpx;
+  height: 32rpx;
+}
+
+.me-feature.me-future .grow {
+  flex: 0 1 auto;
+}
+.me-feature-caption {
+  line-height: 1.4;
+  margin-top: 0;
+}
+.me-feature-action {
+  white-space: nowrap;
+}
+.me-row.me-future {
+  background: #fff;
+  opacity: 0.6;
+}
+.me-row.me-future image {
+  opacity: 1;
+}
+
+.marketing-accounts {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
 }

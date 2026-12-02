@@ -39,8 +39,14 @@ const (
 	FieldAuthorAccountID = "author_account_id"
 	// FieldPublishedAt holds the string denoting the published_at field in the database.
 	FieldPublishedAt = "published_at"
+	// FieldGuestCheckedAt holds the string denoting the guest_checked_at field in the database.
+	FieldGuestCheckedAt = "guest_checked_at"
+	// FieldExceptionAt holds the string denoting the exception_at field in the database.
+	FieldExceptionAt = "exception_at"
 	// FieldURL holds the string denoting the url field in the database.
 	FieldURL = "url"
+	// FieldShareText holds the string denoting the share_text field in the database.
+	FieldShareText = "share_text"
 	// FieldWorkKey holds the string denoting the work_key field in the database.
 	FieldWorkKey = "work_key"
 	// FieldScreenshot holds the string denoting the screenshot field in the database.
@@ -82,7 +88,10 @@ var Columns = []string{
 	FieldObservedFavorites,
 	FieldAuthorAccountID,
 	FieldPublishedAt,
+	FieldGuestCheckedAt,
+	FieldExceptionAt,
 	FieldURL,
+	FieldShareText,
 	FieldWorkKey,
 	FieldScreenshot,
 	FieldStatus,
@@ -239,9 +248,24 @@ func ByPublishedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldPublishedAt, opts...).ToFunc()
 }
 
+// ByGuestCheckedAt orders the results by the guest_checked_at field.
+func ByGuestCheckedAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldGuestCheckedAt, opts...).ToFunc()
+}
+
+// ByExceptionAt orders the results by the exception_at field.
+func ByExceptionAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldExceptionAt, opts...).ToFunc()
+}
+
 // ByURL orders the results by the url field.
 func ByURL(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldURL, opts...).ToFunc()
+}
+
+// ByShareText orders the results by the share_text field.
+func ByShareText(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldShareText, opts...).ToFunc()
 }
 
 // ByWorkKey orders the results by the work_key field.

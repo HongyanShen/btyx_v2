@@ -38,7 +38,7 @@ test("交链接表单的补交入口只显示审核已处理的平台", () => {
   );
 });
 
-test("统一提交保留各平台输入，部分成功后只重试失败平台", async () => {
+test("双平台并行提交，保留各平台输入并只重试失败平台", async () => {
   const assignment = {
     id: "assignment",
     price_fen: "750",
@@ -51,6 +51,8 @@ test("统一提交保留各平台输入，部分成功后只重试失败平台",
   const toasts = [];
   const scrollTargets = [];
   let failPlatform = "";
+  let holdDyResponse = false;
+  let finishDyResponse;
   const prior = { wx: global.wx, Page: global.Page };
   let page;
   global.Page = (definition) => {
@@ -83,15 +85,23 @@ test("统一提交保留各平台输入，部分成功后只重试失败平台",
           });
           return;
         }
+        const previous = assignment.submissions.find(
+          ({ platform }) => platform === options.data.platform,
+        );
         assignment.submissions = assignment.submissions.filter(
           ({ platform }) => platform !== options.data.platform,
         );
         assignment.submissions.push({
+          ...previous,
           ...options.data,
           status: "pending",
         });
       }
       const data = options.method === "POST" ? null : assignment;
+      if (holdDyResponse && options.method === "POST" && options.data.platform === "dy") {
+        finishDyResponse = () => options.success({ statusCode: 200, data: { code: 0, data } });
+        return;
+      }
       options.success({ statusCode: 200, data: { code: 0, data } });
     },
   };
@@ -129,7 +139,16 @@ test("统一提交保留各平台输入，部分成功后只重试失败平台",
     changeLink(dy, updatedDyShare);
     changeLink(xhs, xhsShare);
     failPlatform = "xhs";
+    holdDyResponse = true;
+    const submitting = page.submitLinks();
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(submissions.at(-1).platform, "xhs", "抖音返回前就应发出小红书请求");
+    assert.equal(page.data.saving, "links");
     await page.submitLinks();
+    assert.equal(submissions.length, 3);
+    holdDyResponse = false;
+    finishDyResponse();
+    await submitting;
 
     assert.deepEqual(
       submissions.slice(1).map(({ platform }) => platform),
@@ -159,6 +178,8 @@ test("统一提交保留各平台输入，部分成功后只重试失败平台",
     );
     page.onLoad({ id: "assignment", section: "screenshots" });
     await page.load();
+    assert.equal(page.data.links.dy, updatedDyShare);
+    assert.equal(page.data.links.xhs, xhsShare);
     assert.equal(page.data.task.hasPlaybackPlatforms, false);
     assert.deepEqual(scrollTargets, []);
     page.setData({ "screenshots.dy": "ineligible" });
@@ -188,6 +209,29 @@ test("统一提交保留各平台输入，部分成功后只重试失败平台",
       screenshot: "file-id",
     });
     assert.equal(page.data.links.xhs, unpublishedDraft);
+    assert.equal(page.data.links.dy, updatedDyShare);
+    delete assignment.submissions.find(({ platform }) => platform === "xhs").share_text;
+    page.onLoad({ id: "assignment" });
+    await page.load();
+    assert.equal(page.data.links.xhs, "https://xhslink.cn/o/5IKcSj0r69I");
+
+    // Reopen a task with two saved links and submit without typing or pasting.
+    for (const record of assignment.submissions) record.status = "pending";
+    const beforeReopen = submissions.length;
+    page.onLoad({ id: "assignment" });
+    await page.load();
+    await page.submitLinks();
+    assert.match(toasts.at(-1), /等待审核|待审核/);
+    assert.equal(submissions.length, beforeReopen);
+
+    for (const record of assignment.submissions) record.status = "rejected";
+    await page.load();
+    await page.submitLinks();
+    assert.deepEqual(
+      submissions.slice(beforeReopen).map(({ platform, share_text }) => [platform, share_text]),
+      [["dy", updatedDyShare], ["xhs", "https://xhslink.cn/o/5IKcSj0r69I"]],
+    );
+    assert.equal(toasts.at(-1), "已提交审核");
   } finally {
     global.wx = prior.wx;
     global.Page = prior.Page;

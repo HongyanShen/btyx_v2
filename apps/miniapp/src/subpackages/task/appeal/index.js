@@ -8,6 +8,7 @@ Page({
   onLoad(query) {
     this.creative = Boolean(query.work);
     this.id = query.work || query.submission;
+    this.link = query.link || "";
     this.revision = Number(query.revision) || 0;
     this.readOnly = query.view === "1";
     return this.load();
@@ -17,16 +18,17 @@ Page({
       const rows = await request(
         this.creative ? "/creative/works/" + encodeURIComponent(this.id) + "/appeals" : "/me/traffic-appeals?submission=" + encodeURIComponent(this.id),
       );
-      const current = rows.find((row) => !this.creative || row.revision === this.revision);
+      const relevant = rows.filter((row) => !this.creative || !this.link || row.submission_id === this.link);
+      const current = relevant.find((row) => !this.creative || row.revision === this.revision);
       this.setData({
         error: "",
-        records: rows.map((row) => ({
+        records: relevant.map((row) => ({
           ...row,
           due: row.review_due_at ? beijingDateTime(row.review_due_at) : "",
           label: {
             pending: "待审核",
-            approved: this.creative ? "申诉通过，可以发布并提交链接" : "已通过，照常结算",
-            rejected: this.creative ? "申诉已驳回" : "已驳回，不予结算",
+            approved: row.settlement_exception ? "平台原因，已恢复结算资格" : "申诉通过",
+            rejected: "申诉未通过，不予结算",
           }[row.status],
         })),
         closed: this.readOnly || Boolean(current && !current.can_resubmit),
@@ -44,7 +46,7 @@ Page({
     try {
       const selected = await wx.chooseMedia({
         count: 9 - this.data.files.length,
-        mediaType: ["image", "video"],
+        mediaType: ["image"],
       });
       for (const file of selected.tempFiles) {
         const id = await upload(file.tempFilePath);
@@ -81,11 +83,11 @@ Page({
   async submit() {
     if (this.data.busy || this.data.closed) return;
     if (!this.data.files.length || !this.data.explanation.trim())
-      return this.setData({ error: "请上传附件并填写申诉说明" });
+      return this.setData({ error: "请填写申诉理由，并上传能看清原因的平台违规或下架通知截图" });
     this.setData({ busy: true, error: "" });
     try {
       await post(this.creative ? "/creative/works/" + this.id + "/appeals" : "/submissions/" + this.id + "/appeal", {
-        ...(this.creative ? { revision: this.revision } : {}),
+        ...(this.creative ? { revision: this.revision, link_id: this.link } : {}),
         files: this.data.files.map((file) => file.id),
         explanation: this.data.explanation,
       });

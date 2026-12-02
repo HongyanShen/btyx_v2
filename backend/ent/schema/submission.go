@@ -33,7 +33,10 @@ func (Submission) Fields() []ent.Field {
 		field.Int("observed_favorites").Optional().Nillable(),
 		field.String("author_account_id").Optional(),
 		field.Time("published_at").Optional().Nillable().SchemaType(map[string]string{dialect.Postgres: "timestamptz"}),
+		field.Time("guest_checked_at").Optional().Nillable().SchemaType(map[string]string{dialect.Postgres: "timestamptz"}),
+		field.Time("exception_at").Optional().Nillable().SchemaType(map[string]string{dialect.Postgres: "timestamptz"}),
 		field.String("url"),
+		field.Text("share_text").Optional(),
 
 		field.String("work_key"),
 

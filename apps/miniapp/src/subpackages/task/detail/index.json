@@ -2,5 +2,8 @@
   "navigationBarTitleText": "我的任务",
   "navigationBarBackgroundColor": "#ffffff",
   "navigationBarTextStyle": "black",
-  "usingComponents": { "upload-preview": "../components/upload-preview/index" }
+  "usingComponents": {
+    "upload-preview": "../components/upload-preview/index",
+    "settlement-appeal": "../components/settlement-appeal/index"
+  }
 }

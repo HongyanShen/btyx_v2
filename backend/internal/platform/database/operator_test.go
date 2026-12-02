@@ -95,7 +95,7 @@ func TestOperatorMigrationPreservesExistingAudits(t *testing.T) {
 
 	_, err := service.DB.ExecContext(ctx, `
 		DROP TABLE operators;
-		ALTER TABLE audit_events DROP CONSTRAINT audit_action_enum_v7;
+		ALTER TABLE audit_events DROP CONSTRAINT audit_action_enum_v8;
 		ALTER TABLE audit_events ADD CONSTRAINT action_enum CHECK (action IN (`+strings.Join(legacyActions, ", ")+`));
 	`)
 	if err != nil {
@@ -139,7 +139,7 @@ func TestIdentityHistoryMigrationReplacesPreviousAuditCheck(t *testing.T) {
 	ctx := context.Background()
 
 	_, err := service.DB.ExecContext(ctx, `
-		ALTER TABLE audit_events DROP CONSTRAINT audit_action_enum_v7;
+		ALTER TABLE audit_events DROP CONSTRAINT audit_action_enum_v8;
 		ALTER TABLE audit_events ADD CONSTRAINT audit_action_enum_v3
 			CHECK (action NOT IN (
 				'user.identity_verify_failed', 'enrollment.identity_verify', 'enrollment.identity_verify_failed'
@@ -183,7 +183,7 @@ func TestMarketingReviewMigrationReplacesExistingAuditCheck(t *testing.T) {
 	ctx := context.Background()
 
 	_, err := service.DB.ExecContext(ctx, `
-		ALTER TABLE audit_events DROP CONSTRAINT audit_action_enum_v7;
+		ALTER TABLE audit_events DROP CONSTRAINT audit_action_enum_v8;
 		ALTER TABLE audit_events ADD CONSTRAINT audit_action_enum_v4
 			CHECK (action NOT IN ('enrollment.portrait_updated', 'marketing_tag.create', 'marketing_tag.rename'));
 	`)
@@ -227,7 +227,7 @@ func TestMarketingSettingsMigrationReplacesPreviousAuditCheck(t *testing.T) {
 	}
 
 	_, err := service.DB.ExecContext(ctx, `
-		ALTER TABLE audit_events DROP CONSTRAINT audit_action_enum_v7;
+		ALTER TABLE audit_events DROP CONSTRAINT audit_action_enum_v8;
 		ALTER TABLE audit_events ADD CONSTRAINT audit_action_enum_v5
 			CHECK (action IN (`+strings.Join(legacyActions, ", ")+`));
 	`)

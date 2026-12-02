@@ -131,6 +131,11 @@ func Announcement(v string) predicate.MarketingSettings {
 	return predicate.MarketingSettings(sql.FieldEQ(FieldAnnouncement, v))
 }
 
+// SettlementExceptionTip applies equality check predicate on the "settlement_exception_tip" field. It's identical to SettlementExceptionTipEQ.
+func SettlementExceptionTip(v string) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldEQ(FieldSettlementExceptionTip, v))
+}
+
 // AppealDays applies equality check predicate on the "appeal_days" field. It's identical to AppealDaysEQ.
 func AppealDays(v int) predicate.MarketingSettings {
 	return predicate.MarketingSettings(sql.FieldEQ(FieldAppealDays, v))
@@ -654,6 +659,71 @@ func AnnouncementEqualFold(v string) predicate.MarketingSettings {
 // AnnouncementContainsFold applies the ContainsFold predicate on the "announcement" field.
 func AnnouncementContainsFold(v string) predicate.MarketingSettings {
 	return predicate.MarketingSettings(sql.FieldContainsFold(FieldAnnouncement, v))
+}
+
+// SettlementExceptionTipEQ applies the EQ predicate on the "settlement_exception_tip" field.
+func SettlementExceptionTipEQ(v string) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldEQ(FieldSettlementExceptionTip, v))
+}
+
+// SettlementExceptionTipNEQ applies the NEQ predicate on the "settlement_exception_tip" field.
+func SettlementExceptionTipNEQ(v string) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldNEQ(FieldSettlementExceptionTip, v))
+}
+
+// SettlementExceptionTipIn applies the In predicate on the "settlement_exception_tip" field.
+func SettlementExceptionTipIn(vs ...string) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldIn(FieldSettlementExceptionTip, vs...))
+}
+
+// SettlementExceptionTipNotIn applies the NotIn predicate on the "settlement_exception_tip" field.
+func SettlementExceptionTipNotIn(vs ...string) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldNotIn(FieldSettlementExceptionTip, vs...))
+}
+
+// SettlementExceptionTipGT applies the GT predicate on the "settlement_exception_tip" field.
+func SettlementExceptionTipGT(v string) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldGT(FieldSettlementExceptionTip, v))
+}
+
+// SettlementExceptionTipGTE applies the GTE predicate on the "settlement_exception_tip" field.
+func SettlementExceptionTipGTE(v string) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldGTE(FieldSettlementExceptionTip, v))
+}
+
+// SettlementExceptionTipLT applies the LT predicate on the "settlement_exception_tip" field.
+func SettlementExceptionTipLT(v string) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldLT(FieldSettlementExceptionTip, v))
+}
+
+// SettlementExceptionTipLTE applies the LTE predicate on the "settlement_exception_tip" field.
+func SettlementExceptionTipLTE(v string) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldLTE(FieldSettlementExceptionTip, v))
+}
+
+// SettlementExceptionTipContains applies the Contains predicate on the "settlement_exception_tip" field.
+func SettlementExceptionTipContains(v string) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldContains(FieldSettlementExceptionTip, v))
+}
+
+// SettlementExceptionTipHasPrefix applies the HasPrefix predicate on the "settlement_exception_tip" field.
+func SettlementExceptionTipHasPrefix(v string) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldHasPrefix(FieldSettlementExceptionTip, v))
+}
+
+// SettlementExceptionTipHasSuffix applies the HasSuffix predicate on the "settlement_exception_tip" field.
+func SettlementExceptionTipHasSuffix(v string) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldHasSuffix(FieldSettlementExceptionTip, v))
+}
+
+// SettlementExceptionTipEqualFold applies the EqualFold predicate on the "settlement_exception_tip" field.
+func SettlementExceptionTipEqualFold(v string) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldEqualFold(FieldSettlementExceptionTip, v))
+}
+
+// SettlementExceptionTipContainsFold applies the ContainsFold predicate on the "settlement_exception_tip" field.
+func SettlementExceptionTipContainsFold(v string) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldContainsFold(FieldSettlementExceptionTip, v))
 }
 
 // AppealDaysEQ applies the EQ predicate on the "appeal_days" field.

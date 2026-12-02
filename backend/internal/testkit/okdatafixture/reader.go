@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"sync"
+	"time"
 
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
 	"baituber.cn/yanxuan/v2/internal/integrations/okdata"
@@ -13,7 +14,8 @@ import (
 
 // Reader contains only works registered by the current test.
 type Reader struct {
-	authors sync.Map
+	authors     sync.Map
+	PublishedAt *time.Time
 }
 
 func (r *Reader) Account(_ context.Context, platform enum.Platform, handle string) (okdata.Account, error) {
@@ -30,7 +32,10 @@ func (r *Reader) Post(_ context.Context, platform enum.Platform, link string) (o
 		return okdata.Post{}, fmt.Errorf("unregistered fixture work")
 	}
 
-	return okdata.Post{Author: value.(okdata.Account)}, nil
+	return okdata.Post{
+		Author:      value.(okdata.Account),
+		PublishedAt: r.PublishedAt,
+	}, nil
 }
 
 func Register(ctx context.Context, service *accounts.Service, uid string, platform enum.Platform, link string) error {

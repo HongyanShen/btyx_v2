@@ -1,6 +1,6 @@
 {{define "enrollment-review-dialog"}}
 <dialog class="server-dialog enrollment-review-modal" data-server-dialog aria-labelledby="enrollment-review-title">
-  <header><h3 id="enrollment-review-title">{{.Title}}</h3><button type="button" aria-label="关闭" data-close-dialog>×</button></header>
+  <header><h3 id="enrollment-review-title">{{.Title}}</h3></header>
   <form class="server-dialog-form" action="{{.Action}}" method="post" hx-post="{{.Action}}" hx-target="#enrollment-dialog-slot" hx-sync="this:drop" hx-disabled-elt="find button[type=submit]">
     <input name="csrf" type="hidden" value="{{.CSRF}}">
     <input name="mode" type="hidden" value="{{.Mode}}">
@@ -13,13 +13,9 @@
       <div class="server-alert" data-request-error role="alert" hidden></div>
       {{if .Error}}<div class="server-alert" role="alert">{{.Error}}</div>{{end}}
       {{if not .TagOnly}}
-      {{with .AccountRows}}<section><h4>报名的号</h4>{{range .}}<input type="hidden" name="account_id" value="{{.ID}}"><label>{{creativePlatform .Platform}} · {{.Handle}} <select name="decision_{{.ID}}"><option value="">请选择</option><option value="approve">通过</option><option value="reject">不通过</option></select></label>{{end}}</section>{{end}}
+      {{with .PreviousReason}}<p class="enrollment-review-history">分发员已重新提交报名，请重新查看主页后复核。上次拒绝的原因：{{.}}</p>{{end}}
       <section class="enrollment-review-fields" aria-label="人工复核">
-        <div class="enrollment-review-section-head"><strong>人工复核</strong><span class="enrollment-muted">打开报名人的抖音、小红书主页看</span></div>
-        <div class="enrollment-review-links">
-          {{with .Row.DouyinLink.URL}}<a class="account-search-link" href="{{.}}" target="_blank" rel="noopener noreferrer">搜索抖音号 ↗</a>{{end}}
-          {{with .Row.XHSLink.URL}}<a class="account-search-link" href="{{.}}" target="_blank" rel="noopener noreferrer">搜索小红书号 ↗</a>{{end}}
-        </div>
+        <div class="enrollment-review-section-head"><strong>人工复核</strong><span class="enrollment-muted">打开报名人的{{with .Row.DouyinLink.URL}}<a href="{{.}}" target="_blank" rel="noopener noreferrer" aria-label="搜索抖音号">抖音</a>{{else}}抖音{{end}}、{{with .Row.XHSLink.URL}}<a href="{{.}}" target="_blank" rel="noopener noreferrer" aria-label="搜索小红书号">小红书</a>{{else}}小红书{{end}}主页看</span></div>
         <div class="enrollment-review-options" role="radiogroup" aria-labelledby="review-recent">
           <span id="review-recent">① 近 30 天发过作品：</span>
           <label><input type="radio" name="recent_post" value="true"{{if eq .RecentPost "true"}} checked{{end}}>有</label>
@@ -37,7 +33,7 @@
       </section>
       {{end}}
       <section class="enrollment-review-tags" aria-label="画像标签">
-        <div class="enrollment-review-section-head"><strong>{{if .TagOnly}}标签{{else}}④ 标签{{end}}</strong><span class="enrollment-muted">按这个号的画像选（可以多选）。上传营销视频时也选标签，系统优先把视频派给标签对得上的分发员。</span></div>
+        <div class="enrollment-review-section-head"><strong>{{if .TagOnly}}标签{{else}}④ 标签{{end}}</strong><span class="enrollment-muted">：按这个号的画像选（可以多选）。上传营销视频时也选标签，系统优先把视频派给标签对得上的分发员。</span></div>
         <div class="enrollment-review-options" data-enrollment-tag-options>
           {{range .TagChoices}}<label data-tag-name="{{.Label}}"><input type="checkbox" name="tags" value="{{.Key}}"{{if .Selected}} checked{{end}}> #{{.Label}}</label>{{else}}<p class="enrollment-muted" data-tag-empty>暂无可选标签</p>{{end}}
         </div>

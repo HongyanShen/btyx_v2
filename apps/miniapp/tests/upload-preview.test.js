@@ -55,6 +55,26 @@ test("上传缩略图保留选图顺序，重新进入后按文件 ID 恢复，�
   assert.equal(selected.data.items[0].poster, "cover.jpg");
   await selected.openVideo({ currentTarget: { dataset: { id: "video" } } });
   assert.deepEqual(calls, ["fullscreen", "play"]);
+
+  const gallery = make({});
+  gallery.data.downloadable = true;
+  gallery.data.fileIds = ["photo1", "clip", "photo2"];
+  global.wx.request = (options) => {
+    const id = options.url.match(/files\/([^/]+)\/download\?view=preview$/)[1];
+    const data = { storage: "tos", media_type: id === "clip" ? "video/mp4" : "image/png", url: "https://example.test/" + id };
+    if (id === "clip") data.poster_url = "https://example.test/cover";
+    options.success({ statusCode: 200, data: { code: 0, data } });
+  };
+  await gallery.refresh();
+  assert.equal(gallery.data.items[1].video, true);
+  assert.equal(gallery.data.items[1].poster, "https://example.test/cover");
+  await gallery.openImage({ currentTarget: { dataset: { id: "photo2" } } });
+  assert.equal(opened.current, "https://example.test/photo2");
+  assert.deepEqual(opened.urls, ["https://example.test/photo1", "https://example.test/photo2"]);
+  global.wx.previewMedia = (options) => { opened = options; };
+  await gallery.openVideo({ currentTarget: { dataset: { id: "clip" } } });
+  assert.equal(opened.sources[0].url, "https://example.test/clip");
+  assert.equal(opened.sources[0].type, "video");
 });
 
 test("报名回填已有两面证件，点国徽面直接预览，换图后按新的文件 ID 回显", async (t) => {

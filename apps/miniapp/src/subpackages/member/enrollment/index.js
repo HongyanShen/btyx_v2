@@ -6,7 +6,7 @@ const {
   identityPhotoEvents,
 } = require("../../../services/identity");
 const { enrollmentLabels } = require("../../../services/labels");
-const { formatFen } = require("../../../services/money");
+const { doubleFen, formatFen } = require("../../../services/money");
 const { request, post } = require("../../../services/request");
 const { hasSession, openLogin } = require("../../../services/session");
 
@@ -32,12 +32,16 @@ Page({
     douyin: "",
     xhs: "",
     extraDy: [], extraXhs: [], accountLimit: 3,
+    accountErrors: { dy: [], xhs: [] },
+    dailyLimit: null,
     needsXiaohongshuNumber: false,
     agreementOpen: false,
     agreementLoading: false,
     agreement: null,
     agreementError: "",
     document: {},
+    submittedAccounts: [],
+    bothPlatformsPrice: formatFen(doubleFen(config.marketingReferencePriceFen)),
     referencePrice: formatFen(config.marketingReferencePriceFen),
   },
 
@@ -53,11 +57,20 @@ Page({
     const { field, index } = event.currentTarget.dataset;
     const values = [...this.data[field]];
     values[index] = event.detail.value;
-    this.setData({ [field]: values });
+    const platform = field === "extraDy" ? "dy" : "xhs";
+    const errors = [...this.data.accountErrors[platform]];
+    errors[Number(index) + 1] = "";
+    this.setData({ [field]: values, ["accountErrors." + platform]: errors });
   },
   removeAccount(event) {
     const { field, index } = event.currentTarget.dataset;
-    this.setData({ [field]: this.data[field].filter((_, position) => position !== Number(index)) });
+    const platform = field === "extraDy" ? "dy" : "xhs";
+    const errors = [...this.data.accountErrors[platform]];
+    errors.splice(Number(index) + 1, 1);
+    this.setData({
+      [field]: this.data[field].filter((_, position) => position !== Number(index)),
+      ["accountErrors." + platform]: errors,
+    });
   },
   async load() {
     if (
@@ -73,7 +86,16 @@ Page({
     try {
       const user = await request("/me");
       request("/tasks/today").then((result) => {
-        if (result?.account_limit) this.setData({ accountLimit: result.account_limit });
+        if (!result?.account_limit) return;
+        const price = result.price_fen;
+        this.setData({
+          accountLimit: result.account_limit,
+          dailyLimit: result.daily_limit || null,
+          ...(price ? {
+            referencePrice: formatFen(price),
+            bothPlatformsPrice: formatFen(doubleFen(price)),
+          } : {}),
+        });
       }).catch(() => {});
       const rejected = user.status === EnrollmentStatus.EnrollmentRejected;
       const initialize =
@@ -90,6 +112,12 @@ Page({
         signedIn: true,
         error: "",
         statusLabel: enrollmentLabels[user.status],
+        submittedAccounts: user.status === EnrollmentStatus.EnrollmentApproved
+          ? [
+              { platform: "dy", label: "报名抖音号", values: user.platform_accounts?.dy || (user.douyin ? [user.douyin] : []) },
+              { platform: "xhs", label: "报名小红书账号", values: user.platform_accounts?.xhs || (user.xhs ? [user.xhs] : []) },
+            ]
+          : [],
         rejected,
         editable:
           !user.blocked &&
@@ -98,6 +126,7 @@ Page({
           ? {
               phone: "",
               phoneReceipt: "",
+              accountErrors: { dy: [], xhs: [] },
               extraDy: (user.platform_accounts?.dy || []).slice(1),
               extraXhs: (user.platform_accounts?.xhs || []).slice(1),
               douyin: user.douyin || "",
@@ -133,8 +162,13 @@ Page({
   ...identityPhotoEvents,
 
   change(event) {
+    const field = event.currentTarget.dataset.field;
+    const platform = field === "douyin" ? "dy" : "xhs";
+    const errors = [...this.data.accountErrors[platform]];
+    errors[0] = "";
     this.setData({
-      [event.currentTarget.dataset.field]: event.detail.value,
+      [field]: event.detail.value,
+      ["accountErrors." + platform]: errors,
       error: "",
     });
   },
@@ -180,13 +214,19 @@ Page({
 
     const douyin = this.data.douyin.trim();
     const xhs = this.data.xhs.trim();
-    if (!douyin || !xhs) {
-      this.setData({ error: "请填写抖音号和小红书号" });
-      return;
+    const platformAccounts = {
+      dy: [douyin, ...this.data.extraDy.map((value) => value.trim())],
+      xhs: [xhs, ...this.data.extraXhs.map((value) => value.trim())],
+    };
+    const accountErrors = { dy: [], xhs: [] };
+    for (const platform of ["dy", "xhs"]) {
+      accountErrors[platform] = platformAccounts[platform].map((value) => {
+        if (xiaohongshuNumberPattern.test(value)) return "";
+        return platform === "dy" ? "请填写抖音号" : "请填写小红书号，可在小红书「我」页面查看";
+      });
     }
-
-    if (!xiaohongshuNumberPattern.test(xhs)) {
-      this.setData({ error: "请填写小红书号，可在小红书「我」页面查看" });
+    if (accountErrors.dy.some(Boolean) || accountErrors.xhs.some(Boolean)) {
+      this.showAccountErrors(accountErrors);
       return;
     }
 
@@ -219,12 +259,8 @@ Page({
       return;
     }
 
-    const dyAccounts = [douyin, ...(this.data.extraDy || []).map((value) => value.trim())];
-    const xhsAccounts = [xhs, ...(this.data.extraXhs || []).map((value) => value.trim())];
-    if (!dyAccounts.every((value) => xiaohongshuNumberPattern.test(value))) return this.setData({ error: "请填抖音号，不要粘贴分享链接" });
-    if (!xhsAccounts.every((value) => xiaohongshuNumberPattern.test(value))) return this.setData({ error: "请填写每个小红书号" });
-    this.pendingEnrollment = {
-      platform_accounts: {dy: dyAccounts, xhs: xhsAccounts},
+    const enrollment = {
+      platform_accounts: platformAccounts,
       ...(this.data.phoneReceipt ? { contact_phone_receipt: this.data.phoneReceipt } : { phone }),
       douyin,
       xhs,
@@ -233,13 +269,36 @@ Page({
         : {}),
       ...(user.identity_verified ? {} : document),
     };
-    this.setData({
-      agreement: null,
-      agreementError: "",
-      error: "",
-      ageError: "",
-    });
+    this.setData({ accountErrors, agreementLoading: true, error: "", ageError: "" });
+    try {
+      const { issues } = await post("/enrollment/check-accounts", { platform_accounts: platformAccounts });
+      if (issues.length) {
+        this.showAccountIssues(issues);
+        return;
+      }
+    } catch (error) {
+      if (error.data?.issues?.length) this.showAccountIssues(error.data.issues);
+      else this.setData({ error: error.message });
+      return;
+    } finally {
+      this.setData({ agreementLoading: false });
+    }
+    this.pendingEnrollment = enrollment;
     await this.loadEnrollmentAgreement();
+  },
+
+  showAccountIssues(issues) {
+    const accountErrors = { dy: [], xhs: [] };
+    for (const issue of issues) accountErrors[issue.platform][issue.index] = issue.message;
+    this.showAccountErrors(accountErrors);
+  },
+
+  showAccountErrors(accountErrors) {
+    const platform = accountErrors.dy.some(Boolean) ? "dy" : "xhs";
+    const index = accountErrors[platform].findIndex(Boolean);
+    this.setData({ accountErrors, error: "" }, () => {
+      wx.pageScrollTo({ selector: "#account-" + platform + "-" + index, duration: 200 });
+    });
   },
 
   async loadEnrollmentAgreement() {
@@ -319,6 +378,13 @@ Page({
       });
       wx.showToast({ title: "报名已提交", icon: "success" });
     } catch (error) {
+      if (error.data?.issues?.length) {
+        this.pendingEnrollment = null;
+        this.setData({ agreementOpen: false, agreement: null });
+        this.showAccountIssues(error.data.issues);
+        return;
+      }
+
       if (error.status === 409) {
         await this.loadEnrollmentAgreement();
         if (!this.data.agreement) return;

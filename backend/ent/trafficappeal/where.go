@@ -75,6 +75,11 @@ func UpdatedAt(v time.Time) predicate.TrafficAppeal {
 	return predicate.TrafficAppeal(sql.FieldEQ(FieldUpdatedAt, v))
 }
 
+// SettlementException applies equality check predicate on the "settlement_exception" field. It's identical to SettlementExceptionEQ.
+func SettlementException(v bool) predicate.TrafficAppeal {
+	return predicate.TrafficAppeal(sql.FieldEQ(FieldSettlementException, v))
+}
+
 // SubmissionID applies equality check predicate on the "submission_id" field. It's identical to SubmissionIDEQ.
 func SubmissionID(v string) predicate.TrafficAppeal {
 	return predicate.TrafficAppeal(sql.FieldEQ(FieldSubmissionID, v))
@@ -193,6 +198,16 @@ func UpdatedAtLT(v time.Time) predicate.TrafficAppeal {
 // UpdatedAtLTE applies the LTE predicate on the "updated_at" field.
 func UpdatedAtLTE(v time.Time) predicate.TrafficAppeal {
 	return predicate.TrafficAppeal(sql.FieldLTE(FieldUpdatedAt, v))
+}
+
+// SettlementExceptionEQ applies the EQ predicate on the "settlement_exception" field.
+func SettlementExceptionEQ(v bool) predicate.TrafficAppeal {
+	return predicate.TrafficAppeal(sql.FieldEQ(FieldSettlementException, v))
+}
+
+// SettlementExceptionNEQ applies the NEQ predicate on the "settlement_exception" field.
+func SettlementExceptionNEQ(v bool) predicate.TrafficAppeal {
+	return predicate.TrafficAppeal(sql.FieldNEQ(FieldSettlementException, v))
 }
 
 // SubmissionIDEQ applies the EQ predicate on the "submission_id" field.

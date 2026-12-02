@@ -42,8 +42,14 @@ type Submission struct {
 	AuthorAccountID string `json:"author_account_id,omitempty"`
 	// PublishedAt holds the value of the "published_at" field.
 	PublishedAt *time.Time `json:"published_at,omitempty"`
+	// GuestCheckedAt holds the value of the "guest_checked_at" field.
+	GuestCheckedAt *time.Time `json:"guest_checked_at,omitempty"`
+	// ExceptionAt holds the value of the "exception_at" field.
+	ExceptionAt *time.Time `json:"exception_at,omitempty"`
 	// URL holds the value of the "url" field.
 	URL string `json:"url,omitempty"`
+	// ShareText holds the value of the "share_text" field.
+	ShareText string `json:"share_text,omitempty"`
 	// WorkKey holds the value of the "work_key" field.
 	WorkKey string `json:"work_key,omitempty"`
 	// Screenshot holds the value of the "screenshot" field.
@@ -78,9 +84,9 @@ func (*Submission) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case submission.FieldPlaybackCount, submission.FieldObservedLikes, submission.FieldObservedComments, submission.FieldObservedFavorites, submission.FieldRevision:
 			values[i] = new(sql.NullInt64)
-		case submission.FieldID, submission.FieldAssignmentID, submission.FieldPlatform, submission.FieldAuthorAccountID, submission.FieldURL, submission.FieldWorkKey, submission.FieldScreenshot, submission.FieldStatus, submission.FieldReason, submission.FieldReviewerID, submission.FieldSettlementID, submission.FieldEligibleDate, submission.FieldVisibility:
+		case submission.FieldID, submission.FieldAssignmentID, submission.FieldPlatform, submission.FieldAuthorAccountID, submission.FieldURL, submission.FieldShareText, submission.FieldWorkKey, submission.FieldScreenshot, submission.FieldStatus, submission.FieldReason, submission.FieldReviewerID, submission.FieldSettlementID, submission.FieldEligibleDate, submission.FieldVisibility:
 			values[i] = new(sql.NullString)
-		case submission.FieldCreatedAt, submission.FieldUpdatedAt, submission.FieldPublishedAt, submission.FieldApprovedAt, submission.FieldSettlementEligibleAt:
+		case submission.FieldCreatedAt, submission.FieldUpdatedAt, submission.FieldPublishedAt, submission.FieldGuestCheckedAt, submission.FieldExceptionAt, submission.FieldApprovedAt, submission.FieldSettlementEligibleAt:
 			values[i] = new(sql.NullTime)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -180,11 +186,31 @@ func (_m *Submission) assignValues(columns []string, values []any) error {
 				_m.PublishedAt = new(time.Time)
 				*_m.PublishedAt = value.Time
 			}
+		case submission.FieldGuestCheckedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field guest_checked_at", values[i])
+			} else if value.Valid {
+				_m.GuestCheckedAt = new(time.Time)
+				*_m.GuestCheckedAt = value.Time
+			}
+		case submission.FieldExceptionAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field exception_at", values[i])
+			} else if value.Valid {
+				_m.ExceptionAt = new(time.Time)
+				*_m.ExceptionAt = value.Time
+			}
 		case submission.FieldURL:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field url", values[i])
 			} else if value.Valid {
 				_m.URL = value.String
+			}
+		case submission.FieldShareText:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field share_text", values[i])
+			} else if value.Valid {
+				_m.ShareText = value.String
 			}
 		case submission.FieldWorkKey:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -336,8 +362,21 @@ func (_m *Submission) String() string {
 		builder.WriteString(v.Format(time.ANSIC))
 	}
 	builder.WriteString(", ")
+	if v := _m.GuestCheckedAt; v != nil {
+		builder.WriteString("guest_checked_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
+	if v := _m.ExceptionAt; v != nil {
+		builder.WriteString("exception_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
 	builder.WriteString("url=")
 	builder.WriteString(_m.URL)
+	builder.WriteString(", ")
+	builder.WriteString("share_text=")
+	builder.WriteString(_m.ShareText)
 	builder.WriteString(", ")
 	builder.WriteString("work_key=")
 	builder.WriteString(_m.WorkKey)

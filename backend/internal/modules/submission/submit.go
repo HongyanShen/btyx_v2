@@ -107,6 +107,17 @@ func (s *Service) Submit(ctx context.Context, userID, id string, input SubmitInp
 					return false, app.Conflict("已通过的作品不能替换")
 				}
 
+				textChanged := old.Status == enum.SubmissionPending && input.ShareText != "" && input.ShareText != old.ShareText
+				if textChanged {
+					if err := tx.Submission.UpdateOneID(old.ID).SetShareText(input.ShareText).Exec(ctx); err != nil {
+						return false, err
+					}
+
+					if err := app.Audit(ctx, tx, userID, enum.AuditSubmissionSubmit, id, string(input.Platform), "更新分享原文"); err != nil {
+						return false, err
+					}
+				}
+
 				if old.Screenshot == input.Screenshot {
 					return true, nil
 				}
@@ -139,26 +150,39 @@ func (s *Service) Submit(ctx context.Context, userID, id string, input SubmitInp
 				return false, err
 			}
 
-			_, err = tx.Submission.UpdateOneID(old.ID).
+			shareText := input.ShareText
+			if shareText == "" && old.URL == input.URL {
+				shareText = old.ShareText
+			}
+
+			update := tx.Submission.UpdateOneID(old.ID).
+				ClearGuestCheckedAt().
+				ClearExceptionAt().
+				SetVisibility(enum.VisibilityUnchecked).
 				ClearPlaybackCount().
 				ClearObservedLikes().
 				ClearObservedComments().
 				ClearObservedFavorites().
-				ClearPublishedAt().
 				SetAuthorAccountID(post.Author.ID).
 				SetNillableObservedLikes(post.Metrics.Likes).
 				SetNillableObservedComments(post.Metrics.Comments).
 				SetNillableObservedFavorites(post.Metrics.Favorites).
-				SetNillablePublishedAt(post.PublishedAt).
 				SetURL(input.URL).
+				SetShareText(shareText).
 				SetWorkKey(workID).
 				SetScreenshot(input.Screenshot).
 				SetStatus(enum.SubmissionPending).
 				SetReason("").
 				SetRevision(old.Revision + 1).
 				SetEligibleDate(eligibleDate).
-				SetSettlementEligibleAt(eligibleAt).
-				Save(ctx)
+				SetSettlementEligibleAt(eligibleAt)
+			if post.PublishedAt == nil {
+				update.ClearPublishedAt()
+			} else {
+				update.SetPublishedAt(*post.PublishedAt)
+			}
+
+			err = update.Exec(ctx)
 		} else if ent.IsNotFound(err) {
 			if assignmentRecord.ExpiresAt != nil && !now.Before(*assignmentRecord.ExpiresAt) {
 				hasLink, err := tx.Submission.Query().
@@ -194,6 +218,7 @@ func (s *Service) Submit(ctx context.Context, userID, id string, input SubmitInp
 				SetAssignmentID(id).
 				SetPlatform(input.Platform).
 				SetURL(input.URL).
+				SetShareText(input.ShareText).
 				SetWorkKey(workID).
 				SetScreenshot(input.Screenshot).
 				SetEligibleDate(eligibleDate).

@@ -1,7 +1,6 @@
 package handler_test
 
 import (
-	"baituber.cn/yanxuan/v2/internal/modules/enrollment"
 	"context"
 	"encoding/json"
 	"errors"
@@ -427,23 +426,25 @@ func TestRealNameAndEnrollmentAreIndependent(t *testing.T) {
 	}
 
 	currentVersion = pendingVersion()
-	list, err := services.Accounts.List(ctx, login.UserID)
-	if err != nil {
+	if err := services.ReviewEnrollment(ctx, "staff", login.UserID, true, "", nil, &currentVersion); err != nil {
 		t.Fatal(err)
 	}
 
-	decisions := make(map[string]bool)
-	for _, row := range list.Accounts {
-		decisions[row.ID] = true
+	checkAccounts := func(uid string, status enum.EnrollmentStatus, reason string) {
+		t.Helper()
+		list, err := services.Accounts.List(ctx, uid)
+		if err != nil || len(list.Accounts) != 2 {
+			t.Fatalf("expected both enrollment accounts: %+v, %v", list, err)
+		}
+
+		for _, account := range list.Accounts {
+			if account.Status != status || account.Reason != reason {
+				t.Fatalf("account did not follow the enrollment decision: %+v", account)
+			}
+		}
 	}
 
-	if err := services.SaveEnrollmentReview(ctx, "staff", login.UserID, enrollment.ReviewInput{
-		Approved:         true,
-		UpdatedAt:        &currentVersion,
-		AccountDecisions: decisions,
-	}); err != nil {
-		t.Fatal(err)
-	}
+	checkAccounts(login.UserID, enum.EnrollmentApproved, "")
 
 	if checks != 6 {
 		t.Fatal("approval must check only the current pending application")
@@ -500,6 +501,7 @@ func TestRealNameAndEnrollmentAreIndependent(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	checkAccounts(other.UserID, enum.EnrollmentRejected, "账号资料需更新")
 	profile, err = services.User(ctx, other.UserID)
 	if err != nil || profile.Status != enum.EnrollmentRejected || !profile.IdentityVerified {
 		t.Fatalf("enrollment rejection affected standalone verification: err=%v", err)

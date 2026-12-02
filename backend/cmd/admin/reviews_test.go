@@ -274,6 +274,23 @@ func testMultiPlatformReview(t *testing.T, approved bool) {
 	}
 
 	if approved {
+		t.Run("approval dialog includes all pending links from a platform-specific URL", func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodGet, "/reviews?assignment="+assignment.ID+"&action=approve&selected_platform=dy", nil)
+			req.Header.Set("HX-Request", "true")
+			req.Header.Set("HX-Target", "review-dialog-slot")
+			setAdminSession(req, operator.Token)
+			response := httptest.NewRecorder()
+			router.ServeHTTP(response, req)
+			for _, revision := range []string{"dy:1", "xhs:1"} {
+				if response.Code != http.StatusOK || !strings.Contains(response.Body.String(), `name="platforms" value="`+revision+`"`) {
+					t.Errorf("approval dialog missing %s (HTTP %d)", revision, response.Code)
+				}
+			}
+		})
+
+		requestReview(`{"platform":"dy","revision":1,"approved":true}`, http.StatusConflict)
+		assertReview(enum.SubmissionPending, enum.AssignmentPendingReview, "", 0)
+
 		requestReview(`{"approved":true,"submissions":[{"platform":"dy","revision":1}]}`, http.StatusConflict)
 		assertReview(enum.SubmissionPending, enum.AssignmentPendingReview, "", 0)
 

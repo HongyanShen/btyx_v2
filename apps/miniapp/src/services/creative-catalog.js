@@ -1,4 +1,4 @@
-const { addUnsignedFen, formatFen } = require("./money");
+const { formatFen } = require("./money");
 const { beijingDateTime } = require("./task-progress");
 const { platformLabels } = require("./labels");
 const { FileMediaType } = require("./generated/enums");
@@ -12,23 +12,19 @@ function taskView(task) {
     if (amount.length !== max.length) return amount.length > max.length ? amount : max;
     return amount > max ? amount : max;
   }, "0");
-  const baseFen = task.platforms.reduce(
-    (total) => addUnsignedFen(total, task.publish_fen),
-    task.creation_fen,
-  );
   return {
     ...task,
     tiers,
     maxFen,
     maxReward: formatFen(maxFen),
-    baseAmount: formatFen(baseFen),
+    baseAmount: formatFen(task.creation_fen),
+    hasMaterials: Boolean(task.files?.length || task.material_note || task.material_url),
     rewardLabel: { dy: "仅抖音核算奖励", xhs: "仅小红书核算奖励", highest: "双平台取最高" }[task.reward_mode] || (task.combined_likes ? "两个平台点赞加起来对档" : "每个平台各自对档"),
     perPlatformReward: task.platforms.length > 1 && !task.reward_mode && !task.combined_likes,
-    fee: formatFen(task.creation_fen),
-    rate: formatFen(task.publish_fen),
     kind: task.media_type === FileMediaType.FileMP4 ? "视频" : "图文",
     platformNames: task.platforms.map((platform) => platformLabels[platform]).join(" + "),
-    end: beijingDateTime(task.ends_at).slice(0, 10),
+    endsAt: beijingDateTime(task.ends_at),
+    rewardAt: beijingDateTime(task.reward_at),
     difficultyLabel: { easy: "简单", medium: "中等", hard: "较难" }[task.difficulty] || "",
   };
 }
@@ -40,9 +36,8 @@ function catalogCard(task, work, state = work && creativeWorkStatus(work)) {
     kind: task.kind,
     requirements: task.requirements,
     platformNames: task.platformNames,
-    deadline: task.end.slice(5),
+    deadline: task.endsAt,
     baseAmount: task.baseAmount,
-    baseLabel: task.publish_fen && task.publish_fen !== "0" ? "创作 + 发布" : "创作费",
     maxReward: task.maxReward,
     perPlatformReward: task.perPlatformReward,
     claim_limit: task.claim_limit,

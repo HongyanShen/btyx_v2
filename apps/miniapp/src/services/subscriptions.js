@@ -114,4 +114,4 @@ async function subscribeTasks() {
   wx.showToast({ title, icon: "none" });
 }
 
-module.exports = { subscribe, subscribeTasks, scenes, flushPending };
+module.exports = { settings, subscribe, subscribeTasks, scenes, flushPending };

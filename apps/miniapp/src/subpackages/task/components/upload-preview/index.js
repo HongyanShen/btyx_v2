@@ -1,5 +1,5 @@
-const { materialTicket } = require("../../../../services/files");
-const { VideoPreviewState } = require("../../../../services/generated/enums");
+const { materialTicket, saveMaterial } = require("../../../../services/files");
+const { FileMediaType, VideoPreviewState } = require("../../../../services/generated/enums");
 
 const converting = {
   [VideoPreviewState.PreviewRunning]: { hint: "视频转码中…", delay: 3000 },
@@ -16,10 +16,11 @@ Component({
     fileId: String,
     localMedia: Object,
     video: Boolean,
+    downloadable: Boolean,
   },
-  data: { items: [] },
+  data: { items: [], savingFile: "", savingText: "", savedFiles: {} },
   observers: {
-    "fileIds, fileId, localMedia, video"() {
+    "fileIds, fileId, localMedia, video, downloadable"() {
       if (this.mounted) this.refresh();
     },
   },
@@ -48,12 +49,12 @@ Component({
     async refresh(retryId) {
       clearTimeout(this.pollTimer);
       const revision = this.revision = (this.revision || 0) + 1;
-      const { fileId, fileIds, localMedia, video } = this.data;
+      const { fileId, fileIds, localMedia, video, downloadable } = this.data;
       const ids = fileId ? [fileId] : fileIds || [];
       const previous = new Map(this.data.items.map((item) => [item.id, item]));
       const items = ids.map((id) => {
         const local = localMedia?.[id];
-        if (local?.src && this.failedLocal?.[id] !== local.src) return { id, ...local };
+        if (local?.src && this.failedLocal?.[id] !== local.src) return { id, ...local, video };
         const item = previous.get(id);
         if (id !== retryId && item?.src && !expired(item)) return item;
         return { id, src: "", loading: true };
@@ -63,14 +64,15 @@ Component({
         if (!item.loading) return;
         let source;
         try {
-          const ticket = await materialTicket(item.id, { videoPreview: video });
+          const ticket = await materialTicket(item.id, { videoPreview: video || downloadable });
           source = {
+            video: ticket.media_type === FileMediaType.FileMP4,
             src: ticket.previewPath || ticket.url || "", expiresAt: ticket.expires_at || "",
             poster: ticket.poster_url || "", ...converting[ticket.preview_state],
           };
           if (ticket.preview_state === VideoPreviewState.PreviewFailed) {
             const original = await materialTicket(item.id);
-            source = { src: original.url || "", expiresAt: original.expires_at || "", hint: "转码失败，重试预览" };
+            source = { video: true, src: original.url || "", expiresAt: original.expires_at || "", hint: "转码失败，重试预览" };
           }
         } catch {
           source = { src: "" };
@@ -102,6 +104,16 @@ Component({
       if (this.data.items.some(expired)) await this.refresh();
       const index = this.data.items.findIndex((item) => item.id === id && item.src);
       if (index < 0) return;
+      if (this.data.downloadable) {
+        const item = this.data.items[index];
+        wx.previewMedia({
+          sources: [{ url: item.src, type: "video", poster: item.poster }],
+          fail: ({ errMsg } = {}) => {
+            if (!errMsg?.includes("cancel")) wx.showToast({ title: "视频预览失败，请重试", icon: "none" });
+          },
+        });
+        return;
+      }
       const player = wx.createVideoContext("clip-" + index, this);
       player.requestFullScreen();
       player.play();
@@ -109,7 +121,7 @@ Component({
     async openImage(event) {
       const { id } = event.currentTarget.dataset;
       if (this.data.items.some(expired)) await this.refresh();
-      const items = this.data.items.filter((item) => item.src);
+      const items = this.data.items.filter((item) => item.src && !item.video);
       const current = items.find((item) => item.id === id);
       if (!current) return;
       wx.previewImage({
@@ -121,6 +133,20 @@ Component({
           }
         },
       });
+    },
+    async save(event) {
+      const id = event.currentTarget.dataset.id;
+      if (this.data.savingFile) return;
+      this.setData({ savingFile: id, savingText: "下载中…" });
+      try {
+        await saveMaterial(id, (attempt) => this.setData({ savingText: "重试 " + attempt + "/3" }));
+        this.setData({ ["savedFiles." + id]: true });
+        wx.showToast({ title: "已保存到相册", icon: "success" });
+      } catch (error) {
+        wx.showToast({ title: error.message, icon: "none" });
+      } finally {
+        this.setData({ savingFile: "", savingText: "" });
+      }
     },
   },
 });

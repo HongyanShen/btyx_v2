@@ -52,28 +52,56 @@
   {{else}}{{template "enrollment-review-dialog" .}}{{end}}
 {{end}}
 {{define "enrollment-profile-dialog"}}
-{{$row := .Row}}{{$details := .Document.Details}}
-<dialog class="server-dialog" data-server-dialog aria-labelledby="enrollment-dialog-title">
-  <header><h3 id="enrollment-dialog-title">报名人资料</h3><button type="button" aria-label="关闭" data-close-dialog>×</button></header>
+{{$row := .Row}}{{$details := .Document.Details}}{{$profile := .Profile}}
+<dialog class="server-dialog applicant-profile" data-server-dialog aria-labelledby="enrollment-dialog-title">
+  <header><h3 id="enrollment-dialog-title">{{$row.DisplayName}}</h3>{{with $row.UserDTO.Douyin}}<span class="server-secondary">{{.}}</span>{{end}}{{template "distributor-status" $row}}</header>
   <div class="server-dialog-body">
-    <dl class="distributor-description">
-      <dt>姓名</dt><dd>{{if $row.Name}}{{$row.Name}}{{else if and $details $details.Name}}{{$details.Name}}{{else}}—{{end}}</dd>
-      <dt>微信昵称</dt><dd>{{if $row.Nickname}}{{$row.Nickname}}{{else}}—{{end}}</dd>
+    {{with $profile.BlockDate}}<div class="server-alert"><dl><dt>拉黑原因</dt><dd>{{$profile.BlockReason}}</dd><dt>拉黑时间</dt><dd>{{.}}</dd><dt>操作人</dt><dd>{{$profile.BlockActor}}</dd></dl></div>{{end}}
+    <section><h4>实名信息</h4><dl>
+      <dt>实名姓名</dt><dd><strong>{{if $row.Name}}{{$row.Name}}{{else}}—{{end}}</strong></dd>
       {{if .CanDocuments}}
-        <dt>微信号</dt><dd>{{if and $details $details.Wechat}}{{$details.Wechat}}{{else}}—{{end}}</dd>
         <dt>身份证号</dt><dd>{{if and $details $details.Identity}}{{$details.Identity}}{{else}}—{{end}}</dd>
       {{end}}
-      <dt>手机号</dt><dd>{{if and $details $details.Phone}}{{$details.Phone}}{{else if $row.Phone}}{{$row.Phone}}{{else}}—{{end}}</dd>
-      <dt>抖音号</dt><dd>{{template "platform-account" $row.DouyinLink}}</dd><dt>小红书号</dt><dd>{{template "platform-account" $row.XHSLink}}</dd>
+      <dt>手机号</dt><dd>{{if $row.Phone}}{{$row.Phone}}{{else}}—{{end}}</dd>
+      {{if .CanDocuments}}<dt>微信号</dt><dd>{{if and $details $details.Wechat}}{{$details.Wechat}}{{else}}—{{end}}</dd>{{end}}
     </dl>
     {{if .CanDocuments}}
+      <details class="applicant-photos"><summary>身份证照片</summary>
       {{if .Document.PhotosUnavailable}}<p class="server-alert server-alert-warning">暂时无法生成证件照片预览 <a class="server-link" href="{{.Retry}}" hx-get="{{.Retry}}" hx-target="#enrollment-dialog-slot">重试</a></p>{{end}}
       <div class="enrollment-document-images">
         <div class="enrollment-document-image">{{if and $details $details.FrontURL}}<a href="{{.FrontPreview}}" hx-get="{{.FrontPreview}}" hx-target="#enrollment-photo-slot" data-open-server-dialog aria-label="查看身份证正面大图"><img src="{{$details.FrontURL}}" alt="身份证人像面" width="148" referrerpolicy="no-referrer"></a>{{else}}<span class="enrollment-muted">暂无照片</span>{{end}}<div>人像面</div></div>
         <div class="enrollment-document-image">{{if and $details $details.BackURL}}<a href="{{.BackPreview}}" hx-get="{{.BackPreview}}" hx-target="#enrollment-photo-slot" data-open-server-dialog aria-label="查看身份证反面大图"><img src="{{$details.BackURL}}" alt="身份证国徽面" width="148" referrerpolicy="no-referrer"></a>{{else}}<span class="enrollment-muted">暂无照片</span>{{end}}<div>国徽面</div></div>
       </div>
+      </details>
     {{end}}
+    </section>
+    <section><h4>账号</h4><dl>
+      <dt>微信昵称</dt><dd>{{if $row.Nickname}}{{$row.Nickname}}{{else}}—{{end}}</dd>
+      <dt>分发账号</dt><dd>{{range $profile.Groups}}
+        <strong class="applicant-platform">{{creativePlatform .Platform}}号</strong>
+        {{range .Rows}}<div class="applicant-account" data-status="{{.Status}}">
+          {{template "platform-account" .Link}}{{if .Label}}<span class="server-tag">{{.Label}}</span>{{end}}
+          {{if eq .Status "approved"}}<small>今天已领 {{.TodayUsed}} 条</small>{{end}}
+          {{if .Reason}}<small>原因：{{.Reason}}</small>{{end}}
+        </div>{{else}}<span class="server-secondary">—</span>{{end}}
+      {{end}}</dd>
+      <dt>标签</dt><dd>{{template "distributor-tags" $row.TagLabels}}</dd>
+      <dt>报名时间</dt><dd>{{with $row.EnrollmentSubmittedAt}}{{creativeTime .}}{{else}}—{{end}}</dd>
+    </dl></section>
+    {{if or $profile.ShowTasks $profile.ShowCreative}}
+    <section class="applicant-tasks"><h4>任务</h4>
+      <div class="applicant-task-switch" role="radiogroup" aria-label="任务类型">
+        {{if $profile.ShowTasks}}<label><input type="radio" name="applicant-task-type" value="distribution" {{if not $profile.CreativeSelected}}checked{{end}}>分发任务 <small>今天</small></label>{{end}}
+        {{if $profile.ShowCreative}}<label><input type="radio" name="applicant-task-type" value="creative" {{if or $profile.CreativeSelected (not $profile.ShowTasks)}}checked{{end}}>创作任务 <small>{{$profile.CreativeTotal}} 个</small></label>{{end}}
+      </div>
+      {{if $profile.ShowTasks}}<div class="applicant-distribution">{{range $profile.Tasks}}<p><b>{{.Title}}</b> · {{.Description}}</p>{{else}}今天还没有任务{{end}}</div>{{end}}
+      {{if $profile.ShowCreative}}<div class="applicant-creative">{{if $profile.CreativeTotal}}<small>今天已领 {{$profile.CreativeToday}} 个</small>{{end}}{{range $profile.Creative}}<p><b>{{.Task.Title}}</b> · {{creativeStatus .Status}}{{if gt .Revision 0}} · 第 {{.Revision}} 次提交{{end}}{{if .Reason}}<br>驳回原因：{{.Reason}}{{end}}</p>{{else}}还没领过创作任务{{end}}
+        {{if or $profile.Previous $profile.Next}}<nav aria-label="创作任务分页">{{if $profile.Previous}}<a href="{{$profile.Previous}}" hx-get="{{$profile.Previous}}" hx-target="#enrollment-dialog-slot">上一页</a>{{end}} 第 {{$profile.CreativePage}} 页 {{if $profile.Next}}<a href="{{$profile.Next}}" hx-get="{{$profile.Next}}" hx-target="#enrollment-dialog-slot">下一页</a>{{end}}</nav>{{end}}
+      </div>{{end}}
+    </section>{{end}}
+    <p class="applicant-source">姓名、手机号和微信昵称取自本次报名记录。手机号为报名时提交的联系电话。</p>
   </div>
+  <footer>{{with $profile.BlockLink}}<a class="server-button {{if not $row.Blocked}}server-button-danger{{end}}" href="{{.}}">{{if $row.Blocked}}取消拉黑{{else}}拉黑{{end}}</a>{{end}}<button class="server-button server-primary" type="button" data-close-dialog autofocus>关闭</button></footer>
   <div id="enrollment-photo-slot"></div>
 </dialog>
 {{end}}

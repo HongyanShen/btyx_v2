@@ -218,6 +218,20 @@ func (_u *MarketingSettingsUpdate) SetNillableAnnouncement(v *string) *Marketing
 	return _u
 }
 
+// SetSettlementExceptionTip sets the "settlement_exception_tip" field.
+func (_u *MarketingSettingsUpdate) SetSettlementExceptionTip(v string) *MarketingSettingsUpdate {
+	_u.mutation.SetSettlementExceptionTip(v)
+	return _u
+}
+
+// SetNillableSettlementExceptionTip sets the "settlement_exception_tip" field if the given value is not nil.
+func (_u *MarketingSettingsUpdate) SetNillableSettlementExceptionTip(v *string) *MarketingSettingsUpdate {
+	if v != nil {
+		_u.SetSettlementExceptionTip(*v)
+	}
+	return _u
+}
+
 // SetAppealDays sets the "appeal_days" field.
 func (_u *MarketingSettingsUpdate) SetAppealDays(v int) *MarketingSettingsUpdate {
 	_u.mutation.ResetAppealDays()
@@ -691,6 +705,9 @@ func (_u *MarketingSettingsUpdate) sqlSave(ctx context.Context) (_node int, err 
 	if value, ok := _u.mutation.Announcement(); ok {
 		_spec.SetField(marketingsettings.FieldAnnouncement, field.TypeString, value)
 	}
+	if value, ok := _u.mutation.SettlementExceptionTip(); ok {
+		_spec.SetField(marketingsettings.FieldSettlementExceptionTip, field.TypeString, value)
+	}
 	if value, ok := _u.mutation.AppealDays(); ok {
 		_spec.SetField(marketingsettings.FieldAppealDays, field.TypeInt, value)
 	}
@@ -979,6 +996,20 @@ func (_u *MarketingSettingsUpdateOne) SetAnnouncement(v string) *MarketingSettin
 func (_u *MarketingSettingsUpdateOne) SetNillableAnnouncement(v *string) *MarketingSettingsUpdateOne {
 	if v != nil {
 		_u.SetAnnouncement(*v)
+	}
+	return _u
+}
+
+// SetSettlementExceptionTip sets the "settlement_exception_tip" field.
+func (_u *MarketingSettingsUpdateOne) SetSettlementExceptionTip(v string) *MarketingSettingsUpdateOne {
+	_u.mutation.SetSettlementExceptionTip(v)
+	return _u
+}
+
+// SetNillableSettlementExceptionTip sets the "settlement_exception_tip" field if the given value is not nil.
+func (_u *MarketingSettingsUpdateOne) SetNillableSettlementExceptionTip(v *string) *MarketingSettingsUpdateOne {
+	if v != nil {
+		_u.SetSettlementExceptionTip(*v)
 	}
 	return _u
 }
@@ -1485,6 +1516,9 @@ func (_u *MarketingSettingsUpdateOne) sqlSave(ctx context.Context) (_node *Marke
 	}
 	if value, ok := _u.mutation.Announcement(); ok {
 		_spec.SetField(marketingsettings.FieldAnnouncement, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.SettlementExceptionTip(); ok {
+		_spec.SetField(marketingsettings.FieldSettlementExceptionTip, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.AppealDays(); ok {
 		_spec.SetField(marketingsettings.FieldAppealDays, field.TypeInt, value)

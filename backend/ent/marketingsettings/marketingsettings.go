@@ -45,6 +45,8 @@ const (
 	FieldPayBoth = "pay_both"
 	// FieldAnnouncement holds the string denoting the announcement field in the database.
 	FieldAnnouncement = "announcement"
+	// FieldSettlementExceptionTip holds the string denoting the settlement_exception_tip field in the database.
+	FieldSettlementExceptionTip = "settlement_exception_tip"
 	// FieldAppealDays holds the string denoting the appeal_days field in the database.
 	FieldAppealDays = "appeal_days"
 	// FieldCancelLimit holds the string denoting the cancel_limit field in the database.
@@ -101,6 +103,7 @@ var Columns = []string{
 	FieldRepeatAppeal,
 	FieldPayBoth,
 	FieldAnnouncement,
+	FieldSettlementExceptionTip,
 	FieldAppealDays,
 	FieldCancelLimit,
 	FieldAccountLimit,
@@ -159,6 +162,8 @@ var (
 	DefaultPayBoth bool
 	// DefaultAnnouncement holds the default value on creation for the "announcement" field.
 	DefaultAnnouncement string
+	// DefaultSettlementExceptionTip holds the default value on creation for the "settlement_exception_tip" field.
+	DefaultSettlementExceptionTip string
 	// DefaultAppealDays holds the default value on creation for the "appeal_days" field.
 	DefaultAppealDays int
 	// AppealDaysValidator is a validator for the "appeal_days" field. It is called by the builders before save.
@@ -334,6 +339,11 @@ func ByPayBoth(opts ...sql.OrderTermOption) OrderOption {
 // ByAnnouncement orders the results by the announcement field.
 func ByAnnouncement(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldAnnouncement, opts...).ToFunc()
+}
+
+// BySettlementExceptionTip orders the results by the settlement_exception_tip field.
+func BySettlementExceptionTip(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSettlementExceptionTip, opts...).ToFunc()
 }
 
 // ByAppealDays orders the results by the appeal_days field.

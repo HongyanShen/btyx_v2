@@ -19,6 +19,8 @@ const (
 	FieldCreatedAt = "created_at"
 	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
 	FieldUpdatedAt = "updated_at"
+	// FieldSettlementException holds the string denoting the settlement_exception field in the database.
+	FieldSettlementException = "settlement_exception"
 	// FieldSubmissionID holds the string denoting the submission_id field in the database.
 	FieldSubmissionID = "submission_id"
 	// FieldCreativeWorkID holds the string denoting the creative_work_id field in the database.
@@ -48,6 +50,7 @@ var Columns = []string{
 	FieldID,
 	FieldCreatedAt,
 	FieldUpdatedAt,
+	FieldSettlementException,
 	FieldSubmissionID,
 	FieldCreativeWorkID,
 	FieldRevision,
@@ -77,6 +80,8 @@ var (
 	DefaultUpdatedAt func() time.Time
 	// UpdateDefaultUpdatedAt holds the default value on update for the "updated_at" field.
 	UpdateDefaultUpdatedAt func() time.Time
+	// DefaultSettlementException holds the default value on creation for the "settlement_exception" field.
+	DefaultSettlementException bool
 	// DefaultCreativeWorkID holds the default value on creation for the "creative_work_id" field.
 	DefaultCreativeWorkID string
 	// DefaultRevision holds the default value on creation for the "revision" field.
@@ -119,6 +124,11 @@ func ByCreatedAt(opts ...sql.OrderTermOption) OrderOption {
 // ByUpdatedAt orders the results by the updated_at field.
 func ByUpdatedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUpdatedAt, opts...).ToFunc()
+}
+
+// BySettlementException orders the results by the settlement_exception field.
+func BySettlementException(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSettlementException, opts...).ToFunc()
 }
 
 // BySubmissionID orders the results by the submission_id field.

@@ -1,0 +1,40 @@
+{{define "review-flag-dialog"}}
+<dialog class="server-dialog review-flag-dialog" data-server-dialog data-close-guard aria-labelledby="review-flag-title">
+  <header><div><h3 id="review-flag-title">{{.Title}}</h3><p>{{.Row.TaskCode}} · {{.Row.Title}} · {{.Row.OwnerName}}</p></div><button type="button" aria-label="关闭" data-close-dialog>×</button></header>
+  <form class="server-dialog-form" action="{{.FormURL}}" method="post" hx-post="{{.FormURL}}" hx-target="#review-dialog-slot" hx-disabled-elt="find button[type=submit]" hx-sync="this:drop">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <input type="hidden" name="version_id" value="{{.Flag.VersionID}}">
+    <div class="server-dialog-body">
+      <div class="server-alert" data-request-error role="alert" hidden></div>
+      {{with .Error}}<div class="server-alert" role="alert">{{.}}</div>{{end}}
+      <div class="flag-grid">
+        <span id="flag-situation">情况</span>
+        <div role="radiogroup" aria-labelledby="flag-situation"><label class="flag-chip"><input type="radio" name="traffic_limited" value="0" {{if not .Flag.Limited}}checked{{end}}>违规</label><label class="flag-chip"><input type="radio" name="traffic_limited" value="1" {{if .Flag.Limited}}checked{{end}}>限流</label><p>限流一般是工作人员自己发现的，在这里标记</p></div>
+        <span id="flag-platform">平台</span>
+        <div role="radiogroup" aria-labelledby="flag-platform">{{range .Choices}}<label class="flag-chip"><input type="radio" name="platforms" value="{{.RevisionKey}}" required {{if .Selected}}checked{{end}}>{{.PlatformName}}</label>{{end}}</div>
+      </div>
+      <div id="flag-handling">怎么处理</div>
+      <div class="flag-methods" role="radiogroup" aria-labelledby="flag-handling">
+        <label class="flag-card"><input type="radio" name="keep_pay" value="0" {{if not .KeepPay}}checked{{end}} {{if not .Flag.VersionID}}disabled{{end}}><b>重新派发一条</b><span>这条这个平台不结算；新派的按要求完成、审核通过照常结算，逾期未发布或未配合重发不结算</span></label>
+        <label class="flag-card"><input type="radio" name="keep_pay" value="1" {{if .KeepPay}}checked{{end}}><b>照常结算</b><span>同一条素材我们改过多次、分发员配合重发还是违规（素材版权 / 低质问题）</span></label>
+      </div>
+      {{with .Flag}}<section class="flag-reissue"><div>重新派发的内容</div><div class="flag-grid">
+        <span>派给</span><div><strong>{{$.Row.OwnerName}}</strong> <small>（原分发员，不换人）</small></div>
+        <span>{{.Media}}</span><div data-flag-files data-file-widget>
+          <span data-original-material {{if .Files}}hidden{{end}}>{{.Original}}</span>
+          <span data-replacement-material {{if not .Files}}hidden{{end}}>{{if .Files}}{{len .Files}} 个附件{{end}}</span>
+          <span class="flag-replaced" {{if not .Files}}hidden{{end}}>已更换</span>
+          {{if .CanUpload}}<label class="flag-picker"><span data-pick-caption>{{if .Files}}重新上传{{else}}＋ 换成改过的{{.Media}}{{end}}</span><input type="file" data-flag-picker data-media="{{.Media}}" {{if eq .Media "视频"}}accept="video/mp4"{{else if eq .Media "图片"}}multiple accept="image/jpeg,image/png,image/webp,image/gif"{{else}}multiple accept="image/jpeg,image/png,image/webp,image/gif,video/mp4"{{end}}></label>
+          <button type="button" data-flag-restore {{if not .Files}}hidden{{end}}>恢复原{{.Media}}</button>{{end}}
+          <span data-replacement-ids>{{range .Files}}<input type="hidden" name="files" value="{{.}}">{{end}}</span>
+          <p data-upload-status role="status" hidden></p>
+        </div>
+        <label for="flag-body">分发语</label><textarea id="flag-body" name="body" rows="2">{{.Copy.Text}}</textarea>
+        <label for="flag-tags">TAG</label><input id="flag-tags" name="topics" value="{{.Copy.Tags}}">
+        <label for="flag-mention">@账号</label><input id="flag-mention" name="mention" value="{{.Copy.Mention}}" placeholder="不用就空着">
+      </div><p>改过的地方，分发员那边会标「已更新」；不改就照原样派出去</p></section>{{end}}
+    </div>
+    <footer><button class="server-button" type="button" data-close-dialog>取消</button><button class="server-button server-button-danger" type="submit">{{.Confirm}}</button></footer>
+  </form>
+</dialog>
+{{end}}

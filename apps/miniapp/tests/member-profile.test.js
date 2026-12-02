@@ -276,6 +276,12 @@ test("我的 shows the returned profile when refreshing its session in the foreg
   assert.equal(me.data.signedIn, true);
 });
 
+test("个人信息页只展示资料编辑，保存后没有协议或订阅入口", () => {
+  const markup = readFileSync(join(__dirname, "../src/subpackages/member/profile/index.wxml"), "utf8");
+  assert.doesNotMatch(markup, /营销分发任务协议|订阅任务提醒|\.\.\/agreement\/index/);
+  assert.match(markup, /form-type="submit"[^>]*>保存<\/button>/);
+});
+
 test("个人信息 submits the native form nickname and exchanges only the WeChat phone code", async () => {
   const fake = mockWx();
   fake.storage.set(tokenKey, "signed-in");
@@ -471,4 +477,191 @@ test("查看重派任务先跳转，目标页从一次列表查询中取得重�
   assert.equal(detail.data.task.id, "new");
   assert.equal(detail.data.task.bodyUpdated, true);
   assert.equal(fake.requests.length, 1);
+});
+
+test("我的按审核通过账号显示两个平台数量，隐藏完整手机号", async () => {
+  const fake = mockWx();
+  fake.storage.set(tokenKey, "active");
+  const me = page("../src/pages/me/index");
+  const pending = me.onShow();
+  await flushRequests();
+  ok(fake.requests[0], { status: "approved", verified_phone: "13800000000" });
+  await flushRequests();
+  ok(
+    fake.requests.find((r) => r.url.endsWith("/me/accounts")),
+    {
+      limit: 3,
+      daily_limit: 1,
+      accounts: [
+        { platform: "dy", status: "approved", remaining: 1 },
+        { platform: "dy", status: "pending", remaining: 0 },
+      ],
+    },
+  );
+  ok(
+    fake.requests.find((r) => r.url.endsWith("/notifications")),
+    [],
+  );
+  await pending;
+  assert.equal(
+    me.data.accountCaption,
+    "抖音 1 个 · 小红书 0 个（每个平台最多 3 个）",
+  );
+  assert.equal(me.data.phoneLabel, "手机 138****0000");
+});
+
+test("分发账号切换平台、提交失败后更正和受限删除", async () => {
+  const fake = mockWx();
+  fake.storage.set(tokenKey, "active");
+  const accounts = page("../src/subpackages/member/accounts/index");
+  const pending = accounts.onShow();
+  await flushRequests();
+  const response = {
+    limit: 2,
+    daily_limit: 1,
+    accounts: [
+      {
+        id: "a",
+        platform: "dy",
+        status: "approved",
+        handle: "dy1",
+        remaining: 1,
+        remove_reason: "至少保留一个账号",
+      },
+    ],
+  };
+  ok(fake.requests[0], response);
+  await pending;
+  accounts.remove({ currentTarget: { dataset: { id: "a" } } });
+  await accounts.confirmRemove();
+  assert.equal(accounts.data.removing.remove_reason, "至少保留一个账号");
+  assert.equal(fake.requests.length, 1);
+  accounts.dismiss();
+  accounts.select({ currentTarget: { dataset: { index: 1 } } });
+  assert.equal(accounts.data.group.slots.length, 2);
+  accounts.showForm();
+  accounts.input({ detail: { value: " red " } });
+  const failed = accounts.bind();
+  fake.requests.at(-1).fail();
+  await failed;
+  assert.equal(accounts.data.value, " red ");
+  assert.match(accounts.data.actionError, /网络连接失败/);
+  const saved = accounts.bind();
+  const submit = fake.requests.at(-1);
+  assert.deepEqual(submit.data, { platform: "xhs", value: "red" });
+  ok(submit, null);
+  await flushRequests();
+  ok(fake.requests.at(-1), {
+    ...response,
+    accounts: [
+      ...response.accounts,
+      { id: "b", platform: "xhs", status: "pending", remaining: 0 },
+    ],
+  });
+  await saved;
+  assert.equal(accounts.data.adding, false);
+  assert.equal(accounts.data.group.slots.length, 1);
+  assert.equal(accounts.data.group.rows[0].status, "pending");
+});
+
+test("我的按报名状态打开账号管理或报名，并保留设计稿的独立二级入口", () => {
+  const fake = mockWx();
+  fake.storage.set(tokenKey, "active");
+  const me = page("../src/pages/me/index");
+  for (const [status, target] of [
+    ["approved", "accounts"],
+    ["pending", "enrollment"],
+    ["rejected", "enrollment"],
+    ["none", "enrollment"],
+  ]) {
+    me.setData({ user: { status } });
+    me.openAccounts();
+    assert.equal(
+      fake.navigations.at(-1),
+      "/subpackages/member/" + target + "/index",
+    );
+  }
+  const markup = readFileSync(
+    join(__dirname, "../src/pages/me/index.wxml"),
+    "utf8",
+  );
+  for (const text of [
+    "管理",
+    "guide/index",
+    "type=orders",
+    "type=history",
+    "type=me-points",
+  ])
+    assert.ok(markup.includes(text), text);
+  assert.doesNotMatch(markup, /订阅任务提醒|营销分发任务协议/);
+});
+
+test("消息通知按审核、任务和结算筛选，其他通知仍在全部中", async () => {
+  const fake = mockWx();
+  fake.storage.set(tokenKey, "active");
+  const messages = page("../src/subpackages/member/notifications/index");
+  const finished = messages.load();
+  await flushRequests();
+  const titles = [
+    "报名审核结果",
+    "发布链接提交提醒",
+    "分发结算已入账",
+    "反馈已回复",
+  ];
+  ok(
+    fake.requests[0],
+    titles.map((title, i) => ({
+      title,
+      id: String(i),
+      created_at: "2026-12-02T01:00:00Z",
+    })),
+  );
+  await finished;
+  for (const [tab, expected] of [
+    ["审核", titles.slice(0, 1)],
+    ["任务", titles.slice(1, 2)],
+    ["结算", titles.slice(2, 3)],
+    ["全部", titles],
+  ]) {
+    messages.selectTab({ currentTarget: { dataset: { tab } } });
+    assert.deepEqual(
+      messages.data.visible.map((item) => item.title),
+      expected,
+    );
+  }
+});
+
+test("实名认证依设计先显示姓名、证件号，再显示证件照片", () => {
+  const markup = readFileSync(
+    join(__dirname, "../src/subpackages/member/identity/index.wxml"),
+    "utf8",
+  );
+  assert.ok(
+    markup.indexOf('id="name"') < markup.indexOf('id="identity"') &&
+      markup.indexOf('id="identity"') < markup.indexOf("<identity-photos"),
+  );
+});
+
+test("挂车指引提交文字反馈，失败后保留原文，重复点击只提交一次", async () => {
+  const fake = mockWx();
+  fake.storage.set(tokenKey, "active");
+  const feedback = page("../src/subpackages/member/feedback/index");
+  await feedback.submit();
+  assert.equal(fake.requests.length, 0);
+  feedback.input({ detail: { value: " 在第二步找不到商品橱窗 " } });
+  const attempt = feedback.submit();
+  await feedback.submit();
+  await flushRequests();
+  assert.equal(fake.requests.length, 1);
+  assert.deepEqual(fake.requests[0].data, { body: "在第二步找不到商品橱窗" });
+  fake.requests[0].fail();
+  await attempt;
+  assert.equal(feedback.data.body, " 在第二步找不到商品橱窗 ");
+  assert.ok(feedback.data.error);
+  const retry = feedback.submit();
+  await flushRequests();
+  ok(fake.requests[1], null);
+  await retry;
+  assert.equal(feedback.data.body, "");
+  assert.ok(feedback.data.sent);
 });

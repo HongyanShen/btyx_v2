@@ -27,6 +27,9 @@ func (CreativeLink) Fields() []ent.Field {
 		field.Int("observed_favorites").Optional().Nillable(),
 		field.String("author_account_id").Optional(),
 		field.Time("published_at").Optional().Nillable().SchemaType(map[string]string{dialect.Postgres: "timestamptz"}),
+		field.Time("guest_checked_at").Optional().Nillable().SchemaType(map[string]string{dialect.Postgres: "timestamptz"}),
+		field.Time("exception_at").Optional().Nillable().SchemaType(map[string]string{dialect.Postgres: "timestamptz"}),
+		field.Enum("visibility").GoType(enum.Visibility("")).Default(string(enum.VisibilityUnchecked)),
 		field.String("url"),
 
 		field.String("screenshot").Default(""),

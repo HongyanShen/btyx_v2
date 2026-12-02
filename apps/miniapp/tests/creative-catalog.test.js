@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
 
-test("创作列表按发布平台计费，展示奖励、已领状态，并在返回刷新后保留搜索", async (t) => {
+test("创作列表使用单项创作费，展示奖励、已领状态，并在返回刷新后保留搜索", async (t) => {
   const video = {
     id: "video",
     title: "冬日 BGM",
@@ -40,12 +40,12 @@ test("创作列表按发布平台计费，展示奖励、已领状态，并在�
   await page.onShow();
   assert.equal(title, "营销分发");
   const [first, second] = page.data.tasks;
-  assert.equal(first.baseAmount, "27.50");
+  assert.equal(first.baseAmount, "20.00");
   assert.equal(first.maxReward, "1500.00");
   assert.equal(first.kind, "视频");
-  assert.equal(first.deadline, "10-25");
+  assert.equal(first.deadline, "2026-10-25 00:00");
   assert.equal(first.workId, "work");
-  assert.equal(second.baseAmount, "90071992547424.93");
+  assert.equal(second.baseAmount, "90071992547409.93");
   assert.equal(second.kind, "图文");
   page.select({ currentTarget: { dataset: { task: first.id, work: first.workId } } });
   assert.match(url, /\?work=work$/);
@@ -66,4 +66,8 @@ test("创作列表按发布平台计费，展示奖励、已领状态，并在�
   await page.onShow();
   assert.equal(page.data.online, false);
   assert.equal(page.data.mine[0].id, "work");
+  page.onLoad({ work: "work" });
+  await page.onShow();
+  assert.equal(page.data.task.endsAt, first.deadline);
+  assert.equal(page.data.task.rewardAt, "2026-10-31 08:00");
 });

@@ -5,10 +5,7 @@ const { copyText } = require("../../../services/clipboard");
 const { addUnsignedFen, formatFen } = require("../../../services/money");
 const { platformLabels } = require("../../../services/labels");
 const { taskView, taskBrief, rewardRows, missingTopics } = require("./presentation");
-const {
-  upload,
-  saveMaterial,
-} = require("../../../services/files");
+const { upload } = require("../../../services/files");
 const { publicationLink } = require("../detail/presentation");
 const { catalogCard, creativeWorkStatus } = require("../../../services/creative-catalog");
 const platformName = (p) => platformLabels[p];
@@ -37,8 +34,8 @@ function workView(w) {
     paid,
     base,
     bonus,
-    rewardDate: day(w.task.reward_at),
     rewardRows: w.status === "rewarded" ? rewardRows(w) : [],
+    heldAmount: formatFen(earnings.filter((entry) => !entry.batch_id).reduce((total, entry) => addUnsignedFen(total, entry.amount_fen), "0")),
     totalAmount: formatFen(addUnsignedFen(base?.amount_fen || "0", bonus?.amount_fen || "0")),
   };
 }
@@ -62,9 +59,6 @@ Page({
     catalogPage: false,
     briefPage: false,
     briefSteps: ["领取任务", "交作品给运营审", "审核通过后发布", "交发布链接"],
-    materialNames: {},
-    savedFiles: {},
-    savingFile: "",
     copiedTopics: "",
     manualCopy: false,
     keyword: "",
@@ -94,6 +88,7 @@ Page({
         mine.find(
           (w) => w.id === this.query.work || (w.status !== "cancelled" && w.task.id === this.query.task),
         ) || null;
+      const settlementException = w?.links?.some((link) => link.visibility === "unavailable");
       const t = w?.task || tasks.find((t) => t.id === this.query.task) || null;
       if ((this.query.work || this.query.task) && !t)
         throw new Error("任务已下架或无法访问");
@@ -124,7 +119,10 @@ Page({
           id: p,
           label: platformName(p),
         })),
-        steps: ["领取", "交作品审核", "审核通过", "发布交链接", "兑奖", "结算"],
+        steps: ["领取", "交作品审核", "审核通过", "发布交链接", "兑奖", settlementException ? "结算异常" : "结算"],
+        settlementException,
+        settlementExceptionTip: catalog.settlement_exception_tip || "",
+        appealDays: catalog.appeal_days,
         stage: w?.paid ? 6 : w
           ? {
               draft: 1,
@@ -136,7 +134,6 @@ Page({
             }[w.status]
           : 0,
       });
-      if (this.data.briefPage && t?.files?.length) this.loadMaterialNames(t.files);
       if (w && this.loadedRevision !== w.id + ":" + w.revision) {
         this.setData({ files: w.files || [], copy: w.copy_text || "" });
         this.loadedRevision = w.id + ":" + w.revision;
@@ -151,16 +148,6 @@ Page({
         }
       });
     }
-  },
-  async loadMaterialNames(ids) {
-    await Promise.all(ids.filter((id) => !this.data.materialNames[id]).map(async (id) => {
-      try {
-        const ticket = await request("/files/" + id + "/download");
-        if (ticket.name) this.setData({ ["materialNames." + id]: ticket.name });
-      } catch {
-        // The download button retries with a fresh ticket.
-      }
-    }));
   },
   copyTopics() {
     const topics = this.data.brief.clipboardText;
@@ -297,20 +284,6 @@ Page({
       if (wx.requestSubscribeMessage) await subscribe("creative");
       await post("/creative/works/" + this.data.work.id + "/links", { links });
     });
-  },
-  async save(e) {
-    const id = e.currentTarget.dataset.id;
-    if (this.data.savingFile) return;
-    this.setData({ savingFile: id, actionError: "" });
-    try {
-      await saveMaterial(id);
-      this.setData({ ["savedFiles." + id]: true });
-      wx.showToast({ title: "已保存到相册", icon: "success" });
-    } catch (e) {
-      wx.showToast({ title: e.message, icon: "none" });
-    } finally {
-      this.setData({ savingFile: "" });
-    }
   },
   distribution() {
     const pages = getCurrentPages();

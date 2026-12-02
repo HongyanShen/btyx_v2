@@ -184,6 +184,60 @@ func (_u *CreativeLinkUpdate) ClearPublishedAt() *CreativeLinkUpdate {
 	return _u
 }
 
+// SetGuestCheckedAt sets the "guest_checked_at" field.
+func (_u *CreativeLinkUpdate) SetGuestCheckedAt(v time.Time) *CreativeLinkUpdate {
+	_u.mutation.SetGuestCheckedAt(v)
+	return _u
+}
+
+// SetNillableGuestCheckedAt sets the "guest_checked_at" field if the given value is not nil.
+func (_u *CreativeLinkUpdate) SetNillableGuestCheckedAt(v *time.Time) *CreativeLinkUpdate {
+	if v != nil {
+		_u.SetGuestCheckedAt(*v)
+	}
+	return _u
+}
+
+// ClearGuestCheckedAt clears the value of the "guest_checked_at" field.
+func (_u *CreativeLinkUpdate) ClearGuestCheckedAt() *CreativeLinkUpdate {
+	_u.mutation.ClearGuestCheckedAt()
+	return _u
+}
+
+// SetExceptionAt sets the "exception_at" field.
+func (_u *CreativeLinkUpdate) SetExceptionAt(v time.Time) *CreativeLinkUpdate {
+	_u.mutation.SetExceptionAt(v)
+	return _u
+}
+
+// SetNillableExceptionAt sets the "exception_at" field if the given value is not nil.
+func (_u *CreativeLinkUpdate) SetNillableExceptionAt(v *time.Time) *CreativeLinkUpdate {
+	if v != nil {
+		_u.SetExceptionAt(*v)
+	}
+	return _u
+}
+
+// ClearExceptionAt clears the value of the "exception_at" field.
+func (_u *CreativeLinkUpdate) ClearExceptionAt() *CreativeLinkUpdate {
+	_u.mutation.ClearExceptionAt()
+	return _u
+}
+
+// SetVisibility sets the "visibility" field.
+func (_u *CreativeLinkUpdate) SetVisibility(v enum.Visibility) *CreativeLinkUpdate {
+	_u.mutation.SetVisibility(v)
+	return _u
+}
+
+// SetNillableVisibility sets the "visibility" field if the given value is not nil.
+func (_u *CreativeLinkUpdate) SetNillableVisibility(v *enum.Visibility) *CreativeLinkUpdate {
+	if v != nil {
+		_u.SetVisibility(*v)
+	}
+	return _u
+}
+
 // SetURL sets the "url" field.
 func (_u *CreativeLinkUpdate) SetURL(v string) *CreativeLinkUpdate {
 	_u.mutation.SetURL(v)
@@ -301,6 +355,11 @@ func (_u *CreativeLinkUpdate) check() error {
 			return &ValidationError{Name: "platform", err: fmt.Errorf(`ent: validator failed for field "CreativeLink.platform": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Visibility(); ok {
+		if err := creativelink.VisibilityValidator(v); err != nil {
+			return &ValidationError{Name: "visibility", err: fmt.Errorf(`ent: validator failed for field "CreativeLink.visibility": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Likes(); ok {
 		if err := creativelink.LikesValidator(v); err != nil {
 			return &ValidationError{Name: "likes", err: fmt.Errorf(`ent: validator failed for field "CreativeLink.likes": %w`, err)}
@@ -368,6 +427,21 @@ func (_u *CreativeLinkUpdate) sqlSave(ctx context.Context) (_node int, err error
 	}
 	if _u.mutation.PublishedAtCleared() {
 		_spec.ClearField(creativelink.FieldPublishedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.GuestCheckedAt(); ok {
+		_spec.SetField(creativelink.FieldGuestCheckedAt, field.TypeTime, value)
+	}
+	if _u.mutation.GuestCheckedAtCleared() {
+		_spec.ClearField(creativelink.FieldGuestCheckedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.ExceptionAt(); ok {
+		_spec.SetField(creativelink.FieldExceptionAt, field.TypeTime, value)
+	}
+	if _u.mutation.ExceptionAtCleared() {
+		_spec.ClearField(creativelink.FieldExceptionAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.Visibility(); ok {
+		_spec.SetField(creativelink.FieldVisibility, field.TypeEnum, value)
 	}
 	if value, ok := _u.mutation.URL(); ok {
 		_spec.SetField(creativelink.FieldURL, field.TypeString, value)
@@ -562,6 +636,60 @@ func (_u *CreativeLinkUpdateOne) ClearPublishedAt() *CreativeLinkUpdateOne {
 	return _u
 }
 
+// SetGuestCheckedAt sets the "guest_checked_at" field.
+func (_u *CreativeLinkUpdateOne) SetGuestCheckedAt(v time.Time) *CreativeLinkUpdateOne {
+	_u.mutation.SetGuestCheckedAt(v)
+	return _u
+}
+
+// SetNillableGuestCheckedAt sets the "guest_checked_at" field if the given value is not nil.
+func (_u *CreativeLinkUpdateOne) SetNillableGuestCheckedAt(v *time.Time) *CreativeLinkUpdateOne {
+	if v != nil {
+		_u.SetGuestCheckedAt(*v)
+	}
+	return _u
+}
+
+// ClearGuestCheckedAt clears the value of the "guest_checked_at" field.
+func (_u *CreativeLinkUpdateOne) ClearGuestCheckedAt() *CreativeLinkUpdateOne {
+	_u.mutation.ClearGuestCheckedAt()
+	return _u
+}
+
+// SetExceptionAt sets the "exception_at" field.
+func (_u *CreativeLinkUpdateOne) SetExceptionAt(v time.Time) *CreativeLinkUpdateOne {
+	_u.mutation.SetExceptionAt(v)
+	return _u
+}
+
+// SetNillableExceptionAt sets the "exception_at" field if the given value is not nil.
+func (_u *CreativeLinkUpdateOne) SetNillableExceptionAt(v *time.Time) *CreativeLinkUpdateOne {
+	if v != nil {
+		_u.SetExceptionAt(*v)
+	}
+	return _u
+}
+
+// ClearExceptionAt clears the value of the "exception_at" field.
+func (_u *CreativeLinkUpdateOne) ClearExceptionAt() *CreativeLinkUpdateOne {
+	_u.mutation.ClearExceptionAt()
+	return _u
+}
+
+// SetVisibility sets the "visibility" field.
+func (_u *CreativeLinkUpdateOne) SetVisibility(v enum.Visibility) *CreativeLinkUpdateOne {
+	_u.mutation.SetVisibility(v)
+	return _u
+}
+
+// SetNillableVisibility sets the "visibility" field if the given value is not nil.
+func (_u *CreativeLinkUpdateOne) SetNillableVisibility(v *enum.Visibility) *CreativeLinkUpdateOne {
+	if v != nil {
+		_u.SetVisibility(*v)
+	}
+	return _u
+}
+
 // SetURL sets the "url" field.
 func (_u *CreativeLinkUpdateOne) SetURL(v string) *CreativeLinkUpdateOne {
 	_u.mutation.SetURL(v)
@@ -692,6 +820,11 @@ func (_u *CreativeLinkUpdateOne) check() error {
 			return &ValidationError{Name: "platform", err: fmt.Errorf(`ent: validator failed for field "CreativeLink.platform": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Visibility(); ok {
+		if err := creativelink.VisibilityValidator(v); err != nil {
+			return &ValidationError{Name: "visibility", err: fmt.Errorf(`ent: validator failed for field "CreativeLink.visibility": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Likes(); ok {
 		if err := creativelink.LikesValidator(v); err != nil {
 			return &ValidationError{Name: "likes", err: fmt.Errorf(`ent: validator failed for field "CreativeLink.likes": %w`, err)}
@@ -776,6 +909,21 @@ func (_u *CreativeLinkUpdateOne) sqlSave(ctx context.Context) (_node *CreativeLi
 	}
 	if _u.mutation.PublishedAtCleared() {
 		_spec.ClearField(creativelink.FieldPublishedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.GuestCheckedAt(); ok {
+		_spec.SetField(creativelink.FieldGuestCheckedAt, field.TypeTime, value)
+	}
+	if _u.mutation.GuestCheckedAtCleared() {
+		_spec.ClearField(creativelink.FieldGuestCheckedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.ExceptionAt(); ok {
+		_spec.SetField(creativelink.FieldExceptionAt, field.TypeTime, value)
+	}
+	if _u.mutation.ExceptionAtCleared() {
+		_spec.ClearField(creativelink.FieldExceptionAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.Visibility(); ok {
+		_spec.SetField(creativelink.FieldVisibility, field.TypeEnum, value)
 	}
 	if value, ok := _u.mutation.URL(); ok {
 		_spec.SetField(creativelink.FieldURL, field.TypeString, value)

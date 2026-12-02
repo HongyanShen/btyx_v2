@@ -231,6 +231,35 @@ func (s *Service) poolExpiries(ctx context.Context, taskIDs []string) (map[strin
 	return result, nil
 }
 
+func (s *Service) CurrentVersion(ctx context.Context, taskID string) (VersionDTO, error) {
+	record, err := s.Client.Task.Get(ctx, taskID)
+	if err != nil {
+		return VersionDTO{}, app.WrapMissing(err)
+	}
+
+	version, err := s.Client.TaskVersion.Get(ctx, record.CurrentVersionID)
+	if err != nil {
+		return VersionDTO{}, err
+	}
+
+	code, err := DisplayCode(record.DisplayNumber, record.ProjectCode)
+	if err != nil {
+		return VersionDTO{}, err
+	}
+
+	result := versionDTO(version, code)
+	media, err := s.poolFileMedia(ctx, []*ent.TaskVersion{version})
+	if err != nil {
+		return VersionDTO{}, err
+	}
+
+	for _, id := range version.Files {
+		result.MediaTypes = append(result.MediaTypes, media[id])
+	}
+
+	return result, nil
+}
+
 func (s *Service) Versions(ctx context.Context, taskID string) ([]VersionDTO, error) {
 	versions, err := s.Client.TaskVersion.Query().
 		Where(taskversion.TaskIDEQ(taskID)).
@@ -286,6 +315,8 @@ func (s *Service) assignment(ctx context.Context, userID, id string, role enum.R
 		return AssignmentDTO{}, err
 	}
 
+	detail.SettlementExceptionTip = policy.SettlementExceptionTip
+	detail.AppealDays = policy.AppealDays
 	detail.CanCancel = detail.mayCancel(policy, s.Now())
 	if detail.CanCancel {
 		detail.CancelRemaining, err = RemainingCancellations(ctx, s.Client, userID, detail.Date, policy.CancelLimit)
@@ -352,11 +383,13 @@ func assignmentDetail(assignmentRecord *ent.Assignment, version *ent.TaskVersion
 		}
 
 		detail.Submissions = append(detail.Submissions, SubmissionDTO{
+			ExceptionAt:          record.ExceptionAt,
 			TrafficLimited:       record.TrafficLimited,
 			ViolationFlagged:     record.ViolationFlagged,
 			ID:                   record.ID,
 			Platform:             record.Platform,
 			URL:                  record.URL,
+			ShareText:            record.ShareText,
 			Screenshot:           record.Screenshot,
 			Status:               record.Status,
 			Reason:               record.Reason,
@@ -445,6 +478,8 @@ func (s *Service) Assignments(ctx context.Context, userID string, role enum.Role
 		}
 
 		if role != enum.RoleAdmin {
+			detail.SettlementExceptionTip = policy.SettlementExceptionTip
+			detail.AppealDays = policy.AppealDays
 			detail.CanCancel = detail.mayCancel(policy, now)
 			detail.setPlaybackTiming(policy.Schedule, record.CreatedAt, now)
 		}

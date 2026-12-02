@@ -88,3 +88,23 @@
   font-size: 26rpx;
   line-height: 70rpx;
 }
+
+.identity-contact-label {
+  align-items: center;
+  margin-bottom: 12rpx;
+}
+.identity-contact-label .identity-label {
+  margin-bottom: 0;
+}
+.identity-contact-label .identity-phone-button {
+  margin-left: auto;
+  padding: 0 24rpx;
+  border: 0;
+  border-radius: 36rpx;
+  background: #07c160;
+  color: white;
+  line-height: 64rpx;
+}
+.identity-contact-label .identity-phone-button[disabled] {
+  opacity: 0.6;
+}
