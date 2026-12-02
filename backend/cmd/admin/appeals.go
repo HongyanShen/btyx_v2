@@ -57,3 +57,27 @@ func (admin *admin) decideAppeal(ctx *gin.Context) {
 
 	redirect(ctx, appealsRoute.Path)
 }
+
+func (admin *admin) decideCreativeAppeal(ctx *gin.Context) {
+	if !admin.allowForm(ctx) || !admin.allowPageAction(ctx, creativeWorksRoute, "POST /creative/works/:id/review") {
+		return
+	}
+
+	action := ctx.PostForm("decision")
+	if action != "approve" && action != "reject" {
+		admin.failure(ctx, http.StatusBadRequest, "请选择审核结果")
+		return
+	}
+
+	in := submission.AppealDecision{
+		Approve: action == "approve",
+		Reason:  ctx.PostForm("reason"),
+	}
+	if err := admin.services.Creative.DecideAppeal(ctx.Request.Context(), currentOperator(ctx).ID, ctx.Param("id"), in); err != nil {
+		status, message := adminErrorMessage(ctx, err)
+		admin.failure(ctx, status, message)
+		return
+	}
+
+	redirect(ctx, creativeWorksRoute.Path+"?state=appeals")
+}

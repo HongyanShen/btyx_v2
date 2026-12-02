@@ -53,6 +53,7 @@ type PublishedLink struct {
 }
 
 type Link struct {
+	AuthorAccountID string `json:"author_account_id,omitempty"`
 	PublishedLink
 	Likes *int `json:"likes"`
 }
@@ -74,18 +75,19 @@ type Earning struct {
 }
 
 type WorkDTO struct {
-	CanCancel    bool                    `json:"can_cancel"`
-	ID           string                  `json:"id"`
-	UserID       string                  `json:"user_id"`
-	Task         TaskDTO                 `json:"task"`
-	Status       enum.CreativeWorkStatus `json:"status"`
-	Revision     int                     `json:"revision"`
-	CopyText     string                  `json:"copy_text"`
-	Files        []string                `json:"files"`
-	Reason       string                  `json:"reason"`
-	Links        []Link                  `json:"links"`
-	Earnings     []Earning               `json:"earnings"`
-	BusinessDate string                  `json:"business_date"`
+	CancelRemaining *int                    `json:"cancel_remaining,omitempty"`
+	CanCancel       bool                    `json:"can_cancel"`
+	ID              string                  `json:"id"`
+	UserID          string                  `json:"user_id"`
+	Task            TaskDTO                 `json:"task"`
+	Status          enum.CreativeWorkStatus `json:"status"`
+	Revision        int                     `json:"revision"`
+	CopyText        string                  `json:"copy_text"`
+	Files           []string                `json:"files"`
+	Reason          string                  `json:"reason"`
+	Links           []Link                  `json:"links"`
+	Earnings        []Earning               `json:"earnings"`
+	BusinessDate    string                  `json:"business_date"`
 }
 
 type SubmitInput struct {

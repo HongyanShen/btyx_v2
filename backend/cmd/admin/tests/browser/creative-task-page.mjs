@@ -12,11 +12,12 @@ const directory = path.resolve(
 await fs.mkdir(directory, { recursive: true });
 const browser = await chromium.launch({ channel: "msedge", headless: true });
 try {
-  const page = await browser.newPage({
+  const context = await browser.newContext({
     locale: "zh-CN",
     timezoneId: "America/Los_Angeles",
     viewport: { width: 1440, height: 1000 },
   });
+  const page = await context.newPage();
   page.setDefaultTimeout(8000);
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));

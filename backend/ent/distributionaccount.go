@@ -28,6 +28,12 @@ type DistributionAccount struct {
 	UserID string `json:"user_id,omitempty"`
 	// Platform holds the value of the "platform" field.
 	Platform enum.Platform `json:"platform,omitempty"`
+	// ReviewStatus holds the value of the "review_status" field.
+	ReviewStatus enum.EnrollmentStatus `json:"review_status,omitempty"`
+	// ReviewReason holds the value of the "review_reason" field.
+	ReviewReason string `json:"review_reason,omitempty"`
+	// EnrollmentID holds the value of the "enrollment_id" field.
+	EnrollmentID string `json:"enrollment_id,omitempty"`
 	// AccountID holds the value of the "account_id" field.
 	AccountID string `json:"account_id,omitempty"`
 	// Handle holds the value of the "handle" field.
@@ -44,7 +50,7 @@ func (*DistributionAccount) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case distributionaccount.FieldDeleted:
 			values[i] = new(sql.NullBool)
-		case distributionaccount.FieldID, distributionaccount.FieldUserID, distributionaccount.FieldPlatform, distributionaccount.FieldAccountID, distributionaccount.FieldHandle, distributionaccount.FieldNickname:
+		case distributionaccount.FieldID, distributionaccount.FieldUserID, distributionaccount.FieldPlatform, distributionaccount.FieldReviewStatus, distributionaccount.FieldReviewReason, distributionaccount.FieldEnrollmentID, distributionaccount.FieldAccountID, distributionaccount.FieldHandle, distributionaccount.FieldNickname:
 			values[i] = new(sql.NullString)
 		case distributionaccount.FieldCreatedAt, distributionaccount.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -98,6 +104,24 @@ func (_m *DistributionAccount) assignValues(columns []string, values []any) erro
 				return fmt.Errorf("unexpected type %T for field platform", values[i])
 			} else if value.Valid {
 				_m.Platform = enum.Platform(value.String)
+			}
+		case distributionaccount.FieldReviewStatus:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field review_status", values[i])
+			} else if value.Valid {
+				_m.ReviewStatus = enum.EnrollmentStatus(value.String)
+			}
+		case distributionaccount.FieldReviewReason:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field review_reason", values[i])
+			} else if value.Valid {
+				_m.ReviewReason = value.String
+			}
+		case distributionaccount.FieldEnrollmentID:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field enrollment_id", values[i])
+			} else if value.Valid {
+				_m.EnrollmentID = value.String
 			}
 		case distributionaccount.FieldAccountID:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -167,6 +191,15 @@ func (_m *DistributionAccount) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("platform=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Platform))
+	builder.WriteString(", ")
+	builder.WriteString("review_status=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ReviewStatus))
+	builder.WriteString(", ")
+	builder.WriteString("review_reason=")
+	builder.WriteString(_m.ReviewReason)
+	builder.WriteString(", ")
+	builder.WriteString("enrollment_id=")
+	builder.WriteString(_m.EnrollmentID)
 	builder.WriteString(", ")
 	builder.WriteString("account_id=")
 	builder.WriteString(_m.AccountID)

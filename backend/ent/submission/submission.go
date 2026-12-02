@@ -25,6 +25,8 @@ const (
 	FieldPlatform = "platform"
 	// FieldTrafficLimited holds the string denoting the traffic_limited field in the database.
 	FieldTrafficLimited = "traffic_limited"
+	// FieldViolationFlagged holds the string denoting the violation_flagged field in the database.
+	FieldViolationFlagged = "violation_flagged"
 	// FieldPlaybackCount holds the string denoting the playback_count field in the database.
 	FieldPlaybackCount = "playback_count"
 	// FieldObservedLikes holds the string denoting the observed_likes field in the database.
@@ -73,6 +75,7 @@ var Columns = []string{
 	FieldAssignmentID,
 	FieldPlatform,
 	FieldTrafficLimited,
+	FieldViolationFlagged,
 	FieldPlaybackCount,
 	FieldObservedLikes,
 	FieldObservedComments,
@@ -112,6 +115,8 @@ var (
 	UpdateDefaultUpdatedAt func() time.Time
 	// DefaultTrafficLimited holds the default value on creation for the "traffic_limited" field.
 	DefaultTrafficLimited bool
+	// DefaultViolationFlagged holds the default value on creation for the "violation_flagged" field.
+	DefaultViolationFlagged bool
 	// PlaybackCountValidator is a validator for the "playback_count" field. It is called by the builders before save.
 	PlaybackCountValidator func(int) error
 	// DefaultScreenshot holds the default value on creation for the "screenshot" field.
@@ -197,6 +202,11 @@ func ByPlatform(opts ...sql.OrderTermOption) OrderOption {
 // ByTrafficLimited orders the results by the traffic_limited field.
 func ByTrafficLimited(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldTrafficLimited, opts...).ToFunc()
+}
+
+// ByViolationFlagged orders the results by the violation_flagged field.
+func ByViolationFlagged(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldViolationFlagged, opts...).ToFunc()
 }
 
 // ByPlaybackCount orders the results by the playback_count field.

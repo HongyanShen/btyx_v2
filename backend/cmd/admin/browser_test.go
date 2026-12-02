@@ -130,6 +130,15 @@ func TestAdminBrowser(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	for _, binding := range []struct {
+		platform enum.Platform
+		handle   string
+	}{{enum.PlatformDouyin, "qc-douyin-1"}, {enum.PlatformDouyin, "qc-douyin-2"}, {enum.PlatformXiaohongshu, "qc-xhs-1"}} {
+		if err := services.Client.DistributionAccount.Create().SetUserID(member.UserID).SetPlatform(binding.platform).SetHandle(binding.handle).SetAccountID(binding.handle).Exec(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+
 	nickname := "指派验收分发员"
 	if err := services.UpdateProfile(ctx, member.UserID, identity.UpdateProfileInput{Nickname: &nickname}); err != nil {
 		t.Fatal(err)

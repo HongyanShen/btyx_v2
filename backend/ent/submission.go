@@ -28,6 +28,8 @@ type Submission struct {
 	Platform enum.Platform `json:"platform,omitempty"`
 	// TrafficLimited holds the value of the "traffic_limited" field.
 	TrafficLimited bool `json:"traffic_limited,omitempty"`
+	// ViolationFlagged holds the value of the "violation_flagged" field.
+	ViolationFlagged bool `json:"violation_flagged,omitempty"`
 	// PlaybackCount holds the value of the "playback_count" field.
 	PlaybackCount *int `json:"playback_count,omitempty"`
 	// ObservedLikes holds the value of the "observed_likes" field.
@@ -72,7 +74,7 @@ func (*Submission) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case submission.FieldTrafficLimited:
+		case submission.FieldTrafficLimited, submission.FieldViolationFlagged:
 			values[i] = new(sql.NullBool)
 		case submission.FieldPlaybackCount, submission.FieldObservedLikes, submission.FieldObservedComments, submission.FieldObservedFavorites, submission.FieldRevision:
 			values[i] = new(sql.NullInt64)
@@ -130,6 +132,12 @@ func (_m *Submission) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field traffic_limited", values[i])
 			} else if value.Valid {
 				_m.TrafficLimited = value.Bool
+			}
+		case submission.FieldViolationFlagged:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field violation_flagged", values[i])
+			} else if value.Valid {
+				_m.ViolationFlagged = value.Bool
 			}
 		case submission.FieldPlaybackCount:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -296,6 +304,9 @@ func (_m *Submission) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("traffic_limited=")
 	builder.WriteString(fmt.Sprintf("%v", _m.TrafficLimited))
+	builder.WriteString(", ")
+	builder.WriteString("violation_flagged=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ViolationFlagged))
 	builder.WriteString(", ")
 	if v := _m.PlaybackCount; v != nil {
 		builder.WriteString("playback_count=")

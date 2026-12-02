@@ -30,7 +30,7 @@ try {
     .getByRole("row")
     .filter({ hasText: "双平台创作 · 点赞核实验收" });
   const code = await task.locator(".creative-code").innerText();
-  assert.match(code, /^[A-Z0-9]+-[0-9]{3,}$/);
+  assert.match(code, /^[A-Z0-9]+-C[0-9]{3,}$/);
   await page.goto(base + "/creative/works");
   await page.getByRole("link", { name: "已通过 1", exact: true }).click();
   const reviewed = page

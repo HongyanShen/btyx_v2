@@ -2,6 +2,7 @@ const { sendRequest } = require("./http");
 const {
   tokenKey,
   clearSession,
+  setWatermarkProfile,
   pendingSession,
   renewSession,
 } = require("./session");
@@ -23,14 +24,18 @@ function authenticatedRequest(path, options) {
     return Promise.reject(new Error("请先登录"));
   }
 
-  return sendRequest(path, options, token).catch(async (error) => {
+  const send = (sessionToken) => sendRequest(path, options, sessionToken).then((result) => {
+    if (path === "/me" && (!options.method || options.method === "GET")) setWatermarkProfile(result, sessionToken);
+    return result;
+  });
+  return send(token).catch(async (error) => {
     if (error.status !== 401) throw error;
 
     // The mini API rejects expired sessions before running the protected handler.
     const replacement = await renewSession(token);
     if (!replacement) throw error;
 
-    return sendRequest(path, options, replacement).catch((retryError) => {
+    return send(replacement).catch((retryError) => {
       if (retryError.status === 401) clearSession(replacement);
 
       throw retryError;

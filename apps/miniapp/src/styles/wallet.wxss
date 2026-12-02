@@ -119,3 +119,8 @@
   padding: 6rpx 14rpx;
   line-height: 1.4;
 }
+
+.wallet-announcement { overflow: hidden; margin: 16rpx 0; border-radius: 12rpx; padding: 10rpx 16rpx; background: #f0edf8; color: #514673; font-size: 24rpx; }
+.wallet-announcement text { display: inline-block; min-width: 100%; white-space: nowrap; padding-left: 100%; animation: wallet-notice 18s linear infinite; }
+@keyframes wallet-notice { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+@media (prefers-reduced-motion: reduce) { .wallet-announcement text { animation: none; padding-left: 0; white-space: normal; } }

@@ -47,6 +47,19 @@ func (s *Service) Cancel(ctx context.Context, uid, id string) error {
 			return false, app.Conflict("创作任务已超过可取消节点或未开放取消")
 		}
 
+		if err := ensureNoPendingAppeal(ctx, tx, row.ID); err != nil {
+			return false, err
+		}
+
+		remaining, err := task.RemainingCancellations(ctx, tx.Client(), uid, row.BusinessDate, policy.CancelLimit)
+		if err != nil {
+			return false, err
+		}
+
+		if remaining != nil && *remaining == 0 {
+			return false, app.Conflict("今天的放弃次数已用完")
+		}
+
 		if err := tx.CreativeWork.UpdateOne(row).SetStatus(enum.CreativeCancelled).Exec(ctx); err != nil {
 			return false, err
 		}

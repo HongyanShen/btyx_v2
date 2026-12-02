@@ -10,6 +10,7 @@ import (
 
 	"baituber.cn/yanxuan/v2/ent/distributionaccount"
 	"baituber.cn/yanxuan/v2/ent/predicate"
+	"baituber.cn/yanxuan/v2/internal/domain/enum"
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
@@ -44,6 +45,48 @@ func (_u *DistributionAccountUpdate) SetDeleted(v bool) *DistributionAccountUpda
 func (_u *DistributionAccountUpdate) SetNillableDeleted(v *bool) *DistributionAccountUpdate {
 	if v != nil {
 		_u.SetDeleted(*v)
+	}
+	return _u
+}
+
+// SetReviewStatus sets the "review_status" field.
+func (_u *DistributionAccountUpdate) SetReviewStatus(v enum.EnrollmentStatus) *DistributionAccountUpdate {
+	_u.mutation.SetReviewStatus(v)
+	return _u
+}
+
+// SetNillableReviewStatus sets the "review_status" field if the given value is not nil.
+func (_u *DistributionAccountUpdate) SetNillableReviewStatus(v *enum.EnrollmentStatus) *DistributionAccountUpdate {
+	if v != nil {
+		_u.SetReviewStatus(*v)
+	}
+	return _u
+}
+
+// SetReviewReason sets the "review_reason" field.
+func (_u *DistributionAccountUpdate) SetReviewReason(v string) *DistributionAccountUpdate {
+	_u.mutation.SetReviewReason(v)
+	return _u
+}
+
+// SetNillableReviewReason sets the "review_reason" field if the given value is not nil.
+func (_u *DistributionAccountUpdate) SetNillableReviewReason(v *string) *DistributionAccountUpdate {
+	if v != nil {
+		_u.SetReviewReason(*v)
+	}
+	return _u
+}
+
+// SetEnrollmentID sets the "enrollment_id" field.
+func (_u *DistributionAccountUpdate) SetEnrollmentID(v string) *DistributionAccountUpdate {
+	_u.mutation.SetEnrollmentID(v)
+	return _u
+}
+
+// SetNillableEnrollmentID sets the "enrollment_id" field if the given value is not nil.
+func (_u *DistributionAccountUpdate) SetNillableEnrollmentID(v *string) *DistributionAccountUpdate {
+	if v != nil {
+		_u.SetEnrollmentID(*v)
 	}
 	return _u
 }
@@ -123,7 +166,20 @@ func (_u *DistributionAccountUpdate) defaults() error {
 	return nil
 }
 
+// check runs all checks and user-defined validators on the builder.
+func (_u *DistributionAccountUpdate) check() error {
+	if v, ok := _u.mutation.ReviewStatus(); ok {
+		if err := distributionaccount.ReviewStatusValidator(v); err != nil {
+			return &ValidationError{Name: "review_status", err: fmt.Errorf(`ent: validator failed for field "DistributionAccount.review_status": %w`, err)}
+		}
+	}
+	return nil
+}
+
 func (_u *DistributionAccountUpdate) sqlSave(ctx context.Context) (_node int, err error) {
+	if err := _u.check(); err != nil {
+		return _node, err
+	}
 	_spec := sqlgraph.NewUpdateSpec(distributionaccount.Table, distributionaccount.Columns, sqlgraph.NewFieldSpec(distributionaccount.FieldID, field.TypeString))
 	if ps := _u.mutation.predicates; len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
@@ -137,6 +193,15 @@ func (_u *DistributionAccountUpdate) sqlSave(ctx context.Context) (_node int, er
 	}
 	if value, ok := _u.mutation.Deleted(); ok {
 		_spec.SetField(distributionaccount.FieldDeleted, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.ReviewStatus(); ok {
+		_spec.SetField(distributionaccount.FieldReviewStatus, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.ReviewReason(); ok {
+		_spec.SetField(distributionaccount.FieldReviewReason, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.EnrollmentID(); ok {
+		_spec.SetField(distributionaccount.FieldEnrollmentID, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Handle(); ok {
 		_spec.SetField(distributionaccount.FieldHandle, field.TypeString, value)
@@ -180,6 +245,48 @@ func (_u *DistributionAccountUpdateOne) SetDeleted(v bool) *DistributionAccountU
 func (_u *DistributionAccountUpdateOne) SetNillableDeleted(v *bool) *DistributionAccountUpdateOne {
 	if v != nil {
 		_u.SetDeleted(*v)
+	}
+	return _u
+}
+
+// SetReviewStatus sets the "review_status" field.
+func (_u *DistributionAccountUpdateOne) SetReviewStatus(v enum.EnrollmentStatus) *DistributionAccountUpdateOne {
+	_u.mutation.SetReviewStatus(v)
+	return _u
+}
+
+// SetNillableReviewStatus sets the "review_status" field if the given value is not nil.
+func (_u *DistributionAccountUpdateOne) SetNillableReviewStatus(v *enum.EnrollmentStatus) *DistributionAccountUpdateOne {
+	if v != nil {
+		_u.SetReviewStatus(*v)
+	}
+	return _u
+}
+
+// SetReviewReason sets the "review_reason" field.
+func (_u *DistributionAccountUpdateOne) SetReviewReason(v string) *DistributionAccountUpdateOne {
+	_u.mutation.SetReviewReason(v)
+	return _u
+}
+
+// SetNillableReviewReason sets the "review_reason" field if the given value is not nil.
+func (_u *DistributionAccountUpdateOne) SetNillableReviewReason(v *string) *DistributionAccountUpdateOne {
+	if v != nil {
+		_u.SetReviewReason(*v)
+	}
+	return _u
+}
+
+// SetEnrollmentID sets the "enrollment_id" field.
+func (_u *DistributionAccountUpdateOne) SetEnrollmentID(v string) *DistributionAccountUpdateOne {
+	_u.mutation.SetEnrollmentID(v)
+	return _u
+}
+
+// SetNillableEnrollmentID sets the "enrollment_id" field if the given value is not nil.
+func (_u *DistributionAccountUpdateOne) SetNillableEnrollmentID(v *string) *DistributionAccountUpdateOne {
+	if v != nil {
+		_u.SetEnrollmentID(*v)
 	}
 	return _u
 }
@@ -272,7 +379,20 @@ func (_u *DistributionAccountUpdateOne) defaults() error {
 	return nil
 }
 
+// check runs all checks and user-defined validators on the builder.
+func (_u *DistributionAccountUpdateOne) check() error {
+	if v, ok := _u.mutation.ReviewStatus(); ok {
+		if err := distributionaccount.ReviewStatusValidator(v); err != nil {
+			return &ValidationError{Name: "review_status", err: fmt.Errorf(`ent: validator failed for field "DistributionAccount.review_status": %w`, err)}
+		}
+	}
+	return nil
+}
+
 func (_u *DistributionAccountUpdateOne) sqlSave(ctx context.Context) (_node *DistributionAccount, err error) {
+	if err := _u.check(); err != nil {
+		return _node, err
+	}
 	_spec := sqlgraph.NewUpdateSpec(distributionaccount.Table, distributionaccount.Columns, sqlgraph.NewFieldSpec(distributionaccount.FieldID, field.TypeString))
 	id, ok := _u.mutation.ID()
 	if !ok {
@@ -303,6 +423,15 @@ func (_u *DistributionAccountUpdateOne) sqlSave(ctx context.Context) (_node *Dis
 	}
 	if value, ok := _u.mutation.Deleted(); ok {
 		_spec.SetField(distributionaccount.FieldDeleted, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.ReviewStatus(); ok {
+		_spec.SetField(distributionaccount.FieldReviewStatus, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.ReviewReason(); ok {
+		_spec.SetField(distributionaccount.FieldReviewReason, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.EnrollmentID(); ok {
+		_spec.SetField(distributionaccount.FieldEnrollmentID, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Handle(); ok {
 		_spec.SetField(distributionaccount.FieldHandle, field.TypeString, value)

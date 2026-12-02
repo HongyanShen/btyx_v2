@@ -8,7 +8,7 @@
   </header>
   <form data-creative-action="create" novalidate>
     <div class="creative-fields">
-      <label for="creative-project">艺人／项目</label><input id="creative-project" name="project" required>
+      <label for="creative-project">艺人／项目</label><input id="creative-project" name="project" list="creative-project-options" required><datalist id="creative-project-options">{{range .Projects}}<option value="{{.}}"></option>{{end}}</datalist>
       <label for="creative-title">任务标题</label><input id="creative-title" name="title" required>
       <label for="creative-type">类型</label><div><select id="creative-type" name="media_type"><option value="video/mp4">视频</option><option value="image/jpeg">图文</option></select></div>
       <span id="creative-platforms">发布平台</span>
@@ -18,7 +18,7 @@
         <small>每个任务自己定，可以只发抖音</small>
       </div>
       <label for="creative-fee">创作费</label>
-      <div class="creative-inline creative-fee">¥ <input name="fee" id="creative-fee" inputmode="decimal" value="20" required><small>按任务难度定</small>
+      <div class="creative-inline creative-fee">¥ <input name="fee" id="creative-fee" inputmode="decimal" value="20" required><small>含发布，交齐链接后计入待结算</small>
         <label for="creative-difficulty">难度</label><select id="creative-difficulty" name="difficulty"><option value="easy">简单</option><option value="medium">中等</option><option value="hard">较难</option></select>
       </div>
       <label for="creative-limit">总领取人数</label><input id="creative-limit" type="number" name="claim_limit" min="1" step="1" value="1" required>

@@ -51,7 +51,7 @@ ORDER BY created_at, id`)
 	}
 
 	for _, row := range missing {
-		code, err := displaynumber.NextProjectCode(ctx, tx, row.project)
+		code, err := displaynumber.NextProjectCode(ctx, tx, row.project, "")
 		if err != nil {
 			return err
 		}

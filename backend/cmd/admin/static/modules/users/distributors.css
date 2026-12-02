@@ -146,3 +146,11 @@
 .distributor-block-modal .distributor-block-confirm:not(:disabled):hover {
   background: #be2727;
 }
+
+.pending-accounts-banner,
+.pending-accounts-row td {
+  background: #fff7dc;
+}
+.pending-accounts-banner {
+  padding: 10px 14px;
+}

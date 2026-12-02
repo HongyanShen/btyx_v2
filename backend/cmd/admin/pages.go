@@ -119,6 +119,7 @@ type workspaceData struct {
 }
 
 type adminError struct {
+	User    string
 	Status  int
 	Message string
 }
@@ -149,6 +150,10 @@ func (admin *admin) failure(ctx *gin.Context, status int, message string) {
 		admin.render(ctx, status, "error-message", data)
 
 		return
+	}
+
+	if _, ok := ctx.Get("operator"); ok {
+		data.User = currentOperator(ctx).Username
 	}
 
 	admin.render(ctx, status, "error-document", data)
@@ -349,6 +354,11 @@ func (admin *admin) page(page workspacePage) gin.HandlerFunc {
 			}
 		}
 
+		if data.Report != nil && page.Path == laborRoute.Path && partialRequest(ctx) && ctx.GetHeader("HX-Target") == "labor-dialog-slot" {
+			admin.render(ctx, http.StatusOK, "labor-report-dialog", data.Report)
+			return
+		}
+
 		if data.Settlement != nil && partialRequest(ctx) && ctx.GetHeader("HX-Target") == "settlement-dialog-slot" {
 			admin.renderSettlementDialog(ctx, http.StatusOK, data.Settlement)
 			return
@@ -356,6 +366,13 @@ func (admin *admin) page(page workspacePage) gin.HandlerFunc {
 
 		if data.Tasks != nil && partialRequest(ctx) {
 			switch ctx.GetHeader("HX-Target") {
+			case "admin-assign-accounts":
+				if data.Tasks.Dialog != nil && data.Tasks.Dialog.Mode == "assign" {
+					admin.render(ctx, http.StatusOK, "assign-account-options", data.Tasks.Dialog)
+				} else {
+					ctx.Status(http.StatusNoContent)
+				}
+				return
 			case "marketing-dialog-slot":
 				if data.Tasks.Dialog == nil {
 					ctx.Status(http.StatusNoContent)

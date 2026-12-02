@@ -89,7 +89,9 @@ Page({
 
   async cancelTask() {
     if (this.data.saving) return;
-    const answer = await wx.showModal({ title: "取消当天任务", content: "取消后释放本次名额，已提交的内容停止审核和结算。", confirmText: "确认取消" });
+    const remaining = this.data.cancelRemaining;
+    const quota = remaining == null ? "" : "今天还能放弃 " + remaining + " 次。";
+    const answer = await wx.showModal({ title: "放弃这条任务？", content: "这条任务将释放给其他分发员，本次名额归还，已交内容停止审核和结算。" + quota, confirmText: "确认放弃" });
     if (!answer.confirm) return;
     this.setData({ saving: true });
     try {
@@ -112,7 +114,7 @@ Page({
     try {
       const { task, original } = await this.loadAssignment();
       if (this.unloaded || !task) return;
-      this.setData({ canCancel: task.can_cancel });
+      this.setData({ canCancel: task.can_cancel, cancelRemaining: task.cancel_remaining ?? null });
       const closed = isClosed(task);
       const reissued = task.source === AssignmentSource.SourceReissued;
       const files = [...(task.files || [])];
@@ -140,7 +142,7 @@ Page({
           "";
 
         return {
-          appealID: submission?.traffic_limited ? submission.id : "",
+          appealID: (submission?.traffic_limited || submission?.violation_flagged || submission?.status === "rejected" || submission?.reason === "发布链接申诉通过") ? submission.id : "",
           key: platform,
           label: platformLabels[platform],
           placeholder: sharePlaceholder(platform, platformLabels[platform]),

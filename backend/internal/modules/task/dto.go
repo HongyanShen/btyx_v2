@@ -53,12 +53,15 @@ type PoolExpiryDTO struct {
 }
 
 type TodayAvailabilityDTO struct {
-	AllowMixedClaims     bool `json:"allow_mixed_claims"`
-	ClaimedCreativeToday bool `json:"claimed_creative_today"`
-	DailyLimit           int  `json:"daily_limit"`
-	CreativeLimit        int  `json:"creative_limit"`
-	CreativeOnline       bool `json:"creative_online"`
-	Used                 int  `json:"used"`
+	NextPlatforms        []enum.Platform    `json:"next_platforms,omitempty"`
+	AccountLimit         int                `json:"account_limit"`
+	AccountOptions       []PublishingOption `json:"account_options,omitempty"`
+	AllowMixedClaims     bool               `json:"allow_mixed_claims"`
+	ClaimedCreativeToday bool               `json:"claimed_creative_today"`
+	DailyLimit           int                `json:"daily_limit"`
+	CreativeLimit        int                `json:"creative_limit"`
+	CreativeOnline       bool               `json:"creative_online"`
+	Used                 int                `json:"used"`
 
 	HasContent      bool   `json:"has_content"`
 	PriceFen        string `json:"price_fen"`
@@ -80,6 +83,8 @@ type DistributorTaskDTO struct {
 }
 
 type AssignmentDTO struct {
+	PublishingHandles    map[enum.Platform]string `json:"publishing_handles,omitempty"`
+	CancelRemaining      *int                     `json:"cancel_remaining,omitempty"`
 	CanCancel            bool                     `json:"can_cancel"`
 	TaskCode             string                   `json:"task_code,omitempty"`
 	ID                   string                   `json:"id"`
@@ -105,6 +110,7 @@ type AssignmentDTO struct {
 }
 
 type SubmissionDTO struct {
+	ViolationFlagged     bool                  `json:"violation_flagged"`
 	TrafficLimited       bool                  `json:"traffic_limited"`
 	ID                   string                `json:"id"`
 	Platform             enum.Platform         `json:"platform"`

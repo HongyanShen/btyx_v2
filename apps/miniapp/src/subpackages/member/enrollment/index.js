@@ -31,6 +31,7 @@ Page({
     user: null,
     douyin: "",
     xhs: "",
+    extraDy: [], extraXhs: [], accountLimit: 3,
     needsXiaohongshuNumber: false,
     agreementOpen: false,
     agreementLoading: false,
@@ -44,6 +45,20 @@ Page({
     this.load();
   },
 
+  addAccount(event) {
+    const field = event.currentTarget.dataset.field;
+    if (this.data[field].length + 1 < this.data.accountLimit) this.setData({ [field]: [...this.data[field], ""] });
+  },
+  editAccount(event) {
+    const { field, index } = event.currentTarget.dataset;
+    const values = [...this.data[field]];
+    values[index] = event.detail.value;
+    this.setData({ [field]: values });
+  },
+  removeAccount(event) {
+    const { field, index } = event.currentTarget.dataset;
+    this.setData({ [field]: this.data[field].filter((_, position) => position !== Number(index)) });
+  },
   async load() {
     if (
       this.refreshing ||
@@ -57,6 +72,9 @@ Page({
     this.refreshing = true;
     try {
       const user = await request("/me");
+      request("/tasks/today").then((result) => {
+        if (result?.account_limit) this.setData({ accountLimit: result.account_limit });
+      }).catch(() => {});
       const rejected = user.status === EnrollmentStatus.EnrollmentRejected;
       const initialize =
         !this.data.user ||
@@ -80,6 +98,8 @@ Page({
           ? {
               phone: "",
               phoneReceipt: "",
+              extraDy: (user.platform_accounts?.dy || []).slice(1),
+              extraXhs: (user.platform_accounts?.xhs || []).slice(1),
               douyin: user.douyin || "",
               xhs: needsXiaohongshuNumber ? "" : savedXhs,
               needsXiaohongshuNumber,
@@ -199,7 +219,12 @@ Page({
       return;
     }
 
+    const dyAccounts = [douyin, ...(this.data.extraDy || []).map((value) => value.trim())];
+    const xhsAccounts = [xhs, ...(this.data.extraXhs || []).map((value) => value.trim())];
+    if (!dyAccounts.every((value) => xiaohongshuNumberPattern.test(value))) return this.setData({ error: "请填抖音号，不要粘贴分享链接" });
+    if (!xhsAccounts.every((value) => xiaohongshuNumberPattern.test(value))) return this.setData({ error: "请填写每个小红书号" });
     this.pendingEnrollment = {
+      platform_accounts: {dy: dyAccounts, xhs: xhsAccounts},
       ...(this.data.phoneReceipt ? { contact_phone_receipt: this.data.phoneReceipt } : { phone }),
       douyin,
       xhs,

@@ -27,7 +27,7 @@
   <title>{{.Title}} · 白兔严选</title>
   {{template "assets"}}
 </head>
-<body style="{{pageWatermark .User}}">{{template "workspace" .}}</body>
+<body class="operator-workspace" style="{{pageWatermark .User}}">{{template "workspace" .}}</body>
 </html>
 {{end}}
 {{define "workspace"}}
@@ -114,7 +114,7 @@
 {{define "error-document"}}<!doctype html>
 <html lang="zh-CN">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{.Status}} · 白兔严选</title>{{template "assets"}}</head>
-<body style="{{pageWatermark ""}}">
+<body{{with .User}} class="operator-workspace" style="{{pageWatermark .}}"{{end}}>
   <main class="server-error page">
     <h1>{{.Status}}</h1><p>{{.Message}}</p><a class="server-button" href="/">返回后台</a>
   </main>

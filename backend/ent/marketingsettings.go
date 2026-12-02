@@ -47,6 +47,12 @@ type MarketingSettings struct {
 	RepeatAppeal bool `json:"repeat_appeal,omitempty"`
 	// PayBoth holds the value of the "pay_both" field.
 	PayBoth bool `json:"pay_both,omitempty"`
+	// Announcement holds the value of the "announcement" field.
+	Announcement string `json:"announcement,omitempty"`
+	// AppealDays holds the value of the "appeal_days" field.
+	AppealDays int `json:"appeal_days,omitempty"`
+	// CancelLimit holds the value of the "cancel_limit" field.
+	CancelLimit int `json:"cancel_limit,omitempty"`
 	// AccountLimit holds the value of the "account_limit" field.
 	AccountLimit int `json:"account_limit,omitempty"`
 	// WithdrawalStart holds the value of the "withdrawal_start" field.
@@ -89,9 +95,9 @@ func (*MarketingSettings) scanValues(columns []string) ([]any, error) {
 			values[i] = new(decimal.Decimal)
 		case marketingsettings.FieldPriceOverridden, marketingsettings.FieldOnline, marketingsettings.FieldCancelAssigned, marketingsettings.FieldReclaimSame, marketingsettings.FieldRepeatAppeal, marketingsettings.FieldPayBoth, marketingsettings.FieldAllowMixedClaims, marketingsettings.FieldCreativeOnline:
 			values[i] = new(sql.NullBool)
-		case marketingsettings.FieldDailyLimit, marketingsettings.FieldCreativeLimit, marketingsettings.FieldAccountLimit, marketingsettings.FieldWithdrawalStart, marketingsettings.FieldWithdrawalEnd, marketingsettings.FieldExpiryMinutes, marketingsettings.FieldSettlementWeekday, marketingsettings.FieldSettlementMonthDay, marketingsettings.FieldSettlementDelayMinutes, marketingsettings.FieldPlaybackCutoffMinutes, marketingsettings.FieldPlaybackDeferralPeriods:
+		case marketingsettings.FieldDailyLimit, marketingsettings.FieldCreativeLimit, marketingsettings.FieldAppealDays, marketingsettings.FieldCancelLimit, marketingsettings.FieldAccountLimit, marketingsettings.FieldWithdrawalStart, marketingsettings.FieldWithdrawalEnd, marketingsettings.FieldExpiryMinutes, marketingsettings.FieldSettlementWeekday, marketingsettings.FieldSettlementMonthDay, marketingsettings.FieldSettlementDelayMinutes, marketingsettings.FieldPlaybackCutoffMinutes, marketingsettings.FieldPlaybackDeferralPeriods:
 			values[i] = new(sql.NullInt64)
-		case marketingsettings.FieldID, marketingsettings.FieldScope, marketingsettings.FieldDistributionCancel, marketingsettings.FieldCreativeCancel, marketingsettings.FieldExpiryMode, marketingsettings.FieldSettlementFrequency, marketingsettings.FieldSettlementClock, marketingsettings.FieldPlaybackCutoffClock:
+		case marketingsettings.FieldID, marketingsettings.FieldScope, marketingsettings.FieldDistributionCancel, marketingsettings.FieldCreativeCancel, marketingsettings.FieldAnnouncement, marketingsettings.FieldExpiryMode, marketingsettings.FieldSettlementFrequency, marketingsettings.FieldSettlementClock, marketingsettings.FieldPlaybackCutoffClock:
 			values[i] = new(sql.NullString)
 		case marketingsettings.FieldCreatedAt, marketingsettings.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -199,6 +205,24 @@ func (_m *MarketingSettings) assignValues(columns []string, values []any) error 
 				return fmt.Errorf("unexpected type %T for field pay_both", values[i])
 			} else if value.Valid {
 				_m.PayBoth = value.Bool
+			}
+		case marketingsettings.FieldAnnouncement:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field announcement", values[i])
+			} else if value.Valid {
+				_m.Announcement = value.String
+			}
+		case marketingsettings.FieldAppealDays:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field appeal_days", values[i])
+			} else if value.Valid {
+				_m.AppealDays = int(value.Int64)
+			}
+		case marketingsettings.FieldCancelLimit:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field cancel_limit", values[i])
+			} else if value.Valid {
+				_m.CancelLimit = int(value.Int64)
 			}
 		case marketingsettings.FieldAccountLimit:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -367,6 +391,15 @@ func (_m *MarketingSettings) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("pay_both=")
 	builder.WriteString(fmt.Sprintf("%v", _m.PayBoth))
+	builder.WriteString(", ")
+	builder.WriteString("announcement=")
+	builder.WriteString(_m.Announcement)
+	builder.WriteString(", ")
+	builder.WriteString("appeal_days=")
+	builder.WriteString(fmt.Sprintf("%v", _m.AppealDays))
+	builder.WriteString(", ")
+	builder.WriteString("cancel_limit=")
+	builder.WriteString(fmt.Sprintf("%v", _m.CancelLimit))
 	builder.WriteString(", ")
 	builder.WriteString("account_limit=")
 	builder.WriteString(fmt.Sprintf("%v", _m.AccountLimit))

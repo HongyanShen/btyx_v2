@@ -43,6 +43,12 @@ func (MarketingSettings) Fields() []ent.Field {
 
 		field.Bool("pay_both").Default(true),
 
+		field.String("announcement").Default(""),
+
+		field.Int("appeal_days").Positive().Default(3),
+
+		field.Int("cancel_limit").NonNegative().Default(0),
+
 		field.Int("account_limit").Positive().Default(3),
 
 		field.Int("withdrawal_start").Range(1, 7).Default(1),

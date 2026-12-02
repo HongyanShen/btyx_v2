@@ -18,17 +18,20 @@ func (TrafficAppeal) Mixin() []ent.Mixin {
 func (TrafficAppeal) Fields() []ent.Field {
 	return []ent.Field{
 		field.String("submission_id").Immutable(),
+		field.String("creative_work_id").Default("").Immutable(),
+		field.Int("revision").Default(0).Immutable(),
 		field.String("user_id").Immutable(),
 		field.String("explanation").Immutable(),
 		field.JSON("files", []string{}).Immutable(),
 		field.Enum("status").GoType(enum.AppealStatus("")).Default(string(enum.AppealPending)),
+		field.Time("review_due_at").Optional().Nillable().Immutable(),
 		field.String("reviewer_id").Default(""),
 		field.String("reason").Default(""),
 	}
 }
 
 func (TrafficAppeal) Indexes() []ent.Index {
-	return []ent.Index{index.Fields("submission_id", "created_at"), index.Fields("status", "created_at")}
+	return []ent.Index{index.Fields("creative_work_id", "revision", "created_at"), index.Fields("submission_id", "created_at"), index.Fields("status", "created_at")}
 }
 
 func (TrafficAppeal) Annotations() []schema.Annotation {

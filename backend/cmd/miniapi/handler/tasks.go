@@ -17,9 +17,9 @@ func (handler *Handler) todayAvailability(ctx *gin.Context) (task.TodayAvailabil
 	return handler.services.UserTodayAvailability(ctx.Request.Context(), httpapi.CurrentUser(ctx))
 }
 
-func (handler *Handler) claimTask(ctx *gin.Context) (task.AssignmentDTO, error) {
-	return handler.services.ClaimToday(
-		ctx.Request.Context(), httpapi.CurrentUser(ctx), ctx.GetHeader("Idempotency-Key"),
+func (handler *Handler) claimTask(ctx *gin.Context, input task.ClaimInput) (task.AssignmentDTO, error) {
+	return handler.services.ClaimTodayAccounts(
+		ctx.Request.Context(), httpapi.CurrentUser(ctx), ctx.GetHeader("Idempotency-Key"), input,
 	)
 }
 

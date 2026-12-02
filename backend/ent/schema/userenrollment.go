@@ -20,6 +20,9 @@ func (UserEnrollment) Mixin() []ent.Mixin {
 
 func (UserEnrollment) Fields() []ent.Field {
 	return []ent.Field{
+		field.JSON("platform_accounts", map[enum.Platform][]string{}).Optional(),
+		field.Bool("account_selection_required").Default(false),
+
 		field.String("user_id").Immutable(),
 		field.Bool("is_current").Default(true),
 		field.String("applicant_nickname").MaxRuneLen(32).Default("").Immutable(),

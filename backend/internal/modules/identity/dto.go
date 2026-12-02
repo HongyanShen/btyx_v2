@@ -76,6 +76,7 @@ type UserDTO struct {
 	IdentityVerified             bool                       `json:"identity_verified"`
 	IdentityDocument             *VerifiedIdentityDTO       `json:"identity_document"`
 	IdentityResubmissionRequired bool                       `json:"identity_resubmission_required"`
+	PlatformAccounts             map[enum.Platform][]string `json:"platform_accounts,omitempty"`
 	EnrollmentID                 string                     `json:"enrollment_id,omitempty"`
 	EnrollmentDocument           *VerifiedIdentityDTO       `json:"enrollment_document,omitempty"`
 	EnrollmentUpdatedAt          *time.Time                 `json:"enrollment_updated_at"`

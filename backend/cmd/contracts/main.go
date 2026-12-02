@@ -153,6 +153,7 @@ func writeModels() {
 		"VerifiedIdentity":          reflect.TypeOf(identity.VerifiedIdentityDTO{}),
 		"TaskInput":                 reflect.TypeOf(task.TaskInput{}),
 		"TaskVersion":               reflect.TypeOf(task.VersionDTO{}),
+		"PublishingOption":          reflect.TypeOf(task.PublishingOption{}),
 		"MarketingSettings":         reflect.TypeOf(task.MarketingSettingsDTO{}),
 		"MarketingSettingsInput":    reflect.TypeOf(task.MarketingSettingsInput{}),
 		"MarketingPriceChange":      reflect.TypeOf(task.MarketingPriceChange{}),
@@ -275,6 +276,11 @@ func typeScriptType(value reflect.Type, names map[reflect.Type]string) string {
 		return "boolean"
 	case reflect.Int, reflect.Int32, reflect.Int64:
 		return "number"
+	case reflect.Map:
+		if value.Key().Kind() != reflect.String {
+			panic("unsupported DTO map key: " + value.String())
+		}
+		return "Partial<Record<" + typeScriptType(value.Key(), names) + ", " + typeScriptType(value.Elem(), names) + ">>"
 	case reflect.Slice:
 		return typeScriptType(value.Elem(), names) + "[]"
 	default:

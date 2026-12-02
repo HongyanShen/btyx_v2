@@ -146,8 +146,14 @@ async function verifyPageWatermark(surface, operator) {
   const tile = /base64,([^")]+)/.exec(style.image);
   assert.ok(tile, "缺少页面水印");
   const markup = Buffer.from(tile[1], "base64").toString("utf8");
-  assert.ok(markup.includes("白兔严选"));
-  if (operator) assert.ok(markup.includes(operator));
+  const labels = await surface.evaluate((_, svg) => {
+    const tile = new DOMParser().parseFromString(svg, "image/svg+xml");
+    return Array.from(
+      tile.querySelectorAll("text"),
+      (node) => node.textContent,
+    );
+  }, markup);
+  assert.deepEqual(labels, [operator]);
 }
 
 async function verifyVideoWatermark() {
@@ -224,7 +230,7 @@ async function poolVideoPreview() {
 try {
   await page.goto(`${base}/tasks`);
   await page.getByRole("heading", { name: "欢迎回来" }).waitFor();
-  await verifyPageWatermark(page.locator("body"), "");
+  await verifyPageWatermark(page.locator("body"), null);
   assert.equal(
     await page.getByRole("button", { name: "上传营销内容" }).count(),
     0,
@@ -241,10 +247,12 @@ try {
   );
   await page.getByRole("button", { name: "进入运营后台" }).click();
   await invalidLogin;
+  await verifyPageWatermark(page.locator("body"), null);
   await page.locator("#login-form [role=alert]").waitFor();
   assert.equal(await page.locator("#password").inputValue(), "");
   await login(username, password);
   await page.getByRole("heading", { name: tasks, exact: true }).waitFor();
+  await verifyPageWatermark(page.locator("body"), username);
   await page.locator(".marketing-content-row").first().waitFor();
 
   const marketingGroup = page.locator(".sidebar details").filter({
@@ -325,8 +333,7 @@ try {
     await enrollment
       .locator("#admin-workspace.htmx-settling")
       .waitFor({ state: "hidden" });
-    await tagFilter.fill("");
-    await tagFilter.press("Tab");
+    await enrollment.getByRole("link", { name: "清除标签筛选" }).click();
     await enrollment
       .getByRole("button", { name: "报名回归用户", exact: true })
       .waitFor();
@@ -440,7 +447,8 @@ try {
   assert.equal(await dispatchSwitch.isChecked(), !wasOnline);
   await page.keyboard.press("Space");
   await marketingPolicyForm.getByLabel("每个平台单价（元）").fill("8.15");
-  const dailyLimit = marketingPolicyForm.getByLabel("每人每天可领（条）");
+  const dailyLimit =
+    marketingPolicyForm.getByLabel("每个发布账号每天可领（条）");
   await dailyLimit.fill("0");
   await marketingPolicyForm
     .getByRole("button", { name: "保存营销设置" })
@@ -451,7 +459,7 @@ try {
         input.validity.rangeUnderflow && input === document.activeElement,
     ),
   );
-  await marketingPolicyForm.getByLabel("每人每天可领（条）").fill("2");
+  await marketingPolicyForm.getByLabel("每个发布账号每天可领（条）").fill("2");
   const write = page.waitForResponse(
     (response) =>
       new URL(response.url()).pathname === "/distribution/settings/marketing" &&
@@ -502,10 +510,15 @@ try {
     await visit(menu, title);
     await expectNoOverflow();
   }
+  await visit("分发结算", "营销分发 · 分发结算");
+  await page.getByRole("link", { name: "导出劳务报表" }).first().click();
+  const laborPreview = page.getByRole("dialog", { name: "导出劳务报表" });
+  await laborPreview.getByRole("link", { name: "下载 Excel" }).waitFor();
+  await laborPreview.getByRole("button", { name: "关闭" }).click();
   await visit("财务劳务报表", "每周应付劳务报表");
   const [laborDownload] = await Promise.all([
     page.waitForEvent("download"),
-    page.getByRole("link", { name: "导出 Excel" }).click(),
+    page.getByRole("link", { name: "下载 Excel" }).click(),
   ]);
   assert.match(laborDownload.suggestedFilename(), /每周应付劳务报表.*\.xlsx$/u);
   const laborWorkbook = await fs.readFile(await laborDownload.path());
@@ -1012,9 +1025,34 @@ try {
   const dispatch = page.getByRole("dialog", {
     name: `手动指派 · ${assignTitle}`,
   });
-  await dispatch
-    .getByRole("combobox")
-    .selectOption({ label: "指派验收分发员" });
+  await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        new URL(response.url()).searchParams.has("user_id") &&
+        response.status() === 200,
+    ),
+    dispatch
+      .getByLabel("选择已通过报名并同意协议的分发员")
+      .selectOption({ label: "指派验收分发员" }),
+  ]);
+  await dispatch.locator("select[name='account_dy']").waitFor();
+  assert.equal(
+    await dispatch.locator("select[name='account_dy'] option").count(),
+    3,
+  );
+  assert.equal(
+    await dispatch.locator("form").evaluate((form) => form.checkValidity()),
+    false,
+  );
+  for (const account of await dispatch
+    .locator("#admin-assign-accounts select")
+    .all()) {
+    const available = await account
+      .locator("option:not([disabled])")
+      .nth(1)
+      .getAttribute("value");
+    await account.selectOption(available);
+  }
   const dispatchForm = dispatch.locator("form");
   assert.equal(
     await dispatchForm.evaluate((form) => form.checkValidity()),

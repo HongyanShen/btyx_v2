@@ -72,6 +72,10 @@ func (s *Service) Submit(ctx context.Context, uid, id string, in SubmitInput) er
 			return app.Conflict("作品状态已变化，请刷新")
 		}
 
+		if err := ensureNoPendingAppeal(ctx, tx, w.ID); err != nil {
+			return err
+		}
+
 		if !s.Now().Before(t.EndsAt) {
 			return app.Conflict("投稿已截止")
 		}

@@ -14,7 +14,7 @@
     <view class="catalog-description">{{item.requirements}}</view>
     <view class="catalog-footer">
       <text class="catalog-meta">{{item.workLabel ? item.workLabel + ' · ' : ''}}发{{item.platformNames}} · 截止 {{item.deadline}}</text>
-      <text class="catalog-action {{!item.workId && (creativeBlocked || used >= limit) ? 'catalog-action-muted' : ''}}">{{item.workId ? item.workButton : creativeBlocked ? '今天已领分发任务' : used >= limit ? '今日已领满' : '领取任务'}}</text>
+      <text class="catalog-action {{!item.workId && ((item.claim_limit && item.claimed >= item.claim_limit) || creativeBlocked || used >= limit) ? 'catalog-action-muted' : ''}}">{{item.workId ? item.workButton : item.claim_limit && item.claimed >= item.claim_limit ? '已领满（' + item.claim_limit + ' 人）' : creativeBlocked ? '今天已领分发任务' : used >= limit ? '今日已领满' : '领取任务'}}</text>
     </view>
   </navigator>
 </template>

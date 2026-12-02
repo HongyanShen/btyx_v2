@@ -1,3 +1,4 @@
+@import "../actions.wxss";
 @import "../../../styles/creative-card.wxss";
 @import "./brief.wxss";
 @import "../catalog-header.wxss";

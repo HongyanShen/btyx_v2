@@ -25,6 +25,10 @@ type TrafficAppeal struct {
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
 	// SubmissionID holds the value of the "submission_id" field.
 	SubmissionID string `json:"submission_id,omitempty"`
+	// CreativeWorkID holds the value of the "creative_work_id" field.
+	CreativeWorkID string `json:"creative_work_id,omitempty"`
+	// Revision holds the value of the "revision" field.
+	Revision int `json:"revision,omitempty"`
 	// UserID holds the value of the "user_id" field.
 	UserID string `json:"user_id,omitempty"`
 	// Explanation holds the value of the "explanation" field.
@@ -33,6 +37,8 @@ type TrafficAppeal struct {
 	Files []string `json:"files,omitempty"`
 	// Status holds the value of the "status" field.
 	Status enum.AppealStatus `json:"status,omitempty"`
+	// ReviewDueAt holds the value of the "review_due_at" field.
+	ReviewDueAt *time.Time `json:"review_due_at,omitempty"`
 	// ReviewerID holds the value of the "reviewer_id" field.
 	ReviewerID string `json:"reviewer_id,omitempty"`
 	// Reason holds the value of the "reason" field.
@@ -47,9 +53,11 @@ func (*TrafficAppeal) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case trafficappeal.FieldFiles:
 			values[i] = new([]byte)
-		case trafficappeal.FieldID, trafficappeal.FieldSubmissionID, trafficappeal.FieldUserID, trafficappeal.FieldExplanation, trafficappeal.FieldStatus, trafficappeal.FieldReviewerID, trafficappeal.FieldReason:
+		case trafficappeal.FieldRevision:
+			values[i] = new(sql.NullInt64)
+		case trafficappeal.FieldID, trafficappeal.FieldSubmissionID, trafficappeal.FieldCreativeWorkID, trafficappeal.FieldUserID, trafficappeal.FieldExplanation, trafficappeal.FieldStatus, trafficappeal.FieldReviewerID, trafficappeal.FieldReason:
 			values[i] = new(sql.NullString)
-		case trafficappeal.FieldCreatedAt, trafficappeal.FieldUpdatedAt:
+		case trafficappeal.FieldCreatedAt, trafficappeal.FieldUpdatedAt, trafficappeal.FieldReviewDueAt:
 			values[i] = new(sql.NullTime)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -90,6 +98,18 @@ func (_m *TrafficAppeal) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.SubmissionID = value.String
 			}
+		case trafficappeal.FieldCreativeWorkID:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field creative_work_id", values[i])
+			} else if value.Valid {
+				_m.CreativeWorkID = value.String
+			}
+		case trafficappeal.FieldRevision:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field revision", values[i])
+			} else if value.Valid {
+				_m.Revision = int(value.Int64)
+			}
 		case trafficappeal.FieldUserID:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field user_id", values[i])
@@ -115,6 +135,13 @@ func (_m *TrafficAppeal) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field status", values[i])
 			} else if value.Valid {
 				_m.Status = enum.AppealStatus(value.String)
+			}
+		case trafficappeal.FieldReviewDueAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field review_due_at", values[i])
+			} else if value.Valid {
+				_m.ReviewDueAt = new(time.Time)
+				*_m.ReviewDueAt = value.Time
 			}
 		case trafficappeal.FieldReviewerID:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -173,6 +200,12 @@ func (_m *TrafficAppeal) String() string {
 	builder.WriteString("submission_id=")
 	builder.WriteString(_m.SubmissionID)
 	builder.WriteString(", ")
+	builder.WriteString("creative_work_id=")
+	builder.WriteString(_m.CreativeWorkID)
+	builder.WriteString(", ")
+	builder.WriteString("revision=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Revision))
+	builder.WriteString(", ")
 	builder.WriteString("user_id=")
 	builder.WriteString(_m.UserID)
 	builder.WriteString(", ")
@@ -184,6 +217,11 @@ func (_m *TrafficAppeal) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("status=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Status))
+	builder.WriteString(", ")
+	if v := _m.ReviewDueAt; v != nil {
+		builder.WriteString("review_due_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
 	builder.WriteString(", ")
 	builder.WriteString("reviewer_id=")
 	builder.WriteString(_m.ReviewerID)

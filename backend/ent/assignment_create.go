@@ -91,6 +91,18 @@ func (_c *AssignmentCreate) SetPriceFen(v decimal.Decimal) *AssignmentCreate {
 	return _c
 }
 
+// SetPublishingAccounts sets the "publishing_accounts" field.
+func (_c *AssignmentCreate) SetPublishingAccounts(v map[enum.Platform]string) *AssignmentCreate {
+	_c.mutation.SetPublishingAccounts(v)
+	return _c
+}
+
+// SetPublishingHandles sets the "publishing_handles" field.
+func (_c *AssignmentCreate) SetPublishingHandles(v map[enum.Platform]string) *AssignmentCreate {
+	_c.mutation.SetPublishingHandles(v)
+	return _c
+}
+
 // SetPlatforms sets the "platforms" field.
 func (_c *AssignmentCreate) SetPlatforms(v []enum.Platform) *AssignmentCreate {
 	_c.mutation.SetPlatforms(v)
@@ -401,6 +413,14 @@ func (_c *AssignmentCreate) createSpec() (*Assignment, *sqlgraph.CreateSpec) {
 		_spec.SetField(assignment.FieldPriceFen, field.TypeOther, value)
 		_node.PriceFen = value
 	}
+	if value, ok := _c.mutation.PublishingAccounts(); ok {
+		_spec.SetField(assignment.FieldPublishingAccounts, field.TypeJSON, value)
+		_node.PublishingAccounts = value
+	}
+	if value, ok := _c.mutation.PublishingHandles(); ok {
+		_spec.SetField(assignment.FieldPublishingHandles, field.TypeJSON, value)
+		_node.PublishingHandles = value
+	}
 	if value, ok := _c.mutation.Platforms(); ok {
 		_spec.SetField(assignment.FieldPlatforms, field.TypeJSON, value)
 		_node.Platforms = value
@@ -570,6 +590,42 @@ func (u *AssignmentUpsert) SetPriceFen(v decimal.Decimal) *AssignmentUpsert {
 // UpdatePriceFen sets the "price_fen" field to the value that was provided on create.
 func (u *AssignmentUpsert) UpdatePriceFen() *AssignmentUpsert {
 	u.SetExcluded(assignment.FieldPriceFen)
+	return u
+}
+
+// SetPublishingAccounts sets the "publishing_accounts" field.
+func (u *AssignmentUpsert) SetPublishingAccounts(v map[enum.Platform]string) *AssignmentUpsert {
+	u.Set(assignment.FieldPublishingAccounts, v)
+	return u
+}
+
+// UpdatePublishingAccounts sets the "publishing_accounts" field to the value that was provided on create.
+func (u *AssignmentUpsert) UpdatePublishingAccounts() *AssignmentUpsert {
+	u.SetExcluded(assignment.FieldPublishingAccounts)
+	return u
+}
+
+// ClearPublishingAccounts clears the value of the "publishing_accounts" field.
+func (u *AssignmentUpsert) ClearPublishingAccounts() *AssignmentUpsert {
+	u.SetNull(assignment.FieldPublishingAccounts)
+	return u
+}
+
+// SetPublishingHandles sets the "publishing_handles" field.
+func (u *AssignmentUpsert) SetPublishingHandles(v map[enum.Platform]string) *AssignmentUpsert {
+	u.Set(assignment.FieldPublishingHandles, v)
+	return u
+}
+
+// UpdatePublishingHandles sets the "publishing_handles" field to the value that was provided on create.
+func (u *AssignmentUpsert) UpdatePublishingHandles() *AssignmentUpsert {
+	u.SetExcluded(assignment.FieldPublishingHandles)
+	return u
+}
+
+// ClearPublishingHandles clears the value of the "publishing_handles" field.
+func (u *AssignmentUpsert) ClearPublishingHandles() *AssignmentUpsert {
+	u.SetNull(assignment.FieldPublishingHandles)
 	return u
 }
 
@@ -879,6 +935,48 @@ func (u *AssignmentUpsertOne) SetPriceFen(v decimal.Decimal) *AssignmentUpsertOn
 func (u *AssignmentUpsertOne) UpdatePriceFen() *AssignmentUpsertOne {
 	return u.Update(func(s *AssignmentUpsert) {
 		s.UpdatePriceFen()
+	})
+}
+
+// SetPublishingAccounts sets the "publishing_accounts" field.
+func (u *AssignmentUpsertOne) SetPublishingAccounts(v map[enum.Platform]string) *AssignmentUpsertOne {
+	return u.Update(func(s *AssignmentUpsert) {
+		s.SetPublishingAccounts(v)
+	})
+}
+
+// UpdatePublishingAccounts sets the "publishing_accounts" field to the value that was provided on create.
+func (u *AssignmentUpsertOne) UpdatePublishingAccounts() *AssignmentUpsertOne {
+	return u.Update(func(s *AssignmentUpsert) {
+		s.UpdatePublishingAccounts()
+	})
+}
+
+// ClearPublishingAccounts clears the value of the "publishing_accounts" field.
+func (u *AssignmentUpsertOne) ClearPublishingAccounts() *AssignmentUpsertOne {
+	return u.Update(func(s *AssignmentUpsert) {
+		s.ClearPublishingAccounts()
+	})
+}
+
+// SetPublishingHandles sets the "publishing_handles" field.
+func (u *AssignmentUpsertOne) SetPublishingHandles(v map[enum.Platform]string) *AssignmentUpsertOne {
+	return u.Update(func(s *AssignmentUpsert) {
+		s.SetPublishingHandles(v)
+	})
+}
+
+// UpdatePublishingHandles sets the "publishing_handles" field to the value that was provided on create.
+func (u *AssignmentUpsertOne) UpdatePublishingHandles() *AssignmentUpsertOne {
+	return u.Update(func(s *AssignmentUpsert) {
+		s.UpdatePublishingHandles()
+	})
+}
+
+// ClearPublishingHandles clears the value of the "publishing_handles" field.
+func (u *AssignmentUpsertOne) ClearPublishingHandles() *AssignmentUpsertOne {
+	return u.Update(func(s *AssignmentUpsert) {
+		s.ClearPublishingHandles()
 	})
 }
 
@@ -1384,6 +1482,48 @@ func (u *AssignmentUpsertBulk) SetPriceFen(v decimal.Decimal) *AssignmentUpsertB
 func (u *AssignmentUpsertBulk) UpdatePriceFen() *AssignmentUpsertBulk {
 	return u.Update(func(s *AssignmentUpsert) {
 		s.UpdatePriceFen()
+	})
+}
+
+// SetPublishingAccounts sets the "publishing_accounts" field.
+func (u *AssignmentUpsertBulk) SetPublishingAccounts(v map[enum.Platform]string) *AssignmentUpsertBulk {
+	return u.Update(func(s *AssignmentUpsert) {
+		s.SetPublishingAccounts(v)
+	})
+}
+
+// UpdatePublishingAccounts sets the "publishing_accounts" field to the value that was provided on create.
+func (u *AssignmentUpsertBulk) UpdatePublishingAccounts() *AssignmentUpsertBulk {
+	return u.Update(func(s *AssignmentUpsert) {
+		s.UpdatePublishingAccounts()
+	})
+}
+
+// ClearPublishingAccounts clears the value of the "publishing_accounts" field.
+func (u *AssignmentUpsertBulk) ClearPublishingAccounts() *AssignmentUpsertBulk {
+	return u.Update(func(s *AssignmentUpsert) {
+		s.ClearPublishingAccounts()
+	})
+}
+
+// SetPublishingHandles sets the "publishing_handles" field.
+func (u *AssignmentUpsertBulk) SetPublishingHandles(v map[enum.Platform]string) *AssignmentUpsertBulk {
+	return u.Update(func(s *AssignmentUpsert) {
+		s.SetPublishingHandles(v)
+	})
+}
+
+// UpdatePublishingHandles sets the "publishing_handles" field to the value that was provided on create.
+func (u *AssignmentUpsertBulk) UpdatePublishingHandles() *AssignmentUpsertBulk {
+	return u.Update(func(s *AssignmentUpsert) {
+		s.UpdatePublishingHandles()
+	})
+}
+
+// ClearPublishingHandles clears the value of the "publishing_handles" field.
+func (u *AssignmentUpsertBulk) ClearPublishingHandles() *AssignmentUpsertBulk {
+	return u.Update(func(s *AssignmentUpsert) {
+		s.ClearPublishingHandles()
 	})
 }
 

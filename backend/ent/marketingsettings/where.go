@@ -126,6 +126,21 @@ func PayBoth(v bool) predicate.MarketingSettings {
 	return predicate.MarketingSettings(sql.FieldEQ(FieldPayBoth, v))
 }
 
+// Announcement applies equality check predicate on the "announcement" field. It's identical to AnnouncementEQ.
+func Announcement(v string) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldEQ(FieldAnnouncement, v))
+}
+
+// AppealDays applies equality check predicate on the "appeal_days" field. It's identical to AppealDaysEQ.
+func AppealDays(v int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldEQ(FieldAppealDays, v))
+}
+
+// CancelLimit applies equality check predicate on the "cancel_limit" field. It's identical to CancelLimitEQ.
+func CancelLimit(v int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldEQ(FieldCancelLimit, v))
+}
+
 // AccountLimit applies equality check predicate on the "account_limit" field. It's identical to AccountLimitEQ.
 func AccountLimit(v int) predicate.MarketingSettings {
 	return predicate.MarketingSettings(sql.FieldEQ(FieldAccountLimit, v))
@@ -574,6 +589,151 @@ func PayBothEQ(v bool) predicate.MarketingSettings {
 // PayBothNEQ applies the NEQ predicate on the "pay_both" field.
 func PayBothNEQ(v bool) predicate.MarketingSettings {
 	return predicate.MarketingSettings(sql.FieldNEQ(FieldPayBoth, v))
+}
+
+// AnnouncementEQ applies the EQ predicate on the "announcement" field.
+func AnnouncementEQ(v string) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldEQ(FieldAnnouncement, v))
+}
+
+// AnnouncementNEQ applies the NEQ predicate on the "announcement" field.
+func AnnouncementNEQ(v string) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldNEQ(FieldAnnouncement, v))
+}
+
+// AnnouncementIn applies the In predicate on the "announcement" field.
+func AnnouncementIn(vs ...string) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldIn(FieldAnnouncement, vs...))
+}
+
+// AnnouncementNotIn applies the NotIn predicate on the "announcement" field.
+func AnnouncementNotIn(vs ...string) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldNotIn(FieldAnnouncement, vs...))
+}
+
+// AnnouncementGT applies the GT predicate on the "announcement" field.
+func AnnouncementGT(v string) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldGT(FieldAnnouncement, v))
+}
+
+// AnnouncementGTE applies the GTE predicate on the "announcement" field.
+func AnnouncementGTE(v string) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldGTE(FieldAnnouncement, v))
+}
+
+// AnnouncementLT applies the LT predicate on the "announcement" field.
+func AnnouncementLT(v string) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldLT(FieldAnnouncement, v))
+}
+
+// AnnouncementLTE applies the LTE predicate on the "announcement" field.
+func AnnouncementLTE(v string) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldLTE(FieldAnnouncement, v))
+}
+
+// AnnouncementContains applies the Contains predicate on the "announcement" field.
+func AnnouncementContains(v string) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldContains(FieldAnnouncement, v))
+}
+
+// AnnouncementHasPrefix applies the HasPrefix predicate on the "announcement" field.
+func AnnouncementHasPrefix(v string) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldHasPrefix(FieldAnnouncement, v))
+}
+
+// AnnouncementHasSuffix applies the HasSuffix predicate on the "announcement" field.
+func AnnouncementHasSuffix(v string) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldHasSuffix(FieldAnnouncement, v))
+}
+
+// AnnouncementEqualFold applies the EqualFold predicate on the "announcement" field.
+func AnnouncementEqualFold(v string) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldEqualFold(FieldAnnouncement, v))
+}
+
+// AnnouncementContainsFold applies the ContainsFold predicate on the "announcement" field.
+func AnnouncementContainsFold(v string) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldContainsFold(FieldAnnouncement, v))
+}
+
+// AppealDaysEQ applies the EQ predicate on the "appeal_days" field.
+func AppealDaysEQ(v int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldEQ(FieldAppealDays, v))
+}
+
+// AppealDaysNEQ applies the NEQ predicate on the "appeal_days" field.
+func AppealDaysNEQ(v int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldNEQ(FieldAppealDays, v))
+}
+
+// AppealDaysIn applies the In predicate on the "appeal_days" field.
+func AppealDaysIn(vs ...int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldIn(FieldAppealDays, vs...))
+}
+
+// AppealDaysNotIn applies the NotIn predicate on the "appeal_days" field.
+func AppealDaysNotIn(vs ...int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldNotIn(FieldAppealDays, vs...))
+}
+
+// AppealDaysGT applies the GT predicate on the "appeal_days" field.
+func AppealDaysGT(v int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldGT(FieldAppealDays, v))
+}
+
+// AppealDaysGTE applies the GTE predicate on the "appeal_days" field.
+func AppealDaysGTE(v int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldGTE(FieldAppealDays, v))
+}
+
+// AppealDaysLT applies the LT predicate on the "appeal_days" field.
+func AppealDaysLT(v int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldLT(FieldAppealDays, v))
+}
+
+// AppealDaysLTE applies the LTE predicate on the "appeal_days" field.
+func AppealDaysLTE(v int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldLTE(FieldAppealDays, v))
+}
+
+// CancelLimitEQ applies the EQ predicate on the "cancel_limit" field.
+func CancelLimitEQ(v int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldEQ(FieldCancelLimit, v))
+}
+
+// CancelLimitNEQ applies the NEQ predicate on the "cancel_limit" field.
+func CancelLimitNEQ(v int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldNEQ(FieldCancelLimit, v))
+}
+
+// CancelLimitIn applies the In predicate on the "cancel_limit" field.
+func CancelLimitIn(vs ...int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldIn(FieldCancelLimit, vs...))
+}
+
+// CancelLimitNotIn applies the NotIn predicate on the "cancel_limit" field.
+func CancelLimitNotIn(vs ...int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldNotIn(FieldCancelLimit, vs...))
+}
+
+// CancelLimitGT applies the GT predicate on the "cancel_limit" field.
+func CancelLimitGT(v int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldGT(FieldCancelLimit, v))
+}
+
+// CancelLimitGTE applies the GTE predicate on the "cancel_limit" field.
+func CancelLimitGTE(v int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldGTE(FieldCancelLimit, v))
+}
+
+// CancelLimitLT applies the LT predicate on the "cancel_limit" field.
+func CancelLimitLT(v int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldLT(FieldCancelLimit, v))
+}
+
+// CancelLimitLTE applies the LTE predicate on the "cancel_limit" field.
+func CancelLimitLTE(v int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldLTE(FieldCancelLimit, v))
 }
 
 // AccountLimitEQ applies the EQ predicate on the "account_limit" field.

@@ -1,18 +1,26 @@
 <view class="page">
   <view wx:if="{{loading}}">正在加载账号…</view>
   <view wx:if="{{error}}" class="error">{{error}} <text bindtap="load">刷新</text></view>
-  <view wx:if="{{limit}}" class="card">
-    <view>每个平台最多可绑定 {{limit}} 个分发账号</view>
-    <view wx:for="{{accounts}}" wx:key="id" class="account-row">
-      <view>{{item.platformName}} · {{item.nickname}}<view class="muted">{{item.handle}}</view></view>
-      <button size="mini" disabled="{{busy}}" data-id="{{item.id}}" data-name="{{item.nickname}}" bindtap="remove">解绑</button>
+  <block wx:if="{{limit}}">
+    <view class="card">
+      <view>今日剩余名额 · 抖音 {{remainingByPlatform[0]}} 条 · 小红书 {{remainingByPlatform[1]}} 条</view>
+      <view>可用账号 · 抖音 {{counts[0]}} 个 · 小红书 {{counts[1]}} 个</view>
+      <text class="muted">每个平台最多可绑定 {{limit}} 个分发账号</text>
     </view>
-    <view wx:if="{{!accounts.length}}" class="muted">还没有绑定分发账号</view>
-  </view>
-  <view wx:if="{{limit}}" class="card">
-    <picker range="{{platforms}}" value="{{platformIndex}}" disabled="{{busy}}" bindchange="select"><view>发布平台　{{platforms[platformIndex]}} ›</view></picker>
-    <textarea placeholder="填写账号 ID，或粘贴主页分享文案、链接" value="{{value}}" maxlength="4096" bindinput="input" disabled="{{busy}}"/>
-    <button loading="{{busy}}" disabled="{{busy || !value}}" bindtap="bind">核验并绑定账号</button>
-  </view>
+    <view class="card">
+      <view class="account-tabs"><button wx:for="{{platforms}}" wx:key="*this" data-index="{{index}}" disabled="{{busy}}" class="{{platformIndex === index ? 'selected' : ''}}" bindtap="select">{{item}}号</button></view>
+      <view wx:for="{{groups[platformIndex]}}" wx:key="id" class="account-row">
+        <view>{{item.nickname}}<view class="muted">{{item.handle}} · {{item.status === 'approved' ? '已通过' : item.status === 'pending' ? '等运营审核' : '未通过'}}</view>
+        <text wx:if="{{item.status === 'approved'}}" class="muted">今日已领 {{item.today_used}} 条</text><text wx:if="{{item.reason}}" class="muted">{{item.reason}}</text></view>
+        <button wx:if="{{item.status !== 'pending'}}" size="mini" disabled="{{busy}}" data-id="{{item.id}}" data-name="{{item.nickname}}" class="{{item.remove_reason ? 'remove-blocked' : ''}}" data-reason="{{item.remove_reason}}" bindtap="remove">删除</button>
+      </view>
+      <view wx:if="{{!groups[platformIndex].length}}" class="muted">还没有绑定{{platforms[platformIndex]}}号</view>
+      <block wx:if="{{groups[platformIndex].length < limit}}">
+        <button wx:if="{{!adding}}" class="add-account" bindtap="showForm">＋ 添加{{platforms[platformIndex]}}号</button>
+        <block wx:else><textarea placeholder="填写账号 ID，或粘贴主页分享文案、链接" value="{{value}}" maxlength="4096" bindinput="input" disabled="{{busy}}" />
+          <button loading="{{busy}}" disabled="{{busy || !value}}" bindtap="bind">核验并绑定账号</button></block>
+      </block>
+    </view>
+  </block>
 </view>
 <page-watermark id="page-watermark" />

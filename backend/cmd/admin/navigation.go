@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"baituber.cn/yanxuan/v2/ent/creativework"
+	"baituber.cn/yanxuan/v2/ent/distributionaccount"
 	"baituber.cn/yanxuan/v2/ent/feedback"
 	"baituber.cn/yanxuan/v2/ent/submission"
 	"baituber.cn/yanxuan/v2/ent/userenrollment"
@@ -84,6 +85,8 @@ func (admin *admin) pendingCounts(ctx *gin.Context, groups []navigationGroup) (m
 			switch entry.Path {
 			case creativeWorksRoute.Path:
 				count, err = admin.services.Client.CreativeWork.Query().Where(creativework.StatusEQ(enum.CreativePending)).Count(request)
+			case distributorsRoute.Path:
+				count, err = admin.services.Client.DistributionAccount.Query().Where(distributionaccount.ReviewStatusEQ(enum.EnrollmentPending), distributionaccount.EnrollmentIDEQ("")).Count(request)
 			case enrollmentsRoute.Path:
 				count, err = admin.services.Client.UserEnrollment.Query().Where(userenrollment.StatusEQ(enum.EnrollmentPending)).Count(request)
 			case reviewsRoute.Path:

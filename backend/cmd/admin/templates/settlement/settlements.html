@@ -17,6 +17,7 @@
     <button class="server-button settlement-refresh" type="submit" name="month" value="{{.Month}}"><span>刷新</span></button>
     {{if .CanSettings}}<a class="server-button" href="/distribution/settings" hx-get="/distribution/settings" hx-target="#admin-workspace" hx-push-url="true" hx-indicator="#admin-loading" hx-sync="#admin-workspace:replace">结算与提交设置</a>{{end}}
   </form>
+  <div id="labor-dialog-slot"></div>
   <div class="settlement-kpis">
     {{range .KPI}}<div><span>{{.Label}}</span><strong>{{.Value}}</strong><small>{{if .Link}}<a href="{{.Link}}">{{.Note}}</a>{{else}}{{.Note}}{{end}}</small></div>{{end}}
   </div>
@@ -25,6 +26,7 @@
   {{$week := .}}
   <section class="settlement-week">
     <h3>{{if ne .Label .Date}}{{.Label}}<span> </span>{{end}}<span class="settlement-note"><time datetime="{{.Through}}">{{.Date}}</time> 结算 · <span>{{.People}}</span> 人 ·<span> </span><span>{{.Amount}}</span></span> {{if .Badge}}<span class="settlement-badge settlement-badge-{{.Tone}}">{{.Badge}}</span>{{end}}</h3>
+    {{if and $page.CanLaborReport .Weekly}}<a class="server-button" href="/reports/labor?date={{.Start}}" hx-get="/reports/labor?date={{.Start}}" hx-target="#labor-dialog-slot" data-open-server-dialog>导出劳务报表</a>{{end}}
     {{if .NextCredit}}<p class="settlement-note">下批 {{.NextCredit}} 开放入账（北京时间）</p>{{end}}
     {{if and .Due .Groups}}<p class="settlement-playback">播放数据：已交齐 <strong>{{.Done}}</strong> 人 · 没交齐<span> </span><strong{{if .Waiting}} class="settlement-warning"{{end}}>{{.Waiting}}</strong><span> </span><span>人</span>{{if .Waiting}}<span>（</span><span>{{.WaitingLabel}}</span>）{{end}}</p>{{end}}
     {{if .Projects}}<p class="settlement-note settlement-projects">按项目：{{.Projects}}</p>{{end}}

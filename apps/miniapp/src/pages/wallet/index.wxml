@@ -7,6 +7,7 @@
     <view>本月<text class="wallet-number">{{wallet ? wallet.monthEarned : '—'}}</text></view>
     <view>营销奖励<text class="wallet-number">{{wallet ? wallet.earned : '—'}}</text></view>
   </view>
+<view wx:if="{{wallet.announcement}}" class="wallet-announcement" aria-label="{{wallet.announcement}}"><text>{{wallet.announcement}}</text></view>
 </view>
 <view class="wallet-content">
   <template wx:if="{{loading}}" is="loading-card" />

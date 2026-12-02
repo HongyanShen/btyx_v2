@@ -112,7 +112,7 @@ func NewRouter(services *business.Service, payments ...*wechatpay.Gateway) *gin.
 		{
 			Method:  http.MethodPost,
 			Path:    "/tasks/claim",
-			Handler: httpx.Adapt(handler.claimTask),
+			Handler: httpx.JSON(handler.claimTask),
 		},
 		{
 			Method:  http.MethodPost,

@@ -10,6 +10,7 @@ test("收益统计使用服务端金额，收支流水保留每笔的正负方�
   const wallet = presentWallet({
     earned_fen: "900719925474099300",
     pending_fen: "750",
+    announcement: "本周五起提现",
     month_earned_fen: "2000",
     available_fen: "3750",
     min_withdrawal_fen: "10",
@@ -17,6 +18,7 @@ test("收益统计使用服务端金额，收支流水保留每笔的正负方�
   });
   assert.equal(wallet.earned, "9007199254740993.00");
   assert.equal(wallet.pending, "7.50");
+  assert.equal(wallet.announcement, "本周五起提现");
   assert.equal(wallet.monthEarned, "20.00");
   assert.equal(wallet.defaultAmount, "37.50");
   assert.equal(

@@ -29,6 +29,10 @@ const (
 	FieldVersionID = "version_id"
 	// FieldPriceFen holds the string denoting the price_fen field in the database.
 	FieldPriceFen = "price_fen"
+	// FieldPublishingAccounts holds the string denoting the publishing_accounts field in the database.
+	FieldPublishingAccounts = "publishing_accounts"
+	// FieldPublishingHandles holds the string denoting the publishing_handles field in the database.
+	FieldPublishingHandles = "publishing_handles"
 	// FieldPlatforms holds the string denoting the platforms field in the database.
 	FieldPlatforms = "platforms"
 	// FieldStatus holds the string denoting the status field in the database.
@@ -67,6 +71,8 @@ var Columns = []string{
 	FieldTaskID,
 	FieldVersionID,
 	FieldPriceFen,
+	FieldPublishingAccounts,
+	FieldPublishingHandles,
 	FieldPlatforms,
 	FieldStatus,
 	FieldSource,

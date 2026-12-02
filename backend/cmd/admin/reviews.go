@@ -1,6 +1,9 @@
 package main
 
 import (
+	"baituber.cn/yanxuan/v2/ent/trafficappeal"
+	"fmt"
+	"math"
 	"net/http"
 	"net/url"
 	"slices"
@@ -39,6 +42,7 @@ var submissionStateLabels = map[enum.SubmissionStatus]string{
 }
 
 type reviewsPage struct {
+	CanAppeals   bool
 	Rows         []reviewRow
 	Pager        pagination
 	Statuses     []contentTagChoice
@@ -51,6 +55,9 @@ type reviewsPage struct {
 }
 
 type reviewRow struct {
+	AppealID   string
+	AppealNote string
+	Overdue    bool
 	task.AssignmentDTO
 	Owner         *identity.UserDTO
 	OwnerName     string
@@ -67,12 +74,19 @@ type reviewRow struct {
 
 type reviewPlatform struct {
 	task.SubmissionDTO
+	Handle       string
 	PlatformName string
 	StatusText   string
 	Color        string
 	RevisionKey  string
 	Link         string
 	Selected     bool
+}
+
+type appealBadge struct {
+	ID      string
+	Note    string
+	Overdue bool
 }
 
 type reviewDrawer struct {
@@ -131,6 +145,7 @@ func (admin *admin) loadReviews(ctx *gin.Context) (*reviewsPage, error) {
 	}
 
 	page := &reviewsPage{
+		CanAppeals:   canViewPage(account, appealsRoute) && canCall(account, appealsRoute.Endpoint),
 		Pager:        reviewPager(number, total, status, platform),
 		Username:     account.Username,
 		CanReadLocal: canCall(account, "GET /files/:id"),
@@ -151,8 +166,47 @@ func (admin *admin) loadReviews(ctx *gin.Context) (*reviewsPage, error) {
 		})
 	}
 
+	pending := make(map[string]appealBadge)
+	if page.CanAppeals {
+		var ids []string
+		for _, record := range records {
+			for _, sub := range record.Submissions {
+				ids = append(ids, sub.ID)
+			}
+		}
+
+		if len(ids) > 0 {
+			rows, err := admin.services.Client.TrafficAppeal.Query().Where(trafficappeal.SubmissionIDIn(ids...), trafficappeal.StatusEQ(enum.AppealPending)).All(request)
+			if err != nil {
+				return nil, err
+			}
+
+			for _, row := range rows {
+				badge := appealBadge{ID: row.ID}
+				if row.ReviewDueAt != nil {
+					remaining := row.ReviewDueAt.Sub(admin.services.Now())
+					badge.Overdue = remaining <= 0
+					badge.Note = fmt.Sprintf("还剩 %d 天", int(math.Ceil(remaining.Hours()/24)))
+					if badge.Overdue {
+						badge.Note = "已超时"
+					}
+				}
+
+				pending[row.SubmissionID] = badge
+			}
+		}
+	}
+
 	for _, assignment := range records {
-		page.Rows = append(page.Rows, makeReviewRow(assignment, users[assignment.UserID], account))
+		row := makeReviewRow(assignment, users[assignment.UserID], account)
+		for _, result := range row.Results {
+			if badge, ok := pending[result.ID]; ok {
+				row.AppealID, row.AppealNote, row.Overdue = badge.ID, badge.Note, badge.Overdue
+				break
+			}
+		}
+
+		page.Rows = append(page.Rows, row)
 	}
 
 	if err := admin.loadReviewOverlay(ctx, page, account); err != nil {
@@ -198,6 +252,7 @@ func makeReviewRow(assignment task.AssignmentDTO, user *identity.UserDTO, accoun
 	var latest time.Time
 	for _, item := range assignment.Submissions {
 		result := reviewSubmissionView(item)
+		result.Handle = assignment.PublishingHandles[item.Platform]
 		row.Results = append(row.Results, result)
 		row.Uniform = row.Uniform && item.Status == assignment.Submissions[0].Status && item.Settled == assignment.Submissions[0].Settled && item.Reason == assignment.Submissions[0].Reason
 		row.CanReview = row.CanReview || item.Status == enum.SubmissionPending

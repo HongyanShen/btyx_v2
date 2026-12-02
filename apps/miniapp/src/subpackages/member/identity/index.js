@@ -303,6 +303,7 @@ Page({
     const ageError = keepNumber ? "" : identityAgeError(identity);
     if (ageError) {
       this.setData({ ageError });
+      wx.showModal?.({ title: "实名年龄要求", content: ageError, showCancel: false });
       return;
     }
 
@@ -340,6 +341,7 @@ Page({
         editingIdentity: false,
       });
     } catch (error) {
+      if (error.message.includes("该身份证已")) wx.showModal?.({ title: "无法认证", content: error.message + "。如需核对，请联系客服。", showCancel: false });
       this.setData({
         verificationResult: { status: "failed", message: error.message },
       });

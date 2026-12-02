@@ -9,6 +9,7 @@ import (
 
 	"baituber.cn/yanxuan/v2/ent"
 	"baituber.cn/yanxuan/v2/ent/assignment"
+	"baituber.cn/yanxuan/v2/ent/distributionaccount"
 	"baituber.cn/yanxuan/v2/ent/submission"
 	"baituber.cn/yanxuan/v2/ent/task"
 	"baituber.cn/yanxuan/v2/ent/user"
@@ -17,14 +18,18 @@ import (
 )
 
 func (s *Service) Claim(ctx context.Context, userID, taskID, key string) (AssignmentDTO, error) {
-	return s.assign(ctx, userID, userID, taskID, key, enum.SourceClaim)
+	return s.assign(ctx, userID, userID, taskID, key, enum.SourceClaim, nil)
 }
 
 func (s *Service) Assign(ctx context.Context, actorID, userID, taskID, key string) (AssignmentDTO, error) {
-	return s.assign(ctx, actorID, userID, taskID, key, enum.SourceAssigned)
+	return s.assign(ctx, actorID, userID, taskID, key, enum.SourceAssigned, nil)
 }
 
-func (s *Service) assign(ctx context.Context, actorID, userID, taskID, key string, source enum.AssignmentSource) (AssignmentDTO, error) {
+func (s *Service) AssignAccounts(ctx context.Context, actorID, userID, taskID, key string, choices map[enum.Platform]string) (AssignmentDTO, error) {
+	return s.assign(ctx, actorID, userID, taskID, key, enum.SourceAssigned, choices)
+}
+
+func (s *Service) assign(ctx context.Context, actorID, userID, taskID, key string, source enum.AssignmentSource, choices map[enum.Platform]string) (AssignmentDTO, error) {
 	if err := app.ValidateKey(key); err != nil {
 		return AssignmentDTO{}, err
 	}
@@ -45,6 +50,17 @@ func (s *Service) assign(ctx context.Context, actorID, userID, taskID, key strin
 		if err == nil {
 			if taskID != "" && old.TaskID != taskID {
 				return "", app.Conflict("幂等键已用于另一任务")
+			}
+
+			for platform, id := range choices {
+				account, err := tx.DistributionAccount.Query().Where(distributionaccount.IDEQ(id), distributionaccount.UserIDEQ(userID), distributionaccount.PlatformEQ(platform)).Only(ctx)
+				if err != nil && !ent.IsNotFound(err) {
+					return "", err
+				}
+
+				if account == nil || old.PublishingAccounts[platform] != account.AccountID {
+					return "", app.Conflict("幂等键已用于其他发布账号")
+				}
 			}
 
 			return old.ID, nil
@@ -78,15 +94,29 @@ func (s *Service) assign(ctx context.Context, actorID, userID, taskID, key strin
 			return "", err
 		}
 
-		quotaKey, err := usage.DistributionSlot(userID, day, policy)
+		options, err := PublishingOptions(ctx, tx.Client(), userID, day, policy.DailyLimit)
 		if err != nil {
 			return "", err
+		}
+
+		accountQuota := enrollment.AccountSelectionRequired || len(options) > 0 || len(choices) > 0
+		if accountQuota && !policy.AllowMixedClaims && usage.Creative > 0 {
+			return "", app.Conflict("今天已领创作任务，不能再领分发任务")
+		}
+
+		quotaKey := requestKey
+		if !accountQuota {
+			quotaKey, err = usage.DistributionSlot(userID, day, policy)
+			if err != nil {
+				return "", err
+			}
+
 		}
 
 		selectedTaskID := taskID
 		var candidate *ent.TaskVersion
 		if selectedTaskID == "" && source == enum.SourceClaim {
-			candidate, err = bestUnallocatedVersion(ctx, tx, day, userID, policy.ReclaimSame, enrollment.Tags)
+			candidate, err = bestUnallocatedVersion(ctx, tx.Client(), day, userID, policy.ReclaimSame, enrollment.Tags, accountQuota, options)
 			if err != nil {
 				return "", err
 			}
@@ -161,12 +191,23 @@ func (s *Service) assign(ctx context.Context, actorID, userID, taskID, key strin
 			return "", app.Conflict("已跨过北京时间零点，请重试")
 		}
 
+		platforms := version.Platforms
+		var ids, handles map[enum.Platform]string
+		if accountQuota {
+			platforms, ids, handles, err = choosePublishingAccounts(platforms, options, choices)
+			if err != nil {
+				return "", err
+			}
+		}
+
 		assignmentRecord, err := tx.Assignment.Create().
 			SetUserID(userID).
 			SetTaskID(selectedTaskID).
 			SetVersionID(version.ID).
 			SetPriceFen(policy.AllocationPrice(version.PriceFen)).
-			SetPlatforms(version.Platforms).
+			SetPlatforms(platforms).
+			SetPublishingAccounts(ids).
+			SetPublishingHandles(handles).
 			SetSource(source).
 			SetBusinessDate(day).
 			SetCreatedAt(allocatedAt).

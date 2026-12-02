@@ -85,6 +85,16 @@ func UserID(v string) predicate.DistributionAccount {
 	return predicate.DistributionAccount(sql.FieldEQ(FieldUserID, v))
 }
 
+// ReviewReason applies equality check predicate on the "review_reason" field. It's identical to ReviewReasonEQ.
+func ReviewReason(v string) predicate.DistributionAccount {
+	return predicate.DistributionAccount(sql.FieldEQ(FieldReviewReason, v))
+}
+
+// EnrollmentID applies equality check predicate on the "enrollment_id" field. It's identical to EnrollmentIDEQ.
+func EnrollmentID(v string) predicate.DistributionAccount {
+	return predicate.DistributionAccount(sql.FieldEQ(FieldEnrollmentID, v))
+}
+
 // AccountID applies equality check predicate on the "account_id" field. It's identical to AccountIDEQ.
 func AccountID(v string) predicate.DistributionAccount {
 	return predicate.DistributionAccount(sql.FieldEQ(FieldAccountID, v))
@@ -283,6 +293,166 @@ func PlatformNotIn(vs ...enum.Platform) predicate.DistributionAccount {
 		v[i] = vs[i]
 	}
 	return predicate.DistributionAccount(sql.FieldNotIn(FieldPlatform, v...))
+}
+
+// ReviewStatusEQ applies the EQ predicate on the "review_status" field.
+func ReviewStatusEQ(v enum.EnrollmentStatus) predicate.DistributionAccount {
+	vc := v
+	return predicate.DistributionAccount(sql.FieldEQ(FieldReviewStatus, vc))
+}
+
+// ReviewStatusNEQ applies the NEQ predicate on the "review_status" field.
+func ReviewStatusNEQ(v enum.EnrollmentStatus) predicate.DistributionAccount {
+	vc := v
+	return predicate.DistributionAccount(sql.FieldNEQ(FieldReviewStatus, vc))
+}
+
+// ReviewStatusIn applies the In predicate on the "review_status" field.
+func ReviewStatusIn(vs ...enum.EnrollmentStatus) predicate.DistributionAccount {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.DistributionAccount(sql.FieldIn(FieldReviewStatus, v...))
+}
+
+// ReviewStatusNotIn applies the NotIn predicate on the "review_status" field.
+func ReviewStatusNotIn(vs ...enum.EnrollmentStatus) predicate.DistributionAccount {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.DistributionAccount(sql.FieldNotIn(FieldReviewStatus, v...))
+}
+
+// ReviewReasonEQ applies the EQ predicate on the "review_reason" field.
+func ReviewReasonEQ(v string) predicate.DistributionAccount {
+	return predicate.DistributionAccount(sql.FieldEQ(FieldReviewReason, v))
+}
+
+// ReviewReasonNEQ applies the NEQ predicate on the "review_reason" field.
+func ReviewReasonNEQ(v string) predicate.DistributionAccount {
+	return predicate.DistributionAccount(sql.FieldNEQ(FieldReviewReason, v))
+}
+
+// ReviewReasonIn applies the In predicate on the "review_reason" field.
+func ReviewReasonIn(vs ...string) predicate.DistributionAccount {
+	return predicate.DistributionAccount(sql.FieldIn(FieldReviewReason, vs...))
+}
+
+// ReviewReasonNotIn applies the NotIn predicate on the "review_reason" field.
+func ReviewReasonNotIn(vs ...string) predicate.DistributionAccount {
+	return predicate.DistributionAccount(sql.FieldNotIn(FieldReviewReason, vs...))
+}
+
+// ReviewReasonGT applies the GT predicate on the "review_reason" field.
+func ReviewReasonGT(v string) predicate.DistributionAccount {
+	return predicate.DistributionAccount(sql.FieldGT(FieldReviewReason, v))
+}
+
+// ReviewReasonGTE applies the GTE predicate on the "review_reason" field.
+func ReviewReasonGTE(v string) predicate.DistributionAccount {
+	return predicate.DistributionAccount(sql.FieldGTE(FieldReviewReason, v))
+}
+
+// ReviewReasonLT applies the LT predicate on the "review_reason" field.
+func ReviewReasonLT(v string) predicate.DistributionAccount {
+	return predicate.DistributionAccount(sql.FieldLT(FieldReviewReason, v))
+}
+
+// ReviewReasonLTE applies the LTE predicate on the "review_reason" field.
+func ReviewReasonLTE(v string) predicate.DistributionAccount {
+	return predicate.DistributionAccount(sql.FieldLTE(FieldReviewReason, v))
+}
+
+// ReviewReasonContains applies the Contains predicate on the "review_reason" field.
+func ReviewReasonContains(v string) predicate.DistributionAccount {
+	return predicate.DistributionAccount(sql.FieldContains(FieldReviewReason, v))
+}
+
+// ReviewReasonHasPrefix applies the HasPrefix predicate on the "review_reason" field.
+func ReviewReasonHasPrefix(v string) predicate.DistributionAccount {
+	return predicate.DistributionAccount(sql.FieldHasPrefix(FieldReviewReason, v))
+}
+
+// ReviewReasonHasSuffix applies the HasSuffix predicate on the "review_reason" field.
+func ReviewReasonHasSuffix(v string) predicate.DistributionAccount {
+	return predicate.DistributionAccount(sql.FieldHasSuffix(FieldReviewReason, v))
+}
+
+// ReviewReasonEqualFold applies the EqualFold predicate on the "review_reason" field.
+func ReviewReasonEqualFold(v string) predicate.DistributionAccount {
+	return predicate.DistributionAccount(sql.FieldEqualFold(FieldReviewReason, v))
+}
+
+// ReviewReasonContainsFold applies the ContainsFold predicate on the "review_reason" field.
+func ReviewReasonContainsFold(v string) predicate.DistributionAccount {
+	return predicate.DistributionAccount(sql.FieldContainsFold(FieldReviewReason, v))
+}
+
+// EnrollmentIDEQ applies the EQ predicate on the "enrollment_id" field.
+func EnrollmentIDEQ(v string) predicate.DistributionAccount {
+	return predicate.DistributionAccount(sql.FieldEQ(FieldEnrollmentID, v))
+}
+
+// EnrollmentIDNEQ applies the NEQ predicate on the "enrollment_id" field.
+func EnrollmentIDNEQ(v string) predicate.DistributionAccount {
+	return predicate.DistributionAccount(sql.FieldNEQ(FieldEnrollmentID, v))
+}
+
+// EnrollmentIDIn applies the In predicate on the "enrollment_id" field.
+func EnrollmentIDIn(vs ...string) predicate.DistributionAccount {
+	return predicate.DistributionAccount(sql.FieldIn(FieldEnrollmentID, vs...))
+}
+
+// EnrollmentIDNotIn applies the NotIn predicate on the "enrollment_id" field.
+func EnrollmentIDNotIn(vs ...string) predicate.DistributionAccount {
+	return predicate.DistributionAccount(sql.FieldNotIn(FieldEnrollmentID, vs...))
+}
+
+// EnrollmentIDGT applies the GT predicate on the "enrollment_id" field.
+func EnrollmentIDGT(v string) predicate.DistributionAccount {
+	return predicate.DistributionAccount(sql.FieldGT(FieldEnrollmentID, v))
+}
+
+// EnrollmentIDGTE applies the GTE predicate on the "enrollment_id" field.
+func EnrollmentIDGTE(v string) predicate.DistributionAccount {
+	return predicate.DistributionAccount(sql.FieldGTE(FieldEnrollmentID, v))
+}
+
+// EnrollmentIDLT applies the LT predicate on the "enrollment_id" field.
+func EnrollmentIDLT(v string) predicate.DistributionAccount {
+	return predicate.DistributionAccount(sql.FieldLT(FieldEnrollmentID, v))
+}
+
+// EnrollmentIDLTE applies the LTE predicate on the "enrollment_id" field.
+func EnrollmentIDLTE(v string) predicate.DistributionAccount {
+	return predicate.DistributionAccount(sql.FieldLTE(FieldEnrollmentID, v))
+}
+
+// EnrollmentIDContains applies the Contains predicate on the "enrollment_id" field.
+func EnrollmentIDContains(v string) predicate.DistributionAccount {
+	return predicate.DistributionAccount(sql.FieldContains(FieldEnrollmentID, v))
+}
+
+// EnrollmentIDHasPrefix applies the HasPrefix predicate on the "enrollment_id" field.
+func EnrollmentIDHasPrefix(v string) predicate.DistributionAccount {
+	return predicate.DistributionAccount(sql.FieldHasPrefix(FieldEnrollmentID, v))
+}
+
+// EnrollmentIDHasSuffix applies the HasSuffix predicate on the "enrollment_id" field.
+func EnrollmentIDHasSuffix(v string) predicate.DistributionAccount {
+	return predicate.DistributionAccount(sql.FieldHasSuffix(FieldEnrollmentID, v))
+}
+
+// EnrollmentIDEqualFold applies the EqualFold predicate on the "enrollment_id" field.
+func EnrollmentIDEqualFold(v string) predicate.DistributionAccount {
+	return predicate.DistributionAccount(sql.FieldEqualFold(FieldEnrollmentID, v))
+}
+
+// EnrollmentIDContainsFold applies the ContainsFold predicate on the "enrollment_id" field.
+func EnrollmentIDContainsFold(v string) predicate.DistributionAccount {
+	return predicate.DistributionAccount(sql.FieldContainsFold(FieldEnrollmentID, v))
 }
 
 // AccountIDEQ applies the EQ predicate on the "account_id" field.

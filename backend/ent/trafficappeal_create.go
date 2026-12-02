@@ -58,6 +58,34 @@ func (_c *TrafficAppealCreate) SetSubmissionID(v string) *TrafficAppealCreate {
 	return _c
 }
 
+// SetCreativeWorkID sets the "creative_work_id" field.
+func (_c *TrafficAppealCreate) SetCreativeWorkID(v string) *TrafficAppealCreate {
+	_c.mutation.SetCreativeWorkID(v)
+	return _c
+}
+
+// SetNillableCreativeWorkID sets the "creative_work_id" field if the given value is not nil.
+func (_c *TrafficAppealCreate) SetNillableCreativeWorkID(v *string) *TrafficAppealCreate {
+	if v != nil {
+		_c.SetCreativeWorkID(*v)
+	}
+	return _c
+}
+
+// SetRevision sets the "revision" field.
+func (_c *TrafficAppealCreate) SetRevision(v int) *TrafficAppealCreate {
+	_c.mutation.SetRevision(v)
+	return _c
+}
+
+// SetNillableRevision sets the "revision" field if the given value is not nil.
+func (_c *TrafficAppealCreate) SetNillableRevision(v *int) *TrafficAppealCreate {
+	if v != nil {
+		_c.SetRevision(*v)
+	}
+	return _c
+}
+
 // SetUserID sets the "user_id" field.
 func (_c *TrafficAppealCreate) SetUserID(v string) *TrafficAppealCreate {
 	_c.mutation.SetUserID(v)
@@ -86,6 +114,20 @@ func (_c *TrafficAppealCreate) SetStatus(v enum.AppealStatus) *TrafficAppealCrea
 func (_c *TrafficAppealCreate) SetNillableStatus(v *enum.AppealStatus) *TrafficAppealCreate {
 	if v != nil {
 		_c.SetStatus(*v)
+	}
+	return _c
+}
+
+// SetReviewDueAt sets the "review_due_at" field.
+func (_c *TrafficAppealCreate) SetReviewDueAt(v time.Time) *TrafficAppealCreate {
+	_c.mutation.SetReviewDueAt(v)
+	return _c
+}
+
+// SetNillableReviewDueAt sets the "review_due_at" field if the given value is not nil.
+func (_c *TrafficAppealCreate) SetNillableReviewDueAt(v *time.Time) *TrafficAppealCreate {
+	if v != nil {
+		_c.SetReviewDueAt(*v)
 	}
 	return _c
 }
@@ -175,6 +217,14 @@ func (_c *TrafficAppealCreate) defaults() {
 		v := trafficappeal.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
+	if _, ok := _c.mutation.CreativeWorkID(); !ok {
+		v := trafficappeal.DefaultCreativeWorkID
+		_c.mutation.SetCreativeWorkID(v)
+	}
+	if _, ok := _c.mutation.Revision(); !ok {
+		v := trafficappeal.DefaultRevision
+		_c.mutation.SetRevision(v)
+	}
 	if _, ok := _c.mutation.Status(); !ok {
 		v := trafficappeal.DefaultStatus
 		_c.mutation.SetStatus(v)
@@ -203,6 +253,12 @@ func (_c *TrafficAppealCreate) check() error {
 	}
 	if _, ok := _c.mutation.SubmissionID(); !ok {
 		return &ValidationError{Name: "submission_id", err: errors.New(`ent: missing required field "TrafficAppeal.submission_id"`)}
+	}
+	if _, ok := _c.mutation.CreativeWorkID(); !ok {
+		return &ValidationError{Name: "creative_work_id", err: errors.New(`ent: missing required field "TrafficAppeal.creative_work_id"`)}
+	}
+	if _, ok := _c.mutation.Revision(); !ok {
+		return &ValidationError{Name: "revision", err: errors.New(`ent: missing required field "TrafficAppeal.revision"`)}
 	}
 	if _, ok := _c.mutation.UserID(); !ok {
 		return &ValidationError{Name: "user_id", err: errors.New(`ent: missing required field "TrafficAppeal.user_id"`)}
@@ -280,6 +336,14 @@ func (_c *TrafficAppealCreate) createSpec() (*TrafficAppeal, *sqlgraph.CreateSpe
 		_spec.SetField(trafficappeal.FieldSubmissionID, field.TypeString, value)
 		_node.SubmissionID = value
 	}
+	if value, ok := _c.mutation.CreativeWorkID(); ok {
+		_spec.SetField(trafficappeal.FieldCreativeWorkID, field.TypeString, value)
+		_node.CreativeWorkID = value
+	}
+	if value, ok := _c.mutation.Revision(); ok {
+		_spec.SetField(trafficappeal.FieldRevision, field.TypeInt, value)
+		_node.Revision = value
+	}
 	if value, ok := _c.mutation.UserID(); ok {
 		_spec.SetField(trafficappeal.FieldUserID, field.TypeString, value)
 		_node.UserID = value
@@ -295,6 +359,10 @@ func (_c *TrafficAppealCreate) createSpec() (*TrafficAppeal, *sqlgraph.CreateSpe
 	if value, ok := _c.mutation.Status(); ok {
 		_spec.SetField(trafficappeal.FieldStatus, field.TypeEnum, value)
 		_node.Status = value
+	}
+	if value, ok := _c.mutation.ReviewDueAt(); ok {
+		_spec.SetField(trafficappeal.FieldReviewDueAt, field.TypeTime, value)
+		_node.ReviewDueAt = &value
 	}
 	if value, ok := _c.mutation.ReviewerID(); ok {
 		_spec.SetField(trafficappeal.FieldReviewerID, field.TypeString, value)
@@ -427,6 +495,12 @@ func (u *TrafficAppealUpsertOne) UpdateNewValues() *TrafficAppealUpsertOne {
 		if _, exists := u.create.mutation.SubmissionID(); exists {
 			s.SetIgnore(trafficappeal.FieldSubmissionID)
 		}
+		if _, exists := u.create.mutation.CreativeWorkID(); exists {
+			s.SetIgnore(trafficappeal.FieldCreativeWorkID)
+		}
+		if _, exists := u.create.mutation.Revision(); exists {
+			s.SetIgnore(trafficappeal.FieldRevision)
+		}
 		if _, exists := u.create.mutation.UserID(); exists {
 			s.SetIgnore(trafficappeal.FieldUserID)
 		}
@@ -435,6 +509,9 @@ func (u *TrafficAppealUpsertOne) UpdateNewValues() *TrafficAppealUpsertOne {
 		}
 		if _, exists := u.create.mutation.Files(); exists {
 			s.SetIgnore(trafficappeal.FieldFiles)
+		}
+		if _, exists := u.create.mutation.ReviewDueAt(); exists {
+			s.SetIgnore(trafficappeal.FieldReviewDueAt)
 		}
 	}))
 	return u
@@ -712,6 +789,12 @@ func (u *TrafficAppealUpsertBulk) UpdateNewValues() *TrafficAppealUpsertBulk {
 			if _, exists := b.mutation.SubmissionID(); exists {
 				s.SetIgnore(trafficappeal.FieldSubmissionID)
 			}
+			if _, exists := b.mutation.CreativeWorkID(); exists {
+				s.SetIgnore(trafficappeal.FieldCreativeWorkID)
+			}
+			if _, exists := b.mutation.Revision(); exists {
+				s.SetIgnore(trafficappeal.FieldRevision)
+			}
 			if _, exists := b.mutation.UserID(); exists {
 				s.SetIgnore(trafficappeal.FieldUserID)
 			}
@@ -720,6 +803,9 @@ func (u *TrafficAppealUpsertBulk) UpdateNewValues() *TrafficAppealUpsertBulk {
 			}
 			if _, exists := b.mutation.Files(); exists {
 				s.SetIgnore(trafficappeal.FieldFiles)
+			}
+			if _, exists := b.mutation.ReviewDueAt(); exists {
+				s.SetIgnore(trafficappeal.FieldReviewDueAt)
 			}
 		}
 	}))

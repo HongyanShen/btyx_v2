@@ -83,6 +83,7 @@ func (s *Service) Wallet(ctx context.Context, userID string) (WalletDTO, error) 
 	}
 
 	return WalletDTO{
+		Announcement:     policy.Announcement,
 		WithdrawalOpen:   policy.WithdrawalOpen(now),
 		WithdrawalWindow: policy.WithdrawalLabel(),
 		AvailableFen:     userWallet.AvailableFen.String(),

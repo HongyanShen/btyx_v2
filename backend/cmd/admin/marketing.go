@@ -104,7 +104,15 @@ type marketingCopy struct {
 	MinText string
 }
 
+type publishingGroup struct {
+	Platform  enum.Platform
+	Options   []task.PublishingOption
+	Available bool
+}
+
 type marketingDialog struct {
+	AccountURL   string
+	Publishing   []publishingGroup
 	Mode         string
 	Row          marketingRow
 	Settings     *marketingSettingsView
@@ -223,6 +231,35 @@ func (admin *admin) loadMarketing(ctx *gin.Context) (*marketingPage, error) {
 	page.Rows = filtered[start:end]
 	if mode := ctx.Query("dialog"); mode != "" {
 		page.Dialog, err = buildMarketingDialog(ctx, page, mode, all, eligible, tags)
+		if err == nil && mode == "assign" && page.Dialog != nil {
+			page.Dialog.AccountURL = ctx.Request.URL.RequestURI()
+			uid := ctx.Query("user_id")
+			if slices.ContainsFunc(eligible, func(member identity.UserDTO) bool { return member.ID == uid }) {
+				policy, err := task.LoadMarketingPolicy(request, admin.services.Client)
+				if err != nil {
+					return nil, err
+				}
+
+				options, err := task.PublishingOptions(request, admin.services.Client, uid, admin.services.Day(), policy.DailyLimit)
+				if err != nil {
+					return nil, err
+				}
+
+				for _, platform := range page.Dialog.Row.Platforms {
+					group := publishingGroup{Platform: platform}
+					for _, option := range options {
+						if option.Platform == platform {
+							group.Options = append(group.Options, option)
+							group.Available = group.Available || option.Remaining > 0
+						}
+					}
+
+					if len(options) > 0 {
+						page.Dialog.Publishing = append(page.Dialog.Publishing, group)
+					}
+				}
+			}
+		}
 	}
 
 	return page, err

@@ -3,6 +3,7 @@ package task
 import (
 	"baituber.cn/yanxuan/v2/ent"
 	"baituber.cn/yanxuan/v2/ent/assignment"
+	"baituber.cn/yanxuan/v2/ent/creativework"
 	"baituber.cn/yanxuan/v2/ent/submission"
 	"baituber.cn/yanxuan/v2/ent/user"
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
@@ -10,6 +11,26 @@ import (
 	"context"
 	"time"
 )
+
+// RemainingCancellations returns nil for unlimited and counts both task types for the same Beijing business day.
+func RemainingCancellations(ctx context.Context, client *ent.Client, uid, day string, limit int) (*int, error) {
+	if limit == 0 {
+		return nil, nil
+	}
+
+	distribution, err := client.Assignment.Query().Where(assignment.UserIDEQ(uid), assignment.BusinessDateEQ(day), assignment.MemberCancelledEQ(true)).Count(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	creative, err := client.CreativeWork.Query().Where(creativework.UserIDEQ(uid), creativework.BusinessDateEQ(day), creativework.StatusEQ(enum.CreativeCancelled)).Count(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	remaining := max(0, limit-distribution-creative)
+	return &remaining, nil
+}
 
 func AllowCancellation(point enum.CancelPoint, draft, link, screenshot bool) bool {
 	switch point {
@@ -91,11 +112,20 @@ func (s *Service) CancelAssignment(ctx context.Context, uid, id string) error {
 			return false, app.Conflict("当前任务已超过可取消节点或未开放取消")
 		}
 
+		remaining, err := RemainingCancellations(ctx, tx.Client(), uid, row.BusinessDate, policy.CancelLimit)
+		if err != nil {
+			return false, err
+		}
+
+		if remaining != nil && *remaining == 0 {
+			return false, app.Conflict("今天的放弃次数已用完")
+		}
+
 		if err := tx.Assignment.UpdateOne(row).SetMemberCancelled(true).SetStatus(enum.AssignmentRevoked).ClearAllocationKey().ClearQuotaKey().Exec(ctx); err != nil {
 			return false, err
 		}
 
-		if _, err := tx.Submission.Update().Where(submission.AssignmentIDEQ(id)).SetStatus(enum.SubmissionInvalid).SetReason("分发员取消当天任务").Save(ctx); err != nil {
+		if _, err := tx.Submission.Update().Where(submission.AssignmentIDEQ(id)).SetStatus(enum.SubmissionInvalid).SetViolationFlagged(false).SetTrafficLimited(false).SetReason("分发员取消当天任务").Save(ctx); err != nil {
 			return false, err
 		}
 

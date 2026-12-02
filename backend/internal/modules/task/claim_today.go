@@ -11,6 +11,7 @@ import (
 	"baituber.cn/yanxuan/v2/ent/schema/mixin"
 	"baituber.cn/yanxuan/v2/ent/task"
 	"baituber.cn/yanxuan/v2/ent/taskversion"
+	"baituber.cn/yanxuan/v2/ent/userenrollment"
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
 	"baituber.cn/yanxuan/v2/internal/platform/app"
 	"entgo.io/ent/dialect/sql"
@@ -72,6 +73,7 @@ func (s *Service) UserTodayAvailability(ctx context.Context, userID string) (Tod
 	}
 
 	result := TodayAvailabilityDTO{
+		AccountLimit:     policy.AccountLimit,
 		AllowMixedClaims: policy.AllowMixedClaims,
 		DailyLimit:       policy.DailyLimit,
 		CreativeLimit:    policy.CreativeLimit,
@@ -86,11 +88,47 @@ func (s *Service) UserTodayAvailability(ctx context.Context, userID string) (Tod
 			return TodayAvailabilityDTO{}, err
 		}
 
+		options, err := PublishingOptions(ctx, s.Client, userID, day, policy.DailyLimit)
+		if err != nil {
+			return TodayAvailabilityDTO{}, err
+		}
+
+		result.AccountOptions = options
+		if len(options) > 0 {
+			result.DailyLimit = usage.Distribution
+			remaining := make(map[enum.Platform]int)
+			for _, option := range options {
+				remaining[option.Platform] += option.Remaining
+			}
+
+			result.DailyLimit += max(remaining[enum.PlatformDouyin], remaining[enum.PlatformXiaohongshu])
+		}
+
 		result.Used = usage.Distribution
 		result.ClaimedCreativeToday = usage.Creative > 0
 	}
 
 	if !policy.Online {
+		return result, nil
+	}
+
+	if len(result.AccountOptions) > 0 {
+		enrollment, err := s.Client.UserEnrollment.Query().Where(userenrollment.UserIDEQ(userID), userenrollment.IsCurrentEQ(true)).Only(ctx)
+		if err != nil {
+			return result, app.WrapMissing(err)
+		}
+
+		candidate, err := bestUnallocatedVersion(ctx, s.Client, day, userID, policy.ReclaimSame, enrollment.Tags, true, result.AccountOptions)
+		if err != nil {
+			if appErr, ok := err.(*app.Error); ok && appErr.Status == 409 {
+				return result, nil
+			}
+
+			return result, err
+		}
+
+		result.NextPlatforms = candidate.Platforms
+		result.HasContent = true
 		return result, nil
 	}
 
@@ -100,8 +138,12 @@ func (s *Service) UserTodayAvailability(ctx context.Context, userID string) (Tod
 }
 
 func (s *Service) ClaimToday(ctx context.Context, userID, key string) (AssignmentDTO, error) {
+	return s.ClaimTodayAccounts(ctx, userID, key, ClaimInput{})
+}
+
+func (s *Service) ClaimTodayAccounts(ctx context.Context, userID, key string, input ClaimInput) (AssignmentDTO, error) {
 	for {
-		assigned, err := s.assign(ctx, userID, userID, "", key, enum.SourceClaim)
+		assigned, err := s.assign(ctx, userID, userID, "", key, enum.SourceClaim, input.Accounts)
 		if !errors.Is(err, errPoolCandidateChanged) {
 			return assigned, err
 		}
@@ -156,8 +198,8 @@ func availableToMember(client *ent.Client, day, uid string, reclaim bool) *ent.T
 	})
 }
 
-func bestUnallocatedVersion(ctx context.Context, tx *ent.Tx, day, uid string, reclaim bool, tags []string) (*ent.TaskVersion, error) {
-	versions, err := availableToMember(tx.Client(), day, uid, reclaim).
+func bestUnallocatedVersion(ctx context.Context, client *ent.Client, day, uid string, reclaim bool, tags []string, accountQuota bool, options []PublishingOption) (*ent.TaskVersion, error) {
+	versions, err := availableToMember(client, day, uid, reclaim).
 		Order(ent.Asc(taskversion.FieldCreatedAt), ent.Asc(taskversion.FieldID)).
 		All(ctx)
 	if err != nil {
@@ -171,6 +213,12 @@ func bestUnallocatedVersion(ctx context.Context, tx *ent.Tx, day, uid string, re
 	var best *ent.TaskVersion
 	bestScore := -1
 	for _, version := range versions {
+		if accountQuota && !slices.ContainsFunc(options, func(opt PublishingOption) bool {
+			return opt.Remaining > 0 && slices.Contains(version.Platforms, opt.Platform)
+		}) {
+			continue
+		}
+
 		score := 0
 		for _, tag := range version.Tags {
 			if slices.Contains(tags, tag) {
@@ -181,6 +229,10 @@ func bestUnallocatedVersion(ctx context.Context, tx *ent.Tx, day, uid string, re
 		if score > bestScore || (score > 0 && score == bestScore) {
 			best, bestScore = version, score
 		}
+	}
+
+	if best == nil {
+		return nil, app.Conflict("暂无与你可用发布账号匹配的任务")
 	}
 
 	return best, nil

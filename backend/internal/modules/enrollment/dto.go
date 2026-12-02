@@ -8,6 +8,7 @@ import (
 )
 
 type ApplyInput struct {
+	PlatformAccounts map[enum.Platform][]string `json:"platform_accounts,omitempty"`
 	identity.DocumentInput
 	ContactPhoneReceipt  string   `json:"contact_phone_receipt,omitempty"`
 	Phone                string   `json:"phone"`
@@ -19,16 +20,17 @@ type ApplyInput struct {
 }
 
 type ReviewInput struct {
-	EnrollmentID string             `json:"enrollment_id,omitempty"`
-	Approved     bool               `json:"approved"`
-	Reason       string             `json:"reason"`
-	Tags         []string           `json:"tags"`
-	UpdatedAt    *time.Time         `json:"enrollment_updated_at"`
-	RecentPost   *bool              `json:"recent_post"`
-	NewAccount   *bool              `json:"new_account"`
-	AgeGroup     enum.EnrollmentAge `json:"age_group"`
-	PortraitOnly bool               `json:"portrait_only"`
-	TagsOnly     bool               `json:"tags_only"`
+	AccountDecisions map[string]bool    `json:"account_decisions,omitempty"`
+	EnrollmentID     string             `json:"enrollment_id,omitempty"`
+	Approved         bool               `json:"approved"`
+	Reason           string             `json:"reason"`
+	Tags             []string           `json:"tags"`
+	UpdatedAt        *time.Time         `json:"enrollment_updated_at"`
+	RecentPost       *bool              `json:"recent_post"`
+	NewAccount       *bool              `json:"new_account"`
+	AgeGroup         enum.EnrollmentAge `json:"age_group"`
+	PortraitOnly     bool               `json:"portrait_only"`
+	TagsOnly         bool               `json:"tags_only"`
 }
 
 type MarketingTagDTO struct {

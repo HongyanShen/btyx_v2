@@ -39,7 +39,7 @@ func Register(ctx context.Context, service *accounts.Service, uid string, platfo
 		Platform: platform,
 		Value:    uid,
 	}
-	if err := service.Bind(ctx, uid, uid, input); err != nil {
+	if err := service.Bind(ctx, "fixture-operator", uid, input); err != nil {
 		return err
 	}
 

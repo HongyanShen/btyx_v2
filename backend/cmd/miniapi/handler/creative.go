@@ -2,6 +2,7 @@ package handler
 
 import (
 	"baituber.cn/yanxuan/v2/internal/modules/creative"
+	"baituber.cn/yanxuan/v2/internal/modules/submission"
 	"baituber.cn/yanxuan/v2/internal/platform/httpx"
 	"baituber.cn/yanxuan/v2/internal/transport/httpapi"
 	"github.com/gin-gonic/gin"
@@ -24,8 +25,26 @@ func (handler *Handler) creativeLinks(ctx *gin.Context, input creative.LinksInpu
 	return nil, handler.services.Creative.Links(ctx.Request.Context(), httpapi.CurrentUser(ctx), ctx.Param("id"), input)
 }
 
+func (handler *Handler) creativeAppeal(ctx *gin.Context, input creative.AppealInput) (*httpx.NoData, error) {
+	return nil, handler.services.Creative.SubmitAppeal(ctx.Request.Context(), httpapi.CurrentUser(ctx), ctx.Param("id"), input)
+}
+
+func (handler *Handler) creativeAppeals(ctx *gin.Context) ([]submission.Appeal, error) {
+	return handler.services.Creative.Appeals(ctx.Request.Context(), httpapi.CurrentUser(ctx), ctx.Param("id"))
+}
+
 func (handler *Handler) creativeRoutes() []httpx.Route {
 	return []httpx.Route{
+		{
+			Method:  http.MethodGet,
+			Path:    "/creative/works/:id/appeals",
+			Handler: httpx.Adapt(handler.creativeAppeals),
+		},
+		{
+			Method:  http.MethodPost,
+			Path:    "/creative/works/:id/appeals",
+			Handler: httpx.JSON(handler.creativeAppeal),
+		},
 		{
 			Method:  http.MethodGet,
 			Path:    "/creative/catalog",

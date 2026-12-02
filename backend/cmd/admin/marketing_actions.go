@@ -44,7 +44,13 @@ func (admin *admin) saveMarketingTask(ctx *gin.Context) {
 			return
 		}
 		key := ctx.PostForm("key")
-		_, err = admin.services.Assign(request, actor.ID, ctx.PostForm("user_id"), id, key)
+		choices := make(map[enum.Platform]string)
+		for _, platform := range []enum.Platform{enum.PlatformDouyin, enum.PlatformXiaohongshu} {
+			if value := ctx.PostForm("account_" + string(platform)); value != "" {
+				choices[platform] = value
+			}
+		}
+		_, err = admin.services.AssignAccounts(request, actor.ID, ctx.PostForm("user_id"), id, key, choices)
 		success = "已指派，占用分发员当天的一条名额"
 	case "new", "edit":
 		input, inputErr := marketingFormInput(ctx)

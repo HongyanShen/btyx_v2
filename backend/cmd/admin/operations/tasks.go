@@ -12,6 +12,7 @@ type setTaskVisibilityInput struct {
 }
 
 type assignTaskInput struct {
+	task.ClaimInput
 	UserID string `json:"user_id"`
 }
 
@@ -44,8 +45,8 @@ func (handler *Handler) setTaskVisibility(ctx *gin.Context, input setTaskVisibil
 }
 
 func (handler *Handler) assignTask(ctx *gin.Context, input assignTaskInput) (task.AssignmentDTO, error) {
-	return handler.services.Assign(
+	return handler.services.AssignAccounts(
 		ctx.Request.Context(), httpapi.CurrentUser(ctx), input.UserID,
-		ctx.Param("id"), ctx.GetHeader("Idempotency-Key"),
+		ctx.Param("id"), ctx.GetHeader("Idempotency-Key"), input.Accounts,
 	)
 }

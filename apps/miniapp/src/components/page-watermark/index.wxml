@@ -1,5 +1,5 @@
 <view class="watermark" aria-hidden="{{true}}">
   <view wx:for="{{tiles}}" wx:key="*this" class="tile">
-    <view class="label">白兔严选<text wx:if="{{suffix}}" class="member">{{suffix}}</text></view>
+    <view class="label">{{nickname || '白兔严选'}}<text wx:if="{{suffix}}" class="member">{{suffix}}</text></view>
   </view>
 </view>

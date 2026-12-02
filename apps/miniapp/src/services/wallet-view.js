@@ -28,6 +28,7 @@ function presentWallet(wallet) {
     available: formatFen(availableFen),
     frozen: formatFen(frozenFen),
     hasFrozen: frozenFen !== "0",
+    announcement: wallet.announcement || (wallet.withdrawal_window ? "提现到微信零钱：" + wallet.withdrawal_window : ""),
     withdrawalWindow: wallet.withdrawal_window,
     closed: wallet.withdrawal_open === false,
     availableFen,

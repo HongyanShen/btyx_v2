@@ -18,22 +18,23 @@
   <view class="me-content">
     <view wx:if="{{error}}" class="error" bindtap="load">{{error}} · 点击重试</view>
     <view wx:if="{{user.blocked}}" class="notice">
-      <view>账号已暂停领取和接收新任务，请通过我的反馈联系工作人员。</view>
+      <view>账号已暂停领取和接收新任务。<button class="me-contact-link" open-type="contact">联系客服</button></view>
       <view wx:if="{{user.block_reason}}">原因：{{user.block_reason}}</view>
     </view>
 
-    <view class="me-feature" aria-role="button" bindtap="navigate" data-page="accounts" hover-class="me-pressed">
+    <view class="me-feature" aria-role="button" bindtap="navigate" data-page="{{user.status === 'approved' ? 'accounts' : 'enrollment'}}" hover-class="me-pressed">
       <view class="me-feature-icon douyin-icon">
         <image src="/assets/me/douyin.png" mode="aspectFit" />
       </view>
       <view class="grow">
-        <view class="me-feature-name">分发账号管理</view>
+        <view class="me-feature-name">营销分发账号</view>
         <view class="me-feature-caption">绑定抖音、小红书发布账号</view>
       </view>
-      <text class="me-feature-action">管理 ›</text>
+      <text class="me-feature-action">{{user.status === 'approved' ? '管理' : user.status === 'pending' ? '查看报名' : '去报名'}} ›</text>
     </view>
 
-    <view class="me-feature invite-feature" aria-role="button" bindtap="soon" hover-class="me-pressed">
+    <view class="me-row me-future" bindtap="soon" aria-role="button"><image src="/assets/me/douyin.png" mode="aspectFit" /><text class="grow">带货抖音号（挂车）</text><text class="me-soon-label">即将上线</text></view>
+    <view class="me-feature invite-feature me-future" aria-role="button" bindtap="soon" hover-class="me-pressed">
       <image class="me-feature-icon invite-icon" src="/assets/me/invite.png" mode="aspectFit" />
       <view class="grow">
         <view class="me-feature-name">邀请好友一起赚</view>
@@ -80,7 +81,7 @@
     </view>
     <button class="me-row me-contact" open-type="contact" hover-class="me-pressed">
       <image src="/assets/me/feedback.png" mode="aspectFit" />
-      <text class="grow">我的反馈</text>
+      <text class="grow">联系客服</text>
       <text class="me-chevron">›</text>
     </button>
     <view class="me-row" aria-role="button" bindtap="navigate" data-page="agreement" hover-class="me-pressed">

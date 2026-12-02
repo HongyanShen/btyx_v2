@@ -12,8 +12,8 @@
     </view>
     <view>
       <text wx:if="{{editable}}">改好后重新提交；</text>
-      <text>对结果有疑问，可以去</text>
-      <button class="enrollment-feedback-link" open-type="contact">「我的反馈」咨询</button>
+      <text>对结果有疑问，可以</text>
+      <button class="enrollment-feedback-link" open-type="contact">联系客服</button>
     </view>
   </view>
   <view class="enrollment-banner">
@@ -42,11 +42,22 @@
             class="identity-input"
             value="{{douyin}}"
             maxlength="100"
-            placeholder="填写抖音号，或粘贴抖音主页链接"
+            placeholder="抖音 → 我 → 头像下面的「抖音号」"
             data-field="douyin"
             bindinput="change"
             disabled="{{submitting || agreementLoading}}"
           />
+          <view wx:for="{{extraDy}}" wx:key="index" class="extra-account">
+            <input class="identity-input" data-field="extraDy" data-index="{{index}}" bindinput="editAccount"
+              maxlength="100" disabled="{{submitting || agreementLoading}}" value="{{item}}" placeholder="再填一个抖音号" />
+            <button class="remove-account" aria-label="移除第 {{index + 2}} 个抖音号" disabled="{{submitting || agreementLoading}}"
+              data-field="extraDy" data-index="{{index}}" bindtap="removeAccount">×</button>
+          </view>
+          <button wx:if="{{extraDy.length + 1 < accountLimit}}" class="add-account" disabled="{{submitting || agreementLoading}}"
+            data-field="extraDy" bindtap="addAccount">
+            <image src="./dy-icon.png" class="add-icon dy-icon" mode="aspectFit" />
+            <text>＋ 再加一个抖音号</text><text class="account-cap">（最多 {{accountLimit}} 个）</text>
+          </button>
         </view>
         <view class="identity-field">
           <label for="xhs" class="identity-label">小红书号</label>
@@ -60,6 +71,17 @@
             bindinput="change"
             disabled="{{submitting || agreementLoading}}"
           />
+          <view wx:for="{{extraXhs}}" wx:key="index" class="extra-account">
+            <input class="identity-input" data-field="extraXhs" data-index="{{index}}" bindinput="editAccount"
+              maxlength="512" disabled="{{submitting || agreementLoading}}" value="{{item}}" placeholder="再填一个小红书号" />
+            <button class="remove-account" aria-label="移除第 {{index + 2}} 个小红书号" disabled="{{submitting || agreementLoading}}"
+              data-field="extraXhs" data-index="{{index}}" bindtap="removeAccount">×</button>
+          </view>
+          <button wx:if="{{extraXhs.length + 1 < accountLimit}}" class="add-account" disabled="{{submitting || agreementLoading}}"
+            data-field="extraXhs" bindtap="addAccount">
+            <image src="./xhs-icon.png" class="add-icon xhs-icon" mode="aspectFit" />
+            <text>＋ 再加一个小红书号</text><text class="account-cap">（最多 {{accountLimit}} 个）</text>
+          </button>
           <view
             wx:if="{{needsXiaohongshuNumber && !xhs}}"
             class="identity-hint platform-account-hint"
@@ -67,11 +89,12 @@
           >
         </view>
         <view class="identity-field">
-          <label for="enrollment-phone" class="identity-label">联系手机号（必填）</label>
+          <label for="enrollment-phone" class="identity-label">手机号 <text class="required-mark">*</text></label>
           <view class="identity-phone">
-            <input id="enrollment-phone" type="text" maxlength="16" class="identity-input" value="{{phone}}" placeholder="填写联系手机号" bindinput="changePhone" disabled="{{submitting || verifyingPhone || agreementLoading}}" />
+            <input id="enrollment-phone" type="text" maxlength="16" class="identity-input" value="{{phone}}" placeholder="填写本人手机号" bindinput="changePhone" disabled="{{submitting || verifyingPhone || agreementLoading}}" />
             <button class="identity-phone-button" open-type="getPhoneNumber" bindgetphonenumber="getPhone" loading="{{verifyingPhone}}" disabled="{{submitting || verifyingPhone || agreementLoading}}">微信一键获取</button>
           </view>
+          <view class="identity-hint phone-hint">用于结算报税，请填写本人的联系手机号。</view>
         </view>
         <view wx:if="{{!user.identity_verified}}" class="identity-field">
           <view class="identity-label">实名认证</view>
@@ -100,7 +123,7 @@
           >{{user.blocked ? '账号已暂停' : statusLabel}}</view
         >
         <view class="identity-hint" wx:if="{{user.blocked}}"
-          >如有疑问，请通过我的反馈联系工作人员。</view
+          >如有疑问，可以<button class="enrollment-feedback-link" open-type="contact">联系客服</button>。</view
         >
         <view class="identity-hint" wx:elif="{{user.status === 'pending'}}"
           >资料已提交，请等待工作人员审核。</view

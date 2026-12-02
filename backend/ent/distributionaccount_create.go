@@ -78,6 +78,48 @@ func (_c *DistributionAccountCreate) SetPlatform(v enum.Platform) *DistributionA
 	return _c
 }
 
+// SetReviewStatus sets the "review_status" field.
+func (_c *DistributionAccountCreate) SetReviewStatus(v enum.EnrollmentStatus) *DistributionAccountCreate {
+	_c.mutation.SetReviewStatus(v)
+	return _c
+}
+
+// SetNillableReviewStatus sets the "review_status" field if the given value is not nil.
+func (_c *DistributionAccountCreate) SetNillableReviewStatus(v *enum.EnrollmentStatus) *DistributionAccountCreate {
+	if v != nil {
+		_c.SetReviewStatus(*v)
+	}
+	return _c
+}
+
+// SetReviewReason sets the "review_reason" field.
+func (_c *DistributionAccountCreate) SetReviewReason(v string) *DistributionAccountCreate {
+	_c.mutation.SetReviewReason(v)
+	return _c
+}
+
+// SetNillableReviewReason sets the "review_reason" field if the given value is not nil.
+func (_c *DistributionAccountCreate) SetNillableReviewReason(v *string) *DistributionAccountCreate {
+	if v != nil {
+		_c.SetReviewReason(*v)
+	}
+	return _c
+}
+
+// SetEnrollmentID sets the "enrollment_id" field.
+func (_c *DistributionAccountCreate) SetEnrollmentID(v string) *DistributionAccountCreate {
+	_c.mutation.SetEnrollmentID(v)
+	return _c
+}
+
+// SetNillableEnrollmentID sets the "enrollment_id" field if the given value is not nil.
+func (_c *DistributionAccountCreate) SetNillableEnrollmentID(v *string) *DistributionAccountCreate {
+	if v != nil {
+		_c.SetEnrollmentID(*v)
+	}
+	return _c
+}
+
 // SetAccountID sets the "account_id" field.
 func (_c *DistributionAccountCreate) SetAccountID(v string) *DistributionAccountCreate {
 	_c.mutation.SetAccountID(v)
@@ -181,6 +223,18 @@ func (_c *DistributionAccountCreate) defaults() error {
 		v := distributionaccount.DefaultDeleted
 		_c.mutation.SetDeleted(v)
 	}
+	if _, ok := _c.mutation.ReviewStatus(); !ok {
+		v := distributionaccount.DefaultReviewStatus
+		_c.mutation.SetReviewStatus(v)
+	}
+	if _, ok := _c.mutation.ReviewReason(); !ok {
+		v := distributionaccount.DefaultReviewReason
+		_c.mutation.SetReviewReason(v)
+	}
+	if _, ok := _c.mutation.EnrollmentID(); !ok {
+		v := distributionaccount.DefaultEnrollmentID
+		_c.mutation.SetEnrollmentID(v)
+	}
 	if _, ok := _c.mutation.Handle(); !ok {
 		v := distributionaccount.DefaultHandle
 		_c.mutation.SetHandle(v)
@@ -220,6 +274,20 @@ func (_c *DistributionAccountCreate) check() error {
 		if err := distributionaccount.PlatformValidator(v); err != nil {
 			return &ValidationError{Name: "platform", err: fmt.Errorf(`ent: validator failed for field "DistributionAccount.platform": %w`, err)}
 		}
+	}
+	if _, ok := _c.mutation.ReviewStatus(); !ok {
+		return &ValidationError{Name: "review_status", err: errors.New(`ent: missing required field "DistributionAccount.review_status"`)}
+	}
+	if v, ok := _c.mutation.ReviewStatus(); ok {
+		if err := distributionaccount.ReviewStatusValidator(v); err != nil {
+			return &ValidationError{Name: "review_status", err: fmt.Errorf(`ent: validator failed for field "DistributionAccount.review_status": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.ReviewReason(); !ok {
+		return &ValidationError{Name: "review_reason", err: errors.New(`ent: missing required field "DistributionAccount.review_reason"`)}
+	}
+	if _, ok := _c.mutation.EnrollmentID(); !ok {
+		return &ValidationError{Name: "enrollment_id", err: errors.New(`ent: missing required field "DistributionAccount.enrollment_id"`)}
 	}
 	if _, ok := _c.mutation.AccountID(); !ok {
 		return &ValidationError{Name: "account_id", err: errors.New(`ent: missing required field "DistributionAccount.account_id"`)}
@@ -295,6 +363,18 @@ func (_c *DistributionAccountCreate) createSpec() (*DistributionAccount, *sqlgra
 	if value, ok := _c.mutation.Platform(); ok {
 		_spec.SetField(distributionaccount.FieldPlatform, field.TypeEnum, value)
 		_node.Platform = value
+	}
+	if value, ok := _c.mutation.ReviewStatus(); ok {
+		_spec.SetField(distributionaccount.FieldReviewStatus, field.TypeEnum, value)
+		_node.ReviewStatus = value
+	}
+	if value, ok := _c.mutation.ReviewReason(); ok {
+		_spec.SetField(distributionaccount.FieldReviewReason, field.TypeString, value)
+		_node.ReviewReason = value
+	}
+	if value, ok := _c.mutation.EnrollmentID(); ok {
+		_spec.SetField(distributionaccount.FieldEnrollmentID, field.TypeString, value)
+		_node.EnrollmentID = value
 	}
 	if value, ok := _c.mutation.AccountID(); ok {
 		_spec.SetField(distributionaccount.FieldAccountID, field.TypeString, value)
@@ -381,6 +461,42 @@ func (u *DistributionAccountUpsert) SetDeleted(v bool) *DistributionAccountUpser
 // UpdateDeleted sets the "deleted" field to the value that was provided on create.
 func (u *DistributionAccountUpsert) UpdateDeleted() *DistributionAccountUpsert {
 	u.SetExcluded(distributionaccount.FieldDeleted)
+	return u
+}
+
+// SetReviewStatus sets the "review_status" field.
+func (u *DistributionAccountUpsert) SetReviewStatus(v enum.EnrollmentStatus) *DistributionAccountUpsert {
+	u.Set(distributionaccount.FieldReviewStatus, v)
+	return u
+}
+
+// UpdateReviewStatus sets the "review_status" field to the value that was provided on create.
+func (u *DistributionAccountUpsert) UpdateReviewStatus() *DistributionAccountUpsert {
+	u.SetExcluded(distributionaccount.FieldReviewStatus)
+	return u
+}
+
+// SetReviewReason sets the "review_reason" field.
+func (u *DistributionAccountUpsert) SetReviewReason(v string) *DistributionAccountUpsert {
+	u.Set(distributionaccount.FieldReviewReason, v)
+	return u
+}
+
+// UpdateReviewReason sets the "review_reason" field to the value that was provided on create.
+func (u *DistributionAccountUpsert) UpdateReviewReason() *DistributionAccountUpsert {
+	u.SetExcluded(distributionaccount.FieldReviewReason)
+	return u
+}
+
+// SetEnrollmentID sets the "enrollment_id" field.
+func (u *DistributionAccountUpsert) SetEnrollmentID(v string) *DistributionAccountUpsert {
+	u.Set(distributionaccount.FieldEnrollmentID, v)
+	return u
+}
+
+// UpdateEnrollmentID sets the "enrollment_id" field to the value that was provided on create.
+func (u *DistributionAccountUpsert) UpdateEnrollmentID() *DistributionAccountUpsert {
+	u.SetExcluded(distributionaccount.FieldEnrollmentID)
 	return u
 }
 
@@ -493,6 +609,48 @@ func (u *DistributionAccountUpsertOne) SetDeleted(v bool) *DistributionAccountUp
 func (u *DistributionAccountUpsertOne) UpdateDeleted() *DistributionAccountUpsertOne {
 	return u.Update(func(s *DistributionAccountUpsert) {
 		s.UpdateDeleted()
+	})
+}
+
+// SetReviewStatus sets the "review_status" field.
+func (u *DistributionAccountUpsertOne) SetReviewStatus(v enum.EnrollmentStatus) *DistributionAccountUpsertOne {
+	return u.Update(func(s *DistributionAccountUpsert) {
+		s.SetReviewStatus(v)
+	})
+}
+
+// UpdateReviewStatus sets the "review_status" field to the value that was provided on create.
+func (u *DistributionAccountUpsertOne) UpdateReviewStatus() *DistributionAccountUpsertOne {
+	return u.Update(func(s *DistributionAccountUpsert) {
+		s.UpdateReviewStatus()
+	})
+}
+
+// SetReviewReason sets the "review_reason" field.
+func (u *DistributionAccountUpsertOne) SetReviewReason(v string) *DistributionAccountUpsertOne {
+	return u.Update(func(s *DistributionAccountUpsert) {
+		s.SetReviewReason(v)
+	})
+}
+
+// UpdateReviewReason sets the "review_reason" field to the value that was provided on create.
+func (u *DistributionAccountUpsertOne) UpdateReviewReason() *DistributionAccountUpsertOne {
+	return u.Update(func(s *DistributionAccountUpsert) {
+		s.UpdateReviewReason()
+	})
+}
+
+// SetEnrollmentID sets the "enrollment_id" field.
+func (u *DistributionAccountUpsertOne) SetEnrollmentID(v string) *DistributionAccountUpsertOne {
+	return u.Update(func(s *DistributionAccountUpsert) {
+		s.SetEnrollmentID(v)
+	})
+}
+
+// UpdateEnrollmentID sets the "enrollment_id" field to the value that was provided on create.
+func (u *DistributionAccountUpsertOne) UpdateEnrollmentID() *DistributionAccountUpsertOne {
+	return u.Update(func(s *DistributionAccountUpsert) {
+		s.UpdateEnrollmentID()
 	})
 }
 
@@ -776,6 +934,48 @@ func (u *DistributionAccountUpsertBulk) SetDeleted(v bool) *DistributionAccountU
 func (u *DistributionAccountUpsertBulk) UpdateDeleted() *DistributionAccountUpsertBulk {
 	return u.Update(func(s *DistributionAccountUpsert) {
 		s.UpdateDeleted()
+	})
+}
+
+// SetReviewStatus sets the "review_status" field.
+func (u *DistributionAccountUpsertBulk) SetReviewStatus(v enum.EnrollmentStatus) *DistributionAccountUpsertBulk {
+	return u.Update(func(s *DistributionAccountUpsert) {
+		s.SetReviewStatus(v)
+	})
+}
+
+// UpdateReviewStatus sets the "review_status" field to the value that was provided on create.
+func (u *DistributionAccountUpsertBulk) UpdateReviewStatus() *DistributionAccountUpsertBulk {
+	return u.Update(func(s *DistributionAccountUpsert) {
+		s.UpdateReviewStatus()
+	})
+}
+
+// SetReviewReason sets the "review_reason" field.
+func (u *DistributionAccountUpsertBulk) SetReviewReason(v string) *DistributionAccountUpsertBulk {
+	return u.Update(func(s *DistributionAccountUpsert) {
+		s.SetReviewReason(v)
+	})
+}
+
+// UpdateReviewReason sets the "review_reason" field to the value that was provided on create.
+func (u *DistributionAccountUpsertBulk) UpdateReviewReason() *DistributionAccountUpsertBulk {
+	return u.Update(func(s *DistributionAccountUpsert) {
+		s.UpdateReviewReason()
+	})
+}
+
+// SetEnrollmentID sets the "enrollment_id" field.
+func (u *DistributionAccountUpsertBulk) SetEnrollmentID(v string) *DistributionAccountUpsertBulk {
+	return u.Update(func(s *DistributionAccountUpsert) {
+		s.SetEnrollmentID(v)
+	})
+}
+
+// UpdateEnrollmentID sets the "enrollment_id" field to the value that was provided on create.
+func (u *DistributionAccountUpsertBulk) UpdateEnrollmentID() *DistributionAccountUpsertBulk {
+	return u.Update(func(s *DistributionAccountUpsert) {
+		s.UpdateEnrollmentID()
 	})
 }
 

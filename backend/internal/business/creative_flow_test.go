@@ -4,6 +4,7 @@ import (
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
 	"baituber.cn/yanxuan/v2/internal/modules/creative"
 	"baituber.cn/yanxuan/v2/internal/modules/settlement"
+	"baituber.cn/yanxuan/v2/internal/modules/submission"
 	"baituber.cn/yanxuan/v2/internal/modules/task"
 	"baituber.cn/yanxuan/v2/internal/testkit/okdatafixture"
 	"testing"
@@ -75,7 +76,7 @@ func TestCreativeOperatorRewardAndCredit(t *testing.T) {
 		t.Fatal("关闭后应仅保留已领取任务")
 	}
 
-	if code := cat.Mine[0].Task.TaskCode; code != "HHYQ-001" {
+	if code := cat.Mine[0].Task.TaskCode; code != "HHYQ-C001" {
 		t.Fatalf("unexpected creative task code %q", code)
 	}
 
@@ -92,8 +93,41 @@ func TestCreativeOperatorRewardAndCredit(t *testing.T) {
 	must(s.Creative.Submit(ctx, uid, work, draft))
 	must(s.Creative.Review(ctx, "operator", work, creative.ReviewInput{
 		Revision: 2,
-		Approve:  true,
+		Reason:   "需要复核",
 	}))
+	appeal := creative.AppealInput{
+		Revision: 2,
+		AppealInput: submission.AppealInput{
+			Explanation: "请复核作品",
+			Files:       draft.Files,
+		},
+	}
+	if err := s.Creative.SubmitAppeal(ctx, other.UserID, work, appeal); err == nil {
+		t.Fatal("其他人可以申诉此作品")
+	}
+
+	must(s.Creative.SubmitAppeal(ctx, uid, work, appeal))
+	must(s.Creative.SubmitAppeal(ctx, uid, work, appeal))
+	rows, err := s.Creative.Appeals(ctx, uid, work)
+	must(err)
+	if len(rows) != 1 || rows[0].ReviewDueAt == nil {
+		t.Fatal("申诉未保留处理期限或重复创建")
+	}
+
+	draft.Revision = 2
+	if err := s.Creative.Submit(ctx, uid, work, draft); err == nil {
+		t.Fatal("处理中的作品允许替换")
+	}
+
+	decision := submission.AppealDecision{Approve: true}
+	must(s.Creative.DecideAppeal(ctx, "operator", rows[0].ID, decision))
+	must(s.Creative.DecideAppeal(ctx, "operator", rows[0].ID, decision))
+	beforeLinks, err := s.Wallet(ctx, uid)
+	must(err)
+	if beforeLinks.PendingFen != "0" || beforeLinks.AvailableFen != "0" {
+		t.Fatal("未发布作品提前入账")
+	}
+
 	links := creative.LinksInput{Links: []creative.PublishedLink{{
 		Platform: enum.PlatformDouyin,
 		URL:      "https://v.douyin.com/sample/",
@@ -103,6 +137,10 @@ func TestCreativeOperatorRewardAndCredit(t *testing.T) {
 	}}}
 	for _, link := range links.Links {
 		must(okdatafixture.Register(ctx, s.Accounts, uid, link.Platform, link.URL))
+	}
+
+	if err := s.Creative.Links(ctx, uid, work, creative.LinksInput{Links: links.Links[:1]}); err == nil {
+		t.Fatal("缺一个平台仍允许申诉作品结算")
 	}
 
 	must(s.Creative.Links(ctx, uid, work, links))

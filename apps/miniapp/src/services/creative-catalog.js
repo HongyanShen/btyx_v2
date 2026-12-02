@@ -45,6 +45,8 @@ function catalogCard(task, work, state = work && creativeWorkStatus(work)) {
     baseLabel: task.publish_fen && task.publish_fen !== "0" ? "创作 + 发布" : "创作费",
     maxReward: task.maxReward,
     perPlatformReward: task.perPlatformReward,
+    claim_limit: task.claim_limit,
+    claimed: task.claimed,
     workId: work?.id || "",
     workLabel: state?.label || "",
     workButton: state?.button || "",

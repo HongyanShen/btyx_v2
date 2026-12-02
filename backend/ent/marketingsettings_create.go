@@ -205,6 +205,48 @@ func (_c *MarketingSettingsCreate) SetNillablePayBoth(v *bool) *MarketingSetting
 	return _c
 }
 
+// SetAnnouncement sets the "announcement" field.
+func (_c *MarketingSettingsCreate) SetAnnouncement(v string) *MarketingSettingsCreate {
+	_c.mutation.SetAnnouncement(v)
+	return _c
+}
+
+// SetNillableAnnouncement sets the "announcement" field if the given value is not nil.
+func (_c *MarketingSettingsCreate) SetNillableAnnouncement(v *string) *MarketingSettingsCreate {
+	if v != nil {
+		_c.SetAnnouncement(*v)
+	}
+	return _c
+}
+
+// SetAppealDays sets the "appeal_days" field.
+func (_c *MarketingSettingsCreate) SetAppealDays(v int) *MarketingSettingsCreate {
+	_c.mutation.SetAppealDays(v)
+	return _c
+}
+
+// SetNillableAppealDays sets the "appeal_days" field if the given value is not nil.
+func (_c *MarketingSettingsCreate) SetNillableAppealDays(v *int) *MarketingSettingsCreate {
+	if v != nil {
+		_c.SetAppealDays(*v)
+	}
+	return _c
+}
+
+// SetCancelLimit sets the "cancel_limit" field.
+func (_c *MarketingSettingsCreate) SetCancelLimit(v int) *MarketingSettingsCreate {
+	_c.mutation.SetCancelLimit(v)
+	return _c
+}
+
+// SetNillableCancelLimit sets the "cancel_limit" field if the given value is not nil.
+func (_c *MarketingSettingsCreate) SetNillableCancelLimit(v *int) *MarketingSettingsCreate {
+	if v != nil {
+		_c.SetCancelLimit(*v)
+	}
+	return _c
+}
+
 // SetAccountLimit sets the "account_limit" field.
 func (_c *MarketingSettingsCreate) SetAccountLimit(v int) *MarketingSettingsCreate {
 	_c.mutation.SetAccountLimit(v)
@@ -512,6 +554,18 @@ func (_c *MarketingSettingsCreate) defaults() {
 		v := marketingsettings.DefaultPayBoth
 		_c.mutation.SetPayBoth(v)
 	}
+	if _, ok := _c.mutation.Announcement(); !ok {
+		v := marketingsettings.DefaultAnnouncement
+		_c.mutation.SetAnnouncement(v)
+	}
+	if _, ok := _c.mutation.AppealDays(); !ok {
+		v := marketingsettings.DefaultAppealDays
+		_c.mutation.SetAppealDays(v)
+	}
+	if _, ok := _c.mutation.CancelLimit(); !ok {
+		v := marketingsettings.DefaultCancelLimit
+		_c.mutation.SetCancelLimit(v)
+	}
 	if _, ok := _c.mutation.AccountLimit(); !ok {
 		v := marketingsettings.DefaultAccountLimit
 		_c.mutation.SetAccountLimit(v)
@@ -641,6 +695,25 @@ func (_c *MarketingSettingsCreate) check() error {
 	}
 	if _, ok := _c.mutation.PayBoth(); !ok {
 		return &ValidationError{Name: "pay_both", err: errors.New(`ent: missing required field "MarketingSettings.pay_both"`)}
+	}
+	if _, ok := _c.mutation.Announcement(); !ok {
+		return &ValidationError{Name: "announcement", err: errors.New(`ent: missing required field "MarketingSettings.announcement"`)}
+	}
+	if _, ok := _c.mutation.AppealDays(); !ok {
+		return &ValidationError{Name: "appeal_days", err: errors.New(`ent: missing required field "MarketingSettings.appeal_days"`)}
+	}
+	if v, ok := _c.mutation.AppealDays(); ok {
+		if err := marketingsettings.AppealDaysValidator(v); err != nil {
+			return &ValidationError{Name: "appeal_days", err: fmt.Errorf(`ent: validator failed for field "MarketingSettings.appeal_days": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.CancelLimit(); !ok {
+		return &ValidationError{Name: "cancel_limit", err: errors.New(`ent: missing required field "MarketingSettings.cancel_limit"`)}
+	}
+	if v, ok := _c.mutation.CancelLimit(); ok {
+		if err := marketingsettings.CancelLimitValidator(v); err != nil {
+			return &ValidationError{Name: "cancel_limit", err: fmt.Errorf(`ent: validator failed for field "MarketingSettings.cancel_limit": %w`, err)}
+		}
 	}
 	if _, ok := _c.mutation.AccountLimit(); !ok {
 		return &ValidationError{Name: "account_limit", err: errors.New(`ent: missing required field "MarketingSettings.account_limit"`)}
@@ -808,6 +881,18 @@ func (_c *MarketingSettingsCreate) createSpec() (*MarketingSettings, *sqlgraph.C
 	if value, ok := _c.mutation.PayBoth(); ok {
 		_spec.SetField(marketingsettings.FieldPayBoth, field.TypeBool, value)
 		_node.PayBoth = value
+	}
+	if value, ok := _c.mutation.Announcement(); ok {
+		_spec.SetField(marketingsettings.FieldAnnouncement, field.TypeString, value)
+		_node.Announcement = value
+	}
+	if value, ok := _c.mutation.AppealDays(); ok {
+		_spec.SetField(marketingsettings.FieldAppealDays, field.TypeInt, value)
+		_node.AppealDays = value
+	}
+	if value, ok := _c.mutation.CancelLimit(); ok {
+		_spec.SetField(marketingsettings.FieldCancelLimit, field.TypeInt, value)
+		_node.CancelLimit = value
 	}
 	if value, ok := _c.mutation.AccountLimit(); ok {
 		_spec.SetField(marketingsettings.FieldAccountLimit, field.TypeInt, value)
@@ -1074,6 +1159,54 @@ func (u *MarketingSettingsUpsert) SetPayBoth(v bool) *MarketingSettingsUpsert {
 // UpdatePayBoth sets the "pay_both" field to the value that was provided on create.
 func (u *MarketingSettingsUpsert) UpdatePayBoth() *MarketingSettingsUpsert {
 	u.SetExcluded(marketingsettings.FieldPayBoth)
+	return u
+}
+
+// SetAnnouncement sets the "announcement" field.
+func (u *MarketingSettingsUpsert) SetAnnouncement(v string) *MarketingSettingsUpsert {
+	u.Set(marketingsettings.FieldAnnouncement, v)
+	return u
+}
+
+// UpdateAnnouncement sets the "announcement" field to the value that was provided on create.
+func (u *MarketingSettingsUpsert) UpdateAnnouncement() *MarketingSettingsUpsert {
+	u.SetExcluded(marketingsettings.FieldAnnouncement)
+	return u
+}
+
+// SetAppealDays sets the "appeal_days" field.
+func (u *MarketingSettingsUpsert) SetAppealDays(v int) *MarketingSettingsUpsert {
+	u.Set(marketingsettings.FieldAppealDays, v)
+	return u
+}
+
+// UpdateAppealDays sets the "appeal_days" field to the value that was provided on create.
+func (u *MarketingSettingsUpsert) UpdateAppealDays() *MarketingSettingsUpsert {
+	u.SetExcluded(marketingsettings.FieldAppealDays)
+	return u
+}
+
+// AddAppealDays adds v to the "appeal_days" field.
+func (u *MarketingSettingsUpsert) AddAppealDays(v int) *MarketingSettingsUpsert {
+	u.Add(marketingsettings.FieldAppealDays, v)
+	return u
+}
+
+// SetCancelLimit sets the "cancel_limit" field.
+func (u *MarketingSettingsUpsert) SetCancelLimit(v int) *MarketingSettingsUpsert {
+	u.Set(marketingsettings.FieldCancelLimit, v)
+	return u
+}
+
+// UpdateCancelLimit sets the "cancel_limit" field to the value that was provided on create.
+func (u *MarketingSettingsUpsert) UpdateCancelLimit() *MarketingSettingsUpsert {
+	u.SetExcluded(marketingsettings.FieldCancelLimit)
+	return u
+}
+
+// AddCancelLimit adds v to the "cancel_limit" field.
+func (u *MarketingSettingsUpsert) AddCancelLimit(v int) *MarketingSettingsUpsert {
+	u.Add(marketingsettings.FieldCancelLimit, v)
 	return u
 }
 
@@ -1544,6 +1677,62 @@ func (u *MarketingSettingsUpsertOne) SetPayBoth(v bool) *MarketingSettingsUpsert
 func (u *MarketingSettingsUpsertOne) UpdatePayBoth() *MarketingSettingsUpsertOne {
 	return u.Update(func(s *MarketingSettingsUpsert) {
 		s.UpdatePayBoth()
+	})
+}
+
+// SetAnnouncement sets the "announcement" field.
+func (u *MarketingSettingsUpsertOne) SetAnnouncement(v string) *MarketingSettingsUpsertOne {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.SetAnnouncement(v)
+	})
+}
+
+// UpdateAnnouncement sets the "announcement" field to the value that was provided on create.
+func (u *MarketingSettingsUpsertOne) UpdateAnnouncement() *MarketingSettingsUpsertOne {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.UpdateAnnouncement()
+	})
+}
+
+// SetAppealDays sets the "appeal_days" field.
+func (u *MarketingSettingsUpsertOne) SetAppealDays(v int) *MarketingSettingsUpsertOne {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.SetAppealDays(v)
+	})
+}
+
+// AddAppealDays adds v to the "appeal_days" field.
+func (u *MarketingSettingsUpsertOne) AddAppealDays(v int) *MarketingSettingsUpsertOne {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.AddAppealDays(v)
+	})
+}
+
+// UpdateAppealDays sets the "appeal_days" field to the value that was provided on create.
+func (u *MarketingSettingsUpsertOne) UpdateAppealDays() *MarketingSettingsUpsertOne {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.UpdateAppealDays()
+	})
+}
+
+// SetCancelLimit sets the "cancel_limit" field.
+func (u *MarketingSettingsUpsertOne) SetCancelLimit(v int) *MarketingSettingsUpsertOne {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.SetCancelLimit(v)
+	})
+}
+
+// AddCancelLimit adds v to the "cancel_limit" field.
+func (u *MarketingSettingsUpsertOne) AddCancelLimit(v int) *MarketingSettingsUpsertOne {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.AddCancelLimit(v)
+	})
+}
+
+// UpdateCancelLimit sets the "cancel_limit" field to the value that was provided on create.
+func (u *MarketingSettingsUpsertOne) UpdateCancelLimit() *MarketingSettingsUpsertOne {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.UpdateCancelLimit()
 	})
 }
 
@@ -2220,6 +2409,62 @@ func (u *MarketingSettingsUpsertBulk) SetPayBoth(v bool) *MarketingSettingsUpser
 func (u *MarketingSettingsUpsertBulk) UpdatePayBoth() *MarketingSettingsUpsertBulk {
 	return u.Update(func(s *MarketingSettingsUpsert) {
 		s.UpdatePayBoth()
+	})
+}
+
+// SetAnnouncement sets the "announcement" field.
+func (u *MarketingSettingsUpsertBulk) SetAnnouncement(v string) *MarketingSettingsUpsertBulk {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.SetAnnouncement(v)
+	})
+}
+
+// UpdateAnnouncement sets the "announcement" field to the value that was provided on create.
+func (u *MarketingSettingsUpsertBulk) UpdateAnnouncement() *MarketingSettingsUpsertBulk {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.UpdateAnnouncement()
+	})
+}
+
+// SetAppealDays sets the "appeal_days" field.
+func (u *MarketingSettingsUpsertBulk) SetAppealDays(v int) *MarketingSettingsUpsertBulk {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.SetAppealDays(v)
+	})
+}
+
+// AddAppealDays adds v to the "appeal_days" field.
+func (u *MarketingSettingsUpsertBulk) AddAppealDays(v int) *MarketingSettingsUpsertBulk {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.AddAppealDays(v)
+	})
+}
+
+// UpdateAppealDays sets the "appeal_days" field to the value that was provided on create.
+func (u *MarketingSettingsUpsertBulk) UpdateAppealDays() *MarketingSettingsUpsertBulk {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.UpdateAppealDays()
+	})
+}
+
+// SetCancelLimit sets the "cancel_limit" field.
+func (u *MarketingSettingsUpsertBulk) SetCancelLimit(v int) *MarketingSettingsUpsertBulk {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.SetCancelLimit(v)
+	})
+}
+
+// AddCancelLimit adds v to the "cancel_limit" field.
+func (u *MarketingSettingsUpsertBulk) AddCancelLimit(v int) *MarketingSettingsUpsertBulk {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.AddCancelLimit(v)
+	})
+}
+
+// UpdateCancelLimit sets the "cancel_limit" field to the value that was provided on create.
+func (u *MarketingSettingsUpsertBulk) UpdateCancelLimit() *MarketingSettingsUpsertBulk {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.UpdateCancelLimit()
 	})
 }
 

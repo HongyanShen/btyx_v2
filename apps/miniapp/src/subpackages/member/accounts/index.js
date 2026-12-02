@@ -1,9 +1,8 @@
 const { request, post } = require("../../../services/request");
-const { platformLabels } = require("../../../services/labels");
 
 Page({
   data: {
-    accounts: [],
+    groups: [[], []],
     platforms: ["抖音", "小红书"],
     platformIndex: 0,
     value: "",
@@ -20,10 +19,9 @@ Page({
       const result = await request("/me/accounts");
       this.setData({
         limit: result.limit,
-        accounts: result.accounts.map((row) => ({
-          ...row,
-          platformName: platformLabels[row.platform],
-        })),
+        remainingByPlatform: ["dy", "xhs"].map((platform) => result.accounts.filter((row) => row.platform === platform && row.status === "approved").reduce((sum, row) => sum + row.remaining, 0)),
+        counts: ["dy", "xhs"].map((platform) => result.accounts.filter((row) => row.platform === platform && row.status === "approved").length),
+        groups: ["dy", "xhs"].map((platform) => result.accounts.filter((row) => row.platform === platform)),
       });
     } catch (err) {
       this.setData({ error: err.message });
@@ -35,7 +33,10 @@ Page({
     this.setData({ value: event.detail.value, error: "" });
   },
   select(event) {
-    this.setData({ platformIndex: Number(event.detail.value) });
+    this.setData({ platformIndex: Number(event.currentTarget.dataset.index), value: "", adding: false, error: "" });
+  },
+  showForm() {
+    this.setData({ adding: true });
   },
   async bind() {
     if (this.data.busy || !this.data.value.trim()) return;
@@ -45,7 +46,7 @@ Page({
         platform: ["dy", "xhs"][this.data.platformIndex],
         value: this.data.value,
       });
-      this.setData({ value: "" });
+      this.setData({ value: "", adding: false });
       await this.load();
     } catch (err) {
       this.setData({ error: err.message });
@@ -54,10 +55,11 @@ Page({
     }
   },
   remove(event) {
-    const { id, name } = event.currentTarget.dataset;
+    const { id, name, reason } = event.currentTarget.dataset;
     if (this.data.busy) return;
+    if (reason) return wx.showModal({title:"暂时不能删除",content:reason,showCancel:false});
     wx.showModal({
-      title: "解绑分发账号",
+      title: "删除分发账号",
       content: "解绑后不能用此账号提交新链接：" + name,
       success: async ({ confirm }) => {
         if (!confirm || this.data.busy) return;

@@ -29,7 +29,7 @@ func TestRegistrationAndTasksUseIndependentNumbers(t *testing.T) {
 		Platforms: []enum.Platform{enum.PlatformDouyin},
 		PriceFen:  "750",
 	})
-	if err != nil || version.TaskCode != "WFXM-001" {
+	if err != nil || version.TaskCode != "WFXM-F001" {
 		t.Fatalf("first task number after registration: %q, %v", version.TaskCode, err)
 	}
 

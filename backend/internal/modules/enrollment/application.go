@@ -1,7 +1,11 @@
 package enrollment
 
 import (
+	"baituber.cn/yanxuan/v2/ent/distributionaccount"
+	"baituber.cn/yanxuan/v2/internal/integrations/okdata"
+	"baituber.cn/yanxuan/v2/internal/modules/task"
 	"context"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -80,6 +84,11 @@ func (s *Service) Apply(ctx context.Context, userID string, input ApplyInput) er
 	}
 
 	if err := agreement.CheckCurrentVersion(ctx, s.Client.Agreement.Query(), input.AgreementID); err != nil {
+		return err
+	}
+
+	resolved, err := s.resolveAccounts(ctx, input)
+	if err != nil {
 		return err
 	}
 
@@ -184,7 +193,8 @@ func (s *Service) Apply(ctx context.Context, userID string, input ApplyInput) er
 			return false, err
 		}
 
-		err = tx.UserEnrollment.Create().
+		application, err := tx.UserEnrollment.Create().
+			SetPlatformAccounts(input.PlatformAccounts).SetAccountSelectionRequired(len(input.PlatformAccounts) > 0).
 			SetUserID(userID).
 			SetApplicantNickname(current.Nickname).
 			SetDouyin(input.Douyin).
@@ -199,8 +209,12 @@ func (s *Service) Apply(ctx context.Context, userID string, input ApplyInput) er
 			SetTags(input.Tags).
 			SetStatus(enum.EnrollmentPending).
 			SetUpdatedAt(now).
-			Exec(ctx)
+			Save(ctx)
 		if err != nil {
+			return false, err
+		}
+
+		if err := saveAccounts(ctx, tx, userID, application.ID, resolved); err != nil {
 			return false, err
 		}
 
@@ -281,6 +295,10 @@ func (s *Service) canApply(ctx context.Context, client *ent.Client, member *ent.
 func (s *Service) sameApplication(member *ent.User, input ApplyInput) bool {
 	enrollment := enrollmentstate.Current(member)
 	platforms := member.Edges.PlatformProfile
+	if !maps.EqualFunc(enrollment.PlatformAccounts, input.PlatformAccounts, slices.Equal[[]string]) {
+		return false
+	}
+
 	if platforms == nil || platforms.Douyin != input.Douyin || platforms.Xhs != input.XHS ||
 		(input.Tags != nil && !slices.Equal(input.Tags, enrollment.Tags)) ||
 		input.Phone != s.Decrypt(enrollment.ContactPhoneCipher) {
@@ -294,4 +312,92 @@ func (s *Service) sameApplication(member *ent.User, input ApplyInput) bool {
 	return enrollment.FrontFileID == input.FrontFileID && enrollment.BackFileID == input.BackFileID &&
 		s.Decrypt(enrollment.NameCipher) == strings.TrimSpace(input.Name) &&
 		s.Decrypt(enrollment.IdentityCipher) == strings.ToUpper(strings.TrimSpace(input.Identity))
+}
+
+func (s *Service) resolveAccounts(ctx context.Context, input ApplyInput) (map[enum.Platform][]okdata.Account, error) {
+	if input.PlatformAccounts == nil {
+		return nil, nil
+	}
+
+	policy, err := task.LoadMarketingPolicy(ctx, s.Client)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(input.PlatformAccounts) != 2 {
+		return nil, app.Invalid("请填写两个平台的报名账号")
+	}
+
+	out := make(map[enum.Platform][]okdata.Account)
+	for platform, values := range input.PlatformAccounts {
+		if !platform.Valid() || len(values) == 0 || len(values) > policy.AccountLimit {
+			return nil, app.Invalid("报名账号数量超过平台上限或未填写")
+		}
+
+		if platform == enum.PlatformDouyin && values[0] != input.Douyin || platform == enum.PlatformXiaohongshu && values[0] != input.XHS {
+			return nil, app.Invalid("请核对报名主账号")
+		}
+
+		seen := make(map[string]bool)
+		for _, value := range values {
+			if !xiaohongshuNumberPattern.MatchString(value) || len(value) > 512 {
+				return nil, app.Invalid("报名请填写平台账号，不要粘贴分享链接")
+			}
+
+			account, err := s.Accounts.Reader.Account(ctx, platform, value)
+			if err != nil {
+				return nil, err
+			}
+
+			if seen[account.ID] {
+				return nil, app.Invalid("同一平台不能重复报名同一个号")
+			}
+
+			seen[account.ID] = true
+			out[platform] = append(out[platform], account)
+		}
+	}
+
+	return out, nil
+}
+
+func saveAccounts(ctx context.Context, tx *ent.Tx, uid, enrollmentID string, resolved map[enum.Platform][]okdata.Account) error {
+	if len(resolved) == 0 {
+		return nil
+	}
+
+	policy, err := task.LoadMarketingPolicy(ctx, tx.Client())
+	if err != nil {
+		return err
+	}
+
+	for platform, rows := range resolved {
+		// Rejected applications release their slots when the member reapplies.
+		if _, err := tx.DistributionAccount.Delete().Where(distributionaccount.UserIDEQ(uid), distributionaccount.PlatformEQ(platform), distributionaccount.ReviewStatusEQ(enum.EnrollmentRejected)).Exec(ctx); err != nil {
+			return err
+		}
+
+		count, err := tx.DistributionAccount.Query().Where(distributionaccount.UserIDEQ(uid), distributionaccount.PlatformEQ(platform)).Count(ctx)
+		if err != nil {
+			return err
+		}
+
+		if count+len(rows) > policy.AccountLimit {
+			return app.Conflict("报名账号已超出平台限额")
+		}
+
+		for _, row := range rows {
+			err := tx.DistributionAccount.Create().SetUserID(uid).SetPlatform(platform).SetAccountID(row.ID).
+				SetHandle(row.Username).SetNickname(row.Name).SetEnrollmentID(enrollmentID).SetReviewStatus(enum.EnrollmentPending).Exec(ctx)
+			if ent.IsConstraintError(err) {
+				return app.Conflict("该平台账号已经绑定")
+			}
+
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	return nil
 }

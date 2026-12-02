@@ -24,6 +24,8 @@ export interface AppealInput {
 }
 
 export interface Assignment {
+  "publishing_handles"?: Partial<Record<Enums.Platform, string>>;
+  "cancel_remaining"?: number | null;
   "can_cancel": boolean;
   "task_code"?: string;
   "id": string;
@@ -99,6 +101,7 @@ export interface CreativeEarning {
 }
 
 export interface CreativeLink {
+  "author_account_id"?: string;
   "platform": Enums.Platform;
   "url": string;
   "likes": number | null;
@@ -196,6 +199,7 @@ export interface CreativeTier {
 }
 
 export interface CreativeWorkDTO {
+  "cancel_remaining"?: number | null;
   "can_cancel": boolean;
   "id": string;
   "user_id": string;
@@ -211,6 +215,12 @@ export interface CreativeWorkDTO {
 }
 
 export interface DistributionAccount {
+  "remaining": number;
+  "remove_reason"?: string;
+  "status": Enums.EnrollmentStatus;
+  "reason": string;
+  "today_used": number;
+  "enrollment_id"?: string;
   "id": string;
   "platform": Enums.Platform;
   "handle": string;
@@ -381,6 +391,9 @@ export interface MarketingSettings {
   "reclaim_same": boolean;
   "repeat_appeal": boolean;
   "pay_both": boolean;
+  "announcement": string;
+  "appeal_days": number;
+  "cancel_limit": number;
   "account_limit": number;
   "withdrawal_start": number;
   "withdrawal_end": number;
@@ -402,6 +415,9 @@ export interface MarketingSettingsInput {
   "reclaim_same"?: boolean | null;
   "repeat_appeal"?: boolean | null;
   "pay_both"?: boolean | null;
+  "announcement"?: string | null;
+  "appeal_days"?: number | null;
+  "cancel_limit"?: number | null;
   "account_limit"?: number | null;
   "withdrawal_start"?: number | null;
   "withdrawal_end"?: number | null;
@@ -482,6 +498,15 @@ export interface PoolExpiry {
   "expired_at"?: string | null;
 }
 
+export interface PublishingOption {
+  "id": string;
+  "platform": Enums.Platform;
+  "handle": string;
+  "account_id": string;
+  "used": number;
+  "remaining": number;
+}
+
 export interface SettlementBatch {
   "id": string;
   "through": string;
@@ -554,6 +579,7 @@ export interface Step {
 }
 
 export interface Submission {
+  "violation_flagged": boolean;
   "traffic_limited": boolean;
   "id": string;
   "platform": Enums.Platform;
@@ -621,6 +647,10 @@ export interface TaskVersion {
 }
 
 export interface TrafficAppeal {
+  "creative_work_id"?: string;
+  "revision": number;
+  "review_due_at"?: string | null;
+  "overdue": boolean;
   "can_resubmit": boolean;
   "id": string;
   "member": string;
@@ -644,6 +674,7 @@ export interface User {
   "identity_verified": boolean;
   "identity_document": VerifiedIdentity | null;
   "identity_resubmission_required": boolean;
+  "platform_accounts"?: Partial<Record<Enums.Platform, string[]>>;
   "enrollment_id"?: string;
   "enrollment_document"?: VerifiedIdentity | null;
   "enrollment_updated_at": string | null;
@@ -673,6 +704,7 @@ export interface VerifiedIdentity {
 
 export interface Wallet {
   "withdrawal_open": boolean;
+  "announcement": string;
   "withdrawal_window": string;
   "available_fen": string;
   "frozen_fen": string;

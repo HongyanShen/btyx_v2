@@ -1,8 +1,11 @@
 package main
 
 import (
+	"baituber.cn/yanxuan/v2/ent"
+	"baituber.cn/yanxuan/v2/ent/distributionaccount"
 	"net/http"
 	"net/url"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -27,14 +30,24 @@ const distributorBlockPermission = "POST /users/:id/block"
 const enrollmentDocumentPermission = "GET /users/:id/enrollment-documents"
 
 type distributorsPage struct {
-	Rows     []distributorView
-	Search   string
-	Pager    pagination
-	CanBlock bool
-	Dialog   *distributorDialog
+	PendingMembers int
+	FirstPending   string
+	ShowCounts     bool
+	Rows           []distributorView
+	Search         string
+	Pager          pagination
+	CanBlock       bool
+	Dialog         *distributorDialog
+}
+
+type AccountsSummary struct {
+	Douyin  int
+	XHS     int
+	Pending int
 }
 
 type distributorView struct {
+	AccountsSummary
 	identity.UserDTO
 	DisplayName string
 	DouyinLink  platformAccount
@@ -116,6 +129,38 @@ func (admin *admin) loadDistributors(ctx *gin.Context) (*distributorsPage, error
 		}
 	}
 
+	summaries := map[string]AccountsSummary{}
+	showCounts := canCall(account, "GET /users/:id/accounts")
+	if showCounts {
+		var counts []struct {
+			UserID       string                `json:"user_id"`
+			Platform     enum.Platform         `json:"platform"`
+			ReviewStatus enum.EnrollmentStatus `json:"review_status"`
+			Count        int                   `json:"count"`
+		}
+		err := admin.services.Client.DistributionAccount.Query().GroupBy(distributionaccount.FieldUserID, distributionaccount.FieldPlatform, distributionaccount.FieldReviewStatus).Aggregate(ent.Count()).Scan(request, &counts)
+		if err != nil {
+			return nil, err
+		}
+
+		for _, c := range counts {
+			summary := summaries[c.UserID]
+			if c.Platform == enum.PlatformDouyin {
+				summary.Douyin += c.Count
+			} else if c.Platform == enum.PlatformXiaohongshu {
+				summary.XHS += c.Count
+			}
+
+			if c.ReviewStatus == enum.EnrollmentPending {
+				summary.Pending += c.Count
+			}
+
+			summaries[c.UserID] = summary
+		}
+
+		sort.SliceStable(filtered, func(i, j int) bool { return summaries[filtered[i].ID].Pending > summaries[filtered[j].ID].Pending })
+	}
+
 	start, end, pager := listPageBounds(ctx, distributorsRoute.Path, len(filtered), 12)
 	pager.Label = "分发员分页"
 	if search != "" {
@@ -123,12 +168,24 @@ func (admin *admin) loadDistributors(ctx *gin.Context) (*distributorsPage, error
 	}
 
 	page := &distributorsPage{
-		Search:   search,
-		Pager:    pager,
-		CanBlock: canCall(account, distributorBlockPermission),
+		ShowCounts: showCounts,
+		Search:     search,
+		Pager:      pager,
+		CanBlock:   canCall(account, distributorBlockPermission),
 	}
+	for _, member := range filtered {
+		if summaries[member.ID].Pending > 0 {
+			page.PendingMembers++
+			if page.FirstPending == "" {
+				page.FirstPending = member.ID
+			}
+		}
+	}
+
 	for _, user := range filtered[start:end] {
-		page.Rows = append(page.Rows, distributorRow(user, labels))
+		row := distributorRow(user, labels)
+		row.AccountsSummary = summaries[user.ID]
+		page.Rows = append(page.Rows, row)
 	}
 
 	id := ctx.Query("member")
@@ -286,8 +343,9 @@ func (admin *admin) saveDistributorBlock(ctx *gin.Context) {
 
 func (admin *admin) saveDistributorAccount(ctx *gin.Context) {
 	accountID := ctx.PostForm("account")
+	decision := ctx.PostForm("decision")
 	permission := "POST /users/:id/accounts"
-	if accountID != "" {
+	if accountID != "" && decision == "" {
 		permission = "POST /users/:id/accounts/:account/remove"
 	}
 
@@ -298,7 +356,14 @@ func (admin *admin) saveDistributorAccount(ctx *gin.Context) {
 	member := ctx.Param("id")
 	operator := currentOperator(ctx).ID
 	var err error
-	if accountID != "" {
+	if decision != "" {
+		if decision != "approve" && decision != "reject" {
+			admin.failure(ctx, http.StatusBadRequest, "无效的审核结果")
+			return
+		}
+
+		err = admin.services.Accounts.Review(ctx.Request.Context(), operator, member, accountID, decision == "approve", ctx.PostForm("reason"))
+	} else if accountID != "" {
 		err = admin.services.Accounts.Remove(ctx.Request.Context(), operator, member, accountID)
 	} else {
 		input := accounts.BindInput{

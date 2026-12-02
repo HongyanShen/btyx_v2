@@ -1,6 +1,7 @@
 package enrollment
 
 import (
+	"baituber.cn/yanxuan/v2/ent/distributionaccount"
 	"context"
 	"fmt"
 	"slices"
@@ -150,6 +151,10 @@ func (s *Service) SaveEnrollmentReview(ctx context.Context, actorID, userID stri
 		}
 
 		if !input.PortraitOnly {
+			if err := reviewAccounts(ctx, tx, enrollment, input); err != nil {
+				return false, err
+			}
+
 			update.SetStatus(status).SetReason(input.Reason)
 		}
 
@@ -307,4 +312,43 @@ func enrollmentDocument(member *ent.User, application *ent.UserEnrollment) ident
 		FrontFileID:    application.FrontFileID,
 		BackFileID:     application.BackFileID,
 	}
+}
+
+func reviewAccounts(ctx context.Context, tx *ent.Tx, application *ent.UserEnrollment, input ReviewInput) error {
+	if !application.AccountSelectionRequired {
+		return nil
+	}
+
+	rows, err := tx.DistributionAccount.Query().Where(distributionaccount.EnrollmentIDEQ(application.ID)).ForUpdate().All(ctx)
+	if err != nil {
+		return err
+	}
+
+	approved := 0
+	for _, row := range rows {
+		decision, exists := input.AccountDecisions[row.ID]
+		if input.Approved && !exists {
+			return app.Invalid("请逐个选择报名账号通过或不通过")
+		}
+
+		status := enum.EnrollmentRejected
+		reason := input.Reason
+		if input.Approved && decision {
+			status = enum.EnrollmentApproved
+			reason = ""
+			approved++
+		} else if reason == "" {
+			reason = "报名账号未通过复核"
+		}
+
+		if err := tx.DistributionAccount.UpdateOne(row).SetReviewStatus(status).SetReviewReason(reason).Exec(ctx); err != nil {
+			return err
+		}
+	}
+
+	if input.Approved && approved == 0 {
+		return app.Invalid("至少通过一个报名账号")
+	}
+
+	return nil
 }

@@ -48,7 +48,7 @@ try {
     .locator(".marketing-content-row .marketing-id")
     .first()
     .innerText();
-  assert.match(code, /^[A-Z0-9]+-[0-9]{3,}$/);
+  assert.match(code, /^[A-Z0-9]+-F[0-9]{3,}$/);
   const search = page.getByRole("searchbox", { name: "任务编号" });
   for (const value of [code, code.toLowerCase(), "RW-????", ""]) {
     const filtered = page.waitForResponse((response) => {

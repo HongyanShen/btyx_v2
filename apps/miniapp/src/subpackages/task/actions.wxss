@@ -1,0 +1,6 @@
+.task-actions-space { height: calc(140rpx + env(safe-area-inset-bottom)); }
+.task-actions { position: fixed; bottom: 0; left: 0; right: 0; z-index: 3; display: flex; align-items: center; gap: 18rpx; padding: 18rpx 28rpx calc(18rpx + env(safe-area-inset-bottom)); background: #fff; box-shadow: 0 -3rpx 18rpx rgba(45,38,84,.08); }
+.task-actions text { flex: 1; font-size: 24rpx; color: #6b6494; }
+.task-actions button { flex: 1; margin: 0; }
+.task-actions .task-abandon { background: #f4f1f8; color: #574f73; font-size: 28rpx; }
+.appeal-entry { margin: 16rpx 28rpx; border: 1px solid #e5b9c0; border-radius: 16rpx; padding: 18rpx; color: #983549; background: #fff5f6; }

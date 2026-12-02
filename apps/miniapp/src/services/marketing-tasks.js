@@ -66,6 +66,8 @@ async function loadMarketingTasks({ includeCreative = false } = {}) {
     user,
     ...(includeCreative ? { assignments, creativeCatalog, creativeError } : {}),
     today: today ? presentAssignment(today) : null,
+    accountOptions: availability.account_options || [],
+    nextPlatforms: availability.next_platforms || [],
     dailyLimit,
     used,
     allowMixedClaims,

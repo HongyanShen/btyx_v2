@@ -24,7 +24,7 @@ test("每个已注册页面都有全局水印，任务图片查看器打开时�
   }
 });
 
-test("水印只展示已登录成员编号末八位，退出后立即清除", () => {
+test("水印展示当前微信昵称和手机号末四位，切换会话后清除", () => {
   const { memberKey, tokenKey } = require("../src/services/config");
   const session = require("../src/services/session");
   const cache = new Map([
@@ -52,7 +52,11 @@ test("水印只展示已登录成员编号末八位，退出后立即清除", ()
       ...component.methods,
     };
     component.lifetimes.attached.call(instance);
-    assert.equal(instance.data.suffix, "12345678");
+    session.setWatermarkProfile({ id: "example-12345678", nickname: "小兔", verified_phone: "138****1234" }, "fixture");
+    assert.equal(instance.data.nickname, "小兔");
+    assert.equal(instance.data.suffix, "1234");
+    session.setWatermarkProfile({ id: "other", nickname: "其他账号", verified_phone: "9999" }, "stale");
+    assert.equal(instance.data.nickname, "小兔");
     session.clearSession("fixture");
     assert.equal(instance.data.suffix, "");
   } finally {

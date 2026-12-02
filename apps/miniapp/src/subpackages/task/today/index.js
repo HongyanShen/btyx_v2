@@ -114,6 +114,7 @@ Page({
         hasContent,
         priceFen,
         settlementLabel,
+        accountOptions = [], nextPlatforms = [],
         dailyLimit = 1,
         used = today ? 1 : 0,
         creativeOnline,
@@ -134,6 +135,12 @@ Page({
         config.marketingReferencePriceFen;
 
       this.setData({
+        accountGroups: nextPlatforms.map((platform) => ({
+          platform, label: platform === "dy" ? "抖音" : "小红书",
+          options: accountOptions.filter((option) => option.platform === platform),
+        })),
+        choosing: false,
+        selected: {},
         ...displayPrices(offerPrice),
         ...claimAction(user, ready, today, hasContent, dailyLimit, used, distributionBlocked),
         allowMixedClaims,
@@ -171,6 +178,15 @@ Page({
 
     switch (this.data.action) {
       case "claim":
+        if (this.data.accountGroups?.some((group) => group.options.length > 1)) {
+          const selected = {};
+          for (const group of this.data.accountGroups) {
+            const available = group.options.filter((option) => option.remaining > 0);
+            if (available.length === 1) selected[group.platform] = available[0].id;
+          }
+          this.setData({ choosing: true, selected });
+          return;
+        }
         return this.claimToday();
       case "open":
         return this.openAssignment(this.data.today.id);
@@ -183,7 +199,18 @@ Page({
     }
   },
 
+  selectAccount(event) {
+    const { platform, id } = event.currentTarget.dataset;
+    this.setData({ selected: { ...this.data.selected, [platform]: id } });
+  },
+  closeAccounts() { this.setData({ choosing: false }); },
   async claimToday() {
+    if (this.data.choosing && this.data.accountGroups.some((group) => group.options.some((row) => row.remaining > 0) && !this.data.selected[group.platform])) {
+      wx.showToast({ title: "请为各平台选择发布账号", icon: "none" });
+      return;
+    }
+    const choices = this.data.choosing ? this.data.selected : {};
+
     const date = marketingBusinessDate();
     if (this.claimAttempt?.date !== date) {
       this.claimAttempt = { date, key: newKey() };
@@ -194,7 +221,7 @@ Page({
     try {
       const token = wx.getStorageSync(tokenKey);
       if (wx.requestSubscribeMessage) await subscribe("claim");
-      const assignment = await post("/tasks/claim", {}, this.claimAttempt.key);
+      const assignment = await post("/tasks/claim", Object.keys(choices).length ? {accounts: choices} : {}, this.claimAttempt.key);
       if (this.unloaded) {
         return;
       }

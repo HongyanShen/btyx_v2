@@ -35,6 +35,8 @@ var (
 		{Name: "task_id", Type: field.TypeString},
 		{Name: "version_id", Type: field.TypeString},
 		{Name: "price_fen", Type: field.TypeOther, SchemaType: map[string]string{"postgres": "numeric(24,0)"}},
+		{Name: "publishing_accounts", Type: field.TypeJSON, Nullable: true},
+		{Name: "publishing_handles", Type: field.TypeJSON, Nullable: true},
 		{Name: "platforms", Type: field.TypeJSON, Nullable: true},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"in_progress", "pending_review", "rejected", "pending_settlement", "settled", "revoked", "expired", "not_payable"}, Default: "in_progress"},
 		{Name: "source", Type: field.TypeEnum, Enums: []string{"claim", "assigned", "reissued"}},
@@ -57,7 +59,7 @@ var (
 			{
 				Name:    "assignment_status_expires_at",
 				Unique:  false,
-				Columns: []*schema.Column{AssignmentsColumns[9], AssignmentsColumns[14]},
+				Columns: []*schema.Column{AssignmentsColumns[11], AssignmentsColumns[16]},
 			},
 		},
 	}
@@ -347,6 +349,9 @@ var (
 		{Name: "deleted", Type: field.TypeBool, Default: false},
 		{Name: "user_id", Type: field.TypeString},
 		{Name: "platform", Type: field.TypeEnum, Enums: []string{"dy", "xhs"}},
+		{Name: "review_status", Type: field.TypeEnum, Enums: []string{"none", "pending", "approved", "rejected"}, Default: "approved"},
+		{Name: "review_reason", Type: field.TypeString, Default: ""},
+		{Name: "enrollment_id", Type: field.TypeString, Default: ""},
 		{Name: "account_id", Type: field.TypeString},
 		{Name: "handle", Type: field.TypeString, Default: ""},
 		{Name: "nickname", Type: field.TypeString, Default: ""},
@@ -360,7 +365,7 @@ var (
 			{
 				Name:    "distributionaccount_platform_account_id",
 				Unique:  true,
-				Columns: []*schema.Column{DistributionAccountsColumns[5], DistributionAccountsColumns[6]},
+				Columns: []*schema.Column{DistributionAccountsColumns[5], DistributionAccountsColumns[9]},
 				Annotation: &entsql.IndexAnnotation{
 					Where: "NOT deleted",
 				},
@@ -493,6 +498,9 @@ var (
 		{Name: "reclaim_same", Type: field.TypeBool, Default: false},
 		{Name: "repeat_appeal", Type: field.TypeBool, Default: false},
 		{Name: "pay_both", Type: field.TypeBool, Default: true},
+		{Name: "announcement", Type: field.TypeString, Default: ""},
+		{Name: "appeal_days", Type: field.TypeInt, Default: 3},
+		{Name: "cancel_limit", Type: field.TypeInt, Default: 0},
 		{Name: "account_limit", Type: field.TypeInt, Default: 3},
 		{Name: "withdrawal_start", Type: field.TypeInt, Default: 1},
 		{Name: "withdrawal_end", Type: field.TypeInt, Default: 7},
@@ -668,6 +676,7 @@ var (
 		{Name: "assignment_id", Type: field.TypeString},
 		{Name: "platform", Type: field.TypeEnum, Enums: []string{"dy", "xhs"}},
 		{Name: "traffic_limited", Type: field.TypeBool, Default: false},
+		{Name: "violation_flagged", Type: field.TypeBool, Default: false},
 		{Name: "playback_count", Type: field.TypeInt, Nullable: true},
 		{Name: "observed_likes", Type: field.TypeInt, Nullable: true},
 		{Name: "observed_comments", Type: field.TypeInt, Nullable: true},
@@ -811,10 +820,13 @@ var (
 		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
 		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
 		{Name: "submission_id", Type: field.TypeString},
+		{Name: "creative_work_id", Type: field.TypeString, Default: ""},
+		{Name: "revision", Type: field.TypeInt, Default: 0},
 		{Name: "user_id", Type: field.TypeString},
 		{Name: "explanation", Type: field.TypeString},
 		{Name: "files", Type: field.TypeJSON},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"pending", "approved", "rejected"}, Default: "pending"},
+		{Name: "review_due_at", Type: field.TypeTime, Nullable: true},
 		{Name: "reviewer_id", Type: field.TypeString, Default: ""},
 		{Name: "reason", Type: field.TypeString, Default: ""},
 	}
@@ -825,6 +837,11 @@ var (
 		PrimaryKey: []*schema.Column{TrafficAppealsColumns[0]},
 		Indexes: []*schema.Index{
 			{
+				Name:    "trafficappeal_creative_work_id_revision_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{TrafficAppealsColumns[4], TrafficAppealsColumns[5], TrafficAppealsColumns[1]},
+			},
+			{
 				Name:    "trafficappeal_submission_id_created_at",
 				Unique:  false,
 				Columns: []*schema.Column{TrafficAppealsColumns[3], TrafficAppealsColumns[1]},
@@ -832,7 +849,7 @@ var (
 			{
 				Name:    "trafficappeal_status_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{TrafficAppealsColumns[7], TrafficAppealsColumns[1]},
+				Columns: []*schema.Column{TrafficAppealsColumns[9], TrafficAppealsColumns[1]},
 			},
 		},
 	}
@@ -867,6 +884,8 @@ var (
 		{Name: "id", Type: field.TypeString, Size: 27},
 		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
 		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "platform_accounts", Type: field.TypeJSON, Nullable: true},
+		{Name: "account_selection_required", Type: field.TypeBool, Default: false},
 		{Name: "is_current", Type: field.TypeBool, Default: true},
 		{Name: "applicant_nickname", Type: field.TypeString, Size: 32, Default: ""},
 		{Name: "douyin", Type: field.TypeString, Nullable: true},
@@ -894,7 +913,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "user_enrollments_users_enrollment",
-				Columns:    []*schema.Column{UserEnrollmentsColumns[20]},
+				Columns:    []*schema.Column{UserEnrollmentsColumns[22]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -903,12 +922,12 @@ var (
 			{
 				Name:    "userenrollment_user_id_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{UserEnrollmentsColumns[20], UserEnrollmentsColumns[1]},
+				Columns: []*schema.Column{UserEnrollmentsColumns[22], UserEnrollmentsColumns[1]},
 			},
 			{
 				Name:    "user_enrollment_current_user",
 				Unique:  true,
-				Columns: []*schema.Column{UserEnrollmentsColumns[20]},
+				Columns: []*schema.Column{UserEnrollmentsColumns[22]},
 				Annotation: &entsql.IndexAnnotation{
 					Where: "is_current",
 				},

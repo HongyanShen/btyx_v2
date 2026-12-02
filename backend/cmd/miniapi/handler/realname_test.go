@@ -1,6 +1,7 @@
 package handler_test
 
 import (
+	"baituber.cn/yanxuan/v2/internal/modules/enrollment"
 	"context"
 	"encoding/json"
 	"errors"
@@ -426,7 +427,21 @@ func TestRealNameAndEnrollmentAreIndependent(t *testing.T) {
 	}
 
 	currentVersion = pendingVersion()
-	if err := services.ReviewEnrollment(ctx, "staff", login.UserID, true, "", nil, &currentVersion); err != nil {
+	list, err := services.Accounts.List(ctx, login.UserID)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	decisions := make(map[string]bool)
+	for _, row := range list.Accounts {
+		decisions[row.ID] = true
+	}
+
+	if err := services.SaveEnrollmentReview(ctx, "staff", login.UserID, enrollment.ReviewInput{
+		Approved:         true,
+		UpdatedAt:        &currentVersion,
+		AccountDecisions: decisions,
+	}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -478,7 +493,9 @@ func TestRealNameAndEnrollmentAreIndependent(t *testing.T) {
 		t.Fatalf("standalone verification affected enrollment: err=%v", err)
 	}
 
-	post("/enrollment", other.Token, "{"+platforms+"}", http.StatusOK)
+	otherPlatforms := `"phone":"13600002222","douyin":"other-dy","xhs":"other_xhs"` + agreementField
+	post("/enrollment", other.Token, "{"+platforms+"}", http.StatusConflict)
+	post("/enrollment", other.Token, "{"+otherPlatforms+"}", http.StatusOK)
 	if err := services.ReviewEnrollment(ctx, "staff", other.UserID, false, "账号资料需更新", nil, nil); err != nil {
 		t.Fatal(err)
 	}

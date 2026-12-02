@@ -731,34 +731,36 @@ func (m *AgreementMutation) ResetEdge(name string) error {
 // AssignmentMutation represents an operation that mutates the Assignment nodes in the graph.
 type AssignmentMutation struct {
 	config
-	op               Op
-	typ              string
-	id               *string
-	created_at       *time.Time
-	updated_at       *time.Time
-	member_cancelled *bool
-	user_id          *string
-	task_id          *string
-	version_id       *string
-	price_fen        *decimal.Decimal
-	platforms        *[]enum.Platform
-	appendplatforms  []enum.Platform
-	status           *enum.AssignmentStatus
-	source           *enum.AssignmentSource
-	source_id        *string
-	business_date    *string
-	due_date         *string
-	expires_at       *time.Time
-	quota_key        *string
-	allocation_key   *string
-	request_key      *string
-	steps            *[]enum.TaskStep
-	appendsteps      []enum.TaskStep
-	actor_id         *string
-	clearedFields    map[string]struct{}
-	done             bool
-	oldValue         func(context.Context) (*Assignment, error)
-	predicates       []predicate.Assignment
+	op                  Op
+	typ                 string
+	id                  *string
+	created_at          *time.Time
+	updated_at          *time.Time
+	member_cancelled    *bool
+	user_id             *string
+	task_id             *string
+	version_id          *string
+	price_fen           *decimal.Decimal
+	publishing_accounts *map[enum.Platform]string
+	publishing_handles  *map[enum.Platform]string
+	platforms           *[]enum.Platform
+	appendplatforms     []enum.Platform
+	status              *enum.AssignmentStatus
+	source              *enum.AssignmentSource
+	source_id           *string
+	business_date       *string
+	due_date            *string
+	expires_at          *time.Time
+	quota_key           *string
+	allocation_key      *string
+	request_key         *string
+	steps               *[]enum.TaskStep
+	appendsteps         []enum.TaskStep
+	actor_id            *string
+	clearedFields       map[string]struct{}
+	done                bool
+	oldValue            func(context.Context) (*Assignment, error)
+	predicates          []predicate.Assignment
 }
 
 var _ ent.Mutation = (*AssignmentMutation)(nil)
@@ -1115,6 +1117,104 @@ func (m *AssignmentMutation) OldPriceFen(ctx context.Context) (v decimal.Decimal
 // ResetPriceFen resets all changes to the "price_fen" field.
 func (m *AssignmentMutation) ResetPriceFen() {
 	m.price_fen = nil
+}
+
+// SetPublishingAccounts sets the "publishing_accounts" field.
+func (m *AssignmentMutation) SetPublishingAccounts(value map[enum.Platform]string) {
+	m.publishing_accounts = &value
+}
+
+// PublishingAccounts returns the value of the "publishing_accounts" field in the mutation.
+func (m *AssignmentMutation) PublishingAccounts() (r map[enum.Platform]string, exists bool) {
+	v := m.publishing_accounts
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPublishingAccounts returns the old "publishing_accounts" field's value of the Assignment entity.
+// If the Assignment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AssignmentMutation) OldPublishingAccounts(ctx context.Context) (v map[enum.Platform]string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPublishingAccounts is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPublishingAccounts requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPublishingAccounts: %w", err)
+	}
+	return oldValue.PublishingAccounts, nil
+}
+
+// ClearPublishingAccounts clears the value of the "publishing_accounts" field.
+func (m *AssignmentMutation) ClearPublishingAccounts() {
+	m.publishing_accounts = nil
+	m.clearedFields[assignment.FieldPublishingAccounts] = struct{}{}
+}
+
+// PublishingAccountsCleared returns if the "publishing_accounts" field was cleared in this mutation.
+func (m *AssignmentMutation) PublishingAccountsCleared() bool {
+	_, ok := m.clearedFields[assignment.FieldPublishingAccounts]
+	return ok
+}
+
+// ResetPublishingAccounts resets all changes to the "publishing_accounts" field.
+func (m *AssignmentMutation) ResetPublishingAccounts() {
+	m.publishing_accounts = nil
+	delete(m.clearedFields, assignment.FieldPublishingAccounts)
+}
+
+// SetPublishingHandles sets the "publishing_handles" field.
+func (m *AssignmentMutation) SetPublishingHandles(value map[enum.Platform]string) {
+	m.publishing_handles = &value
+}
+
+// PublishingHandles returns the value of the "publishing_handles" field in the mutation.
+func (m *AssignmentMutation) PublishingHandles() (r map[enum.Platform]string, exists bool) {
+	v := m.publishing_handles
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPublishingHandles returns the old "publishing_handles" field's value of the Assignment entity.
+// If the Assignment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AssignmentMutation) OldPublishingHandles(ctx context.Context) (v map[enum.Platform]string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPublishingHandles is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPublishingHandles requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPublishingHandles: %w", err)
+	}
+	return oldValue.PublishingHandles, nil
+}
+
+// ClearPublishingHandles clears the value of the "publishing_handles" field.
+func (m *AssignmentMutation) ClearPublishingHandles() {
+	m.publishing_handles = nil
+	m.clearedFields[assignment.FieldPublishingHandles] = struct{}{}
+}
+
+// PublishingHandlesCleared returns if the "publishing_handles" field was cleared in this mutation.
+func (m *AssignmentMutation) PublishingHandlesCleared() bool {
+	_, ok := m.clearedFields[assignment.FieldPublishingHandles]
+	return ok
+}
+
+// ResetPublishingHandles resets all changes to the "publishing_handles" field.
+func (m *AssignmentMutation) ResetPublishingHandles() {
+	m.publishing_handles = nil
+	delete(m.clearedFields, assignment.FieldPublishingHandles)
 }
 
 // SetPlatforms sets the "platforms" field.
@@ -1680,7 +1780,7 @@ func (m *AssignmentMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *AssignmentMutation) Fields() []string {
-	fields := make([]string, 0, 19)
+	fields := make([]string, 0, 21)
 	if m.created_at != nil {
 		fields = append(fields, assignment.FieldCreatedAt)
 	}
@@ -1701,6 +1801,12 @@ func (m *AssignmentMutation) Fields() []string {
 	}
 	if m.price_fen != nil {
 		fields = append(fields, assignment.FieldPriceFen)
+	}
+	if m.publishing_accounts != nil {
+		fields = append(fields, assignment.FieldPublishingAccounts)
+	}
+	if m.publishing_handles != nil {
+		fields = append(fields, assignment.FieldPublishingHandles)
 	}
 	if m.platforms != nil {
 		fields = append(fields, assignment.FieldPlatforms)
@@ -1760,6 +1866,10 @@ func (m *AssignmentMutation) Field(name string) (ent.Value, bool) {
 		return m.VersionID()
 	case assignment.FieldPriceFen:
 		return m.PriceFen()
+	case assignment.FieldPublishingAccounts:
+		return m.PublishingAccounts()
+	case assignment.FieldPublishingHandles:
+		return m.PublishingHandles()
 	case assignment.FieldPlatforms:
 		return m.Platforms()
 	case assignment.FieldStatus:
@@ -1807,6 +1917,10 @@ func (m *AssignmentMutation) OldField(ctx context.Context, name string) (ent.Val
 		return m.OldVersionID(ctx)
 	case assignment.FieldPriceFen:
 		return m.OldPriceFen(ctx)
+	case assignment.FieldPublishingAccounts:
+		return m.OldPublishingAccounts(ctx)
+	case assignment.FieldPublishingHandles:
+		return m.OldPublishingHandles(ctx)
 	case assignment.FieldPlatforms:
 		return m.OldPlatforms(ctx)
 	case assignment.FieldStatus:
@@ -1888,6 +2002,20 @@ func (m *AssignmentMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetPriceFen(v)
+		return nil
+	case assignment.FieldPublishingAccounts:
+		v, ok := value.(map[enum.Platform]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPublishingAccounts(v)
+		return nil
+	case assignment.FieldPublishingHandles:
+		v, ok := value.(map[enum.Platform]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPublishingHandles(v)
 		return nil
 	case assignment.FieldPlatforms:
 		v, ok := value.([]enum.Platform)
@@ -2003,6 +2131,12 @@ func (m *AssignmentMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *AssignmentMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(assignment.FieldPublishingAccounts) {
+		fields = append(fields, assignment.FieldPublishingAccounts)
+	}
+	if m.FieldCleared(assignment.FieldPublishingHandles) {
+		fields = append(fields, assignment.FieldPublishingHandles)
+	}
 	if m.FieldCleared(assignment.FieldPlatforms) {
 		fields = append(fields, assignment.FieldPlatforms)
 	}
@@ -2032,6 +2166,12 @@ func (m *AssignmentMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *AssignmentMutation) ClearField(name string) error {
 	switch name {
+	case assignment.FieldPublishingAccounts:
+		m.ClearPublishingAccounts()
+		return nil
+	case assignment.FieldPublishingHandles:
+		m.ClearPublishingHandles()
+		return nil
 	case assignment.FieldPlatforms:
 		m.ClearPlatforms()
 		return nil
@@ -2075,6 +2215,12 @@ func (m *AssignmentMutation) ResetField(name string) error {
 		return nil
 	case assignment.FieldPriceFen:
 		m.ResetPriceFen()
+		return nil
+	case assignment.FieldPublishingAccounts:
+		m.ResetPublishingAccounts()
+		return nil
+	case assignment.FieldPublishingHandles:
+		m.ResetPublishingHandles()
 		return nil
 	case assignment.FieldPlatforms:
 		m.ResetPlatforms()
@@ -11088,6 +11234,9 @@ type DistributionAccountMutation struct {
 	deleted       *bool
 	user_id       *string
 	platform      *enum.Platform
+	review_status *enum.EnrollmentStatus
+	review_reason *string
+	enrollment_id *string
 	account_id    *string
 	handle        *string
 	nickname      *string
@@ -11381,6 +11530,114 @@ func (m *DistributionAccountMutation) ResetPlatform() {
 	m.platform = nil
 }
 
+// SetReviewStatus sets the "review_status" field.
+func (m *DistributionAccountMutation) SetReviewStatus(es enum.EnrollmentStatus) {
+	m.review_status = &es
+}
+
+// ReviewStatus returns the value of the "review_status" field in the mutation.
+func (m *DistributionAccountMutation) ReviewStatus() (r enum.EnrollmentStatus, exists bool) {
+	v := m.review_status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReviewStatus returns the old "review_status" field's value of the DistributionAccount entity.
+// If the DistributionAccount object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DistributionAccountMutation) OldReviewStatus(ctx context.Context) (v enum.EnrollmentStatus, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReviewStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReviewStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReviewStatus: %w", err)
+	}
+	return oldValue.ReviewStatus, nil
+}
+
+// ResetReviewStatus resets all changes to the "review_status" field.
+func (m *DistributionAccountMutation) ResetReviewStatus() {
+	m.review_status = nil
+}
+
+// SetReviewReason sets the "review_reason" field.
+func (m *DistributionAccountMutation) SetReviewReason(s string) {
+	m.review_reason = &s
+}
+
+// ReviewReason returns the value of the "review_reason" field in the mutation.
+func (m *DistributionAccountMutation) ReviewReason() (r string, exists bool) {
+	v := m.review_reason
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReviewReason returns the old "review_reason" field's value of the DistributionAccount entity.
+// If the DistributionAccount object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DistributionAccountMutation) OldReviewReason(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReviewReason is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReviewReason requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReviewReason: %w", err)
+	}
+	return oldValue.ReviewReason, nil
+}
+
+// ResetReviewReason resets all changes to the "review_reason" field.
+func (m *DistributionAccountMutation) ResetReviewReason() {
+	m.review_reason = nil
+}
+
+// SetEnrollmentID sets the "enrollment_id" field.
+func (m *DistributionAccountMutation) SetEnrollmentID(s string) {
+	m.enrollment_id = &s
+}
+
+// EnrollmentID returns the value of the "enrollment_id" field in the mutation.
+func (m *DistributionAccountMutation) EnrollmentID() (r string, exists bool) {
+	v := m.enrollment_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEnrollmentID returns the old "enrollment_id" field's value of the DistributionAccount entity.
+// If the DistributionAccount object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DistributionAccountMutation) OldEnrollmentID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEnrollmentID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEnrollmentID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEnrollmentID: %w", err)
+	}
+	return oldValue.EnrollmentID, nil
+}
+
+// ResetEnrollmentID resets all changes to the "enrollment_id" field.
+func (m *DistributionAccountMutation) ResetEnrollmentID() {
+	m.enrollment_id = nil
+}
+
 // SetAccountID sets the "account_id" field.
 func (m *DistributionAccountMutation) SetAccountID(s string) {
 	m.account_id = &s
@@ -11523,7 +11780,7 @@ func (m *DistributionAccountMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *DistributionAccountMutation) Fields() []string {
-	fields := make([]string, 0, 8)
+	fields := make([]string, 0, 11)
 	if m.created_at != nil {
 		fields = append(fields, distributionaccount.FieldCreatedAt)
 	}
@@ -11538,6 +11795,15 @@ func (m *DistributionAccountMutation) Fields() []string {
 	}
 	if m.platform != nil {
 		fields = append(fields, distributionaccount.FieldPlatform)
+	}
+	if m.review_status != nil {
+		fields = append(fields, distributionaccount.FieldReviewStatus)
+	}
+	if m.review_reason != nil {
+		fields = append(fields, distributionaccount.FieldReviewReason)
+	}
+	if m.enrollment_id != nil {
+		fields = append(fields, distributionaccount.FieldEnrollmentID)
 	}
 	if m.account_id != nil {
 		fields = append(fields, distributionaccount.FieldAccountID)
@@ -11566,6 +11832,12 @@ func (m *DistributionAccountMutation) Field(name string) (ent.Value, bool) {
 		return m.UserID()
 	case distributionaccount.FieldPlatform:
 		return m.Platform()
+	case distributionaccount.FieldReviewStatus:
+		return m.ReviewStatus()
+	case distributionaccount.FieldReviewReason:
+		return m.ReviewReason()
+	case distributionaccount.FieldEnrollmentID:
+		return m.EnrollmentID()
 	case distributionaccount.FieldAccountID:
 		return m.AccountID()
 	case distributionaccount.FieldHandle:
@@ -11591,6 +11863,12 @@ func (m *DistributionAccountMutation) OldField(ctx context.Context, name string)
 		return m.OldUserID(ctx)
 	case distributionaccount.FieldPlatform:
 		return m.OldPlatform(ctx)
+	case distributionaccount.FieldReviewStatus:
+		return m.OldReviewStatus(ctx)
+	case distributionaccount.FieldReviewReason:
+		return m.OldReviewReason(ctx)
+	case distributionaccount.FieldEnrollmentID:
+		return m.OldEnrollmentID(ctx)
 	case distributionaccount.FieldAccountID:
 		return m.OldAccountID(ctx)
 	case distributionaccount.FieldHandle:
@@ -11640,6 +11918,27 @@ func (m *DistributionAccountMutation) SetField(name string, value ent.Value) err
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetPlatform(v)
+		return nil
+	case distributionaccount.FieldReviewStatus:
+		v, ok := value.(enum.EnrollmentStatus)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReviewStatus(v)
+		return nil
+	case distributionaccount.FieldReviewReason:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReviewReason(v)
+		return nil
+	case distributionaccount.FieldEnrollmentID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEnrollmentID(v)
 		return nil
 	case distributionaccount.FieldAccountID:
 		v, ok := value.(string)
@@ -11725,6 +12024,15 @@ func (m *DistributionAccountMutation) ResetField(name string) error {
 		return nil
 	case distributionaccount.FieldPlatform:
 		m.ResetPlatform()
+		return nil
+	case distributionaccount.FieldReviewStatus:
+		m.ResetReviewStatus()
+		return nil
+	case distributionaccount.FieldReviewReason:
+		m.ResetReviewReason()
+		return nil
+	case distributionaccount.FieldEnrollmentID:
+		m.ResetEnrollmentID()
 		return nil
 	case distributionaccount.FieldAccountID:
 		m.ResetAccountID()
@@ -15869,6 +16177,11 @@ type MarketingSettingsMutation struct {
 	reclaim_same                 *bool
 	repeat_appeal                *bool
 	pay_both                     *bool
+	announcement                 *string
+	appeal_days                  *int
+	addappeal_days               *int
+	cancel_limit                 *int
+	addcancel_limit              *int
 	account_limit                *int
 	addaccount_limit             *int
 	withdrawal_start             *int
@@ -16545,6 +16858,154 @@ func (m *MarketingSettingsMutation) OldPayBoth(ctx context.Context) (v bool, err
 // ResetPayBoth resets all changes to the "pay_both" field.
 func (m *MarketingSettingsMutation) ResetPayBoth() {
 	m.pay_both = nil
+}
+
+// SetAnnouncement sets the "announcement" field.
+func (m *MarketingSettingsMutation) SetAnnouncement(s string) {
+	m.announcement = &s
+}
+
+// Announcement returns the value of the "announcement" field in the mutation.
+func (m *MarketingSettingsMutation) Announcement() (r string, exists bool) {
+	v := m.announcement
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAnnouncement returns the old "announcement" field's value of the MarketingSettings entity.
+// If the MarketingSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MarketingSettingsMutation) OldAnnouncement(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAnnouncement is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAnnouncement requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAnnouncement: %w", err)
+	}
+	return oldValue.Announcement, nil
+}
+
+// ResetAnnouncement resets all changes to the "announcement" field.
+func (m *MarketingSettingsMutation) ResetAnnouncement() {
+	m.announcement = nil
+}
+
+// SetAppealDays sets the "appeal_days" field.
+func (m *MarketingSettingsMutation) SetAppealDays(i int) {
+	m.appeal_days = &i
+	m.addappeal_days = nil
+}
+
+// AppealDays returns the value of the "appeal_days" field in the mutation.
+func (m *MarketingSettingsMutation) AppealDays() (r int, exists bool) {
+	v := m.appeal_days
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAppealDays returns the old "appeal_days" field's value of the MarketingSettings entity.
+// If the MarketingSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MarketingSettingsMutation) OldAppealDays(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAppealDays is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAppealDays requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAppealDays: %w", err)
+	}
+	return oldValue.AppealDays, nil
+}
+
+// AddAppealDays adds i to the "appeal_days" field.
+func (m *MarketingSettingsMutation) AddAppealDays(i int) {
+	if m.addappeal_days != nil {
+		*m.addappeal_days += i
+	} else {
+		m.addappeal_days = &i
+	}
+}
+
+// AddedAppealDays returns the value that was added to the "appeal_days" field in this mutation.
+func (m *MarketingSettingsMutation) AddedAppealDays() (r int, exists bool) {
+	v := m.addappeal_days
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetAppealDays resets all changes to the "appeal_days" field.
+func (m *MarketingSettingsMutation) ResetAppealDays() {
+	m.appeal_days = nil
+	m.addappeal_days = nil
+}
+
+// SetCancelLimit sets the "cancel_limit" field.
+func (m *MarketingSettingsMutation) SetCancelLimit(i int) {
+	m.cancel_limit = &i
+	m.addcancel_limit = nil
+}
+
+// CancelLimit returns the value of the "cancel_limit" field in the mutation.
+func (m *MarketingSettingsMutation) CancelLimit() (r int, exists bool) {
+	v := m.cancel_limit
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCancelLimit returns the old "cancel_limit" field's value of the MarketingSettings entity.
+// If the MarketingSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MarketingSettingsMutation) OldCancelLimit(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCancelLimit is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCancelLimit requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCancelLimit: %w", err)
+	}
+	return oldValue.CancelLimit, nil
+}
+
+// AddCancelLimit adds i to the "cancel_limit" field.
+func (m *MarketingSettingsMutation) AddCancelLimit(i int) {
+	if m.addcancel_limit != nil {
+		*m.addcancel_limit += i
+	} else {
+		m.addcancel_limit = &i
+	}
+}
+
+// AddedCancelLimit returns the value that was added to the "cancel_limit" field in this mutation.
+func (m *MarketingSettingsMutation) AddedCancelLimit() (r int, exists bool) {
+	v := m.addcancel_limit
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetCancelLimit resets all changes to the "cancel_limit" field.
+func (m *MarketingSettingsMutation) ResetCancelLimit() {
+	m.cancel_limit = nil
+	m.addcancel_limit = nil
 }
 
 // SetAccountLimit sets the "account_limit" field.
@@ -17301,7 +17762,7 @@ func (m *MarketingSettingsMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *MarketingSettingsMutation) Fields() []string {
-	fields := make([]string, 0, 29)
+	fields := make([]string, 0, 32)
 	if m.created_at != nil {
 		fields = append(fields, marketingsettings.FieldCreatedAt)
 	}
@@ -17343,6 +17804,15 @@ func (m *MarketingSettingsMutation) Fields() []string {
 	}
 	if m.pay_both != nil {
 		fields = append(fields, marketingsettings.FieldPayBoth)
+	}
+	if m.announcement != nil {
+		fields = append(fields, marketingsettings.FieldAnnouncement)
+	}
+	if m.appeal_days != nil {
+		fields = append(fields, marketingsettings.FieldAppealDays)
+	}
+	if m.cancel_limit != nil {
+		fields = append(fields, marketingsettings.FieldCancelLimit)
 	}
 	if m.account_limit != nil {
 		fields = append(fields, marketingsettings.FieldAccountLimit)
@@ -17425,6 +17895,12 @@ func (m *MarketingSettingsMutation) Field(name string) (ent.Value, bool) {
 		return m.RepeatAppeal()
 	case marketingsettings.FieldPayBoth:
 		return m.PayBoth()
+	case marketingsettings.FieldAnnouncement:
+		return m.Announcement()
+	case marketingsettings.FieldAppealDays:
+		return m.AppealDays()
+	case marketingsettings.FieldCancelLimit:
+		return m.CancelLimit()
 	case marketingsettings.FieldAccountLimit:
 		return m.AccountLimit()
 	case marketingsettings.FieldWithdrawalStart:
@@ -17492,6 +17968,12 @@ func (m *MarketingSettingsMutation) OldField(ctx context.Context, name string) (
 		return m.OldRepeatAppeal(ctx)
 	case marketingsettings.FieldPayBoth:
 		return m.OldPayBoth(ctx)
+	case marketingsettings.FieldAnnouncement:
+		return m.OldAnnouncement(ctx)
+	case marketingsettings.FieldAppealDays:
+		return m.OldAppealDays(ctx)
+	case marketingsettings.FieldCancelLimit:
+		return m.OldCancelLimit(ctx)
 	case marketingsettings.FieldAccountLimit:
 		return m.OldAccountLimit(ctx)
 	case marketingsettings.FieldWithdrawalStart:
@@ -17629,6 +18111,27 @@ func (m *MarketingSettingsMutation) SetField(name string, value ent.Value) error
 		}
 		m.SetPayBoth(v)
 		return nil
+	case marketingsettings.FieldAnnouncement:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAnnouncement(v)
+		return nil
+	case marketingsettings.FieldAppealDays:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAppealDays(v)
+		return nil
+	case marketingsettings.FieldCancelLimit:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCancelLimit(v)
+		return nil
 	case marketingsettings.FieldAccountLimit:
 		v, ok := value.(int)
 		if !ok {
@@ -17748,6 +18251,12 @@ func (m *MarketingSettingsMutation) AddedFields() []string {
 	if m.addcreative_limit != nil {
 		fields = append(fields, marketingsettings.FieldCreativeLimit)
 	}
+	if m.addappeal_days != nil {
+		fields = append(fields, marketingsettings.FieldAppealDays)
+	}
+	if m.addcancel_limit != nil {
+		fields = append(fields, marketingsettings.FieldCancelLimit)
+	}
 	if m.addaccount_limit != nil {
 		fields = append(fields, marketingsettings.FieldAccountLimit)
 	}
@@ -17787,6 +18296,10 @@ func (m *MarketingSettingsMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedDailyLimit()
 	case marketingsettings.FieldCreativeLimit:
 		return m.AddedCreativeLimit()
+	case marketingsettings.FieldAppealDays:
+		return m.AddedAppealDays()
+	case marketingsettings.FieldCancelLimit:
+		return m.AddedCancelLimit()
 	case marketingsettings.FieldAccountLimit:
 		return m.AddedAccountLimit()
 	case marketingsettings.FieldWithdrawalStart:
@@ -17827,6 +18340,20 @@ func (m *MarketingSettingsMutation) AddField(name string, value ent.Value) error
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddCreativeLimit(v)
+		return nil
+	case marketingsettings.FieldAppealDays:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddAppealDays(v)
+		return nil
+	case marketingsettings.FieldCancelLimit:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddCancelLimit(v)
 		return nil
 	case marketingsettings.FieldAccountLimit:
 		v, ok := value.(int)
@@ -17959,6 +18486,15 @@ func (m *MarketingSettingsMutation) ResetField(name string) error {
 		return nil
 	case marketingsettings.FieldPayBoth:
 		m.ResetPayBoth()
+		return nil
+	case marketingsettings.FieldAnnouncement:
+		m.ResetAnnouncement()
+		return nil
+	case marketingsettings.FieldAppealDays:
+		m.ResetAppealDays()
+		return nil
+	case marketingsettings.FieldCancelLimit:
+		m.ResetCancelLimit()
 		return nil
 	case marketingsettings.FieldAccountLimit:
 		m.ResetAccountLimit()
@@ -22678,6 +23214,7 @@ type SubmissionMutation struct {
 	assignment_id          *string
 	platform               *enum.Platform
 	traffic_limited        *bool
+	violation_flagged      *bool
 	playback_count         *int
 	addplayback_count      *int
 	observed_likes         *int
@@ -22989,6 +23526,42 @@ func (m *SubmissionMutation) OldTrafficLimited(ctx context.Context) (v bool, err
 // ResetTrafficLimited resets all changes to the "traffic_limited" field.
 func (m *SubmissionMutation) ResetTrafficLimited() {
 	m.traffic_limited = nil
+}
+
+// SetViolationFlagged sets the "violation_flagged" field.
+func (m *SubmissionMutation) SetViolationFlagged(b bool) {
+	m.violation_flagged = &b
+}
+
+// ViolationFlagged returns the value of the "violation_flagged" field in the mutation.
+func (m *SubmissionMutation) ViolationFlagged() (r bool, exists bool) {
+	v := m.violation_flagged
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldViolationFlagged returns the old "violation_flagged" field's value of the Submission entity.
+// If the Submission object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SubmissionMutation) OldViolationFlagged(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldViolationFlagged is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldViolationFlagged requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldViolationFlagged: %w", err)
+	}
+	return oldValue.ViolationFlagged, nil
+}
+
+// ResetViolationFlagged resets all changes to the "violation_flagged" field.
+func (m *SubmissionMutation) ResetViolationFlagged() {
+	m.violation_flagged = nil
 }
 
 // SetPlaybackCount sets the "playback_count" field.
@@ -23881,7 +24454,7 @@ func (m *SubmissionMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *SubmissionMutation) Fields() []string {
-	fields := make([]string, 0, 23)
+	fields := make([]string, 0, 24)
 	if m.created_at != nil {
 		fields = append(fields, submission.FieldCreatedAt)
 	}
@@ -23896,6 +24469,9 @@ func (m *SubmissionMutation) Fields() []string {
 	}
 	if m.traffic_limited != nil {
 		fields = append(fields, submission.FieldTrafficLimited)
+	}
+	if m.violation_flagged != nil {
+		fields = append(fields, submission.FieldViolationFlagged)
 	}
 	if m.playback_count != nil {
 		fields = append(fields, submission.FieldPlaybackCount)
@@ -23969,6 +24545,8 @@ func (m *SubmissionMutation) Field(name string) (ent.Value, bool) {
 		return m.Platform()
 	case submission.FieldTrafficLimited:
 		return m.TrafficLimited()
+	case submission.FieldViolationFlagged:
+		return m.ViolationFlagged()
 	case submission.FieldPlaybackCount:
 		return m.PlaybackCount()
 	case submission.FieldObservedLikes:
@@ -24024,6 +24602,8 @@ func (m *SubmissionMutation) OldField(ctx context.Context, name string) (ent.Val
 		return m.OldPlatform(ctx)
 	case submission.FieldTrafficLimited:
 		return m.OldTrafficLimited(ctx)
+	case submission.FieldViolationFlagged:
+		return m.OldViolationFlagged(ctx)
 	case submission.FieldPlaybackCount:
 		return m.OldPlaybackCount(ctx)
 	case submission.FieldObservedLikes:
@@ -24103,6 +24683,13 @@ func (m *SubmissionMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetTrafficLimited(v)
+		return nil
+	case submission.FieldViolationFlagged:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetViolationFlagged(v)
 		return nil
 	case submission.FieldPlaybackCount:
 		v, ok := value.(int)
@@ -24407,6 +24994,9 @@ func (m *SubmissionMutation) ResetField(name string) error {
 		return nil
 	case submission.FieldTrafficLimited:
 		m.ResetTrafficLimited()
+		return nil
+	case submission.FieldViolationFlagged:
+		m.ResetViolationFlagged()
 		return nil
 	case submission.FieldPlaybackCount:
 		m.ResetPlaybackCount()
@@ -27894,23 +28484,27 @@ func (m *TaskVersionMutation) ResetEdge(name string) error {
 // TrafficAppealMutation represents an operation that mutates the TrafficAppeal nodes in the graph.
 type TrafficAppealMutation struct {
 	config
-	op            Op
-	typ           string
-	id            *string
-	created_at    *time.Time
-	updated_at    *time.Time
-	submission_id *string
-	user_id       *string
-	explanation   *string
-	files         *[]string
-	appendfiles   []string
-	status        *enum.AppealStatus
-	reviewer_id   *string
-	reason        *string
-	clearedFields map[string]struct{}
-	done          bool
-	oldValue      func(context.Context) (*TrafficAppeal, error)
-	predicates    []predicate.TrafficAppeal
+	op               Op
+	typ              string
+	id               *string
+	created_at       *time.Time
+	updated_at       *time.Time
+	submission_id    *string
+	creative_work_id *string
+	revision         *int
+	addrevision      *int
+	user_id          *string
+	explanation      *string
+	files            *[]string
+	appendfiles      []string
+	status           *enum.AppealStatus
+	review_due_at    *time.Time
+	reviewer_id      *string
+	reason           *string
+	clearedFields    map[string]struct{}
+	done             bool
+	oldValue         func(context.Context) (*TrafficAppeal, error)
+	predicates       []predicate.TrafficAppeal
 }
 
 var _ ent.Mutation = (*TrafficAppealMutation)(nil)
@@ -28125,6 +28719,98 @@ func (m *TrafficAppealMutation) ResetSubmissionID() {
 	m.submission_id = nil
 }
 
+// SetCreativeWorkID sets the "creative_work_id" field.
+func (m *TrafficAppealMutation) SetCreativeWorkID(s string) {
+	m.creative_work_id = &s
+}
+
+// CreativeWorkID returns the value of the "creative_work_id" field in the mutation.
+func (m *TrafficAppealMutation) CreativeWorkID() (r string, exists bool) {
+	v := m.creative_work_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreativeWorkID returns the old "creative_work_id" field's value of the TrafficAppeal entity.
+// If the TrafficAppeal object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TrafficAppealMutation) OldCreativeWorkID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreativeWorkID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreativeWorkID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreativeWorkID: %w", err)
+	}
+	return oldValue.CreativeWorkID, nil
+}
+
+// ResetCreativeWorkID resets all changes to the "creative_work_id" field.
+func (m *TrafficAppealMutation) ResetCreativeWorkID() {
+	m.creative_work_id = nil
+}
+
+// SetRevision sets the "revision" field.
+func (m *TrafficAppealMutation) SetRevision(i int) {
+	m.revision = &i
+	m.addrevision = nil
+}
+
+// Revision returns the value of the "revision" field in the mutation.
+func (m *TrafficAppealMutation) Revision() (r int, exists bool) {
+	v := m.revision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRevision returns the old "revision" field's value of the TrafficAppeal entity.
+// If the TrafficAppeal object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TrafficAppealMutation) OldRevision(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRevision is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRevision requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRevision: %w", err)
+	}
+	return oldValue.Revision, nil
+}
+
+// AddRevision adds i to the "revision" field.
+func (m *TrafficAppealMutation) AddRevision(i int) {
+	if m.addrevision != nil {
+		*m.addrevision += i
+	} else {
+		m.addrevision = &i
+	}
+}
+
+// AddedRevision returns the value that was added to the "revision" field in this mutation.
+func (m *TrafficAppealMutation) AddedRevision() (r int, exists bool) {
+	v := m.addrevision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetRevision resets all changes to the "revision" field.
+func (m *TrafficAppealMutation) ResetRevision() {
+	m.revision = nil
+	m.addrevision = nil
+}
+
 // SetUserID sets the "user_id" field.
 func (m *TrafficAppealMutation) SetUserID(s string) {
 	m.user_id = &s
@@ -28284,6 +28970,55 @@ func (m *TrafficAppealMutation) ResetStatus() {
 	m.status = nil
 }
 
+// SetReviewDueAt sets the "review_due_at" field.
+func (m *TrafficAppealMutation) SetReviewDueAt(t time.Time) {
+	m.review_due_at = &t
+}
+
+// ReviewDueAt returns the value of the "review_due_at" field in the mutation.
+func (m *TrafficAppealMutation) ReviewDueAt() (r time.Time, exists bool) {
+	v := m.review_due_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReviewDueAt returns the old "review_due_at" field's value of the TrafficAppeal entity.
+// If the TrafficAppeal object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TrafficAppealMutation) OldReviewDueAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReviewDueAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReviewDueAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReviewDueAt: %w", err)
+	}
+	return oldValue.ReviewDueAt, nil
+}
+
+// ClearReviewDueAt clears the value of the "review_due_at" field.
+func (m *TrafficAppealMutation) ClearReviewDueAt() {
+	m.review_due_at = nil
+	m.clearedFields[trafficappeal.FieldReviewDueAt] = struct{}{}
+}
+
+// ReviewDueAtCleared returns if the "review_due_at" field was cleared in this mutation.
+func (m *TrafficAppealMutation) ReviewDueAtCleared() bool {
+	_, ok := m.clearedFields[trafficappeal.FieldReviewDueAt]
+	return ok
+}
+
+// ResetReviewDueAt resets all changes to the "review_due_at" field.
+func (m *TrafficAppealMutation) ResetReviewDueAt() {
+	m.review_due_at = nil
+	delete(m.clearedFields, trafficappeal.FieldReviewDueAt)
+}
+
 // SetReviewerID sets the "reviewer_id" field.
 func (m *TrafficAppealMutation) SetReviewerID(s string) {
 	m.reviewer_id = &s
@@ -28390,7 +29125,7 @@ func (m *TrafficAppealMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *TrafficAppealMutation) Fields() []string {
-	fields := make([]string, 0, 9)
+	fields := make([]string, 0, 12)
 	if m.created_at != nil {
 		fields = append(fields, trafficappeal.FieldCreatedAt)
 	}
@@ -28399,6 +29134,12 @@ func (m *TrafficAppealMutation) Fields() []string {
 	}
 	if m.submission_id != nil {
 		fields = append(fields, trafficappeal.FieldSubmissionID)
+	}
+	if m.creative_work_id != nil {
+		fields = append(fields, trafficappeal.FieldCreativeWorkID)
+	}
+	if m.revision != nil {
+		fields = append(fields, trafficappeal.FieldRevision)
 	}
 	if m.user_id != nil {
 		fields = append(fields, trafficappeal.FieldUserID)
@@ -28411,6 +29152,9 @@ func (m *TrafficAppealMutation) Fields() []string {
 	}
 	if m.status != nil {
 		fields = append(fields, trafficappeal.FieldStatus)
+	}
+	if m.review_due_at != nil {
+		fields = append(fields, trafficappeal.FieldReviewDueAt)
 	}
 	if m.reviewer_id != nil {
 		fields = append(fields, trafficappeal.FieldReviewerID)
@@ -28432,6 +29176,10 @@ func (m *TrafficAppealMutation) Field(name string) (ent.Value, bool) {
 		return m.UpdatedAt()
 	case trafficappeal.FieldSubmissionID:
 		return m.SubmissionID()
+	case trafficappeal.FieldCreativeWorkID:
+		return m.CreativeWorkID()
+	case trafficappeal.FieldRevision:
+		return m.Revision()
 	case trafficappeal.FieldUserID:
 		return m.UserID()
 	case trafficappeal.FieldExplanation:
@@ -28440,6 +29188,8 @@ func (m *TrafficAppealMutation) Field(name string) (ent.Value, bool) {
 		return m.Files()
 	case trafficappeal.FieldStatus:
 		return m.Status()
+	case trafficappeal.FieldReviewDueAt:
+		return m.ReviewDueAt()
 	case trafficappeal.FieldReviewerID:
 		return m.ReviewerID()
 	case trafficappeal.FieldReason:
@@ -28459,6 +29209,10 @@ func (m *TrafficAppealMutation) OldField(ctx context.Context, name string) (ent.
 		return m.OldUpdatedAt(ctx)
 	case trafficappeal.FieldSubmissionID:
 		return m.OldSubmissionID(ctx)
+	case trafficappeal.FieldCreativeWorkID:
+		return m.OldCreativeWorkID(ctx)
+	case trafficappeal.FieldRevision:
+		return m.OldRevision(ctx)
 	case trafficappeal.FieldUserID:
 		return m.OldUserID(ctx)
 	case trafficappeal.FieldExplanation:
@@ -28467,6 +29221,8 @@ func (m *TrafficAppealMutation) OldField(ctx context.Context, name string) (ent.
 		return m.OldFiles(ctx)
 	case trafficappeal.FieldStatus:
 		return m.OldStatus(ctx)
+	case trafficappeal.FieldReviewDueAt:
+		return m.OldReviewDueAt(ctx)
 	case trafficappeal.FieldReviewerID:
 		return m.OldReviewerID(ctx)
 	case trafficappeal.FieldReason:
@@ -28501,6 +29257,20 @@ func (m *TrafficAppealMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetSubmissionID(v)
 		return nil
+	case trafficappeal.FieldCreativeWorkID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreativeWorkID(v)
+		return nil
+	case trafficappeal.FieldRevision:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRevision(v)
+		return nil
 	case trafficappeal.FieldUserID:
 		v, ok := value.(string)
 		if !ok {
@@ -28529,6 +29299,13 @@ func (m *TrafficAppealMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetStatus(v)
 		return nil
+	case trafficappeal.FieldReviewDueAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReviewDueAt(v)
+		return nil
 	case trafficappeal.FieldReviewerID:
 		v, ok := value.(string)
 		if !ok {
@@ -28550,13 +29327,21 @@ func (m *TrafficAppealMutation) SetField(name string, value ent.Value) error {
 // AddedFields returns all numeric fields that were incremented/decremented during
 // this mutation.
 func (m *TrafficAppealMutation) AddedFields() []string {
-	return nil
+	var fields []string
+	if m.addrevision != nil {
+		fields = append(fields, trafficappeal.FieldRevision)
+	}
+	return fields
 }
 
 // AddedField returns the numeric value that was incremented/decremented on a field
 // with the given name. The second boolean return value indicates that this field
 // was not set, or was not defined in the schema.
 func (m *TrafficAppealMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case trafficappeal.FieldRevision:
+		return m.AddedRevision()
+	}
 	return nil, false
 }
 
@@ -28565,6 +29350,13 @@ func (m *TrafficAppealMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *TrafficAppealMutation) AddField(name string, value ent.Value) error {
 	switch name {
+	case trafficappeal.FieldRevision:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRevision(v)
+		return nil
 	}
 	return fmt.Errorf("unknown TrafficAppeal numeric field %s", name)
 }
@@ -28572,7 +29364,11 @@ func (m *TrafficAppealMutation) AddField(name string, value ent.Value) error {
 // ClearedFields returns all nullable fields that were cleared during this
 // mutation.
 func (m *TrafficAppealMutation) ClearedFields() []string {
-	return nil
+	var fields []string
+	if m.FieldCleared(trafficappeal.FieldReviewDueAt) {
+		fields = append(fields, trafficappeal.FieldReviewDueAt)
+	}
+	return fields
 }
 
 // FieldCleared returns a boolean indicating if a field with the given name was
@@ -28585,6 +29381,11 @@ func (m *TrafficAppealMutation) FieldCleared(name string) bool {
 // ClearField clears the value of the field with the given name. It returns an
 // error if the field is not defined in the schema.
 func (m *TrafficAppealMutation) ClearField(name string) error {
+	switch name {
+	case trafficappeal.FieldReviewDueAt:
+		m.ClearReviewDueAt()
+		return nil
+	}
 	return fmt.Errorf("unknown TrafficAppeal nullable field %s", name)
 }
 
@@ -28601,6 +29402,12 @@ func (m *TrafficAppealMutation) ResetField(name string) error {
 	case trafficappeal.FieldSubmissionID:
 		m.ResetSubmissionID()
 		return nil
+	case trafficappeal.FieldCreativeWorkID:
+		m.ResetCreativeWorkID()
+		return nil
+	case trafficappeal.FieldRevision:
+		m.ResetRevision()
+		return nil
 	case trafficappeal.FieldUserID:
 		m.ResetUserID()
 		return nil
@@ -28612,6 +29419,9 @@ func (m *TrafficAppealMutation) ResetField(name string) error {
 		return nil
 	case trafficappeal.FieldStatus:
 		m.ResetStatus()
+		return nil
+	case trafficappeal.FieldReviewDueAt:
+		m.ResetReviewDueAt()
 		return nil
 	case trafficappeal.FieldReviewerID:
 		m.ResetReviewerID()
@@ -29546,35 +30356,37 @@ func (m *UserMutation) ResetEdge(name string) error {
 // UserEnrollmentMutation represents an operation that mutates the UserEnrollment nodes in the graph.
 type UserEnrollmentMutation struct {
 	config
-	op                   Op
-	typ                  string
-	id                   *string
-	created_at           *time.Time
-	updated_at           *time.Time
-	is_current           *bool
-	applicant_nickname   *string
-	douyin               *string
-	xhs                  *string
-	status               *enum.EnrollmentStatus
-	contact_phone_cipher *string
-	name_cipher          *string
-	identity_cipher      *string
-	front_file_id        *string
-	back_file_id         *string
-	identity_checked_at  *time.Time
-	reason               *string
-	tags                 *[]string
-	appendtags           []string
-	submitted_at         *time.Time
-	recent_post          *bool
-	new_account          *bool
-	age_group            *enum.EnrollmentAge
-	clearedFields        map[string]struct{}
-	user                 *string
-	cleareduser          bool
-	done                 bool
-	oldValue             func(context.Context) (*UserEnrollment, error)
-	predicates           []predicate.UserEnrollment
+	op                         Op
+	typ                        string
+	id                         *string
+	created_at                 *time.Time
+	updated_at                 *time.Time
+	platform_accounts          *map[enum.Platform][]string
+	account_selection_required *bool
+	is_current                 *bool
+	applicant_nickname         *string
+	douyin                     *string
+	xhs                        *string
+	status                     *enum.EnrollmentStatus
+	contact_phone_cipher       *string
+	name_cipher                *string
+	identity_cipher            *string
+	front_file_id              *string
+	back_file_id               *string
+	identity_checked_at        *time.Time
+	reason                     *string
+	tags                       *[]string
+	appendtags                 []string
+	submitted_at               *time.Time
+	recent_post                *bool
+	new_account                *bool
+	age_group                  *enum.EnrollmentAge
+	clearedFields              map[string]struct{}
+	user                       *string
+	cleareduser                bool
+	done                       bool
+	oldValue                   func(context.Context) (*UserEnrollment, error)
+	predicates                 []predicate.UserEnrollment
 }
 
 var _ ent.Mutation = (*UserEnrollmentMutation)(nil)
@@ -29751,6 +30563,91 @@ func (m *UserEnrollmentMutation) OldUpdatedAt(ctx context.Context) (v time.Time,
 // ResetUpdatedAt resets all changes to the "updated_at" field.
 func (m *UserEnrollmentMutation) ResetUpdatedAt() {
 	m.updated_at = nil
+}
+
+// SetPlatformAccounts sets the "platform_accounts" field.
+func (m *UserEnrollmentMutation) SetPlatformAccounts(value map[enum.Platform][]string) {
+	m.platform_accounts = &value
+}
+
+// PlatformAccounts returns the value of the "platform_accounts" field in the mutation.
+func (m *UserEnrollmentMutation) PlatformAccounts() (r map[enum.Platform][]string, exists bool) {
+	v := m.platform_accounts
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPlatformAccounts returns the old "platform_accounts" field's value of the UserEnrollment entity.
+// If the UserEnrollment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserEnrollmentMutation) OldPlatformAccounts(ctx context.Context) (v map[enum.Platform][]string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPlatformAccounts is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPlatformAccounts requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPlatformAccounts: %w", err)
+	}
+	return oldValue.PlatformAccounts, nil
+}
+
+// ClearPlatformAccounts clears the value of the "platform_accounts" field.
+func (m *UserEnrollmentMutation) ClearPlatformAccounts() {
+	m.platform_accounts = nil
+	m.clearedFields[userenrollment.FieldPlatformAccounts] = struct{}{}
+}
+
+// PlatformAccountsCleared returns if the "platform_accounts" field was cleared in this mutation.
+func (m *UserEnrollmentMutation) PlatformAccountsCleared() bool {
+	_, ok := m.clearedFields[userenrollment.FieldPlatformAccounts]
+	return ok
+}
+
+// ResetPlatformAccounts resets all changes to the "platform_accounts" field.
+func (m *UserEnrollmentMutation) ResetPlatformAccounts() {
+	m.platform_accounts = nil
+	delete(m.clearedFields, userenrollment.FieldPlatformAccounts)
+}
+
+// SetAccountSelectionRequired sets the "account_selection_required" field.
+func (m *UserEnrollmentMutation) SetAccountSelectionRequired(b bool) {
+	m.account_selection_required = &b
+}
+
+// AccountSelectionRequired returns the value of the "account_selection_required" field in the mutation.
+func (m *UserEnrollmentMutation) AccountSelectionRequired() (r bool, exists bool) {
+	v := m.account_selection_required
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAccountSelectionRequired returns the old "account_selection_required" field's value of the UserEnrollment entity.
+// If the UserEnrollment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserEnrollmentMutation) OldAccountSelectionRequired(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAccountSelectionRequired is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAccountSelectionRequired requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAccountSelectionRequired: %w", err)
+	}
+	return oldValue.AccountSelectionRequired, nil
+}
+
+// ResetAccountSelectionRequired resets all changes to the "account_selection_required" field.
+func (m *UserEnrollmentMutation) ResetAccountSelectionRequired() {
+	m.account_selection_required = nil
 }
 
 // SetUserID sets the "user_id" field.
@@ -30582,12 +31479,18 @@ func (m *UserEnrollmentMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UserEnrollmentMutation) Fields() []string {
-	fields := make([]string, 0, 20)
+	fields := make([]string, 0, 22)
 	if m.created_at != nil {
 		fields = append(fields, userenrollment.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, userenrollment.FieldUpdatedAt)
+	}
+	if m.platform_accounts != nil {
+		fields = append(fields, userenrollment.FieldPlatformAccounts)
+	}
+	if m.account_selection_required != nil {
+		fields = append(fields, userenrollment.FieldAccountSelectionRequired)
 	}
 	if m.user != nil {
 		fields = append(fields, userenrollment.FieldUserID)
@@ -30655,6 +31558,10 @@ func (m *UserEnrollmentMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case userenrollment.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case userenrollment.FieldPlatformAccounts:
+		return m.PlatformAccounts()
+	case userenrollment.FieldAccountSelectionRequired:
+		return m.AccountSelectionRequired()
 	case userenrollment.FieldUserID:
 		return m.UserID()
 	case userenrollment.FieldIsCurrent:
@@ -30704,6 +31611,10 @@ func (m *UserEnrollmentMutation) OldField(ctx context.Context, name string) (ent
 		return m.OldCreatedAt(ctx)
 	case userenrollment.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case userenrollment.FieldPlatformAccounts:
+		return m.OldPlatformAccounts(ctx)
+	case userenrollment.FieldAccountSelectionRequired:
+		return m.OldAccountSelectionRequired(ctx)
 	case userenrollment.FieldUserID:
 		return m.OldUserID(ctx)
 	case userenrollment.FieldIsCurrent:
@@ -30762,6 +31673,20 @@ func (m *UserEnrollmentMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
+		return nil
+	case userenrollment.FieldPlatformAccounts:
+		v, ok := value.(map[enum.Platform][]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPlatformAccounts(v)
+		return nil
+	case userenrollment.FieldAccountSelectionRequired:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAccountSelectionRequired(v)
 		return nil
 	case userenrollment.FieldUserID:
 		v, ok := value.(string)
@@ -30919,6 +31844,9 @@ func (m *UserEnrollmentMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *UserEnrollmentMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(userenrollment.FieldPlatformAccounts) {
+		fields = append(fields, userenrollment.FieldPlatformAccounts)
+	}
 	if m.FieldCleared(userenrollment.FieldDouyin) {
 		fields = append(fields, userenrollment.FieldDouyin)
 	}
@@ -30957,6 +31885,9 @@ func (m *UserEnrollmentMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *UserEnrollmentMutation) ClearField(name string) error {
 	switch name {
+	case userenrollment.FieldPlatformAccounts:
+		m.ClearPlatformAccounts()
+		return nil
 	case userenrollment.FieldDouyin:
 		m.ClearDouyin()
 		return nil
@@ -30994,6 +31925,12 @@ func (m *UserEnrollmentMutation) ResetField(name string) error {
 		return nil
 	case userenrollment.FieldUpdatedAt:
 		m.ResetUpdatedAt()
+		return nil
+	case userenrollment.FieldPlatformAccounts:
+		m.ResetPlatformAccounts()
+		return nil
+	case userenrollment.FieldAccountSelectionRequired:
+		m.ResetAccountSelectionRequired()
 		return nil
 	case userenrollment.FieldUserID:
 		m.ResetUserID()

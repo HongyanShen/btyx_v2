@@ -90,6 +90,13 @@ func (s *Service) listWorks(ctx context.Context, query *ent.CreativeWorkQuery) (
 			Files:        r.Files,
 			Reason:       r.Reason,
 		}
+		if w.CanCancel && policy.CancelLimit > 0 {
+			w.CancelRemaining, err = task.RemainingCancellations(ctx, s.Client, r.UserID, r.BusinessDate, policy.CancelLimit)
+			if err != nil {
+				return nil, err
+			}
+		}
+
 		links, err := s.Client.CreativeLink.Query().
 			Where(creativelink.WorkIDEQ(r.ID)).
 			Order(ent.Asc(creativelink.FieldPlatform)).
@@ -100,6 +107,7 @@ func (s *Service) listWorks(ctx context.Context, query *ent.CreativeWorkQuery) (
 
 		for _, link := range links {
 			w.Links = append(w.Links, Link{
+				AuthorAccountID: link.AuthorAccountID,
 				PublishedLink: PublishedLink{
 					Platform: link.Platform,
 					URL:      link.URL,

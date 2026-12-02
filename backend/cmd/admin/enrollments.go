@@ -1,6 +1,8 @@
 package main
 
 import (
+	"baituber.cn/yanxuan/v2/ent"
+	"baituber.cn/yanxuan/v2/ent/distributionaccount"
 	"net/http"
 	"net/url"
 	"slices"
@@ -49,6 +51,8 @@ type enrollmentTagView struct {
 }
 
 type enrollmentView struct {
+	DouyinAccounts []string
+	XHSAccounts    []string
 	distributorView
 	StatusText        string
 	Date              string
@@ -60,6 +64,7 @@ type enrollmentView struct {
 }
 
 type enrollmentDialog struct {
+	AccountRows     []*ent.DistributionAccount
 	Row             enrollmentView
 	Mode            string
 	Title           string
@@ -228,6 +233,8 @@ func enrollmentPager(current, count int, status, tag string) pagination {
 
 func enrollmentRow(user identity.UserDTO, names map[string]string, photos *identity.EnrollmentPhotoPreviewDTO, canReview bool) enrollmentView {
 	row := enrollmentView{
+		DouyinAccounts:  user.PlatformAccounts[enum.PlatformDouyin],
+		XHSAccounts:     user.PlatformAccounts[enum.PlatformXiaohongshu],
 		distributorView: distributorRow(user, names),
 		StatusText:      enrollmentStatusText[user.Status],
 		Date:            "—",
@@ -401,6 +408,15 @@ func (admin *admin) openEnrollmentDialog(ctx *gin.Context, page *enrollmentsPage
 	}
 
 	configureEnrollmentReview(dialog, page, tags)
+	if mode == "review" && !dialog.PortraitOnly && !dialog.TagOnly {
+		rows, err := admin.services.Client.DistributionAccount.Query().Where(distributionaccount.EnrollmentIDEQ(record), distributionaccount.UserIDEQ(id)).Order(ent.Asc(distributionaccount.FieldPlatform)).All(ctx.Request.Context())
+		if err != nil {
+			return nil, err
+		}
+
+		dialog.AccountRows = rows
+	}
+
 	dialog.Action = "/users/" + id + "/review?" + dialog.BackQuery
 	return dialog, nil
 }
@@ -470,6 +486,14 @@ func (admin *admin) saveEnrollment(ctx *gin.Context) {
 		PortraitOnly: ctx.PostForm("portrait") == "1",
 		TagsOnly:     ctx.PostForm("tags_only") == "1",
 	}
+	input.AccountDecisions = make(map[string]bool)
+	for _, id := range ctx.PostFormArray("account_id") {
+		choice := ctx.PostForm("decision_" + id)
+		if choice == "approve" || choice == "reject" {
+			input.AccountDecisions[id] = choice == "approve"
+		}
+	}
+
 	if input.PortraitOnly && ctx.PostForm("portrait_changed") == "" {
 		input.TagsOnly = true
 	}

@@ -4,8 +4,13 @@
   <form class="table-toolbar" method="get" action="{{.Path}}">
     <label>选择周内日期 <input type="date" name="date" value="{{.Start}}" required></label>
     <label>项目或任务编号 <input type="search" name="q" value="{{.Filter}}"></label>
-    <button class="server-button">查询</button>{{if .Export}}<a class="server-button" href="{{.Export}}">导出 Excel</a>{{end}}
+    <button class="server-button">查询</button>
   </form>
+  {{template "labor-report-table" .}}
+</section>
+{{end}}
+{{define "labor-report-table"}}
+  <div class="weekly-report-preview">{{if .Export}}<a class="server-button" href="{{.Export}}">下载 Excel</a>{{end}}
   {{with .Overview}}<p>{{.}}</p>{{end}}
   {{if .Total}}<p>本周应付劳务费合计 <strong>¥{{.Total}}</strong></p>{{end}}
   <div class="server-table-scroll" tabindex="0"><table class="server-table"><thead><tr>{{range .Headers}}<th scope="col">{{.}}</th>{{end}}{{if .Evidence}}<th>播放截图</th>{{end}}</tr></thead>
@@ -13,5 +18,8 @@
     {{if $.Evidence}}{{$item := index $.Evidence $i}}<td>{{if $item.Screenshot}}{{if $.CanFiles}}<button type="button" data-gallery-cover data-gallery-asset="{{$item.Screenshot}}">预览截图<span data-gallery-id="{{$item.Screenshot}}" hidden></span></button>{{end}}
     {{if and $.CanRecord $.CanFiles}}<form method="post" action="/reports/statistics/{{$item.ID}}/playback"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="shot" value="{{$item.Screenshot}}"><input type="hidden" name="date" value="{{$.Start}}"><input type="hidden" name="q" value="{{$.Filter}}"><label>播放量<input type="number" name="plays" min="0" max="2147483647" required></label><button>保存</button></form>{{end}}{{else}}—{{end}}</td>{{end}}</tr>{{else}}<tr><td colspan="{{len .Headers}}" class="server-empty">本周暂无符合条件的记录</td></tr>{{end}}</tbody>
   </table></div>{{if and .Evidence .CanFiles}}{{template "marketing-gallery-dialog" .}}{{end}}
-</section>
+</div>
+{{end}}
+{{define "labor-report-dialog"}}
+<dialog class="server-dialog" data-server-dialog aria-label="导出劳务报表"><header><h3>劳务报表 · {{.Start}} 至 {{.End}}</h3><button class="server-button" type="button" data-close-dialog>关闭</button></header>{{template "labor-report-table" .}}</dialog>
 {{end}}

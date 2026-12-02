@@ -39,12 +39,12 @@
   <header><h3 id="marketing-assignment-title">手动指派 · {{.Row.Title}}</h3><button type="button" data-close-dialog aria-label="关闭">×</button></header>
   <form class="server-dialog-form" action="{{.Action}}" method="post" hx-post="{{.Action}}" hx-target="#marketing-dialog-slot" hx-disabled-elt="find button[type=submit]" hx-sync="this:drop">
     <input name="csrf" type="hidden" value="{{.CSRF}}"><input name="key" type="hidden" value="{{.Key}}" data-idempotency-key>
-    <div class="server-dialog-body"><p class="server-alert server-alert-info">任务将直接进入分发员的工作台，占用其当天的一条名额。提交链接前可在发布链接审核中撤回。</p>
+    <div class="server-dialog-body"><p class="server-alert server-alert-info">任务将进入分发员的工作台，按选定的发布账号占用今日名额。提交链接前可在发布链接审核中撤回。</p>
       <div class="server-alert" data-request-error role="alert" hidden></div>
       {{if .Error}}<div class="server-alert" role="alert">{{.Error}}</div>{{end}}
-      <select class="server-field" name="user_id" aria-label="选择已通过报名并同意协议的分发员" required><option value="">{{if .Editors}}选择已通过报名并同意协议的分发员{{else}}暂无可选择的分发员{{end}}</option>{{range .Editors}}<option value="{{.Key}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>{{end}}</select>
+      <select class="server-field" name="user_id" hx-get="{{.AccountURL}}" hx-trigger="change" hx-sync="this:replace" hx-disabled-elt="#marketing-assignment-confirm" hx-params="user_id" hx-target="#admin-assign-accounts" aria-label="选择已通过报名并同意协议的分发员" required><option value="">{{if .Editors}}选择已通过报名并同意协议的分发员{{else}}暂无可选择的分发员{{end}}</option>{{range .Editors}}<option value="{{.Key}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>{{end}}</select><div id="admin-assign-accounts">{{template "assign-account-options" .}}</div>
     </div>
-    <footer><button type="button" class="server-button" data-close-dialog>取消</button><button type="submit" class="server-button server-primary"{{if not .Editors}} disabled{{end}}>确认指派</button></footer>
+    <footer><button type="button" class="server-button" data-close-dialog>取消</button><button id="marketing-assignment-confirm" type="submit" class="server-button server-primary"{{if not .Editors}} disabled{{end}}>确认指派</button></footer>
   </form>
 </dialog>
 {{end}}
@@ -80,3 +80,5 @@
   </form>
 </dialog>
 {{end}}
+
+{{define "assign-account-options"}}{{range .Publishing}}<label>{{creativePlatform .Platform}}发布账号{{if .Available}}<select required name="account_{{.Platform}}"><option value="">选择发布账号</option>{{range .Options}}<option value="{{.ID}}" {{if eq .Remaining 0}}disabled{{end}}>{{.Handle}} · 余 {{.Remaining}} 条</option>{{end}}</select>{{else}} · 今日无可用账号{{end}}</label>{{end}}{{end}}

@@ -154,6 +154,7 @@
                   <view wx:if="{{task.title && (materials.videos.length !== 1 || materials.images.length || materials.attachments.length)}}" class="execution-field">
                     <text class="execution-label">标题</text>
                     <text class="execution-value" user-select="{{true}}">{{task.title}}</text>
+    <view wx:if="{{task.publishing_handles.dy || task.publishing_handles.xhs}}"><text wx:if="{{task.publishing_handles.dy}}">抖音 · {{task.publishing_handles.dy}}　</text><text wx:if="{{task.publishing_handles.xhs}}">小红书 · {{task.publishing_handles.xhs}}</text></view>
                     <button class="execution-outline execution-copy" data-value="{{task.title}}" bindtap="copy">复制</button>
                   </view>
                   <template is="task-requirements" data="{{task: task}}" />
@@ -356,6 +357,9 @@
   </view>
 </view>
 
-<block wx:for="{{platforms}}" wx:key="key"><navigator wx:if="{{item.appealID}}" url="/subpackages/task/appeal/index?submission={{item.appealID}}">{{item.label}}限流申诉</navigator></block>
-<button wx:if="{{canCancel}}" disabled="{{saving}}" bindtap="cancelTask">取消当天任务</button>
+<block wx:for="{{platforms}}" wx:key="key"><navigator wx:if="{{item.appealID && !galleryOpen}}" class="appeal-entry" url="/subpackages/task/appeal/index?submission={{item.appealID}}">{{item.label}} · 我要申诉 / 查看结果 ›</navigator></block>
+<view wx:if="{{canCancel && !loading && !error && !galleryOpen}}" class="task-actions-space"><view class="task-actions">
+  <text>{{cancelRemaining === 0 ? '今天的放弃次数已用完' : '今天还能放弃这条任务'}}</text>
+  <button class="task-abandon" disabled="{{saving || cancelRemaining === 0}}" bindtap="cancelTask">放弃这条任务</button>
+</view></view>
 <page-watermark wx:if="{{!galleryOpen}}" id="page-watermark" />

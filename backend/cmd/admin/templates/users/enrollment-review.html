@@ -13,6 +13,7 @@
       <div class="server-alert" data-request-error role="alert" hidden></div>
       {{if .Error}}<div class="server-alert" role="alert">{{.Error}}</div>{{end}}
       {{if not .TagOnly}}
+      {{with .AccountRows}}<section><h4>报名的号</h4>{{range .}}<input type="hidden" name="account_id" value="{{.ID}}"><label>{{creativePlatform .Platform}} · {{.Handle}} <select name="decision_{{.ID}}"><option value="">请选择</option><option value="approve">通过</option><option value="reject">不通过</option></select></label>{{end}}</section>{{end}}
       <section class="enrollment-review-fields" aria-label="人工复核">
         <div class="enrollment-review-section-head"><strong>人工复核</strong><span class="enrollment-muted">打开报名人的抖音、小红书主页看</span></div>
         <div class="enrollment-review-links">

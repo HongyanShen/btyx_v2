@@ -73,6 +73,6 @@
   <view wx:if="{{actionError}}" class="brief-error" aria-role="alert">{{actionError}}</view>
   <view class="brief-bar">
     <view class="brief-total">{{task.publish_fen !== '0' ? '创作 + 发布' : '创作费'}}<text>¥{{task.baseAmount}}</text></view>
-    <button class="brief-claim" loading="{{busy}}" bindtap="claim" disabled="{{busy || (!work && (!online || (task.claim_limit && task.claimed >= task.claim_limit) || creativeBlocked || used >= limit))}}">{{work ? '去做（' + work.label + '）' : !online ? '暂停领取' : task.claim_limit && task.claimed >= task.claim_limit ? '该任务已领满' : creativeBlocked ? '今天已领分发任务' : used >= limit ? '今日创作名额已领满' : '领取任务'}}</button>
+    <button class="brief-claim" loading="{{busy}}" bindtap="claim" disabled="{{busy || (!work && (!online || (task.claim_limit && task.claimed >= task.claim_limit) || creativeBlocked || used >= limit))}}">{{work ? '去做（' + work.label + '）' : !online ? '暂停领取' : task.claim_limit && task.claimed >= task.claim_limit ? '已领满（' + task.claim_limit + ' 人）' : creativeBlocked ? '今天已领分发任务' : used >= limit ? '今日创作名额已领满' : '领取任务'}}</button>
   </view>
 </view>

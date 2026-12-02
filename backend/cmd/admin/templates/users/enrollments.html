@@ -7,6 +7,7 @@
     {{$active := ""}}{{range .TagFilter}}{{if .Selected}}{{$active = .Label}}{{end}}{{end}}
     <input class="server-field" type="hidden" name="tag" value="{{.Tag}}">
     <div class="enrollment-filter-select"><input class="server-field" type="search" list="enrollment-filter-tags" aria-label="按标签筛选" placeholder="全部标签" value="{{$active}}" data-enrollment-filter-tag>{{template "down-chevron" .}}</div>
+    {{if .Tag}}<a class="server-link" href="/users?status={{.Filter}}" hx-get="/users?status={{.Filter}}" hx-target="#admin-workspace" hx-push-url="true">清除标签筛选</a>{{end}}
     <datalist id="enrollment-filter-tags">{{range .TagFilter}}<option value="{{.Label}}" data-tag-key="{{.Key}}"></option>{{end}}</datalist>
     <button class="server-button" type="submit"><span>刷新</span></button>
   </form>
@@ -20,7 +21,7 @@
         {{range .Rows}}{{$row := .}}
         <tr>
           <td>{{$url := enrollmentLink $page.Pager.Current $page.Filter $page.Tag .ID .EnrollmentID "details"}}<a class="server-link enrollment-person" role="button" href="{{$url}}" hx-get="{{$url}}" hx-target="#enrollment-dialog-slot" data-open-server-dialog><span>{{.DisplayName}}</span></a>{{if and .Name .Nickname (ne .Name .Nickname)}}<div class="enrollment-muted">{{.Nickname}}</div>{{end}}</td>
-          <td>{{template "platform-account" .DouyinLink}}</td><td>{{template "platform-account" .XHSLink}}</td>
+          <td>{{template "platform-account" .DouyinLink}}{{with .DouyinAccounts}}{{if gt (len .) 1}}{{range $i,$v:=.}}{{if $i}}<div>{{$v}}</div>{{end}}{{end}}共 {{len .}} 个{{end}}{{end}}</td><td>{{template "platform-account" .XHSLink}}{{with .XHSAccounts}}{{if gt (len .) 1}}{{range $i,$v:=.}}{{if $i}}<div>{{$v}}</div>{{end}}{{end}}共 {{len .}} 个{{end}}{{end}}</td>
           <td>{{if .Photos}}<div class="identity-photo-thumbnails">{{range .Photos}}
             {{if .URL}}{{$mode := "back"}}{{if eq .Side "正面"}}{{$mode = "front"}}{{end}}{{$url := enrollmentLink $page.Pager.Current $page.Filter $page.Tag $row.ID $row.EnrollmentID $mode}}
             <a class="identity-photo-thumbnail" role="button" href="{{$url}}" hx-get="{{$url}}" hx-target="#enrollment-dialog-slot" data-open-server-dialog aria-label="查看身份证{{.Side}}大图"><img src="{{.URL}}" alt="" loading="lazy" referrerpolicy="no-referrer">{{.Side}}</a>

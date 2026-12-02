@@ -6,6 +6,21 @@ let loginPromise;
 let startupPromise;
 let renewal;
 const memberListeners = new Set();
+let watermarkProfile;
+
+function setWatermarkProfile(member, token) {
+  if (!member?.id || !token || wx.getStorageSync(tokenKey) !== token) return;
+  const nickname = member.nickname || "";
+  const suffix = (member.verified_phone || member.contact_phone || "").match(/[0-9]{4}$/)?.[0] || "";
+  if (watermarkProfile?.token === token && watermarkProfile.nickname === nickname && watermarkProfile.suffix === suffix) return;
+  watermarkProfile = { token, nickname, suffix };
+  notifyMemberChange();
+}
+
+function currentWatermark() {
+  if (watermarkProfile && wx.getStorageSync(tokenKey) === watermarkProfile.token) return watermarkProfile;
+  return {};
+}
 
 function onMemberChange(listener) {
   memberListeners.add(listener);
@@ -22,6 +37,7 @@ function hasSession() {
 
 function clearSession(token) {
   if (wx.getStorageSync(tokenKey) === token) {
+    watermarkProfile = undefined;
     wx.removeStorageSync(tokenKey);
     notifyMemberChange();
   }
@@ -79,6 +95,7 @@ async function restoreSession() {
   if (token) {
     try {
       const member = await sendRequest("/me", {}, token);
+      setWatermarkProfile(member, token);
       if (member?.id && isCurrentSession(token) && wx.getStorageSync(memberKey) !== member.id) {
         wx.setStorageSync(memberKey, member.id);
         notifyMemberChange();
@@ -182,6 +199,8 @@ async function localLogin() {
 module.exports = {
   tokenKey,
   onMemberChange,
+  setWatermarkProfile,
+  currentWatermark,
   hasSession,
   clearSession,
   pendingSession,

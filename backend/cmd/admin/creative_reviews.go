@@ -49,6 +49,18 @@ func (admin *admin) loadCreativeReviews(ctx context.Context, page *creativePage,
 		page.Counts["all"] += total.Count
 	}
 
+	appeals, err := admin.services.Creative.Appeals(ctx, "", "")
+	if err != nil {
+		return err
+	}
+
+	page.Counts["appeals"] = len(appeals)
+	if filter == "appeals" {
+		page.Appeals = appeals
+		page.Filter = filter
+		return nil
+	}
+
 	page.Counts["approved"] += page.Counts["linked"] + page.Counts["rewarded"]
 	query := db.CreativeWork.Query()
 	switch filter {

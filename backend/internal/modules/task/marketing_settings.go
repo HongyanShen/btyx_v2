@@ -5,11 +5,13 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"baituber.cn/yanxuan/v2/ent"
 	"baituber.cn/yanxuan/v2/ent/marketingsettings"
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
 	"baituber.cn/yanxuan/v2/internal/platform/app"
+	"baituber.cn/yanxuan/v2/internal/platform/displaynumber"
 	"baituber.cn/yanxuan/v2/internal/platform/money"
 	"github.com/shopspring/decimal"
 )
@@ -23,6 +25,9 @@ type MarketingSettingsDTO struct {
 	ReclaimSame        bool             `json:"reclaim_same"`
 	RepeatAppeal       bool             `json:"repeat_appeal"`
 	PayBoth            bool             `json:"pay_both"`
+	Announcement       string           `json:"announcement"`
+	AppealDays         int              `json:"appeal_days"`
+	CancelLimit        int              `json:"cancel_limit"`
 	AccountLimit       int              `json:"account_limit"`
 	WithdrawalStart    int              `json:"withdrawal_start"`
 	WithdrawalEnd      int              `json:"withdrawal_end"`
@@ -45,6 +50,9 @@ type MarketingSettingsInput struct {
 	ReclaimSame        *bool             `json:"reclaim_same,omitempty"`
 	RepeatAppeal       *bool             `json:"repeat_appeal,omitempty"`
 	PayBoth            *bool             `json:"pay_both,omitempty"`
+	Announcement       *string           `json:"announcement,omitempty"`
+	AppealDays         *int              `json:"appeal_days,omitempty"`
+	CancelLimit        *int              `json:"cancel_limit,omitempty"`
 	AccountLimit       *int              `json:"account_limit,omitempty"`
 	WithdrawalStart    *int              `json:"withdrawal_start,omitempty"`
 	WithdrawalEnd      *int              `json:"withdrawal_end,omitempty"`
@@ -66,6 +74,9 @@ type MarketingPolicy struct {
 	ReclaimSame        bool
 	RepeatAppeal       bool
 	PayBoth            bool
+	Announcement       string
+	AppealDays         int
+	CancelLimit        int
 	AccountLimit       int
 	WithdrawalStart    int
 	WithdrawalEnd      int
@@ -93,6 +104,7 @@ func LoadMarketingPolicy(ctx context.Context, client *ent.Client) (MarketingPoli
 			ReclaimSame:        false,
 			RepeatAppeal:       false,
 			PayBoth:            true,
+			AppealDays:         3,
 			AccountLimit:       3,
 			WithdrawalStart:    1,
 			WithdrawalEnd:      7,
@@ -119,6 +131,9 @@ func LoadMarketingPolicy(ctx context.Context, client *ent.Client) (MarketingPoli
 		ReclaimSame:        record.ReclaimSame,
 		RepeatAppeal:       record.RepeatAppeal,
 		PayBoth:            record.PayBoth,
+		Announcement:       record.Announcement,
+		AppealDays:         record.AppealDays,
+		CancelLimit:        record.CancelLimit,
 		AccountLimit:       record.AccountLimit,
 		WithdrawalStart:    record.WithdrawalStart,
 		WithdrawalEnd:      record.WithdrawalEnd,
@@ -179,6 +194,9 @@ func marketingSettingsDTO(ctx context.Context, client *ent.Client, policy Market
 		ReclaimSame:        policy.ReclaimSame,
 		RepeatAppeal:       policy.RepeatAppeal,
 		PayBoth:            policy.PayBoth,
+		Announcement:       policy.Announcement,
+		AppealDays:         policy.AppealDays,
+		CancelLimit:        policy.CancelLimit,
 		AccountLimit:       policy.AccountLimit,
 		WithdrawalStart:    policy.WithdrawalStart,
 		WithdrawalEnd:      policy.WithdrawalEnd,
@@ -213,12 +231,24 @@ func (s *Service) UpdateMarketingSettings(ctx context.Context, actorID string, i
 }
 
 func (s *Service) updateMarketingPolicy(ctx context.Context, actorID string, input MarketingSettingsInput, schedule *MarketingSchedule) (MarketingPolicy, error) {
-	if input.PriceFen == nil && input.ExpiryMode == nil && input.ExpiryMinutes == nil && input.Online == nil && schedule == nil && input.DailyLimit == nil && input.CreativeLimit == nil && input.CreativeOnline == nil && input.AllowMixedClaims == nil && input.WithdrawalStart == nil && input.WithdrawalEnd == nil && input.AccountLimit == nil && input.DistributionCancel == nil && input.CreativeCancel == nil && input.CancelAssigned == nil && input.ReclaimSame == nil && input.RepeatAppeal == nil && input.PayBoth == nil {
+	if input.Announcement == nil && input.AppealDays == nil && input.CancelLimit == nil && input.PriceFen == nil && input.ExpiryMode == nil && input.ExpiryMinutes == nil && input.Online == nil && schedule == nil && input.DailyLimit == nil && input.CreativeLimit == nil && input.CreativeOnline == nil && input.AllowMixedClaims == nil && input.WithdrawalStart == nil && input.WithdrawalEnd == nil && input.AccountLimit == nil && input.DistributionCancel == nil && input.CreativeCancel == nil && input.CancelAssigned == nil && input.ReclaimSame == nil && input.RepeatAppeal == nil && input.PayBoth == nil {
 		return MarketingPolicy{}, app.Invalid("请填写要修改的营销设置")
 	}
 
 	if (input.DailyLimit != nil && *input.DailyLimit < 1) || (input.CreativeLimit != nil && *input.CreativeLimit < 1) {
 		return MarketingPolicy{}, app.Invalid("每日领取名额须为正整数")
+	}
+
+	if input.Announcement != nil && utf8.RuneCountInString(*input.Announcement) > 240 {
+		return MarketingPolicy{}, app.Invalid("公告最多 240 个字")
+	}
+
+	if input.AppealDays != nil && (*input.AppealDays < 1 || *input.AppealDays > 365) {
+		return MarketingPolicy{}, app.Invalid("申诉处理时限须为 1 到 365 天")
+	}
+
+	if input.CancelLimit != nil && *input.CancelLimit < 0 {
+		return MarketingPolicy{}, app.Invalid("每日放弃次数不能为负数")
 	}
 
 	if input.AccountLimit != nil && *input.AccountLimit < 1 {
@@ -329,6 +359,18 @@ func (s *Service) updateMarketingPolicy(ctx context.Context, actorID string, inp
 			changes = append(changes, fmt.Sprintf("创作任务开关 %t → %t", record.CreativeOnline, *input.CreativeOnline))
 		}
 
+		if input.Announcement != nil && *input.Announcement != record.Announcement {
+			changes = append(changes, "更新小程序公告")
+		}
+
+		if input.AppealDays != nil && *input.AppealDays != record.AppealDays {
+			changes = append(changes, fmt.Sprintf("申诉处理时限改为%d天", *input.AppealDays))
+		}
+
+		if input.CancelLimit != nil && *input.CancelLimit != record.CancelLimit {
+			changes = append(changes, fmt.Sprintf("每天最多放弃%d次（0为不限）", *input.CancelLimit))
+		}
+
 		if input.AccountLimit != nil && *input.AccountLimit != record.AccountLimit {
 			changes = append(changes, fmt.Sprintf("每平台分发账号上限改为%d", *input.AccountLimit))
 		}
@@ -368,6 +410,9 @@ func (s *Service) updateMarketingPolicy(ctx context.Context, actorID string, inp
 			SetNillableReclaimSame(input.ReclaimSame).
 			SetNillableRepeatAppeal(input.RepeatAppeal).
 			SetNillablePayBoth(input.PayBoth).
+			SetNillableAnnouncement(input.Announcement).
+			SetNillableAppealDays(input.AppealDays).
+			SetNillableCancelLimit(input.CancelLimit).
 			SetNillableAccountLimit(input.AccountLimit).
 			SetNillableWithdrawalStart(input.WithdrawalStart).
 			SetNillableWithdrawalEnd(input.WithdrawalEnd).
@@ -429,4 +474,22 @@ func (policy MarketingPolicy) WithdrawalLabel() string {
 
 func validMarketingExpiryMinutes(minutes int) bool {
 	return minutes >= 30 && minutes <= 24*60 && minutes%30 == 0
+}
+
+func (s *Service) SetProjectPrefix(ctx context.Context, actor, project, prefix string) error {
+	_, err := app.Transaction(ctx, s.Runtime, func(tx *ent.Tx) (bool, error) {
+		if err := displaynumber.SetProjectPrefix(ctx, tx, project, prefix); err != nil {
+			return false, err
+		}
+
+		return true, app.Audit(ctx, tx, actor, enum.AuditMarketingSettings, marketingScope, "项目缩写", project+" → "+prefix)
+	})
+	switch err {
+	case displaynumber.ErrInvalidPrefix:
+		return app.Invalid(err.Error())
+	case displaynumber.ErrOccupiedPrefix:
+		return app.Conflict(err.Error())
+	}
+
+	return err
 }

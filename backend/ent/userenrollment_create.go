@@ -53,6 +53,26 @@ func (_c *UserEnrollmentCreate) SetNillableUpdatedAt(v *time.Time) *UserEnrollme
 	return _c
 }
 
+// SetPlatformAccounts sets the "platform_accounts" field.
+func (_c *UserEnrollmentCreate) SetPlatformAccounts(v map[enum.Platform][]string) *UserEnrollmentCreate {
+	_c.mutation.SetPlatformAccounts(v)
+	return _c
+}
+
+// SetAccountSelectionRequired sets the "account_selection_required" field.
+func (_c *UserEnrollmentCreate) SetAccountSelectionRequired(v bool) *UserEnrollmentCreate {
+	_c.mutation.SetAccountSelectionRequired(v)
+	return _c
+}
+
+// SetNillableAccountSelectionRequired sets the "account_selection_required" field if the given value is not nil.
+func (_c *UserEnrollmentCreate) SetNillableAccountSelectionRequired(v *bool) *UserEnrollmentCreate {
+	if v != nil {
+		_c.SetAccountSelectionRequired(*v)
+	}
+	return _c
+}
+
 // SetUserID sets the "user_id" field.
 func (_c *UserEnrollmentCreate) SetUserID(v string) *UserEnrollmentCreate {
 	_c.mutation.SetUserID(v)
@@ -351,6 +371,10 @@ func (_c *UserEnrollmentCreate) defaults() {
 		v := userenrollment.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
+	if _, ok := _c.mutation.AccountSelectionRequired(); !ok {
+		v := userenrollment.DefaultAccountSelectionRequired
+		_c.mutation.SetAccountSelectionRequired(v)
+	}
 	if _, ok := _c.mutation.IsCurrent(); !ok {
 		v := userenrollment.DefaultIsCurrent
 		_c.mutation.SetIsCurrent(v)
@@ -400,6 +424,9 @@ func (_c *UserEnrollmentCreate) check() error {
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		return &ValidationError{Name: "updated_at", err: errors.New(`ent: missing required field "UserEnrollment.updated_at"`)}
+	}
+	if _, ok := _c.mutation.AccountSelectionRequired(); !ok {
+		return &ValidationError{Name: "account_selection_required", err: errors.New(`ent: missing required field "UserEnrollment.account_selection_required"`)}
 	}
 	if _, ok := _c.mutation.UserID(); !ok {
 		return &ValidationError{Name: "user_id", err: errors.New(`ent: missing required field "UserEnrollment.user_id"`)}
@@ -497,6 +524,14 @@ func (_c *UserEnrollmentCreate) createSpec() (*UserEnrollment, *sqlgraph.CreateS
 	if value, ok := _c.mutation.UpdatedAt(); ok {
 		_spec.SetField(userenrollment.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
+	}
+	if value, ok := _c.mutation.PlatformAccounts(); ok {
+		_spec.SetField(userenrollment.FieldPlatformAccounts, field.TypeJSON, value)
+		_node.PlatformAccounts = value
+	}
+	if value, ok := _c.mutation.AccountSelectionRequired(); ok {
+		_spec.SetField(userenrollment.FieldAccountSelectionRequired, field.TypeBool, value)
+		_node.AccountSelectionRequired = value
 	}
 	if value, ok := _c.mutation.IsCurrent(); ok {
 		_spec.SetField(userenrollment.FieldIsCurrent, field.TypeBool, value)
@@ -644,6 +679,36 @@ func (u *UserEnrollmentUpsert) SetUpdatedAt(v time.Time) *UserEnrollmentUpsert {
 // UpdateUpdatedAt sets the "updated_at" field to the value that was provided on create.
 func (u *UserEnrollmentUpsert) UpdateUpdatedAt() *UserEnrollmentUpsert {
 	u.SetExcluded(userenrollment.FieldUpdatedAt)
+	return u
+}
+
+// SetPlatformAccounts sets the "platform_accounts" field.
+func (u *UserEnrollmentUpsert) SetPlatformAccounts(v map[enum.Platform][]string) *UserEnrollmentUpsert {
+	u.Set(userenrollment.FieldPlatformAccounts, v)
+	return u
+}
+
+// UpdatePlatformAccounts sets the "platform_accounts" field to the value that was provided on create.
+func (u *UserEnrollmentUpsert) UpdatePlatformAccounts() *UserEnrollmentUpsert {
+	u.SetExcluded(userenrollment.FieldPlatformAccounts)
+	return u
+}
+
+// ClearPlatformAccounts clears the value of the "platform_accounts" field.
+func (u *UserEnrollmentUpsert) ClearPlatformAccounts() *UserEnrollmentUpsert {
+	u.SetNull(userenrollment.FieldPlatformAccounts)
+	return u
+}
+
+// SetAccountSelectionRequired sets the "account_selection_required" field.
+func (u *UserEnrollmentUpsert) SetAccountSelectionRequired(v bool) *UserEnrollmentUpsert {
+	u.Set(userenrollment.FieldAccountSelectionRequired, v)
+	return u
+}
+
+// UpdateAccountSelectionRequired sets the "account_selection_required" field to the value that was provided on create.
+func (u *UserEnrollmentUpsert) UpdateAccountSelectionRequired() *UserEnrollmentUpsert {
+	u.SetExcluded(userenrollment.FieldAccountSelectionRequired)
 	return u
 }
 
@@ -955,6 +1020,41 @@ func (u *UserEnrollmentUpsertOne) SetUpdatedAt(v time.Time) *UserEnrollmentUpser
 func (u *UserEnrollmentUpsertOne) UpdateUpdatedAt() *UserEnrollmentUpsertOne {
 	return u.Update(func(s *UserEnrollmentUpsert) {
 		s.UpdateUpdatedAt()
+	})
+}
+
+// SetPlatformAccounts sets the "platform_accounts" field.
+func (u *UserEnrollmentUpsertOne) SetPlatformAccounts(v map[enum.Platform][]string) *UserEnrollmentUpsertOne {
+	return u.Update(func(s *UserEnrollmentUpsert) {
+		s.SetPlatformAccounts(v)
+	})
+}
+
+// UpdatePlatformAccounts sets the "platform_accounts" field to the value that was provided on create.
+func (u *UserEnrollmentUpsertOne) UpdatePlatformAccounts() *UserEnrollmentUpsertOne {
+	return u.Update(func(s *UserEnrollmentUpsert) {
+		s.UpdatePlatformAccounts()
+	})
+}
+
+// ClearPlatformAccounts clears the value of the "platform_accounts" field.
+func (u *UserEnrollmentUpsertOne) ClearPlatformAccounts() *UserEnrollmentUpsertOne {
+	return u.Update(func(s *UserEnrollmentUpsert) {
+		s.ClearPlatformAccounts()
+	})
+}
+
+// SetAccountSelectionRequired sets the "account_selection_required" field.
+func (u *UserEnrollmentUpsertOne) SetAccountSelectionRequired(v bool) *UserEnrollmentUpsertOne {
+	return u.Update(func(s *UserEnrollmentUpsert) {
+		s.SetAccountSelectionRequired(v)
+	})
+}
+
+// UpdateAccountSelectionRequired sets the "account_selection_required" field to the value that was provided on create.
+func (u *UserEnrollmentUpsertOne) UpdateAccountSelectionRequired() *UserEnrollmentUpsertOne {
+	return u.Update(func(s *UserEnrollmentUpsert) {
+		s.UpdateAccountSelectionRequired()
 	})
 }
 
@@ -1473,6 +1573,41 @@ func (u *UserEnrollmentUpsertBulk) SetUpdatedAt(v time.Time) *UserEnrollmentUpse
 func (u *UserEnrollmentUpsertBulk) UpdateUpdatedAt() *UserEnrollmentUpsertBulk {
 	return u.Update(func(s *UserEnrollmentUpsert) {
 		s.UpdateUpdatedAt()
+	})
+}
+
+// SetPlatformAccounts sets the "platform_accounts" field.
+func (u *UserEnrollmentUpsertBulk) SetPlatformAccounts(v map[enum.Platform][]string) *UserEnrollmentUpsertBulk {
+	return u.Update(func(s *UserEnrollmentUpsert) {
+		s.SetPlatformAccounts(v)
+	})
+}
+
+// UpdatePlatformAccounts sets the "platform_accounts" field to the value that was provided on create.
+func (u *UserEnrollmentUpsertBulk) UpdatePlatformAccounts() *UserEnrollmentUpsertBulk {
+	return u.Update(func(s *UserEnrollmentUpsert) {
+		s.UpdatePlatformAccounts()
+	})
+}
+
+// ClearPlatformAccounts clears the value of the "platform_accounts" field.
+func (u *UserEnrollmentUpsertBulk) ClearPlatformAccounts() *UserEnrollmentUpsertBulk {
+	return u.Update(func(s *UserEnrollmentUpsert) {
+		s.ClearPlatformAccounts()
+	})
+}
+
+// SetAccountSelectionRequired sets the "account_selection_required" field.
+func (u *UserEnrollmentUpsertBulk) SetAccountSelectionRequired(v bool) *UserEnrollmentUpsertBulk {
+	return u.Update(func(s *UserEnrollmentUpsert) {
+		s.SetAccountSelectionRequired(v)
+	})
+}
+
+// UpdateAccountSelectionRequired sets the "account_selection_required" field to the value that was provided on create.
+func (u *UserEnrollmentUpsertBulk) UpdateAccountSelectionRequired() *UserEnrollmentUpsertBulk {
+	return u.Update(func(s *UserEnrollmentUpsert) {
+		s.UpdateAccountSelectionRequired()
 	})
 }
 

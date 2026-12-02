@@ -77,6 +77,20 @@ func (_u *SubmissionUpdate) SetNillableTrafficLimited(v *bool) *SubmissionUpdate
 	return _u
 }
 
+// SetViolationFlagged sets the "violation_flagged" field.
+func (_u *SubmissionUpdate) SetViolationFlagged(v bool) *SubmissionUpdate {
+	_u.mutation.SetViolationFlagged(v)
+	return _u
+}
+
+// SetNillableViolationFlagged sets the "violation_flagged" field if the given value is not nil.
+func (_u *SubmissionUpdate) SetNillableViolationFlagged(v *bool) *SubmissionUpdate {
+	if v != nil {
+		_u.SetViolationFlagged(*v)
+	}
+	return _u
+}
+
 // SetPlaybackCount sets the "playback_count" field.
 func (_u *SubmissionUpdate) SetPlaybackCount(v int) *SubmissionUpdate {
 	_u.mutation.ResetPlaybackCount()
@@ -502,6 +516,9 @@ func (_u *SubmissionUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 	if value, ok := _u.mutation.TrafficLimited(); ok {
 		_spec.SetField(submission.FieldTrafficLimited, field.TypeBool, value)
 	}
+	if value, ok := _u.mutation.ViolationFlagged(); ok {
+		_spec.SetField(submission.FieldViolationFlagged, field.TypeBool, value)
+	}
 	if value, ok := _u.mutation.PlaybackCount(); ok {
 		_spec.SetField(submission.FieldPlaybackCount, field.TypeInt, value)
 	}
@@ -659,6 +676,20 @@ func (_u *SubmissionUpdateOne) SetTrafficLimited(v bool) *SubmissionUpdateOne {
 func (_u *SubmissionUpdateOne) SetNillableTrafficLimited(v *bool) *SubmissionUpdateOne {
 	if v != nil {
 		_u.SetTrafficLimited(*v)
+	}
+	return _u
+}
+
+// SetViolationFlagged sets the "violation_flagged" field.
+func (_u *SubmissionUpdateOne) SetViolationFlagged(v bool) *SubmissionUpdateOne {
+	_u.mutation.SetViolationFlagged(v)
+	return _u
+}
+
+// SetNillableViolationFlagged sets the "violation_flagged" field if the given value is not nil.
+func (_u *SubmissionUpdateOne) SetNillableViolationFlagged(v *bool) *SubmissionUpdateOne {
+	if v != nil {
+		_u.SetViolationFlagged(*v)
 	}
 	return _u
 }
@@ -1117,6 +1148,9 @@ func (_u *SubmissionUpdateOne) sqlSave(ctx context.Context) (_node *Submission, 
 	}
 	if value, ok := _u.mutation.TrafficLimited(); ok {
 		_spec.SetField(submission.FieldTrafficLimited, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.ViolationFlagged(); ok {
+		_spec.SetField(submission.FieldViolationFlagged, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.PlaybackCount(); ok {
 		_spec.SetField(submission.FieldPlaybackCount, field.TypeInt, value)

@@ -146,6 +146,9 @@ func (_u *TrafficAppealUpdate) sqlSave(ctx context.Context) (_node int, err erro
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(trafficappeal.FieldStatus, field.TypeEnum, value)
 	}
+	if _u.mutation.ReviewDueAtCleared() {
+		_spec.ClearField(trafficappeal.FieldReviewDueAt, field.TypeTime)
+	}
 	if value, ok := _u.mutation.ReviewerID(); ok {
 		_spec.SetField(trafficappeal.FieldReviewerID, field.TypeString, value)
 	}
@@ -318,6 +321,9 @@ func (_u *TrafficAppealUpdateOne) sqlSave(ctx context.Context) (_node *TrafficAp
 	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(trafficappeal.FieldStatus, field.TypeEnum, value)
+	}
+	if _u.mutation.ReviewDueAtCleared() {
+		_spec.ClearField(trafficappeal.FieldReviewDueAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.ReviewerID(); ok {
 		_spec.SetField(trafficappeal.FieldReviewerID, field.TypeString, value)

@@ -26,6 +26,12 @@ const (
 	FieldUserID = "user_id"
 	// FieldPlatform holds the string denoting the platform field in the database.
 	FieldPlatform = "platform"
+	// FieldReviewStatus holds the string denoting the review_status field in the database.
+	FieldReviewStatus = "review_status"
+	// FieldReviewReason holds the string denoting the review_reason field in the database.
+	FieldReviewReason = "review_reason"
+	// FieldEnrollmentID holds the string denoting the enrollment_id field in the database.
+	FieldEnrollmentID = "enrollment_id"
 	// FieldAccountID holds the string denoting the account_id field in the database.
 	FieldAccountID = "account_id"
 	// FieldHandle holds the string denoting the handle field in the database.
@@ -44,6 +50,9 @@ var Columns = []string{
 	FieldDeleted,
 	FieldUserID,
 	FieldPlatform,
+	FieldReviewStatus,
+	FieldReviewReason,
+	FieldEnrollmentID,
 	FieldAccountID,
 	FieldHandle,
 	FieldNickname,
@@ -75,6 +84,10 @@ var (
 	UpdateDefaultUpdatedAt func() time.Time
 	// DefaultDeleted holds the default value on creation for the "deleted" field.
 	DefaultDeleted bool
+	// DefaultReviewReason holds the default value on creation for the "review_reason" field.
+	DefaultReviewReason string
+	// DefaultEnrollmentID holds the default value on creation for the "enrollment_id" field.
+	DefaultEnrollmentID string
 	// AccountIDValidator is a validator for the "account_id" field. It is called by the builders before save.
 	AccountIDValidator func(string) error
 	// DefaultHandle holds the default value on creation for the "handle" field.
@@ -94,6 +107,18 @@ func PlatformValidator(pl enum.Platform) error {
 		return nil
 	default:
 		return fmt.Errorf("distributionaccount: invalid enum value for platform field: %q", pl)
+	}
+}
+
+const DefaultReviewStatus enum.EnrollmentStatus = "approved"
+
+// ReviewStatusValidator is a validator for the "review_status" field enum values. It is called by the builders before save.
+func ReviewStatusValidator(rs enum.EnrollmentStatus) error {
+	switch rs {
+	case "none", "pending", "approved", "rejected":
+		return nil
+	default:
+		return fmt.Errorf("distributionaccount: invalid enum value for review_status field: %q", rs)
 	}
 }
 
@@ -128,6 +153,21 @@ func ByUserID(opts ...sql.OrderTermOption) OrderOption {
 // ByPlatform orders the results by the platform field.
 func ByPlatform(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldPlatform, opts...).ToFunc()
+}
+
+// ByReviewStatus orders the results by the review_status field.
+func ByReviewStatus(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldReviewStatus, opts...).ToFunc()
+}
+
+// ByReviewReason orders the results by the review_reason field.
+func ByReviewReason(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldReviewReason, opts...).ToFunc()
+}
+
+// ByEnrollmentID orders the results by the enrollment_id field.
+func ByEnrollmentID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldEnrollmentID, opts...).ToFunc()
 }
 
 // ByAccountID orders the results by the account_id field.

@@ -24,6 +24,10 @@ type UserEnrollment struct {
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
+	// PlatformAccounts holds the value of the "platform_accounts" field.
+	PlatformAccounts map[enum.Platform][]string `json:"platform_accounts,omitempty"`
+	// AccountSelectionRequired holds the value of the "account_selection_required" field.
+	AccountSelectionRequired bool `json:"account_selection_required,omitempty"`
 	// UserID holds the value of the "user_id" field.
 	UserID string `json:"user_id,omitempty"`
 	// IsCurrent holds the value of the "is_current" field.
@@ -91,9 +95,9 @@ func (*UserEnrollment) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case userenrollment.FieldTags:
+		case userenrollment.FieldPlatformAccounts, userenrollment.FieldTags:
 			values[i] = new([]byte)
-		case userenrollment.FieldIsCurrent, userenrollment.FieldRecentPost, userenrollment.FieldNewAccount:
+		case userenrollment.FieldAccountSelectionRequired, userenrollment.FieldIsCurrent, userenrollment.FieldRecentPost, userenrollment.FieldNewAccount:
 			values[i] = new(sql.NullBool)
 		case userenrollment.FieldID, userenrollment.FieldUserID, userenrollment.FieldApplicantNickname, userenrollment.FieldDouyin, userenrollment.FieldXhs, userenrollment.FieldStatus, userenrollment.FieldContactPhoneCipher, userenrollment.FieldNameCipher, userenrollment.FieldIdentityCipher, userenrollment.FieldFrontFileID, userenrollment.FieldBackFileID, userenrollment.FieldReason, userenrollment.FieldAgeGroup:
 			values[i] = new(sql.NullString)
@@ -131,6 +135,20 @@ func (_m *UserEnrollment) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field updated_at", values[i])
 			} else if value.Valid {
 				_m.UpdatedAt = value.Time
+			}
+		case userenrollment.FieldPlatformAccounts:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field platform_accounts", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.PlatformAccounts); err != nil {
+					return fmt.Errorf("unmarshal field platform_accounts: %w", err)
+				}
+			}
+		case userenrollment.FieldAccountSelectionRequired:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field account_selection_required", values[i])
+			} else if value.Valid {
+				_m.AccountSelectionRequired = value.Bool
 			}
 		case userenrollment.FieldUserID:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -295,6 +313,12 @@ func (_m *UserEnrollment) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("updated_at=")
 	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
+	builder.WriteString(", ")
+	builder.WriteString("platform_accounts=")
+	builder.WriteString(fmt.Sprintf("%v", _m.PlatformAccounts))
+	builder.WriteString(", ")
+	builder.WriteString("account_selection_required=")
+	builder.WriteString(fmt.Sprintf("%v", _m.AccountSelectionRequired))
 	builder.WriteString(", ")
 	builder.WriteString("user_id=")
 	builder.WriteString(_m.UserID)

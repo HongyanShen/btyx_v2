@@ -107,6 +107,30 @@ func (_u *AssignmentUpdate) SetNillablePriceFen(v *decimal.Decimal) *AssignmentU
 	return _u
 }
 
+// SetPublishingAccounts sets the "publishing_accounts" field.
+func (_u *AssignmentUpdate) SetPublishingAccounts(v map[enum.Platform]string) *AssignmentUpdate {
+	_u.mutation.SetPublishingAccounts(v)
+	return _u
+}
+
+// ClearPublishingAccounts clears the value of the "publishing_accounts" field.
+func (_u *AssignmentUpdate) ClearPublishingAccounts() *AssignmentUpdate {
+	_u.mutation.ClearPublishingAccounts()
+	return _u
+}
+
+// SetPublishingHandles sets the "publishing_handles" field.
+func (_u *AssignmentUpdate) SetPublishingHandles(v map[enum.Platform]string) *AssignmentUpdate {
+	_u.mutation.SetPublishingHandles(v)
+	return _u
+}
+
+// ClearPublishingHandles clears the value of the "publishing_handles" field.
+func (_u *AssignmentUpdate) ClearPublishingHandles() *AssignmentUpdate {
+	_u.mutation.ClearPublishingHandles()
+	return _u
+}
+
 // SetPlatforms sets the "platforms" field.
 func (_u *AssignmentUpdate) SetPlatforms(v []enum.Platform) *AssignmentUpdate {
 	_u.mutation.SetPlatforms(v)
@@ -387,6 +411,18 @@ func (_u *AssignmentUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 	if value, ok := _u.mutation.PriceFen(); ok {
 		_spec.SetField(assignment.FieldPriceFen, field.TypeOther, value)
 	}
+	if value, ok := _u.mutation.PublishingAccounts(); ok {
+		_spec.SetField(assignment.FieldPublishingAccounts, field.TypeJSON, value)
+	}
+	if _u.mutation.PublishingAccountsCleared() {
+		_spec.ClearField(assignment.FieldPublishingAccounts, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.PublishingHandles(); ok {
+		_spec.SetField(assignment.FieldPublishingHandles, field.TypeJSON, value)
+	}
+	if _u.mutation.PublishingHandlesCleared() {
+		_spec.ClearField(assignment.FieldPublishingHandles, field.TypeJSON)
+	}
 	if value, ok := _u.mutation.Platforms(); ok {
 		_spec.SetField(assignment.FieldPlatforms, field.TypeJSON, value)
 	}
@@ -541,6 +577,30 @@ func (_u *AssignmentUpdateOne) SetNillablePriceFen(v *decimal.Decimal) *Assignme
 	if v != nil {
 		_u.SetPriceFen(*v)
 	}
+	return _u
+}
+
+// SetPublishingAccounts sets the "publishing_accounts" field.
+func (_u *AssignmentUpdateOne) SetPublishingAccounts(v map[enum.Platform]string) *AssignmentUpdateOne {
+	_u.mutation.SetPublishingAccounts(v)
+	return _u
+}
+
+// ClearPublishingAccounts clears the value of the "publishing_accounts" field.
+func (_u *AssignmentUpdateOne) ClearPublishingAccounts() *AssignmentUpdateOne {
+	_u.mutation.ClearPublishingAccounts()
+	return _u
+}
+
+// SetPublishingHandles sets the "publishing_handles" field.
+func (_u *AssignmentUpdateOne) SetPublishingHandles(v map[enum.Platform]string) *AssignmentUpdateOne {
+	_u.mutation.SetPublishingHandles(v)
+	return _u
+}
+
+// ClearPublishingHandles clears the value of the "publishing_handles" field.
+func (_u *AssignmentUpdateOne) ClearPublishingHandles() *AssignmentUpdateOne {
+	_u.mutation.ClearPublishingHandles()
 	return _u
 }
 
@@ -853,6 +913,18 @@ func (_u *AssignmentUpdateOne) sqlSave(ctx context.Context) (_node *Assignment, 
 	}
 	if value, ok := _u.mutation.PriceFen(); ok {
 		_spec.SetField(assignment.FieldPriceFen, field.TypeOther, value)
+	}
+	if value, ok := _u.mutation.PublishingAccounts(); ok {
+		_spec.SetField(assignment.FieldPublishingAccounts, field.TypeJSON, value)
+	}
+	if _u.mutation.PublishingAccountsCleared() {
+		_spec.ClearField(assignment.FieldPublishingAccounts, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.PublishingHandles(); ok {
+		_spec.SetField(assignment.FieldPublishingHandles, field.TypeJSON, value)
+	}
+	if _u.mutation.PublishingHandlesCleared() {
+		_spec.ClearField(assignment.FieldPublishingHandles, field.TypeJSON)
 	}
 	if value, ok := _u.mutation.Platforms(); ok {
 		_spec.SetField(assignment.FieldPlatforms, field.TypeJSON, value)

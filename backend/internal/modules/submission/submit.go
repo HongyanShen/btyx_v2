@@ -12,6 +12,7 @@ import (
 	"baituber.cn/yanxuan/v2/ent"
 	"baituber.cn/yanxuan/v2/ent/assignment"
 	"baituber.cn/yanxuan/v2/ent/submission"
+	"baituber.cn/yanxuan/v2/ent/trafficappeal"
 	tasks "baituber.cn/yanxuan/v2/internal/modules/task"
 	"baituber.cn/yanxuan/v2/internal/platform/app"
 )
@@ -78,6 +79,17 @@ func (s *Service) Submit(ctx context.Context, userID, id string, input SubmitInp
 			Where(submission.AssignmentIDEQ(id), submission.PlatformEQ(input.Platform)).
 			Only(ctx)
 		if err == nil {
+			if old.Status == enum.SubmissionRejected {
+				pending, err := tx.TrafficAppeal.Query().Where(trafficappeal.SubmissionIDEQ(old.ID), trafficappeal.StatusEQ(enum.AppealPending)).Exist(ctx)
+				if err != nil {
+					return false, err
+				}
+
+				if pending {
+					return false, app.Conflict("发布链接申诉处理中，请等待答复")
+				}
+			}
+
 			if old.Status == enum.SubmissionInvalid {
 				return false, app.Conflict("该平台记录已失效，请使用重新派发的任务提交")
 			}
@@ -117,6 +129,10 @@ func (s *Service) Submit(ctx context.Context, userID, id string, input SubmitInp
 
 			if post.Author.ID == "" {
 				return false, app.Conflict("平台提交已更新，请刷新后重试")
+			}
+
+			if selected := assignmentRecord.PublishingAccounts[input.Platform]; selected != "" && selected != post.Author.ID {
+				return false, app.Invalid("作品作者与领取时选择的发布账号不符")
 			}
 
 			if err := accounts.RequireAuthor(ctx, tx, userID, input.Platform, post); err != nil {
@@ -159,6 +175,10 @@ func (s *Service) Submit(ctx context.Context, userID, id string, input SubmitInp
 
 			if assignmentRecord.ExpiresAt == nil && app.BusinessDay(now) > assignmentRecord.DueDate {
 				return false, app.Conflict("已过当天发布期限，请联系运营")
+			}
+
+			if selected := assignmentRecord.PublishingAccounts[input.Platform]; selected != "" && selected != post.Author.ID {
+				return false, app.Invalid("作品作者与领取时选择的发布账号不符")
 			}
 
 			if err := accounts.RequireAuthor(ctx, tx, userID, input.Platform, post); err != nil {

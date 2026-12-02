@@ -19,13 +19,25 @@
         <fieldset aria-labelledby="shared-quota-title" {{if not .CanEdit}}disabled{{end}}>
           <label><span>允许同日领取分发和创作任务<small>关闭后，每人当天只能领其中一类，各类每日名额按下方设置。</small></span><input type="checkbox" name="allow_mixed_claims" value="true" {{if .AllowMixedClaims}}checked{{end}}></label>
           <input type="hidden" name="allow_mixed_claims" value="false">
+</fieldset></section>
+      <section class="settings-group"><div class="settings-caption"><h3 id="cancel-settings">取消和申诉</h3></div>
+        <fieldset aria-labelledby="cancel-settings" {{if not .CanEdit}}disabled{{end}}>
+          <label>每天最多放弃几次（0 为不限）<input type="number" name="cancel_limit" min="0" value="{{.CancelLimit}}" required></label>
+          <label>申诉处理时限（天）<input type="number" name="appeal_days" min="1" max="365" value="{{.AppealDays}}" required></label>
           <label>分发任务可取消时间<select name="distribution_cancel"><option value="off" {{if eq .DistributionCancel "off"}}selected{{end}}>不允许</option><option value="before_screenshot" {{if eq .DistributionCancel "before_screenshot"}}selected{{end}}>提交截图前</option><option value="before_link" {{if eq .DistributionCancel "before_link"}}selected{{end}}>首次提交链接前</option></select></label>
           <label>创作任务可取消时间<select name="creative_cancel"><option value="off" {{if eq .CreativeCancel "off"}}selected{{end}}>不允许</option><option value="before_draft" {{if eq .CreativeCancel "before_draft"}}selected{{end}}>提交创作作品前</option><option value="before_link" {{if eq .CreativeCancel "before_link"}}selected{{end}}>首次提交链接前</option></select></label>
           <label>允许分发员取消手动指派<select name="cancel_assigned"><option value="true" {{if .CancelAssigned}}selected{{end}}>是</option><option value="false" {{if not .CancelAssigned}}selected{{end}}>否</option></select></label>
           <label>允许取消后重新领取同一任务<select name="reclaim_same"><option value="true" {{if .ReclaimSame}}selected{{end}}>是</option><option value="false" {{if not .ReclaimSame}}selected{{end}}>否</option></select></label>
           <label>允许驳回后再次申诉<select name="repeat_appeal"><option value="true" {{if .RepeatAppeal}}selected{{end}}>是</option><option value="false" {{if not .RepeatAppeal}}selected{{end}}>否</option></select></label>
           <label>允许原任务与重派任务分别结算<select name="pay_both"><option value="true" {{if .PayBoth}}selected{{end}}>是</option><option value="false" {{if not .PayBoth}}selected{{end}}>否</option></select></label>
+</fieldset></section>
+      <section class="settings-group"><div class="settings-caption"><h3 id="account-settings">分发员账号</h3></div>
+        <fieldset aria-labelledby="account-settings" {{if not .CanEdit}}disabled{{end}}>
           <label>每人每平台分发账号上限<input type="number" name="account_limit" min="1" value="{{.AccountLimit}}" required></label>
+</fieldset></section>
+      <section class="settings-group"><div class="settings-caption"><h3 id="wallet-settings">小程序公告与提现</h3></div>
+        <fieldset aria-labelledby="wallet-settings" {{if not .CanEdit}}disabled{{end}}>
+          <label>收益和提现页公告<textarea name="announcement" maxlength="240" placeholder="留空时显示当前提现时段">{{.Announcement}}</textarea></label>
           {{$start := .WithdrawalStart}}{{$end := .WithdrawalEnd}}
           <label>提现开放时间（北京时间）<select name="withdrawal_start" aria-label="提现起始星期">{{range $.Weekdays}}<option value="{{.Number}}" {{if eq .Number $start}}selected{{end}}>{{.Name}}</option>{{end}}</select>至<select name="withdrawal_end" aria-label="提现结束星期">{{range $.Weekdays}}<option value="{{.Number}}" {{if eq .Number $end}}selected{{end}}>{{.Name}}</option>{{end}}</select></label>
         </fieldset>
@@ -38,7 +50,7 @@
         <fieldset aria-labelledby="dispatch-title" {{if not .CanEdit}}disabled{{end}}>
           <label>开启派单 <input type="checkbox" name="online" {{if .Online}}checked{{end}}></label>
           <label><span>每个平台单价（元）<small>新单价仅对后续分配生效。</small></span><input name="price" inputmode="decimal" value="{{.Price}}" required></label>
-          <label><span>每人每天可领（条）<small>调低名额后，今天已领的任务保留。</small></span><input name="daily_limit" type="number" step="1" min="1" value="{{.DailyLimit}}" required></label>
+          <label><span>每个发布账号每天可领（条）<small>调低名额后，今天已领的任务保留。</small></span><input name="daily_limit" type="number" step="1" min="1" value="{{.DailyLimit}}" required></label>
         </fieldset>
       </section>
       <section class="settings-group">
@@ -54,6 +66,8 @@
       </section>
     </div>
   </form>
+  <section class="settings-section"><h3>项目编号缩写</h3>{{range $project,$prefix := $.ProjectPrefixes}}<p>{{$project}} · {{$prefix}}</p>{{end}}
+  {{if .CanEdit}}<form action="/distribution/settings/prefix" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><label>项目 <input name="project" list="prefix-projects" required maxlength="128"></label><datalist id="prefix-projects">{{range $project,$prefix := $.ProjectPrefixes}}<option value="{{$project}}"></option>{{end}}</datalist> <label>缩写 <input name="prefix" required maxlength="20" pattern="[A-Za-z0-9]+"></label> <button class="server-button" type="submit">保存项目缩写</button><p>仅用于新建任务，原编号保留。</p></form>{{end}}</section>
   {{else}}<h2>营销分发 · 营销设置</h2>{{end}}
   {{if .Marketing}}
   <dialog id="settings-history" class="server-dialog settings-history" aria-labelledby="settings-history-title">

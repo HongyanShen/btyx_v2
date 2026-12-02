@@ -281,7 +281,9 @@ Page({
   },
   async cancelTask() {
     if (this.data.busy) return;
-    const answer = await wx.showModal({ title: "取消当天创作任务", content: "取消后将释放领取名额。", confirmText: "确认取消" });
+    const remaining = this.data.work.cancel_remaining;
+    const quota = remaining == null ? "" : "今天还能放弃 " + remaining + " 次。";
+    const answer = await wx.showModal({ title: "放弃这个任务？", content: "放弃后会释放领取名额，其他分发员可以领取。" + quota, confirmText: "确认放弃" });
     if (answer.confirm) return this.act(() => post("/creative/works/" + this.data.work.id + "/cancel", {}));
   },
   submitLinks() {

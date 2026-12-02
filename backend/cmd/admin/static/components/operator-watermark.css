@@ -1,6 +1,7 @@
 /* Native media dialogs and fullscreen players own their entire viewing surface. */
-body:not(:has(dialog[open], :fullscreen))::after,
-body:not(:has([data-media-preview][open], :fullscreen)) dialog[open]::after {
+.operator-workspace:not(:has(dialog[open], :fullscreen))::after,
+.operator-workspace:not(:has([data-media-preview][open], :fullscreen))
+  dialog[open]::after {
   content: "";
   position: fixed;
   inset: 0;

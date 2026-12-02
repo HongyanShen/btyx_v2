@@ -151,6 +151,7 @@ func New(ctx context.Context, cfg config.Config) (*Service, error) {
 		Runtime: runtime,
 		Reader:  okdata.Client{Key: cfg.OKDataAPIKey},
 	}
+	enrollmentService.Accounts = accountService
 	return &Service{
 		Accounts: accountService,
 		Creative: &creative.Service{

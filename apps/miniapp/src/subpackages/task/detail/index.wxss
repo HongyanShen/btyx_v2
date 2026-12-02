@@ -1,3 +1,4 @@
+@import "../actions.wxss";
 .task-execution {
   padding: 24rpx 28rpx calc(38rpx + env(safe-area-inset-bottom));
   font-size: 26rpx;

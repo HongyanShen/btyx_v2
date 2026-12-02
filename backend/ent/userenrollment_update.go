@@ -36,6 +36,32 @@ func (_u *UserEnrollmentUpdate) SetUpdatedAt(v time.Time) *UserEnrollmentUpdate 
 	return _u
 }
 
+// SetPlatformAccounts sets the "platform_accounts" field.
+func (_u *UserEnrollmentUpdate) SetPlatformAccounts(v map[enum.Platform][]string) *UserEnrollmentUpdate {
+	_u.mutation.SetPlatformAccounts(v)
+	return _u
+}
+
+// ClearPlatformAccounts clears the value of the "platform_accounts" field.
+func (_u *UserEnrollmentUpdate) ClearPlatformAccounts() *UserEnrollmentUpdate {
+	_u.mutation.ClearPlatformAccounts()
+	return _u
+}
+
+// SetAccountSelectionRequired sets the "account_selection_required" field.
+func (_u *UserEnrollmentUpdate) SetAccountSelectionRequired(v bool) *UserEnrollmentUpdate {
+	_u.mutation.SetAccountSelectionRequired(v)
+	return _u
+}
+
+// SetNillableAccountSelectionRequired sets the "account_selection_required" field if the given value is not nil.
+func (_u *UserEnrollmentUpdate) SetNillableAccountSelectionRequired(v *bool) *UserEnrollmentUpdate {
+	if v != nil {
+		_u.SetAccountSelectionRequired(*v)
+	}
+	return _u
+}
+
 // SetIsCurrent sets the "is_current" field.
 func (_u *UserEnrollmentUpdate) SetIsCurrent(v bool) *UserEnrollmentUpdate {
 	_u.mutation.SetIsCurrent(v)
@@ -380,6 +406,15 @@ func (_u *UserEnrollmentUpdate) sqlSave(ctx context.Context) (_node int, err err
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(userenrollment.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if value, ok := _u.mutation.PlatformAccounts(); ok {
+		_spec.SetField(userenrollment.FieldPlatformAccounts, field.TypeJSON, value)
+	}
+	if _u.mutation.PlatformAccountsCleared() {
+		_spec.ClearField(userenrollment.FieldPlatformAccounts, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.AccountSelectionRequired(); ok {
+		_spec.SetField(userenrollment.FieldAccountSelectionRequired, field.TypeBool, value)
+	}
 	if value, ok := _u.mutation.IsCurrent(); ok {
 		_spec.SetField(userenrollment.FieldIsCurrent, field.TypeBool, value)
 	}
@@ -480,6 +515,32 @@ type UserEnrollmentUpdateOne struct {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *UserEnrollmentUpdateOne) SetUpdatedAt(v time.Time) *UserEnrollmentUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetPlatformAccounts sets the "platform_accounts" field.
+func (_u *UserEnrollmentUpdateOne) SetPlatformAccounts(v map[enum.Platform][]string) *UserEnrollmentUpdateOne {
+	_u.mutation.SetPlatformAccounts(v)
+	return _u
+}
+
+// ClearPlatformAccounts clears the value of the "platform_accounts" field.
+func (_u *UserEnrollmentUpdateOne) ClearPlatformAccounts() *UserEnrollmentUpdateOne {
+	_u.mutation.ClearPlatformAccounts()
+	return _u
+}
+
+// SetAccountSelectionRequired sets the "account_selection_required" field.
+func (_u *UserEnrollmentUpdateOne) SetAccountSelectionRequired(v bool) *UserEnrollmentUpdateOne {
+	_u.mutation.SetAccountSelectionRequired(v)
+	return _u
+}
+
+// SetNillableAccountSelectionRequired sets the "account_selection_required" field if the given value is not nil.
+func (_u *UserEnrollmentUpdateOne) SetNillableAccountSelectionRequired(v *bool) *UserEnrollmentUpdateOne {
+	if v != nil {
+		_u.SetAccountSelectionRequired(*v)
+	}
 	return _u
 }
 
@@ -856,6 +917,15 @@ func (_u *UserEnrollmentUpdateOne) sqlSave(ctx context.Context) (_node *UserEnro
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(userenrollment.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.PlatformAccounts(); ok {
+		_spec.SetField(userenrollment.FieldPlatformAccounts, field.TypeJSON, value)
+	}
+	if _u.mutation.PlatformAccountsCleared() {
+		_spec.ClearField(userenrollment.FieldPlatformAccounts, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.AccountSelectionRequired(); ok {
+		_spec.SetField(userenrollment.FieldAccountSelectionRequired, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.IsCurrent(); ok {
 		_spec.SetField(userenrollment.FieldIsCurrent, field.TypeBool, value)

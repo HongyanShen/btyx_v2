@@ -287,6 +287,13 @@ func (s *Service) assignment(ctx context.Context, userID, id string, role enum.R
 	}
 
 	detail.CanCancel = detail.mayCancel(policy, s.Now())
+	if detail.CanCancel {
+		detail.CancelRemaining, err = RemainingCancellations(ctx, s.Client, userID, detail.Date, policy.CancelLimit)
+		if err != nil {
+			return AssignmentDTO{}, err
+		}
+	}
+
 	detail.setPlaybackTiming(policy.Schedule, assignmentRecord.CreatedAt, s.Now())
 	return detail, nil
 }
@@ -319,23 +326,24 @@ func (detail *AssignmentDTO) setPlaybackTiming(schedule MarketingSchedule, alloc
 
 func assignmentDetail(assignmentRecord *ent.Assignment, version *ent.TaskVersion, submissions []*ent.Submission) AssignmentDTO {
 	detail := AssignmentDTO{
-		ID:          assignmentRecord.ID,
-		UserID:      assignmentRecord.UserID,
-		TaskID:      assignmentRecord.TaskID,
-		VersionID:   assignmentRecord.VersionID,
-		PriceFen:    assignmentRecord.PriceFen.String(),
-		Title:       version.Title,
-		Body:        version.Body,
-		Files:       version.Files,
-		Platforms:   assignmentRecord.Platforms,
-		Status:      assignmentRecord.Status,
-		Source:      assignmentRecord.Source,
-		SourceID:    assignmentRecord.SourceID,
-		Date:        assignmentRecord.BusinessDate,
-		DueDate:     assignmentRecord.DueDate,
-		ExpiresAt:   assignmentRecord.ExpiresAt,
-		Submissions: []SubmissionDTO{},
-		Steps:       []StepDTO{},
+		PublishingHandles: assignmentRecord.PublishingHandles,
+		ID:                assignmentRecord.ID,
+		UserID:            assignmentRecord.UserID,
+		TaskID:            assignmentRecord.TaskID,
+		VersionID:         assignmentRecord.VersionID,
+		PriceFen:          assignmentRecord.PriceFen.String(),
+		Title:             version.Title,
+		Body:              version.Body,
+		Files:             version.Files,
+		Platforms:         assignmentRecord.Platforms,
+		Status:            assignmentRecord.Status,
+		Source:            assignmentRecord.Source,
+		SourceID:          assignmentRecord.SourceID,
+		Date:              assignmentRecord.BusinessDate,
+		DueDate:           assignmentRecord.DueDate,
+		ExpiresAt:         assignmentRecord.ExpiresAt,
+		Submissions:       []SubmissionDTO{},
+		Steps:             []StepDTO{},
 	}
 	for _, record := range submissions {
 		publishedOn := ""
@@ -345,6 +353,7 @@ func assignmentDetail(assignmentRecord *ent.Assignment, version *ent.TaskVersion
 
 		detail.Submissions = append(detail.Submissions, SubmissionDTO{
 			TrafficLimited:       record.TrafficLimited,
+			ViolationFlagged:     record.ViolationFlagged,
 			ID:                   record.ID,
 			Platform:             record.Platform,
 			URL:                  record.URL,

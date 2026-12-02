@@ -156,6 +156,7 @@ test("a rejected application prefills its accounts and lets the owner reuse both
     await page.confirmEnrollment();
     assert.deepEqual(submissions[1], {
       phone: "13800000000",
+      platform_accounts: { dy: ["douyin-owner"], xhs: ["xhs_2026"] },
       douyin: "douyin-owner",
       xhs: "xhs_2026",
       agreement_id: "agreement-two",

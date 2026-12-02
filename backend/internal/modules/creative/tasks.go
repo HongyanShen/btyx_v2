@@ -115,7 +115,7 @@ func (s *Service) Create(ctx context.Context, actor string, in TaskInput) (strin
 			}
 		}
 
-		projectCode, err := displaynumber.NextProjectCode(ctx, tx, in.Project)
+		projectCode, err := displaynumber.NextProjectCode(ctx, tx, in.Project, "C")
 		if err != nil {
 			return "", err
 		}

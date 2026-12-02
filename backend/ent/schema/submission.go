@@ -24,6 +24,7 @@ func (Submission) Fields() []ent.Field {
 			GoType(enum.Platform("")),
 
 		field.Bool("traffic_limited").Default(false),
+		field.Bool("violation_flagged").Default(false),
 
 		field.Int("playback_count").NonNegative().Optional().Nillable(),
 

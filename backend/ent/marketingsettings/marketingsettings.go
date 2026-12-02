@@ -43,6 +43,12 @@ const (
 	FieldRepeatAppeal = "repeat_appeal"
 	// FieldPayBoth holds the string denoting the pay_both field in the database.
 	FieldPayBoth = "pay_both"
+	// FieldAnnouncement holds the string denoting the announcement field in the database.
+	FieldAnnouncement = "announcement"
+	// FieldAppealDays holds the string denoting the appeal_days field in the database.
+	FieldAppealDays = "appeal_days"
+	// FieldCancelLimit holds the string denoting the cancel_limit field in the database.
+	FieldCancelLimit = "cancel_limit"
 	// FieldAccountLimit holds the string denoting the account_limit field in the database.
 	FieldAccountLimit = "account_limit"
 	// FieldWithdrawalStart holds the string denoting the withdrawal_start field in the database.
@@ -94,6 +100,9 @@ var Columns = []string{
 	FieldReclaimSame,
 	FieldRepeatAppeal,
 	FieldPayBoth,
+	FieldAnnouncement,
+	FieldAppealDays,
+	FieldCancelLimit,
 	FieldAccountLimit,
 	FieldWithdrawalStart,
 	FieldWithdrawalEnd,
@@ -148,6 +157,16 @@ var (
 	DefaultRepeatAppeal bool
 	// DefaultPayBoth holds the default value on creation for the "pay_both" field.
 	DefaultPayBoth bool
+	// DefaultAnnouncement holds the default value on creation for the "announcement" field.
+	DefaultAnnouncement string
+	// DefaultAppealDays holds the default value on creation for the "appeal_days" field.
+	DefaultAppealDays int
+	// AppealDaysValidator is a validator for the "appeal_days" field. It is called by the builders before save.
+	AppealDaysValidator func(int) error
+	// DefaultCancelLimit holds the default value on creation for the "cancel_limit" field.
+	DefaultCancelLimit int
+	// CancelLimitValidator is a validator for the "cancel_limit" field. It is called by the builders before save.
+	CancelLimitValidator func(int) error
 	// DefaultAccountLimit holds the default value on creation for the "account_limit" field.
 	DefaultAccountLimit int
 	// AccountLimitValidator is a validator for the "account_limit" field. It is called by the builders before save.
@@ -310,6 +329,21 @@ func ByRepeatAppeal(opts ...sql.OrderTermOption) OrderOption {
 // ByPayBoth orders the results by the pay_both field.
 func ByPayBoth(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldPayBoth, opts...).ToFunc()
+}
+
+// ByAnnouncement orders the results by the announcement field.
+func ByAnnouncement(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAnnouncement, opts...).ToFunc()
+}
+
+// ByAppealDays orders the results by the appeal_days field.
+func ByAppealDays(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAppealDays, opts...).ToFunc()
+}
+
+// ByCancelLimit orders the results by the cancel_limit field.
+func ByCancelLimit(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCancelLimit, opts...).ToFunc()
 }
 
 // ByAccountLimit orders the results by the account_limit field.

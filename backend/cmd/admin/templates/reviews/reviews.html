@@ -4,6 +4,7 @@
   <form class="marketing-filters review-filters" aria-label="审核筛选" action="/reviews" method="get" hx-get="/reviews" hx-trigger="submit, change" hx-target="#admin-workspace" hx-indicator="#admin-loading" hx-sync="#admin-workspace:replace" hx-push-url="true">
     <div class="marketing-filter-field"><label for="publish-review-status">状态</label><select id="publish-review-status" name="status"><option value="">全部状态</option>{{range .Statuses}}<option value="{{.Key}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>{{end}}</select></div>
     <div class="marketing-filter-field"><label for="publish-review-filter-platform">发布平台</label><select id="publish-review-filter-platform" name="platform"><option value="">全部平台</option>{{range .Platforms}}<option value="{{.Key}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>{{end}}</select></div>
+    {{if .CanAppeals}}<a class="server-button" href="/traffic-appeals">处理申诉</a>{{end}}
     <button class="server-button ant-btn" type="submit"><span class="review-refresh-icon" aria-hidden="true">{{template "reload-icon" .}}</span><span>刷新</span></button>
   </form>
   <div class="marketing-table-scroll" tabindex="0" role="region" aria-label="发布审核列表，可横向滚动">
@@ -19,12 +20,12 @@
           {{if ne .Source "claim"}}<div class="review-note">{{.SourceText}}</div>{{end}}</td>
         {{/* 保留昵称、分隔符及联系方式各自的文字节点，使中英文混排时的换行和字形位置与原版一致。 */}}
         <td>{{if .Owner}}{{$url := reviewLink $pager .Owner.ID "person" "" ""}}<a class="publish-review-person" role="button" href="{{$url}}" hx-get="{{$url}}" hx-target="#review-dialog-slot" data-open-server-dialog>{{.OwnerName}}</a><div class="review-note">{{if .Owner.Nickname}}{{.Owner.Nickname}}{{else}}微信用户{{end}}{{textBoundary}} ·{{textBoundary}} {{textBoundary}}{{if .Owner.Wechat}}微信号 {{.Owner.Wechat}}{{else}}微信号未填{{end}}</div>{{else}}<span class="review-note">分发员</span>{{end}}</td>
-        <td>{{range .Results}}<div class="publish-review-link">{{.PlatformName}} {{if .Link}}<a href="{{.Link}}" target="_blank" rel="noreferrer">{{.URL}}</a>{{else}}<span>{{.URL}}</span>{{end}}</div>{{else}}<span class="review-note">尚未提交</span>{{end}}</td>
+        <td>{{range .Results}}<div class="publish-review-link">{{.PlatformName}} {{with .Handle}}· {{.}} {{end}}{{if .Link}}<a href="{{.Link}}" target="_blank" rel="noreferrer">{{.URL}}</a>{{else}}<span>{{.URL}}</span>{{end}}</div>{{else}}<span class="review-note">尚未提交</span>{{end}}</td>
         <td>{{if .LatestISO}}<time datetime="{{.LatestISO}}" title="{{.LatestISO}}">{{.Latest}}</time>{{else}}<span class="review-note">—</span>{{end}}</td>
         <td>{{if .Results}}<div class="publish-review-lines">
           {{if .Uniform}}{{with index .Results 0}}<div>{{template "review-submission-badge" .}}{{if .Reason}}<div class="review-note">原因：{{.Reason}}</div>{{end}}</div>{{end}}
           {{else}}{{range .Results}}<div><span class="publish-review-platform-name">{{.PlatformName}}</span>{{template "review-submission-badge" .}}{{if .Reason}}<div class="review-note">原因：{{.Reason}}</div>{{end}}</div>{{end}}{{end}}
-          {{if eq .Status "pending_settlement"}}<span class="review-note">待结算</span>{{end}}
+          {{if .AppealID}}<a class="review-note{{if .Overdue}} server-alert{{end}}" href="/traffic-appeals#appeal-{{.AppealID}}">申诉中 · {{.AppealNote}} · 处理申诉 ›</a>{{end}}{{if eq .Status "pending_settlement"}}<span class="review-note">待结算</span>{{end}}
         </div>{{else}}<span class="server-tag ant-tag publish-review-badge">{{.StatusText}}</span>{{end}}</td>
         <td><div class="publish-review-actions">
           {{if .CanReview}}{{$url := reviewLink $pager .ID "approve" "" ""}}<a class="server-button server-primary ant-btn-sm ant-btn-primary" role="button" href="{{$url}}" hx-get="{{$url}}" hx-target="#review-dialog-slot" data-open-server-dialog><span>通过</span></a>

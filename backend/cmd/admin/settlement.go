@@ -22,21 +22,22 @@ var settlementsRoute = workspacePage{
 }
 
 type settlementPage struct {
-	Category      string
-	Month         string
-	Latest        string
-	MonthLabel    string
-	OlderSelected bool
-	Shortcuts     []contentTagChoice
-	Months        []int
-	KPI           []settlementKPI
-	Weeks         []settlementWeek
-	Detail        *settlementDetail
-	Confirm       *settlementConfirmation
-	Person        *distributorDialog
-	Username      string
-	CanReadLocal  bool
-	CanSettings   bool
+	Category       string
+	Month          string
+	Latest         string
+	MonthLabel     string
+	OlderSelected  bool
+	Shortcuts      []contentTagChoice
+	Months         []int
+	KPI            []settlementKPI
+	Weeks          []settlementWeek
+	Detail         *settlementDetail
+	Confirm        *settlementConfirmation
+	Person         *distributorDialog
+	Username       string
+	CanReadLocal   bool
+	CanLaborReport bool
+	CanSettings    bool
 }
 
 type settlementKPI struct {
@@ -166,14 +167,15 @@ func (admin *admin) loadSettlement(ctx *gin.Context) (*settlementPage, error) {
 
 	previous := current.AddDate(0, 0, 1-current.Day()).AddDate(0, -1, 0).Format("2006-01")
 	page := &settlementPage{
-		Category:      ctx.Query("category"),
-		Month:         month,
-		Latest:        latest,
-		MonthLabel:    settlementMonthLabel(month),
-		OlderSelected: month != latest && month != previous,
-		Username:      account.Username,
-		CanReadLocal:  canCall(account, "GET /files/:id"),
-		CanSettings:   canViewPage(account, distributionSettingsRoute) && canCall(account, readDistributionSettings),
+		Category:       ctx.Query("category"),
+		Month:          month,
+		Latest:         latest,
+		MonthLabel:     settlementMonthLabel(month),
+		OlderSelected:  month != latest && month != previous,
+		Username:       account.Username,
+		CanReadLocal:   canCall(account, "GET /files/:id"),
+		CanLaborReport: canViewPage(account, laborRoute) && canCall(account, laborRoute.Endpoint),
+		CanSettings:    canViewPage(account, distributionSettingsRoute) && canCall(account, readDistributionSettings),
 	}
 	for _, shortcut := range []string{latest, previous} {
 		page.Shortcuts = append(page.Shortcuts, contentTagChoice{

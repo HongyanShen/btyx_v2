@@ -76,6 +76,11 @@ func UpdatedAt(v time.Time) predicate.UserEnrollment {
 	return predicate.UserEnrollment(sql.FieldEQ(FieldUpdatedAt, v))
 }
 
+// AccountSelectionRequired applies equality check predicate on the "account_selection_required" field. It's identical to AccountSelectionRequiredEQ.
+func AccountSelectionRequired(v bool) predicate.UserEnrollment {
+	return predicate.UserEnrollment(sql.FieldEQ(FieldAccountSelectionRequired, v))
+}
+
 // UserID applies equality check predicate on the "user_id" field. It's identical to UserIDEQ.
 func UserID(v string) predicate.UserEnrollment {
 	return predicate.UserEnrollment(sql.FieldEQ(FieldUserID, v))
@@ -229,6 +234,26 @@ func UpdatedAtLT(v time.Time) predicate.UserEnrollment {
 // UpdatedAtLTE applies the LTE predicate on the "updated_at" field.
 func UpdatedAtLTE(v time.Time) predicate.UserEnrollment {
 	return predicate.UserEnrollment(sql.FieldLTE(FieldUpdatedAt, v))
+}
+
+// PlatformAccountsIsNil applies the IsNil predicate on the "platform_accounts" field.
+func PlatformAccountsIsNil() predicate.UserEnrollment {
+	return predicate.UserEnrollment(sql.FieldIsNull(FieldPlatformAccounts))
+}
+
+// PlatformAccountsNotNil applies the NotNil predicate on the "platform_accounts" field.
+func PlatformAccountsNotNil() predicate.UserEnrollment {
+	return predicate.UserEnrollment(sql.FieldNotNull(FieldPlatformAccounts))
+}
+
+// AccountSelectionRequiredEQ applies the EQ predicate on the "account_selection_required" field.
+func AccountSelectionRequiredEQ(v bool) predicate.UserEnrollment {
+	return predicate.UserEnrollment(sql.FieldEQ(FieldAccountSelectionRequired, v))
+}
+
+// AccountSelectionRequiredNEQ applies the NEQ predicate on the "account_selection_required" field.
+func AccountSelectionRequiredNEQ(v bool) predicate.UserEnrollment {
+	return predicate.UserEnrollment(sql.FieldNEQ(FieldAccountSelectionRequired, v))
 }
 
 // UserIDEQ applies the EQ predicate on the "user_id" field.

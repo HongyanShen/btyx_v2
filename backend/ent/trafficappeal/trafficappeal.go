@@ -21,6 +21,10 @@ const (
 	FieldUpdatedAt = "updated_at"
 	// FieldSubmissionID holds the string denoting the submission_id field in the database.
 	FieldSubmissionID = "submission_id"
+	// FieldCreativeWorkID holds the string denoting the creative_work_id field in the database.
+	FieldCreativeWorkID = "creative_work_id"
+	// FieldRevision holds the string denoting the revision field in the database.
+	FieldRevision = "revision"
 	// FieldUserID holds the string denoting the user_id field in the database.
 	FieldUserID = "user_id"
 	// FieldExplanation holds the string denoting the explanation field in the database.
@@ -29,6 +33,8 @@ const (
 	FieldFiles = "files"
 	// FieldStatus holds the string denoting the status field in the database.
 	FieldStatus = "status"
+	// FieldReviewDueAt holds the string denoting the review_due_at field in the database.
+	FieldReviewDueAt = "review_due_at"
 	// FieldReviewerID holds the string denoting the reviewer_id field in the database.
 	FieldReviewerID = "reviewer_id"
 	// FieldReason holds the string denoting the reason field in the database.
@@ -43,10 +49,13 @@ var Columns = []string{
 	FieldCreatedAt,
 	FieldUpdatedAt,
 	FieldSubmissionID,
+	FieldCreativeWorkID,
+	FieldRevision,
 	FieldUserID,
 	FieldExplanation,
 	FieldFiles,
 	FieldStatus,
+	FieldReviewDueAt,
 	FieldReviewerID,
 	FieldReason,
 }
@@ -68,6 +77,10 @@ var (
 	DefaultUpdatedAt func() time.Time
 	// UpdateDefaultUpdatedAt holds the default value on update for the "updated_at" field.
 	UpdateDefaultUpdatedAt func() time.Time
+	// DefaultCreativeWorkID holds the default value on creation for the "creative_work_id" field.
+	DefaultCreativeWorkID string
+	// DefaultRevision holds the default value on creation for the "revision" field.
+	DefaultRevision int
 	// DefaultReviewerID holds the default value on creation for the "reviewer_id" field.
 	DefaultReviewerID string
 	// DefaultReason holds the default value on creation for the "reason" field.
@@ -113,6 +126,16 @@ func BySubmissionID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldSubmissionID, opts...).ToFunc()
 }
 
+// ByCreativeWorkID orders the results by the creative_work_id field.
+func ByCreativeWorkID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCreativeWorkID, opts...).ToFunc()
+}
+
+// ByRevision orders the results by the revision field.
+func ByRevision(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRevision, opts...).ToFunc()
+}
+
 // ByUserID orders the results by the user_id field.
 func ByUserID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUserID, opts...).ToFunc()
@@ -126,6 +149,11 @@ func ByExplanation(opts ...sql.OrderTermOption) OrderOption {
 // ByStatus orders the results by the status field.
 func ByStatus(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldStatus, opts...).ToFunc()
+}
+
+// ByReviewDueAt orders the results by the review_due_at field.
+func ByReviewDueAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldReviewDueAt, opts...).ToFunc()
 }
 
 // ByReviewerID orders the results by the reviewer_id field.

@@ -20,6 +20,10 @@ const (
 	FieldCreatedAt = "created_at"
 	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
 	FieldUpdatedAt = "updated_at"
+	// FieldPlatformAccounts holds the string denoting the platform_accounts field in the database.
+	FieldPlatformAccounts = "platform_accounts"
+	// FieldAccountSelectionRequired holds the string denoting the account_selection_required field in the database.
+	FieldAccountSelectionRequired = "account_selection_required"
 	// FieldUserID holds the string denoting the user_id field in the database.
 	FieldUserID = "user_id"
 	// FieldIsCurrent holds the string denoting the is_current field in the database.
@@ -74,6 +78,8 @@ var Columns = []string{
 	FieldID,
 	FieldCreatedAt,
 	FieldUpdatedAt,
+	FieldPlatformAccounts,
+	FieldAccountSelectionRequired,
 	FieldUserID,
 	FieldIsCurrent,
 	FieldApplicantNickname,
@@ -111,6 +117,8 @@ var (
 	DefaultUpdatedAt func() time.Time
 	// UpdateDefaultUpdatedAt holds the default value on update for the "updated_at" field.
 	UpdateDefaultUpdatedAt func() time.Time
+	// DefaultAccountSelectionRequired holds the default value on creation for the "account_selection_required" field.
+	DefaultAccountSelectionRequired bool
 	// DefaultIsCurrent holds the default value on creation for the "is_current" field.
 	DefaultIsCurrent bool
 	// DefaultApplicantNickname holds the default value on creation for the "applicant_nickname" field.
@@ -173,6 +181,11 @@ func ByCreatedAt(opts ...sql.OrderTermOption) OrderOption {
 // ByUpdatedAt orders the results by the updated_at field.
 func ByUpdatedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUpdatedAt, opts...).ToFunc()
+}
+
+// ByAccountSelectionRequired orders the results by the account_selection_required field.
+func ByAccountSelectionRequired(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAccountSelectionRequired, opts...).ToFunc()
 }
 
 // ByUserID orders the results by the user_id field.

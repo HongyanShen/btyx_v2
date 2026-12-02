@@ -78,6 +78,20 @@ func (_c *SubmissionCreate) SetNillableTrafficLimited(v *bool) *SubmissionCreate
 	return _c
 }
 
+// SetViolationFlagged sets the "violation_flagged" field.
+func (_c *SubmissionCreate) SetViolationFlagged(v bool) *SubmissionCreate {
+	_c.mutation.SetViolationFlagged(v)
+	return _c
+}
+
+// SetNillableViolationFlagged sets the "violation_flagged" field if the given value is not nil.
+func (_c *SubmissionCreate) SetNillableViolationFlagged(v *bool) *SubmissionCreate {
+	if v != nil {
+		_c.SetViolationFlagged(*v)
+	}
+	return _c
+}
+
 // SetPlaybackCount sets the "playback_count" field.
 func (_c *SubmissionCreate) SetPlaybackCount(v int) *SubmissionCreate {
 	_c.mutation.SetPlaybackCount(v)
@@ -375,6 +389,10 @@ func (_c *SubmissionCreate) defaults() {
 		v := submission.DefaultTrafficLimited
 		_c.mutation.SetTrafficLimited(v)
 	}
+	if _, ok := _c.mutation.ViolationFlagged(); !ok {
+		v := submission.DefaultViolationFlagged
+		_c.mutation.SetViolationFlagged(v)
+	}
 	if _, ok := _c.mutation.Screenshot(); !ok {
 		v := submission.DefaultScreenshot
 		_c.mutation.SetScreenshot(v)
@@ -434,6 +452,9 @@ func (_c *SubmissionCreate) check() error {
 	}
 	if _, ok := _c.mutation.TrafficLimited(); !ok {
 		return &ValidationError{Name: "traffic_limited", err: errors.New(`ent: missing required field "Submission.traffic_limited"`)}
+	}
+	if _, ok := _c.mutation.ViolationFlagged(); !ok {
+		return &ValidationError{Name: "violation_flagged", err: errors.New(`ent: missing required field "Submission.violation_flagged"`)}
 	}
 	if v, ok := _c.mutation.PlaybackCount(); ok {
 		if err := submission.PlaybackCountValidator(v); err != nil {
@@ -540,6 +561,10 @@ func (_c *SubmissionCreate) createSpec() (*Submission, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.TrafficLimited(); ok {
 		_spec.SetField(submission.FieldTrafficLimited, field.TypeBool, value)
 		_node.TrafficLimited = value
+	}
+	if value, ok := _c.mutation.ViolationFlagged(); ok {
+		_spec.SetField(submission.FieldViolationFlagged, field.TypeBool, value)
+		_node.ViolationFlagged = value
 	}
 	if value, ok := _c.mutation.PlaybackCount(); ok {
 		_spec.SetField(submission.FieldPlaybackCount, field.TypeInt, value)
@@ -710,6 +735,18 @@ func (u *SubmissionUpsert) SetTrafficLimited(v bool) *SubmissionUpsert {
 // UpdateTrafficLimited sets the "traffic_limited" field to the value that was provided on create.
 func (u *SubmissionUpsert) UpdateTrafficLimited() *SubmissionUpsert {
 	u.SetExcluded(submission.FieldTrafficLimited)
+	return u
+}
+
+// SetViolationFlagged sets the "violation_flagged" field.
+func (u *SubmissionUpsert) SetViolationFlagged(v bool) *SubmissionUpsert {
+	u.Set(submission.FieldViolationFlagged, v)
+	return u
+}
+
+// UpdateViolationFlagged sets the "violation_flagged" field to the value that was provided on create.
+func (u *SubmissionUpsert) UpdateViolationFlagged() *SubmissionUpsert {
+	u.SetExcluded(submission.FieldViolationFlagged)
 	return u
 }
 
@@ -1111,6 +1148,20 @@ func (u *SubmissionUpsertOne) SetTrafficLimited(v bool) *SubmissionUpsertOne {
 func (u *SubmissionUpsertOne) UpdateTrafficLimited() *SubmissionUpsertOne {
 	return u.Update(func(s *SubmissionUpsert) {
 		s.UpdateTrafficLimited()
+	})
+}
+
+// SetViolationFlagged sets the "violation_flagged" field.
+func (u *SubmissionUpsertOne) SetViolationFlagged(v bool) *SubmissionUpsertOne {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.SetViolationFlagged(v)
+	})
+}
+
+// UpdateViolationFlagged sets the "violation_flagged" field to the value that was provided on create.
+func (u *SubmissionUpsertOne) UpdateViolationFlagged() *SubmissionUpsertOne {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.UpdateViolationFlagged()
 	})
 }
 
@@ -1728,6 +1779,20 @@ func (u *SubmissionUpsertBulk) SetTrafficLimited(v bool) *SubmissionUpsertBulk {
 func (u *SubmissionUpsertBulk) UpdateTrafficLimited() *SubmissionUpsertBulk {
 	return u.Update(func(s *SubmissionUpsert) {
 		s.UpdateTrafficLimited()
+	})
+}
+
+// SetViolationFlagged sets the "violation_flagged" field.
+func (u *SubmissionUpsertBulk) SetViolationFlagged(v bool) *SubmissionUpsertBulk {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.SetViolationFlagged(v)
+	})
+}
+
+// UpdateViolationFlagged sets the "violation_flagged" field to the value that was provided on create.
+func (u *SubmissionUpsertBulk) UpdateViolationFlagged() *SubmissionUpsertBulk {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.UpdateViolationFlagged()
 	})
 }
 

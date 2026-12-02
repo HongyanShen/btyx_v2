@@ -103,4 +103,12 @@
     hover-class="offer-button-pressed"
   >{{loading ? '正在检查…' : error ? '重新加载' : claiming ? '正在领取…' : actionLabel}}</button>
 </view>
+<view wx:if="{{choosing}}" class="account-mask"><view class="account-sheet">
+  <view class="offer-section-title">用哪个号发这条？</view>
+  <view wx:for="{{accountGroups}}" wx:key="platform" wx:for-item="group"><text>{{group.label}}</text>
+    <button wx:for="{{group.options}}" wx:key="id" disabled="{{claiming || !item.remaining}}" data-platform="{{group.platform}}" data-id="{{item.id}}" bindtap="selectAccount">{{selected[group.platform] === item.id ? '✓ ' : ''}}{{item.handle}} · {{item.remaining ? '还可领 ' + item.remaining + ' 条' : '今日已满'}}</button>
+    <text wx:if="{{!group.options.length}}">没有可用账号</text>
+  </view>
+  <button disabled="{{claiming}}" bindtap="closeAccounts">返回</button><button class="primary" disabled="{{claiming}}" bindtap="claimToday">确认领取</button>
+</view></view>
 <page-watermark id="page-watermark" />

@@ -34,6 +34,10 @@ type Assignment struct {
 	VersionID string `json:"version_id,omitempty"`
 	// PriceFen holds the value of the "price_fen" field.
 	PriceFen decimal.Decimal `json:"price_fen,omitempty"`
+	// PublishingAccounts holds the value of the "publishing_accounts" field.
+	PublishingAccounts map[enum.Platform]string `json:"publishing_accounts,omitempty"`
+	// PublishingHandles holds the value of the "publishing_handles" field.
+	PublishingHandles map[enum.Platform]string `json:"publishing_handles,omitempty"`
 	// Platforms holds the value of the "platforms" field.
 	Platforms []enum.Platform `json:"platforms,omitempty"`
 	// Status holds the value of the "status" field.
@@ -66,7 +70,7 @@ func (*Assignment) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case assignment.FieldPlatforms, assignment.FieldSteps:
+		case assignment.FieldPublishingAccounts, assignment.FieldPublishingHandles, assignment.FieldPlatforms, assignment.FieldSteps:
 			values[i] = new([]byte)
 		case assignment.FieldPriceFen:
 			values[i] = new(decimal.Decimal)
@@ -138,6 +142,22 @@ func (_m *Assignment) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field price_fen", values[i])
 			} else if value != nil {
 				_m.PriceFen = *value
+			}
+		case assignment.FieldPublishingAccounts:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field publishing_accounts", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.PublishingAccounts); err != nil {
+					return fmt.Errorf("unmarshal field publishing_accounts: %w", err)
+				}
+			}
+		case assignment.FieldPublishingHandles:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field publishing_handles", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.PublishingHandles); err != nil {
+					return fmt.Errorf("unmarshal field publishing_handles: %w", err)
+				}
 			}
 		case assignment.FieldPlatforms:
 			if value, ok := values[i].(*[]byte); !ok {
@@ -274,6 +294,12 @@ func (_m *Assignment) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("price_fen=")
 	builder.WriteString(fmt.Sprintf("%v", _m.PriceFen))
+	builder.WriteString(", ")
+	builder.WriteString("publishing_accounts=")
+	builder.WriteString(fmt.Sprintf("%v", _m.PublishingAccounts))
+	builder.WriteString(", ")
+	builder.WriteString("publishing_handles=")
+	builder.WriteString(fmt.Sprintf("%v", _m.PublishingHandles))
 	builder.WriteString(", ")
 	builder.WriteString("platforms=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Platforms))

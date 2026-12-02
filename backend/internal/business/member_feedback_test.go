@@ -41,12 +41,16 @@ func TestMemberCancelOwnerCheckAppealAndWeeklyReports(t *testing.T) {
 	input.Project = "花海远去"
 	second, err := s.CreateTask(ctx, "operator", input)
 	must(err)
-	if first.TaskCode != "HHYQ-001" || second.TaskCode != "HHYQ2-001" {
+	if first.TaskCode != "HHYQ-F001" || second.TaskCode != "HHYQ2-F001" {
 		t.Fatal(first.TaskCode, second.TaskCode)
 	}
 
+	limit := 1
 	mode := enum.CancelBeforeScreenshot
-	_, err = s.UpdateMarketingSettings(ctx, "operator", task.MarketingSettingsInput{DistributionCancel: &mode})
+	_, err = s.UpdateMarketingSettings(ctx, "operator", task.MarketingSettingsInput{
+		DistributionCancel: &mode,
+		CancelLimit:        &limit,
+	})
 	must(err)
 	work, err := s.Claim(ctx, uid, first.TaskID, "feedback-claim-first")
 	must(err)
@@ -60,6 +64,10 @@ func TestMemberCancelOwnerCheckAppealAndWeeklyReports(t *testing.T) {
 	must(err)
 	if work.TaskID != second.TaskID {
 		t.Fatal("分发队列仍选择不可重领的任务")
+	}
+
+	if err := s.CancelAssignment(ctx, uid, work.ID); err == nil || !strings.Contains(err.Error(), "次数") {
+		t.Fatal("已用完的放弃次数仍然可用", err)
 	}
 
 	inputPost := SubmitInput{
@@ -209,5 +217,161 @@ func TestIdentityReservationsPreventTwoOwners(t *testing.T) {
 
 	if _, err := s.Client.User.Get(ctx, "third"); !ent.IsNotFound(err) {
 		t.Fatal(err)
+	}
+}
+
+func TestPublishingAccountQuotaAndProjectPrefix(t *testing.T) {
+	s := testService(t)
+	ctx := t.Context()
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	member, err := s.DemoLogin(ctx, "multi-account")
+	must(err)
+	uid := member.UserID
+	must(s.PrepareTestUser(ctx, uid))
+	for _, handle := range []string{"first", "second"} {
+		must(s.Accounts.Bind(ctx, "operator", uid, accounts.BindInput{
+			Platform: enum.PlatformDouyin,
+			Value:    handle,
+		}))
+	}
+
+	must(s.Accounts.Bind(ctx, uid, uid, accounts.BindInput{
+		Platform: enum.PlatformXiaohongshu,
+		Value:    "third",
+	}))
+	list, err := s.Accounts.List(ctx, uid)
+	must(err)
+	ids := map[string]string{}
+	for _, row := range list.Accounts {
+		ids[row.Handle] = row.ID
+	}
+
+	input := TaskInput{
+		Project:   "选号验收",
+		Title:     "平台发布",
+		Body:      "按要求发布",
+		PriceFen:  "750",
+		Platforms: []enum.Platform{enum.PlatformDouyin, enum.PlatformXiaohongshu},
+	}
+	must(s.SetProjectPrefix(ctx, "operator", input.Project, "QC"))
+	first, err := s.CreateTask(ctx, "operator", input)
+	must(err)
+	must(s.SetProjectPrefix(ctx, "operator", input.Project, "QA"))
+	second, err := s.CreateTask(ctx, "operator", input)
+	must(err)
+	if first.TaskCode != "QC-F001" || second.TaskCode != "QA-F002" {
+		t.Fatal(first.TaskCode, second.TaskCode)
+	}
+
+	if err := s.SetProjectPrefix(ctx, "operator", "其他项目", "QC"); err == nil {
+		t.Fatal("已用缩写可以分给其他项目")
+	}
+
+	claim := func(key string, accounts map[enum.Platform]string) (task.AssignmentDTO, error) {
+		return s.ClaimTodayAccounts(ctx, uid, key, task.ClaimInput{Accounts: accounts})
+	}
+	if _, err := claim("choose-required", nil); err == nil {
+		t.Fatal("多账号未选仍可领取")
+	}
+
+	if _, err := claim("pending-choice", map[enum.Platform]string{
+		enum.PlatformDouyin:      ids["first"],
+		enum.PlatformXiaohongshu: ids["third"],
+	}); err == nil {
+		t.Fatal("待审核账号可领取")
+	}
+
+	work, err := claim("first-choice", map[enum.Platform]string{enum.PlatformDouyin: ids["first"]})
+	must(err)
+	if len(work.Platforms) != 1 || work.PublishingHandles[enum.PlatformDouyin] != "first" {
+		t.Fatal(work.Platforms, work.PublishingHandles)
+	}
+
+	if _, err := claim("over-first-quota", map[enum.Platform]string{enum.PlatformDouyin: ids["first"]}); err == nil {
+		t.Fatal("已用完的号可重复领取")
+	}
+
+	must(s.Accounts.Review(ctx, "operator", uid, ids["third"], true, ""))
+	other, err := s.AssignAccounts(ctx, "operator", uid, second.TaskID, "manual-second", map[enum.Platform]string{
+		enum.PlatformDouyin:      ids["second"],
+		enum.PlatformXiaohongshu: ids["third"],
+	})
+	must(err)
+	if len(other.Platforms) != 2 {
+		t.Fatal(other.Platforms)
+	}
+
+	list, err = s.Accounts.List(ctx, uid)
+	must(err)
+	for _, row := range list.Accounts {
+		if row.TodayUsed != 1 {
+			t.Fatalf("%s used %d", row.Handle, row.TodayUsed)
+		}
+	}
+}
+
+func TestRejectedPublicationAppeal(t *testing.T) {
+	s := testService(t)
+	ctx := t.Context()
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	login, err := s.DemoLogin(ctx, "rejected-link")
+	must(err)
+	uid := login.UserID
+	must(s.PrepareTestUser(ctx, uid))
+	v, err := s.CreateTask(ctx, "operator", TaskInput{
+		Title:     "分发链接复核",
+		Body:      "提交发布链接",
+		PriceFen:  "750",
+		Platforms: []enum.Platform{enum.PlatformDouyin},
+	})
+	must(err)
+	work, err := s.Claim(ctx, uid, v.TaskID, "reject-review-link")
+	must(err)
+	link := SubmitInput{
+		Platform: enum.PlatformDouyin,
+		URL:      "https://v.douyin.com/appeal-first/",
+	}
+	must(okdatafixture.Submit(ctx, s.SubmissionService, uid, work.ID, link))
+	must(s.ReviewAtRevision(ctx, "operator", work.ID, submission.ReviewInput{
+		Platform: link.Platform,
+		Revision: 1,
+		Reason:   "链接审核未通过",
+	}))
+	original, err := s.Client.Submission.Query().Only(ctx)
+	must(err)
+	file, err := s.Client.FileObject.Create().SetOwnerID(uid).SetName("appeal.png").SetMediaType(enum.FilePNG).SetSize(20).Save(ctx)
+	must(err)
+	days := 4
+	_, err = s.UpdateMarketingSettings(ctx, "operator", task.MarketingSettingsInput{AppealDays: &days})
+	must(err)
+	must(s.SubmitAppeal(ctx, uid, original.ID, submission.AppealInput{
+		Explanation: "请复核原发布账号",
+		Files:       []string{file.ID},
+	}))
+	if err := s.Submit(ctx, uid, work.ID, link); err == nil {
+		t.Fatal("待审核申诉期间允许替换发布链接")
+	}
+
+	rows, err := s.Appeals(ctx, uid, original.ID)
+	must(err)
+	if len(rows) != 1 || rows[0].ReviewDueAt == nil || rows[0].ReviewDueAt.Sub(s.Now().AddDate(0, 0, 4)).Abs() > time.Minute {
+		t.Fatal("未采用四天的申诉处理期限")
+	}
+
+	must(s.ReviewAppeal(ctx, "operator", rows[0].ID, submission.AppealDecision{Approve: true}))
+	original, err = s.Client.Submission.Get(ctx, original.ID)
+	must(err)
+	if original.Status != enum.SubmissionWaived || original.SettlementID != "" {
+		t.Fatal("未恢复原链接结算资格，或提前入账")
 	}
 }

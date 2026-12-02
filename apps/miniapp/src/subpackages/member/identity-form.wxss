@@ -68,3 +68,45 @@ page {
   background: #e4e0ef;
   color: #807793;
 }
+
+.identity-phone {
+  display: flex;
+  align-items: center;
+  height: 84rpx;
+  border: 1rpx solid #ded8f1;
+  border-radius: 20rpx;
+  background: #fff;
+}
+
+.identity-phone .identity-input {
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+}
+
+.identity-phone-button {
+  flex: none;
+  width: auto !important;
+  min-width: 0;
+  margin: 0;
+  padding: 0 20rpx;
+  border-left: 1rpx solid #ded8f1;
+  border-radius: 0;
+  background: transparent;
+  color: #655692;
+  font-size: 24rpx;
+  font-weight: 650;
+  line-height: 48rpx;
+}
+
+.identity-phone-button::after {
+  border: 0;
+}
+
+.identity-phone-button[disabled] {
+  background: transparent;
+  color: #9d93b4;
+}

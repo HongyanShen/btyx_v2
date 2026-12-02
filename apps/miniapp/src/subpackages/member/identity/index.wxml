@@ -9,7 +9,7 @@
     >{{error}} · 点击重试</view
   >
   <view wx:elif="{{user.blocked}}" class="error"
-    >账号已暂停，请通过我的反馈联系工作人员。</view
+    >账号已暂停。<button open-type="contact" size="mini">联系客服</button></view
   >
   <block wx:else>
     <view
@@ -22,6 +22,7 @@
       </view>
       <view wx:if="{{verificationResult.status === 'failed'}}" class="identity-result-message">
         {{verificationResult.message}}
+        <button size="mini" open-type="contact">联系客服</button>
         <view wx:if="{{user.identity_verified}}">原实名信息仍有效。</view>
       </view>
     </view>
@@ -192,7 +193,7 @@
       class="identity-hint identity-note"
     >
       领取任务前需完成实名，满 18
-      周岁方可领取。实名资料也用于结算及相关税务处理。
+      周岁方可领取。一个身份证只能认证一个微信。实名资料也用于结算及相关税务处理。
     </view>
     <view wx:if="{{error}}" class="error">{{error}}</view>
     <button
@@ -216,7 +217,7 @@
       wx:else
       class="identity-submit"
       loading="{{submitting}}"
-      disabled="{{submitting || uploading || verifyingPhone || !!ageError}}"
+      disabled="{{submitting || uploading || verifyingPhone}}"
       bindtap="submit"
     >
       提交认证

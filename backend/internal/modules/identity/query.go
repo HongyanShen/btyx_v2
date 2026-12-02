@@ -346,6 +346,7 @@ func (s *Service) userProfile(member *ent.User, enrollment *ent.UserEnrollment, 
 		profile.Tags = enrollment.Tags
 		if enrollment.Status != enum.EnrollmentNone {
 			profile.EnrollmentID = enrollment.ID
+			profile.PlatformAccounts = enrollment.PlatformAccounts
 		}
 
 		if !admin && !profile.IdentityVerified && enrollment.NameCipher != "" {

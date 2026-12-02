@@ -1,8 +1,7 @@
-const { memberKey } = require("../../services/config");
-const { hasSession, onMemberChange } = require("../../services/session");
+const { currentWatermark, onMemberChange } = require("../../services/session");
 
 Component({
-  data: { tiles: Array.from({ length: 48 }, (_, index) => index), suffix: "" },
+  data: { tiles: Array.from({ length: 48 }, (_, index) => index), nickname: "", suffix: "" },
   lifetimes: {
     attached() {
       this.unsubscribe = onMemberChange(() => this.refresh());
@@ -19,9 +18,8 @@ Component({
   },
   methods: {
     refresh() {
-      const member = hasSession() && wx.getStorageSync(memberKey);
-      const suffix = typeof member === "string" ? member.slice(-8) : "";
-      if (suffix !== this.data.suffix) this.setData({ suffix });
+      const { nickname = "", suffix = "" } = currentWatermark();
+      if (nickname !== this.data.nickname || suffix !== this.data.suffix) this.setData({ nickname, suffix });
     },
   },
 });

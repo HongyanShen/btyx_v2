@@ -94,9 +94,11 @@ func newAdminRouter(services *business.Service, secureCookies bool) (*gin.Engine
 	protected.POST("/users/tags", admin.updateEnrollmentTag)
 	protected.POST("/users/tags/:id/:action", admin.updateEnrollmentTag)
 	protected.POST("/reports/statistics/:id/playback", admin.recordPlayback)
+	protected.POST("/creative/appeals/:id/review", admin.decideCreativeAppeal)
 	protected.POST("/traffic-appeals/:id/review", admin.decideAppeal)
 	protected.POST("/reviews/:id/:action", admin.saveReview)
 	protected.POST("/settlements", admin.confirmSettlement)
+	protected.POST(distributionSettingsPath+"/prefix", admin.saveProjectPrefix)
 	protected.POST(distributionSettingsPath+"/marketing", admin.saveDispatchControls)
 	protected.POST(distributionSettingsPath, admin.saveDistributionSettings)
 	protected.POST("/tasks", admin.saveMarketingTask)
@@ -108,10 +110,18 @@ func newAdminRouter(services *business.Service, secureCookies bool) (*gin.Engine
 	}
 
 	router.NoRoute(func(ctx *gin.Context) {
-		admin.render(ctx, http.StatusNotFound, "error-document", adminError{
+		data := adminError{
 			Status:  http.StatusNotFound,
 			Message: "页面不存在",
-		})
+		}
+		if token := sessionToken(ctx); token != "" {
+			principal, err := admin.services.Authenticate(ctx.Request.Context(), token)
+			if err == nil && principal.Role == enum.RoleAdmin {
+				data.User = principal.Operator.Username
+			}
+		}
+
+		admin.render(ctx, http.StatusNotFound, "error-document", data)
 	})
 
 	return router, nil

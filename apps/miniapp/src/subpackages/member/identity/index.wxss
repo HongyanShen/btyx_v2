@@ -1,54 +1,14 @@
 @import "../identity-form.wxss";
 
-.identity-phone {
-  display: flex;
-  align-items: center;
-  height: 84rpx;
-  border: 1rpx solid #ded8f1;
-  border-radius: 20rpx;
-  background: #fff;
-}
-
 .identity-contact-label {
   display: flex;
   align-items: baseline;
   gap: 10rpx;
 }
 
-.identity-phone .identity-input {
-  flex: 1 1 0;
-  width: 0;
-  min-width: 0;
-  height: 100%;
-  border: 0;
-  background: transparent;
-}
-
 .identity-optional {
   color: #746b92;
   font-size: 22rpx;
-}
-
-.identity-phone-button {
-  flex: none;
-  margin: 0;
-  padding: 0 20rpx;
-  border-left: 1rpx solid #ded8f1;
-  border-radius: 0;
-  background: transparent;
-  color: #655692;
-  font-size: 24rpx;
-  font-weight: 650;
-  line-height: 48rpx;
-}
-
-.identity-phone-button::after {
-  border: 0;
-}
-
-.identity-phone-button[disabled] {
-  background: transparent;
-  color: #9d93b4;
 }
 
 .identity-note {

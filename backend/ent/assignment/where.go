@@ -466,6 +466,26 @@ func PriceFenLTE(v decimal.Decimal) predicate.Assignment {
 	return predicate.Assignment(sql.FieldLTE(FieldPriceFen, v))
 }
 
+// PublishingAccountsIsNil applies the IsNil predicate on the "publishing_accounts" field.
+func PublishingAccountsIsNil() predicate.Assignment {
+	return predicate.Assignment(sql.FieldIsNull(FieldPublishingAccounts))
+}
+
+// PublishingAccountsNotNil applies the NotNil predicate on the "publishing_accounts" field.
+func PublishingAccountsNotNil() predicate.Assignment {
+	return predicate.Assignment(sql.FieldNotNull(FieldPublishingAccounts))
+}
+
+// PublishingHandlesIsNil applies the IsNil predicate on the "publishing_handles" field.
+func PublishingHandlesIsNil() predicate.Assignment {
+	return predicate.Assignment(sql.FieldIsNull(FieldPublishingHandles))
+}
+
+// PublishingHandlesNotNil applies the NotNil predicate on the "publishing_handles" field.
+func PublishingHandlesNotNil() predicate.Assignment {
+	return predicate.Assignment(sql.FieldNotNull(FieldPublishingHandles))
+}
+
 // PlatformsIsNil applies the IsNil predicate on the "platforms" field.
 func PlatformsIsNil() predicate.Assignment {
 	return predicate.Assignment(sql.FieldIsNull(FieldPlatforms))

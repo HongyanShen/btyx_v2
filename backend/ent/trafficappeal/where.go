@@ -80,6 +80,16 @@ func SubmissionID(v string) predicate.TrafficAppeal {
 	return predicate.TrafficAppeal(sql.FieldEQ(FieldSubmissionID, v))
 }
 
+// CreativeWorkID applies equality check predicate on the "creative_work_id" field. It's identical to CreativeWorkIDEQ.
+func CreativeWorkID(v string) predicate.TrafficAppeal {
+	return predicate.TrafficAppeal(sql.FieldEQ(FieldCreativeWorkID, v))
+}
+
+// Revision applies equality check predicate on the "revision" field. It's identical to RevisionEQ.
+func Revision(v int) predicate.TrafficAppeal {
+	return predicate.TrafficAppeal(sql.FieldEQ(FieldRevision, v))
+}
+
 // UserID applies equality check predicate on the "user_id" field. It's identical to UserIDEQ.
 func UserID(v string) predicate.TrafficAppeal {
 	return predicate.TrafficAppeal(sql.FieldEQ(FieldUserID, v))
@@ -88,6 +98,11 @@ func UserID(v string) predicate.TrafficAppeal {
 // Explanation applies equality check predicate on the "explanation" field. It's identical to ExplanationEQ.
 func Explanation(v string) predicate.TrafficAppeal {
 	return predicate.TrafficAppeal(sql.FieldEQ(FieldExplanation, v))
+}
+
+// ReviewDueAt applies equality check predicate on the "review_due_at" field. It's identical to ReviewDueAtEQ.
+func ReviewDueAt(v time.Time) predicate.TrafficAppeal {
+	return predicate.TrafficAppeal(sql.FieldEQ(FieldReviewDueAt, v))
 }
 
 // ReviewerID applies equality check predicate on the "reviewer_id" field. It's identical to ReviewerIDEQ.
@@ -243,6 +258,111 @@ func SubmissionIDEqualFold(v string) predicate.TrafficAppeal {
 // SubmissionIDContainsFold applies the ContainsFold predicate on the "submission_id" field.
 func SubmissionIDContainsFold(v string) predicate.TrafficAppeal {
 	return predicate.TrafficAppeal(sql.FieldContainsFold(FieldSubmissionID, v))
+}
+
+// CreativeWorkIDEQ applies the EQ predicate on the "creative_work_id" field.
+func CreativeWorkIDEQ(v string) predicate.TrafficAppeal {
+	return predicate.TrafficAppeal(sql.FieldEQ(FieldCreativeWorkID, v))
+}
+
+// CreativeWorkIDNEQ applies the NEQ predicate on the "creative_work_id" field.
+func CreativeWorkIDNEQ(v string) predicate.TrafficAppeal {
+	return predicate.TrafficAppeal(sql.FieldNEQ(FieldCreativeWorkID, v))
+}
+
+// CreativeWorkIDIn applies the In predicate on the "creative_work_id" field.
+func CreativeWorkIDIn(vs ...string) predicate.TrafficAppeal {
+	return predicate.TrafficAppeal(sql.FieldIn(FieldCreativeWorkID, vs...))
+}
+
+// CreativeWorkIDNotIn applies the NotIn predicate on the "creative_work_id" field.
+func CreativeWorkIDNotIn(vs ...string) predicate.TrafficAppeal {
+	return predicate.TrafficAppeal(sql.FieldNotIn(FieldCreativeWorkID, vs...))
+}
+
+// CreativeWorkIDGT applies the GT predicate on the "creative_work_id" field.
+func CreativeWorkIDGT(v string) predicate.TrafficAppeal {
+	return predicate.TrafficAppeal(sql.FieldGT(FieldCreativeWorkID, v))
+}
+
+// CreativeWorkIDGTE applies the GTE predicate on the "creative_work_id" field.
+func CreativeWorkIDGTE(v string) predicate.TrafficAppeal {
+	return predicate.TrafficAppeal(sql.FieldGTE(FieldCreativeWorkID, v))
+}
+
+// CreativeWorkIDLT applies the LT predicate on the "creative_work_id" field.
+func CreativeWorkIDLT(v string) predicate.TrafficAppeal {
+	return predicate.TrafficAppeal(sql.FieldLT(FieldCreativeWorkID, v))
+}
+
+// CreativeWorkIDLTE applies the LTE predicate on the "creative_work_id" field.
+func CreativeWorkIDLTE(v string) predicate.TrafficAppeal {
+	return predicate.TrafficAppeal(sql.FieldLTE(FieldCreativeWorkID, v))
+}
+
+// CreativeWorkIDContains applies the Contains predicate on the "creative_work_id" field.
+func CreativeWorkIDContains(v string) predicate.TrafficAppeal {
+	return predicate.TrafficAppeal(sql.FieldContains(FieldCreativeWorkID, v))
+}
+
+// CreativeWorkIDHasPrefix applies the HasPrefix predicate on the "creative_work_id" field.
+func CreativeWorkIDHasPrefix(v string) predicate.TrafficAppeal {
+	return predicate.TrafficAppeal(sql.FieldHasPrefix(FieldCreativeWorkID, v))
+}
+
+// CreativeWorkIDHasSuffix applies the HasSuffix predicate on the "creative_work_id" field.
+func CreativeWorkIDHasSuffix(v string) predicate.TrafficAppeal {
+	return predicate.TrafficAppeal(sql.FieldHasSuffix(FieldCreativeWorkID, v))
+}
+
+// CreativeWorkIDEqualFold applies the EqualFold predicate on the "creative_work_id" field.
+func CreativeWorkIDEqualFold(v string) predicate.TrafficAppeal {
+	return predicate.TrafficAppeal(sql.FieldEqualFold(FieldCreativeWorkID, v))
+}
+
+// CreativeWorkIDContainsFold applies the ContainsFold predicate on the "creative_work_id" field.
+func CreativeWorkIDContainsFold(v string) predicate.TrafficAppeal {
+	return predicate.TrafficAppeal(sql.FieldContainsFold(FieldCreativeWorkID, v))
+}
+
+// RevisionEQ applies the EQ predicate on the "revision" field.
+func RevisionEQ(v int) predicate.TrafficAppeal {
+	return predicate.TrafficAppeal(sql.FieldEQ(FieldRevision, v))
+}
+
+// RevisionNEQ applies the NEQ predicate on the "revision" field.
+func RevisionNEQ(v int) predicate.TrafficAppeal {
+	return predicate.TrafficAppeal(sql.FieldNEQ(FieldRevision, v))
+}
+
+// RevisionIn applies the In predicate on the "revision" field.
+func RevisionIn(vs ...int) predicate.TrafficAppeal {
+	return predicate.TrafficAppeal(sql.FieldIn(FieldRevision, vs...))
+}
+
+// RevisionNotIn applies the NotIn predicate on the "revision" field.
+func RevisionNotIn(vs ...int) predicate.TrafficAppeal {
+	return predicate.TrafficAppeal(sql.FieldNotIn(FieldRevision, vs...))
+}
+
+// RevisionGT applies the GT predicate on the "revision" field.
+func RevisionGT(v int) predicate.TrafficAppeal {
+	return predicate.TrafficAppeal(sql.FieldGT(FieldRevision, v))
+}
+
+// RevisionGTE applies the GTE predicate on the "revision" field.
+func RevisionGTE(v int) predicate.TrafficAppeal {
+	return predicate.TrafficAppeal(sql.FieldGTE(FieldRevision, v))
+}
+
+// RevisionLT applies the LT predicate on the "revision" field.
+func RevisionLT(v int) predicate.TrafficAppeal {
+	return predicate.TrafficAppeal(sql.FieldLT(FieldRevision, v))
+}
+
+// RevisionLTE applies the LTE predicate on the "revision" field.
+func RevisionLTE(v int) predicate.TrafficAppeal {
+	return predicate.TrafficAppeal(sql.FieldLTE(FieldRevision, v))
 }
 
 // UserIDEQ applies the EQ predicate on the "user_id" field.
@@ -403,6 +523,56 @@ func StatusNotIn(vs ...enum.AppealStatus) predicate.TrafficAppeal {
 		v[i] = vs[i]
 	}
 	return predicate.TrafficAppeal(sql.FieldNotIn(FieldStatus, v...))
+}
+
+// ReviewDueAtEQ applies the EQ predicate on the "review_due_at" field.
+func ReviewDueAtEQ(v time.Time) predicate.TrafficAppeal {
+	return predicate.TrafficAppeal(sql.FieldEQ(FieldReviewDueAt, v))
+}
+
+// ReviewDueAtNEQ applies the NEQ predicate on the "review_due_at" field.
+func ReviewDueAtNEQ(v time.Time) predicate.TrafficAppeal {
+	return predicate.TrafficAppeal(sql.FieldNEQ(FieldReviewDueAt, v))
+}
+
+// ReviewDueAtIn applies the In predicate on the "review_due_at" field.
+func ReviewDueAtIn(vs ...time.Time) predicate.TrafficAppeal {
+	return predicate.TrafficAppeal(sql.FieldIn(FieldReviewDueAt, vs...))
+}
+
+// ReviewDueAtNotIn applies the NotIn predicate on the "review_due_at" field.
+func ReviewDueAtNotIn(vs ...time.Time) predicate.TrafficAppeal {
+	return predicate.TrafficAppeal(sql.FieldNotIn(FieldReviewDueAt, vs...))
+}
+
+// ReviewDueAtGT applies the GT predicate on the "review_due_at" field.
+func ReviewDueAtGT(v time.Time) predicate.TrafficAppeal {
+	return predicate.TrafficAppeal(sql.FieldGT(FieldReviewDueAt, v))
+}
+
+// ReviewDueAtGTE applies the GTE predicate on the "review_due_at" field.
+func ReviewDueAtGTE(v time.Time) predicate.TrafficAppeal {
+	return predicate.TrafficAppeal(sql.FieldGTE(FieldReviewDueAt, v))
+}
+
+// ReviewDueAtLT applies the LT predicate on the "review_due_at" field.
+func ReviewDueAtLT(v time.Time) predicate.TrafficAppeal {
+	return predicate.TrafficAppeal(sql.FieldLT(FieldReviewDueAt, v))
+}
+
+// ReviewDueAtLTE applies the LTE predicate on the "review_due_at" field.
+func ReviewDueAtLTE(v time.Time) predicate.TrafficAppeal {
+	return predicate.TrafficAppeal(sql.FieldLTE(FieldReviewDueAt, v))
+}
+
+// ReviewDueAtIsNil applies the IsNil predicate on the "review_due_at" field.
+func ReviewDueAtIsNil() predicate.TrafficAppeal {
+	return predicate.TrafficAppeal(sql.FieldIsNull(FieldReviewDueAt))
+}
+
+// ReviewDueAtNotNil applies the NotNil predicate on the "review_due_at" field.
+func ReviewDueAtNotNil() predicate.TrafficAppeal {
+	return predicate.TrafficAppeal(sql.FieldNotNull(FieldReviewDueAt))
 }
 
 // ReviewerIDEQ applies the EQ predicate on the "reviewer_id" field.

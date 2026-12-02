@@ -102,6 +102,8 @@ func TestProcessRoutersKeepTheirOwnCompleteRouteSurface(t *testing.T) {
 				"GET /api/v1/creative/catalog",
 				"POST /api/v1/creative/tasks/:id/claim",
 				"POST /api/v1/creative/works/:id/submit",
+				"GET /api/v1/creative/works/:id/appeals",
+				"POST /api/v1/creative/works/:id/appeals",
 				"POST /api/v1/creative/works/:id/links",
 				"GET /api/v1/agreement",
 				"GET /api/v1/me/traffic-appeals",

@@ -2,6 +2,7 @@ package handler
 
 import (
 	"baituber.cn/yanxuan/v2/ent"
+	"baituber.cn/yanxuan/v2/internal/domain/enum"
 	"baituber.cn/yanxuan/v2/internal/modules/enrollment"
 	"baituber.cn/yanxuan/v2/internal/modules/identity"
 	"baituber.cn/yanxuan/v2/internal/platform/app"
@@ -74,6 +75,13 @@ func (handler *Handler) verifyIdentity(ctx *gin.Context, input identity.VerifyId
 }
 
 func (handler *Handler) applyEnrollment(ctx *gin.Context, input enrollment.ApplyInput) (*httpx.NoData, error) {
+	if input.PlatformAccounts == nil {
+		input.PlatformAccounts = map[enum.Platform][]string{
+			enum.PlatformDouyin:      {input.Douyin},
+			enum.PlatformXiaohongshu: {input.XHS},
+		}
+	}
+
 	return nil, handler.services.Apply(ctx.Request.Context(), httpapi.CurrentUser(ctx), input)
 }
 

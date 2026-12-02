@@ -30,6 +30,10 @@ func (Assignment) Fields() []ent.Field {
 		field.Other("price_fen", decimal.Decimal{}).
 			SchemaType(map[string]string{dialect.Postgres: "numeric(24,0)"}),
 
+		field.JSON("publishing_accounts", map[enum.Platform]string{}).Optional(),
+
+		field.JSON("publishing_handles", map[enum.Platform]string{}).Optional(),
+
 		field.JSON("platforms", []enum.Platform{}).
 			Optional(),
 

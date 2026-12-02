@@ -85,6 +85,11 @@ func TrafficLimited(v bool) predicate.Submission {
 	return predicate.Submission(sql.FieldEQ(FieldTrafficLimited, v))
 }
 
+// ViolationFlagged applies equality check predicate on the "violation_flagged" field. It's identical to ViolationFlaggedEQ.
+func ViolationFlagged(v bool) predicate.Submission {
+	return predicate.Submission(sql.FieldEQ(FieldViolationFlagged, v))
+}
+
 // PlaybackCount applies equality check predicate on the "playback_count" field. It's identical to PlaybackCountEQ.
 func PlaybackCount(v int) predicate.Submission {
 	return predicate.Submission(sql.FieldEQ(FieldPlaybackCount, v))
@@ -348,6 +353,16 @@ func TrafficLimitedEQ(v bool) predicate.Submission {
 // TrafficLimitedNEQ applies the NEQ predicate on the "traffic_limited" field.
 func TrafficLimitedNEQ(v bool) predicate.Submission {
 	return predicate.Submission(sql.FieldNEQ(FieldTrafficLimited, v))
+}
+
+// ViolationFlaggedEQ applies the EQ predicate on the "violation_flagged" field.
+func ViolationFlaggedEQ(v bool) predicate.Submission {
+	return predicate.Submission(sql.FieldEQ(FieldViolationFlagged, v))
+}
+
+// ViolationFlaggedNEQ applies the NEQ predicate on the "violation_flagged" field.
+func ViolationFlaggedNEQ(v bool) predicate.Submission {
+	return predicate.Submission(sql.FieldNEQ(FieldViolationFlagged, v))
 }
 
 // PlaybackCountEQ applies the EQ predicate on the "playback_count" field.

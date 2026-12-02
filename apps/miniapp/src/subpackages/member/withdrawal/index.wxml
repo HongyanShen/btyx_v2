@@ -4,6 +4,7 @@
   <template wx:if="{{loading}}" is="loading-card" />
   <button wx:if="{{error}}" class="error wallet-retry" bindtap="retryLoad">{{error}} · 点击重试</button>
   <block wx:if="{{wallet}}">
+    <view wx:if="{{wallet.announcement}}" class="wallet-announcement" aria-label="{{wallet.announcement}}"><text>{{wallet.announcement}}</text></view>
     <view wx:for="{{waitingRecords}}" wx:key="id" class="wallet-banner withdrawal-pending">
       <view class="row">
         <text class="wallet-record-title">¥{{item.amount}}</text>

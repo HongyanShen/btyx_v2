@@ -130,6 +130,7 @@ func (s *Service) ReissueWithTraffic(ctx context.Context, actorID, id string, pl
 		_, err = tx.Submission.UpdateOneID(platformSubmission.ID).
 			SetStatus(enum.SubmissionInvalid).
 			SetTrafficLimited(limited).
+			SetViolationFlagged(true).
 			SetReason(reason).
 			Save(ctx)
 		if err != nil {
@@ -157,8 +158,21 @@ func (s *Service) ReissueWithTraffic(ctx context.Context, actorID, id string, pl
 			SetExpiresAt(policy.Deadline(allocatedAt)).
 			SetRequestKey(requestKey).
 			SetActorID(actorID)
-		// Reissues consume a regular slot when available and can proceed when full.
-		if quotaKey, quotaErr := usage.DistributionSlot(assignmentRecord.UserID, day, policy); quotaErr == nil {
+			// Reissue the original account, charging its quota only when a regular slot remains.
+		if accountID := assignmentRecord.PublishingAccounts[platform]; accountID != "" {
+			createAssignment.SetPublishingAccounts(map[enum.Platform]string{platform: accountID}).SetPublishingHandles(map[enum.Platform]string{platform: assignmentRecord.PublishingHandles[platform]})
+			options, err := tasks.PublishingOptions(ctx, tx.Client(), assignmentRecord.UserID, day, policy.DailyLimit)
+			if err != nil {
+				return "", err
+			}
+
+			for _, option := range options {
+				if option.Platform == platform && option.AccountID == accountID && option.Remaining > 0 {
+					createAssignment.SetQuotaKey(requestKey)
+					break
+				}
+			}
+		} else if quotaKey, quotaErr := usage.DistributionSlot(assignmentRecord.UserID, day, policy); quotaErr == nil {
 			createAssignment.SetQuotaKey(quotaKey)
 		}
 

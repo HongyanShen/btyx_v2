@@ -19,6 +19,9 @@ func (DistributionAccount) Fields() []ent.Field {
 	return []ent.Field{
 		field.String("user_id").Immutable(),
 		field.Enum("platform").GoType(enum.Platform("")).Immutable(),
+		field.Enum("review_status").GoType(enum.EnrollmentStatus("")).Default(string(enum.EnrollmentApproved)),
+		field.String("review_reason").Default(""),
+		field.String("enrollment_id").Default(""),
 		field.String("account_id").NotEmpty().Immutable(),
 		field.String("handle").Default(""),
 		field.String("nickname").Default(""),

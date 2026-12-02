@@ -8,7 +8,7 @@ import (
 )
 
 func TestPageWatermarkEscapesOperatorName(t *testing.T) {
-	for _, name := range []string{"", "A<&运营"} {
+	for _, name := range []string{"admin", "A<&运营"} {
 		style := string(pageWatermark(name))
 		const prefix = "--page-watermark:url(data:image/svg+xml;base64,"
 		if !strings.HasPrefix(style, prefix) || !strings.HasSuffix(style, ")") {
@@ -27,7 +27,7 @@ func TestPageWatermarkEscapesOperatorName(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		if len(tile.Labels) != 2 || tile.Labels[0] != "白兔严选" || tile.Labels[1] != name {
+		if len(tile.Labels) != 1 || tile.Labels[0] != name {
 			t.Fatalf("水印文字错误 %q", tile.Labels)
 		}
 	}

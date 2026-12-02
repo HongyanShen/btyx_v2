@@ -150,7 +150,7 @@ func (s *Service) CreateTask(ctx context.Context, actorID string, input TaskInpu
 			}
 		}
 
-		projectCode, err := displaynumber.NextProjectCode(ctx, tx, input.Project)
+		projectCode, err := displaynumber.NextProjectCode(ctx, tx, input.Project, "F")
 		if err != nil {
 			return VersionDTO{}, err
 		}
