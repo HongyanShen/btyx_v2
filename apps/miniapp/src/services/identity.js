@@ -1,4 +1,5 @@
 const weights = [7, 9, 10, 5, 8, 4, 2, 1, 6, 3, 7, 9, 10, 5, 8, 4, 2];
+const minimumAgeError = "实名认证和报名均须年满 18 周岁";
 
 function identityAgeError(value, now = new Date()) {
   const number = value.trim().toUpperCase();
@@ -26,13 +27,31 @@ function identityAgeError(value, now = new Date()) {
   }
 
   if (new Date(Date.UTC(year + 18, month - 1, day)) > beijingDate) {
-    return "实名认证须年满 18 周岁";
+    return minimumAgeError;
   }
 
   return "";
 }
 
-const identityPhotoEvents = {
+function updateIdentityFields(page, identity, ageError, fields = {}) {
+  const warn = ageError === minimumAgeError && page.data.ageError !== ageError;
+  page.setData({ ...fields, "document.identity": identity, ageError, error: "" });
+  if (warn) {
+    wx.showModal({ title: "未满 18 周岁", content: ageError, showCancel: false });
+  }
+}
+
+const identityFormEvents = {
+  changeName(event) {
+    this.setData({ "document.name": event.detail.value, error: "" });
+  },
+
+  changeIdentity(event) {
+    const identity = event.detail.value.toUpperCase();
+    const ageError = identity.length === 18 ? identityAgeError(identity) : "";
+    updateIdentityFields(this, identity, ageError);
+  },
+
   photoBusy(event) {
     this.setData({ uploading: event.detail.busy });
   },
@@ -51,13 +70,10 @@ const identityPhotoEvents = {
 
   identityRecognized(event) {
     const { name, identity } = event.detail;
-    this.setData({
+    updateIdentityFields(this, identity, identityAgeError(identity), {
       "document.name": name,
-      "document.identity": identity,
-      ageError: identityAgeError(identity),
-      error: "",
     });
   },
 };
 
-module.exports = { identityAgeError, identityPhotoEvents };
+module.exports = { identityAgeError, identityFormEvents };

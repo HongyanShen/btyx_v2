@@ -631,15 +631,15 @@ test("消息通知按审核、任务和结算筛选，其他通知仍在全部�
   }
 });
 
-test("实名认证依设计先显示姓名、证件号，再显示证件照片", () => {
+test("实名表单先上传身份证照片，再显示姓名和证件号", () => {
   const markup = readFileSync(
     join(__dirname, "../src/subpackages/member/identity/index.wxml"),
     "utf8",
   );
-  assert.ok(
-    markup.indexOf('id="name"') < markup.indexOf('id="identity"') &&
-      markup.indexOf('id="identity"') < markup.indexOf("<identity-photos"),
-  );
+  const photos = markup.indexOf("<identity-photos");
+  const name = markup.indexOf('id="name"');
+  const identity = markup.indexOf('id="identity"');
+  assert.ok(photos >= 0 && photos < name && name < identity);
 });
 
 test("挂车指引提交文字反馈，失败后保留原文，重复点击只提交一次", async () => {

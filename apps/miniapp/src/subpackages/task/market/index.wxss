@@ -1,3 +1,5 @@
+@import "../../../styles/creative-card.wxss";
+@import "../creative/list.wxss";
 @import "../catalog-header.wxss";
 @import "../distribution-summary.wxss";
 

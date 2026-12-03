@@ -10,7 +10,15 @@ import (
 )
 
 type applicantProfile struct {
-	Groups           []applicantAccountGroup
+	Groups []applicantAccountGroup
+	profileTasks
+	BlockLink   string
+	BlockDate   string
+	BlockReason string
+	BlockActor  string
+}
+
+type profileTasks struct {
 	ShowTasks        bool
 	Tasks            []distributorTask
 	ShowCreative     bool
@@ -21,10 +29,7 @@ type applicantProfile struct {
 	CreativeSelected bool
 	Previous         string
 	Next             string
-	BlockLink        string
-	BlockDate        string
-	BlockReason      string
-	BlockActor       string
+	DialogTarget     string
 }
 
 type applicantAccountGroup struct {
@@ -33,6 +38,8 @@ type applicantAccountGroup struct {
 }
 
 type applicantAccount struct {
+	ID        string
+	Nickname  string
 	Link      platformAccount
 	Status    enum.EnrollmentStatus
 	Label     string
@@ -43,10 +50,9 @@ type applicantAccount struct {
 func (admin *admin) applicantProfile(ctx *gin.Context, row enrollmentView) (*applicantProfile, error) {
 	request := ctx.Request.Context()
 	operator := currentOperator(ctx)
-	profile := &applicantProfile{
-		ShowTasks:    canCall(operator, reviewsRoute.Endpoint),
-		ShowCreative: canCall(operator, creativeWorksRoute.Endpoint),
-	}
+	profile := &applicantProfile{}
+	profile.ShowTasks = canCall(operator, reviewsRoute.Endpoint)
+	profile.ShowCreative = canCall(operator, creativeWorksRoute.Endpoint)
 	var registered []accounts.Account
 	if canCall(operator, "GET /users/:id/accounts") {
 		list, err := admin.services.Accounts.List(request, row.ID)
@@ -65,13 +71,7 @@ func (admin *admin) applicantProfile(ctx *gin.Context, row enrollmentView) (*app
 				continue
 			}
 
-			group.Rows = append(group.Rows, applicantAccount{
-				Link:      playerAccount(label(account.Handle, account.Nickname), platform),
-				Status:    account.Status,
-				Label:     enrollmentStatusText[account.Status],
-				Reason:    account.Reason,
-				TodayUsed: account.TodayUsed,
-			})
+			group.Rows = append(group.Rows, profileAccount(account))
 		}
 
 		if len(group.Rows) == 0 {
@@ -110,35 +110,8 @@ func (admin *admin) applicantProfile(ctx *gin.Context, row enrollmentView) (*app
 	}
 
 	if profile.ShowCreative {
-		works, err := admin.services.Creative.Works(request, row.ID)
-		if err != nil {
+		if err := admin.loadProfileCreative(ctx, row.ID, "#enrollment-dialog-slot", &profile.profileTasks); err != nil {
 			return nil, err
-		}
-
-		const perPage = 10
-		page, _ := strconv.Atoi(ctx.Query("creative_page"))
-		profile.CreativeSelected = page > 0
-		profile.CreativeTotal = len(works)
-		today := admin.services.Day()
-		for _, work := range works {
-			if work.BusinessDate == today {
-				profile.CreativeToday++
-			}
-		}
-
-		last := max(1, (len(works)+perPage-1)/perPage)
-		page = min(max(page, 1), last)
-		profile.CreativePage = page
-		profile.Creative = works[(page-1)*perPage : min(page*perPage, len(works))]
-		query := ctx.Request.URL.Query()
-		if page > 1 {
-			query.Set("creative_page", strconv.Itoa(page-1))
-			profile.Previous = enrollmentsRoute.Path + "?" + query.Encode()
-		}
-
-		if page < last {
-			query.Set("creative_page", strconv.Itoa(page+1))
-			profile.Next = enrollmentsRoute.Path + "?" + query.Encode()
 		}
 	}
 
@@ -165,4 +138,52 @@ func (admin *admin) applicantProfile(ctx *gin.Context, row enrollmentView) (*app
 	}
 
 	return profile, nil
+}
+
+func (admin *admin) loadProfileCreative(ctx *gin.Context, memberID, target string, profile *profileTasks) error {
+	profile.DialogTarget = target
+	works, err := admin.services.Creative.Works(ctx.Request.Context(), memberID)
+	if err != nil {
+		return err
+	}
+
+	const perPage = 10
+	page, _ := strconv.Atoi(ctx.Query("creative_page"))
+	profile.CreativeSelected = page > 0
+	profile.CreativeTotal = len(works)
+	today := admin.services.Day()
+	for _, work := range works {
+		if work.BusinessDate == today {
+			profile.CreativeToday++
+		}
+	}
+
+	last := max(1, (len(works)+perPage-1)/perPage)
+	page = min(max(page, 1), last)
+	profile.CreativePage = page
+	profile.Creative = works[(page-1)*perPage : min(page*perPage, len(works))]
+	query := ctx.Request.URL.Query()
+	if page > 1 {
+		query.Set("creative_page", strconv.Itoa(page-1))
+		profile.Previous = ctx.Request.URL.Path + "?" + query.Encode()
+	}
+
+	if page < last {
+		query.Set("creative_page", strconv.Itoa(page+1))
+		profile.Next = ctx.Request.URL.Path + "?" + query.Encode()
+	}
+
+	return nil
+}
+
+func profileAccount(account accounts.Account) applicantAccount {
+	return applicantAccount{
+		ID:        account.ID,
+		Nickname:  account.Nickname,
+		Link:      playerAccount(label(account.Handle, account.Nickname), account.Platform),
+		Status:    account.Status,
+		Label:     enrollmentStatusText[account.Status],
+		Reason:    account.Reason,
+		TodayUsed: account.TodayUsed,
+	}
 }

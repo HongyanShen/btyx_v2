@@ -101,6 +101,18 @@ func TestDistributorManagement(t *testing.T) {
 	}
 
 	router := testAdminRouter(t, service)
+	detailRequest := httptest.NewRequest("GET", distributorLink(1, "", member.UserID, "details"), nil)
+	setAdminSession(detailRequest, admin.Token)
+	detailRequest.Header.Set("HX-Request", "true")
+	detailRequest.Header.Set("HX-Target", "distributor-dialog-slot")
+	detailResponse := httptest.NewRecorder()
+	router.ServeHTTP(detailResponse, detailRequest)
+	for _, marker := range []string{`aria-label="任务类型"`, `value="distribution"`, `value="creative"`, "今日指派", "分发账号", "9900**********0017"} {
+		if !strings.Contains(detailResponse.Body.String(), marker) {
+			t.Errorf("分发员详情缺少 %s", marker)
+		}
+	}
+
 	requestWithToken := func(method, path, body, token string, status int) string {
 		t.Helper()
 		req := httptest.NewRequest(method, "/api/v1"+path, strings.NewReader(body))

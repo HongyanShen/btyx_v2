@@ -47,43 +47,62 @@
 {{$details := eq .Mode "details"}}
 {{$block := eq .Mode "block"}}
 {{$action := "取消拉黑"}}{{if $block}}{{$action = "拉黑"}}{{end}}
-<dialog class="server-dialog distributor-modal{{if $block}} distributor-block-modal{{else if not $details}} distributor-unblock-modal{{end}}" data-server-dialog aria-labelledby="distributor-dialog-title">
-  <header><h3 id="distributor-dialog-title">{{if $details}}分发员详情{{else}}{{$action}} {{$profile.DisplayName}}{{end}}</h3></header>
+<dialog class="server-dialog distributor-modal{{if $details}} applicant-profile distributor-profile{{else if $block}} distributor-block-modal{{else if not $details}} distributor-unblock-modal{{end}}" data-server-dialog {{if $details}}aria-label="分发员详情"{{else}}aria-labelledby="distributor-dialog-title"{{end}}>
   {{if $details}}
-  <div class="server-dialog-body distributor-dialog-body">
-    <div class="distributor-profile-heading"><strong>{{$profile.DisplayName}}</strong>{{template "distributor-status" $profile}}</div>
+  <header><h3>{{$profile.DisplayName}}</h3>{{with $profile.UserDTO.Douyin}}<small class="distributor-handle" title="{{.}}">{{.}}</small>{{end}}{{template "distributor-status" $profile}}</header>
+  <div class="server-dialog-body">
     {{if $profile.Blocked}}{{template "distributor-block-info" .}}{{end}}
-    <section><strong>实名信息</strong><dl class="distributor-description">
-      <dt>实名姓名</dt><dd>{{if $profile.Name}}{{$profile.Name}}{{else}}—{{end}}</dd>
-      <dt>身份证号</dt><dd>{{if $profile.DistributorDetails.Identity}}{{$profile.DistributorDetails.Identity}}{{else}}—{{end}}</dd>
-      <dt>手机号</dt><dd>{{if $profile.DistributorDetails.Phone}}{{$profile.DistributorDetails.Phone}}{{else}}—{{end}}</dd>
-      <dt>微信号</dt><dd>{{if $profile.Wechat}}{{$profile.Wechat}}{{else}}未填写{{end}}</dd>
+    <section><h4>实名信息</h4><dl>
+      <dt>实名姓名</dt><dd><strong>{{or $profile.Name "—"}}</strong></dd>
+      <dt>身份证号</dt><dd>{{or $profile.DistributorDetails.Identity "—"}}</dd>
+      <dt>手机号</dt><dd>{{or $profile.DistributorDetails.Phone "—"}}</dd>
+      <dt>微信号</dt><dd>{{or $profile.Wechat "未填写"}}</dd>
     </dl></section>
-    <section><strong>账号</strong><dl class="distributor-description">
-      <dt>微信昵称</dt><dd>{{if $profile.Nickname}}{{$profile.Nickname}}{{else}}—{{end}}</dd>
-      <dt>抖音号</dt><dd>{{template "platform-account" $profile.DouyinLink}}</dd><dt>小红书号</dt><dd>{{template "platform-account" $profile.XHSLink}}</dd>
-      <dt>标签</dt><dd>{{template "distributor-tags" $profile.TagLabels}}</dd><dt>报名时间</dt><dd>{{.EnrollmentDate}}</dd>
-      <dt>当前协议</dt><dd>{{if $profile.Consented}}已同意{{else}}待同意{{end}}</dd>
+    <section><h4>账号</h4><dl>
+      <dt>微信昵称</dt><dd>{{or $profile.Nickname "—"}}</dd>
+      <dt>分发账号</dt><dd>
+        {{range .Groups}}
+          <strong class="applicant-platform"><img src="/assets/modules/users/{{.Platform}}.svg" alt="">{{creativePlatform .Platform}}号</strong>
+          {{range .Rows}}<div class="applicant-account" data-status="{{.Status}}">
+            {{template "platform-account" .Link}}<span class="server-tag">{{.Label}}</span>
+            {{if and .Nickname (ne .Nickname .Link.Text)}}<small>{{.Nickname}}</small>{{end}}
+            {{if eq .Status "approved"}}<small>今天已领 {{.TodayUsed}} 条</small>{{end}}
+            {{if .Reason}}<small>原因：{{.Reason}}</small>{{end}}
+            {{if and $.CanBind (eq .Status "pending")}}
+              <form class="distributor-account-review" action="/users/manage/{{$profile.ID}}/accounts" method="post">
+                {{template "distributor-account-context" $}}<input type="hidden" name="account" value="{{.ID}}">
+                <input name="reason" aria-label="拒绝原因" placeholder="拒绝原因（拒绝时必填）" required>
+                <button class="server-button" name="decision" value="approve" formnovalidate>通过</button><button class="server-button" name="decision" value="reject">拒绝</button>
+              </form>
+            {{end}}
+          </div>{{else}}<span class="server-secondary">暂无账号</span>{{end}}
+        {{end}}
+        {{with .Accounts}}<details class="distributor-account-management"><summary>账号管理</summary>
+          <div>每个平台最多绑定 {{.Limit}} 个账号 · 当前协议{{if $profile.Consented}}已同意{{else}}待同意{{end}}</div>
+          {{if $.CanBind}}<form action="/users/manage/{{$profile.ID}}/accounts" method="post">
+            {{template "distributor-account-context" $}}
+            <label>平台 <select name="platform"><option value="dy">抖音</option><option value="xhs">小红书</option></select></label>
+            <label>账号 ID 或主页分享链接 <input name="value" required maxlength="4096"></label><button class="server-button">核验并绑定</button>
+          </form>{{end}}
+          {{if $.CanUnbind}}{{range .Accounts}}{{if ne .Status "pending"}}<details><summary>解绑{{creativePlatform .Platform}}号 · {{or .Handle .Nickname}}</summary>
+            <form action="/users/manage/{{$profile.ID}}/accounts" method="post"><p>解绑后，该账号的新作品将无法通过归属校验。</p>
+              {{template "distributor-account-context" $}}<input type="hidden" name="account" value="{{.ID}}"><button class="server-button">确认解绑</button>
+            </form></details>{{end}}{{end}}{{end}}
+        </details>{{end}}
+      </dd>
+      <dt>标签</dt><dd class="distributor-profile-tags">{{template "distributor-tags" $profile.TagLabels}}</dd>
+      <dt>报名时间</dt><dd>{{.EnrollmentDate}}</dd>
+      {{if not .Accounts}}<dt>当前协议</dt><dd>{{if $profile.Consented}}已同意{{else}}待同意{{end}}</dd>{{end}}
     </dl></section>
-    {{with .Accounts}}<section><strong>分发账号</strong><p>每个平台最多绑定 {{.Limit}} 个账号</p>
-      {{range .Accounts}}<div>{{creativePlatform .Platform}} · {{.Nickname}}（{{.Handle}}）
-         · 今日已领 {{.TodayUsed}} 条 · {{if eq .Status "pending"}}等运营审核{{else if eq .Status "rejected"}}未通过 · {{.Reason}}{{else}}已通过{{end}}
-        {{if and $.CanBind (eq .Status "pending")}}<form action="/users/manage/{{$profile.ID}}/accounts" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="account" value="{{.ID}}"><label>未通过原因 <input name="reason"></label><button name="decision" value="approve">通过</button><button name="decision" value="reject">不通过</button></form>{{end}}
-        {{if and $.CanUnbind (ne .Status "pending")}}<details><summary>解绑</summary><form action="/users/manage/{{$profile.ID}}/accounts" method="post"><p>解绑后，该账号的新作品将无法通过归属校验。</p>
-          <input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="page" value="{{$.Page}}"><input type="hidden" name="q" value="{{$.Search}}"><input type="hidden" name="account" value="{{.ID}}"><button class="server-button">确认解绑</button></form></details>{{end}}
-      </div>{{else}}<p>暂无分发账号</p>{{end}}
-      {{if $.CanBind}}<form action="/users/manage/{{$profile.ID}}/accounts" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="page" value="{{$.Page}}"><input type="hidden" name="q" value="{{$.Search}}">
-        <label>平台 <select name="platform"><option value="dy">抖音</option><option value="xhs">小红书</option></select></label>
-        <label>账号 ID 或主页分享链接 <input name="value" required maxlength="4096"></label><button class="server-button">核验并绑定</button>
-      </form>{{end}}
-    </section>{{end}}
-    {{template "distributor-today" .}}
+    {{template "profile-tasks" .}}
+    <p class="applicant-source">实名姓名和身份证号来自实名资料，身份证号已脱敏。联系电话可手动填写或通过微信授权获取。微信号由分发员填写，微信昵称随个人资料更新。</p>
   </div>
   <footer>
-    {{if .CanBlock}}{{$mode := "block"}}{{if $profile.Blocked}}{{$mode = "unblock"}}{{end}}{{$url := distributorLink .Page .Search $profile.ID $mode}}<a class="server-button" role="button" href="{{$url}}" hx-get="{{$url}}" hx-target="#distributor-dialog-slot">{{if $profile.Blocked}}取消拉黑{{else}}拉黑{{end}}</a>{{end}}
-    <button class="server-button" type="button" data-close-dialog autofocus>关闭</button>
+    {{if .CanBlock}}{{$mode := "block"}}{{if $profile.Blocked}}{{$mode = "unblock"}}{{end}}{{$url := distributorLink .Page .Search $profile.ID $mode}}<a class="server-button {{if not $profile.Blocked}}server-button-danger{{end}}" role="button" href="{{$url}}" hx-get="{{$url}}" hx-target="#distributor-dialog-slot">{{if $profile.Blocked}}取消拉黑{{else}}拉黑{{end}}</a>{{end}}
+    <button class="server-button server-primary" type="button" data-close-dialog autofocus>关闭</button>
   </footer>
   {{else}}
+  <header><h3 id="distributor-dialog-title">{{$action}} {{$profile.DisplayName}}</h3></header>
   <form class="server-dialog-form" method="post" action="/users/manage/{{$profile.ID}}/block?page={{.Page}}&amp;q={{queryEscape .Search}}" hx-post="/users/manage/{{$profile.ID}}/block?page={{.Page}}&amp;q={{queryEscape .Search}}" hx-target="#distributor-dialog-slot" hx-disabled-elt="find button[type=submit]" hx-sync="this:drop" novalidate>
     <input type="hidden" name="mode" value="{{.Mode}}"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="updated_at" value="{{.Revision}}">
     <div class="server-dialog-body distributor-block-body">
@@ -110,8 +129,10 @@
 {{define "distributor-today"}}
 <section{{if eq .Mode "block"}} class="distributor-today-summary"{{end}}>
   {{if eq .Mode "block"}}<span class="distributor-today-label">他今天的任务：</span>{{else}}<strong>今天的任务</strong>{{end}}
-  {{if .ShowCreative}}<details><summary>创作任务（{{len .Creative}} 个）</summary>{{range .Creative}}<p>{{.Task.Title}} · {{.BusinessDate}} · {{creativeStatus .Status}} · 第 {{.Revision}} 次提交 {{.Reason}}</p>{{else}}尚未领取创作任务{{end}}</details>{{end}}
   {{if .Tasks}}<ul class="distributor-today-tasks">{{range .Tasks}}<li>{{.Title}} <span class="server-secondary">（{{.Description}}）</span></li>{{end}}</ul>{{else}}<span class="server-secondary">今天还没有任务</span>{{end}}
   {{if and (eq .Mode "block") .Unpublished}}<div class="distributor-today-warning">还有未发布的任务，建议等分发员完成后再拉黑。</div>{{end}}
 </section>
+{{end}}
+{{define "distributor-account-context"}}
+<input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="page" value="{{.Page}}"><input type="hidden" name="q" value="{{.Search}}">
 {{end}}

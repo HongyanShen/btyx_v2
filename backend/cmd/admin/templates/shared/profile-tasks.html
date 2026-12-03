@@ -1,0 +1,14 @@
+{{define "profile-tasks"}}
+{{$profile := .}}
+{{if or $profile.ShowTasks $profile.ShowCreative}}
+    <section class="applicant-tasks"><h4>任务</h4>
+      <div class="applicant-task-switch" role="radiogroup" aria-label="任务类型">
+        {{if $profile.ShowTasks}}<label><input type="radio" name="applicant-task-type" value="distribution" {{if not $profile.CreativeSelected}}checked{{end}}>分发任务 <small>今天</small></label>{{end}}
+        {{if $profile.ShowCreative}}<label><input type="radio" name="applicant-task-type" value="creative" {{if or $profile.CreativeSelected (not $profile.ShowTasks)}}checked{{end}}>创作任务 <small>{{$profile.CreativeTotal}} 个</small></label>{{end}}
+      </div>
+      {{if $profile.ShowTasks}}<div class="applicant-distribution">{{range $profile.Tasks}}<p><b>{{.Title}}</b> · {{.Description}}</p>{{else}}今天还没有任务{{end}}</div>{{end}}
+      {{if $profile.ShowCreative}}<div class="applicant-creative">{{if $profile.CreativeTotal}}<small>今天已领 {{$profile.CreativeToday}} 个</small>{{end}}{{range $profile.Creative}}<p><b>{{.Task.Title}}</b> · {{creativeStatus .Status}}{{if gt .Revision 0}} · 第 {{.Revision}} 次提交{{end}}{{if .Reason}}<br>驳回原因：{{.Reason}}{{end}}</p>{{else}}还没领过创作任务{{end}}
+        {{if or $profile.Previous $profile.Next}}<nav aria-label="创作任务分页">{{if $profile.Previous}}<a href="{{$profile.Previous}}" hx-get="{{$profile.Previous}}" hx-target="{{$profile.DialogTarget}}">上一页</a>{{end}} 第 {{$profile.CreativePage}} 页 {{if $profile.Next}}<a href="{{$profile.Next}}" hx-get="{{$profile.Next}}" hx-target="{{$profile.DialogTarget}}">下一页</a>{{end}}</nav>{{end}}
+      </div>{{end}}
+    </section>{{end}}
+{{end}}

@@ -38,6 +38,18 @@
     <view class="identity-card" hidden="{{verificationResult && !user.identity_verified}}">
       <view wx:if="{{editingIdentity || !user.identity_verified}}" hidden="{{!!verificationResult}}">
         <view class="identity-field">
+          <view class="identity-label">身份证照片</view>
+          <identity-photos
+            id="identity-photos"
+            disabled="{{submitting}}"
+            front-id="{{document.front_file_id}}"
+            back-id="{{document.back_file_id}}"
+            bind:photo="photoChanged"
+            bind:busy="photoBusy"
+            bind:recognize="identityRecognized"
+          />
+        </view>
+        <view class="identity-field">
           <label for="name" class="identity-label">真实姓名</label>
           <input
             id="name"
@@ -63,18 +75,6 @@
           <view wx:if="{{ageError}}" class="identity-validation"
             >{{ageError}}</view
           >
-        </view>
-        <view class="identity-field">
-          <view class="identity-label">身份证照片</view>
-          <identity-photos
-            id="identity-photos"
-            disabled="{{submitting}}"
-            front-id="{{document.front_file_id}}"
-            back-id="{{document.back_file_id}}"
-            bind:photo="photoChanged"
-            bind:busy="photoBusy"
-            bind:recognize="identityRecognized"
-          />
         </view>
       </view>
       <block wx:elif="{{user.identity_verified}}">
@@ -135,8 +135,17 @@
 
       <block wx:if="{{!verificationResult && (editingIdentity || !user.identity_verified)}}">
         <view class="identity-field">
-          <view class="identity-contact-label">
-            <label for="phone" class="identity-label">手机号</label>
+          <label for="phone" class="identity-label">手机号</label>
+          <input
+            id="phone"
+            class="identity-input"
+            value="{{phone}}"
+            placeholder="{{((editingIdentity && user.identity_verified) || phoneReceipt) && (user.contact_phone || user.verified_phone) || '填写联系手机号'}}"
+            maxlength="16"
+            bindinput="changePhone"
+            disabled="{{submitting || verifyingPhone}}"
+          />
+          <view class="identity-phone-help">
             <text class="identity-hint">工作人员找你时用</text>
             <button
               class="identity-phone-button"
@@ -147,18 +156,6 @@
             >
               微信一键获取
             </button>
-          </view>
-          <view class="identity-phone">
-            <input
-              id="phone"
-              class="identity-input"
-              value="{{phone}}"
-              placeholder="{{((editingIdentity && user.identity_verified) || phoneReceipt) && (user.contact_phone || user.verified_phone) || '填写联系手机号'}}"
-              maxlength="16"
-              bindinput="changePhone"
-              disabled="{{submitting || verifyingPhone}}"
-            />
-
           </view>
         </view>
         <view>
@@ -218,7 +215,7 @@
       wx:else
       class="identity-submit"
       loading="{{submitting}}"
-      disabled="{{submitting || uploading || verifyingPhone}}"
+      disabled="{{submitting || uploading || verifyingPhone || !!ageError}}"
       bindtap="submit"
     >
       提交认证

@@ -3,7 +3,7 @@ const config = require("../../../services/config");
 const { EnrollmentStatus } = require("../../../services/generated/enums");
 const {
   identityAgeError,
-  identityPhotoEvents,
+  identityFormEvents,
 } = require("../../../services/identity");
 const { enrollmentLabels } = require("../../../services/labels");
 const { doubleFen, formatFen } = require("../../../services/money");
@@ -135,6 +135,7 @@ Page({
               ageError: "",
               document: previousDocument
                 ? {
+                    name: user.name || "",
                     front_file_id: previousDocument.front_file_id,
                     back_file_id: previousDocument.back_file_id,
                   }
@@ -159,7 +160,7 @@ Page({
   },
 
   openLogin,
-  ...identityPhotoEvents,
+  ...identityFormEvents,
 
   change(event) {
     const field = event.currentTarget.dataset.field;
@@ -204,6 +205,7 @@ Page({
     } = this.data;
     if (
       !editable || this.data.verifyingPhone ||
+      this.data.ageError ||
       submitting ||
       uploading ||
       agreementOpen ||
@@ -230,6 +232,7 @@ Page({
       return;
     }
 
+    const enrollmentDocument = {};
     if (!user.identity_verified) {
       if (!document.front_file_id || !document.back_file_id) {
         this.setData({ error: "请上传身份证人像面和国徽面" });
@@ -239,17 +242,22 @@ Page({
       const reusingFront =
         this.data.rejected &&
         document.front_file_id === user.enrollment_document?.front_file_id;
-      if (!reusingFront && (!document.name || !document.identity)) {
-        this.setData({ error: "请先识别身份证人像面，可点击重试识别" });
-        return;
-      }
-
-      const ageError = document.identity
-        ? identityAgeError(document.identity)
-        : "";
-      if (ageError) {
-        this.setData({ ageError });
-        return;
+      enrollmentDocument.front_file_id = document.front_file_id;
+      enrollmentDocument.back_file_id = document.back_file_id;
+      const name = (document.name || "").trim();
+      const reuseSavedIdentity = reusingFront && !document.identity && name === (user.name || "");
+      if (!reuseSavedIdentity) {
+        if (!name || !document.identity) {
+          this.setData({ error: "请填写与身份证一致的真实姓名和完整身份证号" });
+          return;
+        }
+        const ageError = identityAgeError(document.identity);
+        if (ageError) {
+          this.setData({ ageError });
+          return;
+        }
+        enrollmentDocument.name = name;
+        enrollmentDocument.identity = document.identity;
       }
     }
 
@@ -267,7 +275,7 @@ Page({
       ...(this.data.rejected
         ? { previous_enrollment_id: user.enrollment_id }
         : {}),
-      ...(user.identity_verified ? {} : document),
+      ...enrollmentDocument,
     };
     this.setData({ accountErrors, agreementLoading: true, error: "", ageError: "" });
     try {

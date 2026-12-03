@@ -6,8 +6,8 @@
     <div class="settlement-scroll"><table class="settlement-table settlement-detail-table">
       <thead><tr><th scope="col">发布日期</th><th scope="col">内容</th><th scope="col">平台</th><th scope="col">链接</th><th scope="col">播放数据</th><th scope="col">系统检测</th><th scope="col">这条算</th></tr></thead>
       <tbody>{{range .Rows}}<tr>
-        <td>{{.Date}}</td><td>{{.Title}}</td><td>{{.PlatformName}}</td>
-        <td>{{if .URL}}<a href="{{.URL}}" target="_blank" rel="noopener noreferrer">{{.URL}}</a> <button class="settlement-copy" type="button" data-copy-text="{{.URL}}">复制</button>{{else}}—{{end}}</td>
+        <td>{{.Date}}</td><td>{{.Title}}</td><td>{{range .Links}}<div>{{creativePlatform .Platform}}</div>{{else}}{{.PlatformName}}{{end}}</td>
+        <td>{{range .Links}}<div>{{template "settlement-published-link" .}}</div>{{else}}{{if .URL}}{{template "settlement-published-link" .}}{{else}}—{{end}}{{end}}</td>
         <td>{{if .Creative}}{{.Project}}{{else if .HasScreenshot}}已交{{if .Screenshot}} · <button class="settlement-link" type="button" data-playback-id="{{.Screenshot}}" data-playback-title="{{.PlatformName}}播放量截图" data-playback-note="{{.Date}} · {{.Title}}">看截图</button>{{end}}{{else}}<span class="settlement-warning">截图没交</span>{{end}}</td>
         <td{{if .Check.Danger}} class="settlement-danger"{{end}}>{{.Check.Text}}</td><td>{{if ne .AmountFen "0"}}{{.Amount}}{{else if .Waiting}}<span class="settlement-note">交了算下周</span>{{else}}<span class="settlement-danger">不结</span>{{end}}</td>
       </tr>{{end}}</tbody>
@@ -18,6 +18,7 @@
   <footer><button type="button" class="server-button server-primary" data-close-dialog>关闭</button></footer>
 </dialog>
 {{end}}
+{{define "settlement-published-link"}}<a href="{{.URL}}" target="_blank" rel="noopener noreferrer">{{.URL}}</a> <button class="settlement-copy" type="button" data-copy-text="{{.URL}}" aria-label="复制{{creativePlatform .Platform}}链接">复制</button>{{end}}
 {{define "settlement-confirm"}}
 <dialog class="server-dialog settlement-modal settlement-confirm" data-server-dialog aria-labelledby="settlement-confirm-title">
   <header><h3 id="settlement-confirm-title">确认入账</h3></header>

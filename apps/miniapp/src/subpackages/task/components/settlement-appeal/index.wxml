@@ -1,6 +1,6 @@
 <view class="banner {{unavailable ? 'danger' : 'resolved'}}">
   <block wx:if="{{unavailable}}">
-    <view><text class="strong">结算异常</text>：结算前系统检测到{{platform}}的链接游客看不到了，{{workId ? '这条' : '这个平台'}}先不结算（−¥{{amount}}）。</view>
+    <view><text class="strong">结算异常</text>：结算前系统检测到{{platform}}的作品不可见，{{workId ? '这条' : '这个平台'}}先不结算（−¥{{amount}}）。</view>
     <view wx:if="{{tip}}" class="tip">{{tip}}</view>
   </block>
   <view wx:else>{{platform}} · 已恢复结算资格</view>

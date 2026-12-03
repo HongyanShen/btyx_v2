@@ -105,6 +105,10 @@ Page({
     }
   },
   async load() {
+    if (this.data.uploading) {
+      this.refreshAfterScreenshot = true;
+      return;
+    }
     if (this.refreshing) {
       return;
     }
@@ -136,7 +140,7 @@ Page({
         links[platform] =
           (!linkLocked ? draft?.text : undefined) ?? submittedText;
         screenshots[platform] =
-          (!readOnly && reviewed ? draft?.screenshot : undefined) ??
+          (!readOnly && reviewed && draft?.screenshotURL === submittedURL ? draft?.screenshot : undefined) ??
           submission?.screenshot ??
           "";
 
@@ -422,28 +426,40 @@ Page({
     if (
       !platform?.showPlayback ||
       platform.readOnly ||
+      this.data.loading ||
       this.data.uploading ||
       this.data.saving
     ) {
       return;
     }
 
-    this.setData({ uploading: platform.key });
+    const key = platform.key;
+    const retry = event.currentTarget.dataset.retry;
+    this.setData({ uploading: key });
     try {
-      const path = await chooseImage();
-      wx.showLoading({ title: "正在上传并确认", mask: true });
-      const id = await upload(path);
-      this.drafts[platform.key] = {
-        ...this.drafts[platform.key],
-        screenshot: id,
-      };
-      this.setData({ [`screenshots.${platform.key}`]: id, [`localMedia.${id}`]: { src: path } });
-      wx.showToast({ title: "截图已上传，请提交", icon: "none" });
+      let id = this.drafts[key]?.screenshot;
+      if (retry) {
+        if (!id || this.drafts[key].screenshotURL !== platform.submittedURL) return;
+      } else {
+        const path = await chooseImage();
+        id = await upload(path);
+        this.drafts[key] = { ...this.drafts[key], screenshot: id, screenshotURL: platform.submittedURL };
+        this.setData({ [`screenshots.${key}`]: id, [`localMedia.${id}`]: { src: path } });
+      }
+      this.setData({ saving: key });
+      if (wx.requestSubscribeMessage) await subscribe("screenshots");
+      await this.saveSubmission(key, platform.submittedURL, id);
+      delete this.drafts[key].screenshot;
+      wx.showToast({ title: "播放量截图已提交", icon: "success" });
+      this.refreshAfterScreenshot = true;
     } catch (error) {
-      wx.showToast({ title: error.message, icon: "none" });
+      if (error.message !== "未选择图片") wx.showToast({ title: error.message, icon: "none" });
     } finally {
-      this.setData({ uploading: "" });
-      wx.hideLoading();
+      this.setData({ uploading: "", saving: "" });
+      if (this.refreshAfterScreenshot && !this.unloaded) {
+        this.refreshAfterScreenshot = false;
+        await this.load();
+      }
     }
   },
 
@@ -524,43 +540,6 @@ Page({
         this.submittedOnLastAttempt.clear();
         wx.showToast({ title: "已提交审核", icon: "success" });
       }
-    } finally {
-      this.setData({ saving: "" });
-    }
-  },
-
-  async submitScreenshot(event) {
-    const platform = this.data.platforms.find(
-      (item) => item.key === event.currentTarget.dataset.platform,
-    );
-    if (
-      !platform?.showPlayback ||
-      platform.readOnly ||
-      this.data.loading ||
-      this.data.saving ||
-      this.data.uploading
-    ) {
-      return;
-    }
-
-    const screenshot = this.data.screenshots[platform.key] || "";
-    if (!screenshot || screenshot === platform.submittedScreenshot) {
-      return;
-    }
-
-    this.setData({ saving: platform.key });
-    try {
-      if (wx.requestSubscribeMessage) await subscribe("screenshots");
-      await this.saveSubmission(
-        platform.key,
-        platform.submittedURL,
-        screenshot,
-      );
-      delete this.drafts[platform.key]?.screenshot;
-      wx.showToast({ title: "播放量截图已提交", icon: "success" });
-      await this.load();
-    } catch (error) {
-      wx.showToast({ title: error.message, icon: "none" });
     } finally {
       this.setData({ saving: "" });
     }

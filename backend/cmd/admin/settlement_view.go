@@ -1,12 +1,15 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"slices"
 	"strings"
 	"time"
 
+	"baituber.cn/yanxuan/v2/ent/creativelink"
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
+	"baituber.cn/yanxuan/v2/internal/modules/creative"
 	"baituber.cn/yanxuan/v2/internal/modules/identity"
 	"baituber.cn/yanxuan/v2/internal/modules/settlement"
 	"github.com/shopspring/decimal"
@@ -154,7 +157,26 @@ func newSettlementGroup(id string, owner *identity.UserDTO, lines []settlement.W
 	return group
 }
 
-func newSettlementDetail(week settlementWeek, group settlementGroup) *settlementDetail {
+func (admin *admin) loadSettlementDetail(ctx context.Context, week settlementWeek, group settlementGroup) (*settlementDetail, error) {
+	var workIDs []string
+	for _, line := range group.lines {
+		if line.Creative {
+			workIDs = append(workIDs, line.AssignmentID)
+		}
+	}
+	byWork := make(map[string][]creative.PublishedLink)
+	if len(workIDs) > 0 {
+		links, err := admin.services.Client.CreativeLink.Query().
+			Where(creativelink.WorkIDIn(workIDs...)).
+			Select(creativelink.FieldWorkID, creativelink.FieldPlatform, creativelink.FieldURL).
+			Order(creativelink.ByPlatform()).All(ctx)
+		if err != nil {
+			return nil, err
+		}
+		for _, link := range links {
+			byWork[link.WorkID] = append(byWork[link.WorkID], creative.PublishedLink{Platform: link.Platform, URL: link.URL})
+		}
+	}
 	detail := &settlementDetail{
 		Title:   group.Name + " · " + week.Label + " 结算明细",
 		Amount:  group.Amount,
@@ -168,6 +190,7 @@ func newSettlementDetail(week settlementWeek, group settlementGroup) *settlement
 		amount, _ := decimal.NewFromString(line.AmountFen)
 		detail.Rows = append(detail.Rows, settlementDetailRow{
 			WeekLineDTO:  line,
+			Links:        byWork[line.AssignmentID],
 			Date:         settlementShortDate(line.PublishedOn),
 			PlatformName: platformNames[line.Platform],
 			Amount:       settlementYuan(amount),
@@ -179,7 +202,7 @@ func newSettlementDetail(week settlementWeek, group settlementGroup) *settlement
 		})
 	}
 
-	return detail
+	return detail, nil
 }
 
 func settlementShortDate(value string) string {
@@ -222,18 +245,18 @@ func settlementCheckText(line settlement.WeekLineDTO) string {
 	if line.Exception {
 		switch line.AppealStatus {
 		case enum.AppealPending:
-			return "游客看不到 · 申诉中"
+			return "作品不可见 · 申诉中"
 		case enum.AppealApproved:
 			return "申诉通过 · 照常结算"
 		case enum.AppealRejected:
 			return "申诉未通过 · 不予结算"
 		default:
-			return "游客看不到 · 结算异常，尚未申诉"
+			return "作品不可见 · 结算异常，尚未申诉"
 		}
 	}
 
 	if line.Visibility == enum.VisibilityUnknown {
-		return "游客访问结果待核实"
+		return "作品可见性待核实"
 	}
 
 	if line.Creative {
@@ -250,11 +273,11 @@ func settlementCheckText(line settlement.WeekLineDTO) string {
 
 	switch line.Visibility {
 	case enum.VisibilityVisible:
-		return "✓ 游客看得到"
+		return "✓ 作品可见"
 	case enum.VisibilityManualVerified:
 		return "✓ 已人工确认可见"
 	case enum.VisibilityUnavailable:
-		return "✕ 游客看不到，不结算"
+		return "✕ 作品不可见，不结算"
 	default:
 		return "待确认链接可见"
 	}

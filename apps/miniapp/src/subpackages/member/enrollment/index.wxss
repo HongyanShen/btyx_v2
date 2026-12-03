@@ -66,24 +66,8 @@ button.add-account {
 .xhs-icon { width: 38rpx; height: 24rpx; }
 .account-cap { color: #6b6494; font-size: 24rpx; font-weight: 400; }
 .required-mark { color: #c23030; }
-.enrollment-phone-help {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12rpx;
-  margin-top: 12rpx;
-}
-button.enrollment-phone-authorize {
-  flex: none;
-  width: auto;
-  margin: 0;
-  padding: 0;
-  background: transparent;
-  color: #655692;
-  font-size: 24rpx;
-  line-height: 44rpx;
-}
 .enrollment-identity { margin-bottom: 20rpx; }
+.enrollment-document-field { margin-top: 24rpx; }
 .identity-verified {
   padding: 20rpx 24rpx;
   border: 1rpx solid #a6ddb9;

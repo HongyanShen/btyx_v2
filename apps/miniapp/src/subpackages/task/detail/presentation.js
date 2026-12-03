@@ -80,7 +80,7 @@ function presentMaterials(files, tickets = []) {
     const ticket = tickets[index];
     const name = ticket?.name || `素材 ${index + 1}`;
     if (ticket?.media_type === FileMediaType.FileMP4) {
-      videos.push({ id, name, title: name.replace(/\.mp4$/i, "") });
+      videos.push({ id, name });
     } else if (ticket?.media_type?.startsWith("image/")) {
       images.push({
         id,

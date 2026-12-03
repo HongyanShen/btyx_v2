@@ -14,7 +14,7 @@ import (
 	"time"
 )
 
-// CheckDueLinks records guest observations outside the credit transaction.
+// CheckDueLinks records OKData observations outside the credit transaction.
 func (s *Service) CheckDueLinks(ctx context.Context, through string) error {
 	now := s.Now()
 	day := app.BeijingTime(now)
@@ -41,7 +41,7 @@ func (s *Service) CheckDueLinks(ctx context.Context, through string) error {
 	}
 
 	for _, row := range rows {
-		result := s.GuestCheck(ctx, row.Platform, row.URL)
+		result := s.linkVisibility(ctx, row.Platform, row.URL)
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
@@ -98,7 +98,7 @@ func (s *Service) CheckDueLinks(ctx context.Context, through string) error {
 	}
 
 	for _, link := range links {
-		result := s.GuestCheck(ctx, link.Platform, link.URL)
+		result := s.linkVisibility(ctx, link.Platform, link.URL)
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}

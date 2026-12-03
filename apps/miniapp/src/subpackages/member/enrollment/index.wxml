@@ -103,9 +103,9 @@
         <view class="identity-field">
           <label for="enrollment-phone" class="identity-label">手机号 <text class="required-mark">*</text></label>
           <input id="enrollment-phone" type="text" maxlength="16" class="identity-input" value="{{phone}}" placeholder="结算报税要用，填你本人的手机号" bindinput="changePhone" disabled="{{submitting || verifyingPhone || agreementLoading}}" />
-          <view class="enrollment-phone-help">
+          <view class="identity-phone-help">
             <text class="identity-hint">请确认本次报名使用的联系手机号。</text>
-            <button class="enrollment-phone-authorize" open-type="getPhoneNumber" bindgetphonenumber="getPhone" loading="{{verifyingPhone}}" disabled="{{submitting || verifyingPhone || agreementLoading}}">微信一键获取</button>
+            <button class="identity-phone-button" open-type="getPhoneNumber" bindgetphonenumber="getPhone" loading="{{verifyingPhone}}" disabled="{{submitting || verifyingPhone || agreementLoading}}">微信一键获取</button>
           </view>
         </view>
         <view class="identity-field enrollment-identity">
@@ -120,8 +120,23 @@
             bind:busy="photoBusy"
             bind:recognize="identityRecognized"
           />
+          <view class="enrollment-document-field">
+            <label for="enrollment-name" class="identity-label">真实姓名</label>
+            <text wx:if="{{user.identity_verified}}">{{user.name || '未留存'}}</text>
+            <input wx:else id="enrollment-name" class="identity-input"
+              value="{{document.name}}" placeholder="和身份证一致" maxlength="30"
+              bindinput="changeName" disabled="{{uploading || submitting || agreementLoading || agreementOpen}}" />
+          </view>
+          <view class="enrollment-document-field">
+            <label for="enrollment-identity-number" class="identity-label">身份证号</label>
+            <text wx:if="{{user.identity_verified}}">{{user.identity_document.number || '未留存'}}</text>
+            <input wx:else id="enrollment-identity-number" class="identity-input"
+              value="{{document.identity}}" maxlength="18"
+              placeholder="{{rejected && user.enrollment_document && document.front_file_id === user.enrollment_document.front_file_id && document.name === user.name && user.enrollment_document.number || '18 位身份证号'}}"
+              bindinput="changeIdentity" disabled="{{uploading || submitting || agreementLoading || agreementOpen}}" />
+          </view>
           <view wx:if="{{ageError}}" class="identity-validation"
-            >{{ageError}}，请核对身份证照片。</view
+            >{{ageError}}</view
           >
           <view wx:if="{{!user.identity_verified}}" class="identity-hint after-photos"
             >报名审核通过后就算实名，领任务时不用再认证。</view

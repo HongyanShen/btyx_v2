@@ -3,6 +3,7 @@ package business
 import (
 	"baituber.cn/yanxuan/v2/ent/creativelink"
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
+	"baituber.cn/yanxuan/v2/internal/integrations/okdata"
 	"baituber.cn/yanxuan/v2/internal/modules/creative"
 	"baituber.cn/yanxuan/v2/internal/modules/settlement"
 	"baituber.cn/yanxuan/v2/internal/modules/submission"
@@ -205,12 +206,12 @@ func TestCreativeOperatorRewardAndCredit(t *testing.T) {
 	}
 
 	now = now.AddDate(0, 0, 7)
-	s.GuestCheck = func(_ context.Context, platform enum.Platform, _ string) enum.Visibility {
+	s.LookupPost = func(_ context.Context, platform enum.Platform, _ string) (okdata.Post, error) {
 		if platform == enum.PlatformXiaohongshu {
-			return enum.VisibilityUnavailable
+			return okdata.Post{}, okdata.ErrPostNotFound
 		}
 
-		return enum.VisibilityVisible
+		return okdata.Post{ID: "work"}, nil
 	}
 	must(s.CheckDueLinks(ctx, s.Day()))
 	preview, err := s.PreviewSettlement(ctx, s.Day())

@@ -147,9 +147,10 @@ func New(ctx context.Context, cfg config.Config) (*Service, error) {
 	taskService := &task.Service{
 		Runtime: runtime,
 	}
+	platformData := okdata.Client{Key: cfg.OKDataAPIKey}
 	accountService := &accounts.Service{
 		Runtime: runtime,
-		Reader:  okdata.Client{Key: cfg.OKDataAPIKey},
+		Reader:  platformData,
 	}
 	enrollmentService.Accounts = accountService
 	return &Service{
@@ -171,7 +172,7 @@ func New(ctx context.Context, cfg config.Config) (*Service, error) {
 			Accounts:    accountService,
 		},
 		SettlementService: &settlement.Service{
-			GuestCheck: settlement.GuestVisibility,
+			LookupPost: platformData.FindPost,
 			Runtime:    runtime,
 		},
 		WalletService: &wallet.Service{

@@ -90,10 +90,13 @@
   line-height: 1.4;
 }
 
-.playback-platform-done {
+view.playback-platform {
   height: auto;
   min-height: 128rpx;
   padding: 12rpx 8rpx;
+}
+
+.playback-platform-done {
   border: 1px solid #bce6cb;
   background: #eef9f2;
   color: #1e9e50;

@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"baituber.cn/yanxuan/v2/internal/business"
+	"baituber.cn/yanxuan/v2/internal/modules/creative"
 	"baituber.cn/yanxuan/v2/internal/modules/identity"
 	"baituber.cn/yanxuan/v2/internal/modules/settlement"
 	"baituber.cn/yanxuan/v2/internal/platform/app"
@@ -41,7 +42,6 @@ type settlementPage struct {
 	Person         *distributorDialog
 	Username       string
 	CanReadLocal   bool
-	CanLaborReport bool
 	CanSettings    bool
 }
 
@@ -103,6 +103,7 @@ type settlementDetail struct {
 
 type settlementDetailRow struct {
 	settlement.WeekLineDTO
+	Links        []creative.PublishedLink
 	Date         string
 	PlatformName string
 	Amount       string
@@ -172,15 +173,14 @@ func (admin *admin) loadSettlement(ctx *gin.Context) (*settlementPage, error) {
 
 	previous := current.AddDate(0, 0, 1-current.Day()).AddDate(0, -1, 0).Format("2006-01")
 	page := &settlementPage{
-		Category:       ctx.Query("category"),
-		Month:          month,
-		Latest:         latest,
-		MonthLabel:     settlementMonthLabel(month),
-		OlderSelected:  month != latest && month != previous,
-		Username:       account.Username,
-		CanReadLocal:   canCall(account, "GET /files/:id"),
-		CanLaborReport: canViewPage(account, laborRoute) && canCall(account, laborRoute.Endpoint),
-		CanSettings:    canViewPage(account, distributionSettingsRoute) && canCall(account, readDistributionSettings),
+		Category:      ctx.Query("category"),
+		Month:         month,
+		Latest:        latest,
+		MonthLabel:    settlementMonthLabel(month),
+		OlderSelected: month != latest && month != previous,
+		Username:      account.Username,
+		CanReadLocal:  canCall(account, "GET /files/:id"),
+		CanSettings:   canViewPage(account, distributionSettingsRoute) && canCall(account, readDistributionSettings),
 	}
 	page.CanExceptions = canCall(account, appealsRoute.Endpoint)
 	if page.CanExceptions {
@@ -274,7 +274,8 @@ func (admin *admin) loadSettlement(ctx *gin.Context) (*settlementPage, error) {
 		if mode == "detail" {
 			for _, group := range week.Groups {
 				if group.ID == ctx.Query("member") {
-					page.Detail = newSettlementDetail(week, group)
+					page.Detail, err = admin.loadSettlementDetail(request, week, group)
+					return page, err
 				}
 			}
 		} else if mode == "confirm" && week.Credit != "" {

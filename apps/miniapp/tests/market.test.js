@@ -14,6 +14,7 @@ test("营销分发列表按当前进度继续任务，仍有名额和内容时�
     "/me": { status: "approved", consented: true },
     "/tasks/today": availability,
     "/assignments": [today],
+    "/creative/catalog": { online: true, limit: 1, used: 0, tasks: [], mine: [] },
   };
   let page, destination;
   global.Page = (definition) => {
@@ -33,6 +34,14 @@ test("营销分发列表按当前进度继续任务，仍有名额和内容时�
   assert.equal(page.data.card.message, "已领取 · 第 1/4 步 拿内容和要求");
   assert.equal(page.data.card.button, "继续做");
   assert.equal(page.data.price, "0.10");
+  await page.switchTab({ currentTarget: { dataset: { tab: "creative" } } });
+  assert.equal(page.data.creativeTab, true);
+  assert.equal(destination, undefined);
+  await page.onShow();
+  assert.equal(page.data.creativeTab, true);
+  page.switchTab({ currentTarget: { dataset: { tab: "distribution" } } });
+  assert.equal(page.data.creativeTab, false);
+  assert.equal(destination, undefined);
   page.followCard();
   assert.equal(destination, "/subpackages/task/detail/index?id=assigned");
   page.openOffer();
@@ -64,4 +73,9 @@ test("营销分发列表按当前进度继续任务，仍有名额和内容时�
   availability.used = 0;
   await page.onShow();
   assert.equal(page.data.card.button, "查看详情");
+  await page.switchTab({ currentTarget: { dataset: { tab: "creative" } } });
+  availability.creative_online = false;
+  await page.onShow();
+  assert.equal(page.data.creativeOnline, false);
+  assert.equal(page.data.creativeTab, false);
 });

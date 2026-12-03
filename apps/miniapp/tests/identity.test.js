@@ -47,6 +47,28 @@ function identityPage(initial = {}) {
   };
 }
 
+test("recognizing or entering a minor's ID immediately refuses certification", async () => {
+  const page = identityPage({ user: { identity_verified: false }, document: {} });
+  const warnings = [];
+  global.wx = { showModal: (options) => warnings.push(options) };
+  try {
+    const minor = "990000202001010011";
+    page.identityRecognized({ detail: { name: "测试姓名", identity: minor } });
+    assert.equal(page.data.document.name, "测试姓名");
+    assert.equal(page.data.document.identity, minor);
+    assert.match(warnings[0]?.content || "", /18 周岁/);
+    await page.submit();
+    assert.equal(page.data.error, "");
+    assert.match(page.data.ageError, /18 周岁/);
+    page.changeIdentity({ detail: { value: "990000199001010017" } });
+    assert.equal(page.data.ageError, "");
+    page.changeIdentity({ detail: { value: minor } });
+    assert.equal(warnings.length, 2);
+  } finally {
+    delete global.wx;
+  }
+});
+
 test("identity displays the verification outcome and retains editable fields after failure", async () => {
   const page = identityPage({
     user: { id: "owner", identity_verified: false },

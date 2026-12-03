@@ -74,8 +74,17 @@ test("双平台并行提交，保留各平台输入并只重试失败平台", as
   global.wx = {
     getStorageSync: () => "session",
     showToast: ({ title }) => toasts.push(title),
+    chooseMedia: ({ success }) => success({ tempFiles: [{ tempFilePath: "wxfile://tmp/playback.png" }] }),
+    getFileSystemManager: () => ({
+      stat: ({ success }) => success({ stats: { size: 8 } }),
+      readFile: ({ success }) => success({ data: Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10]).buffer }),
+    }),
     pageScrollTo: ({ selector }) => scrollTargets.push(selector),
     request(options) {
+      if (options.url.endsWith("/files/uploads")) {
+        options.success({ statusCode: 200, data: { code: 0, data: { id: "file-id", completed: true } } });
+        return;
+      }
       if (options.method === "POST") {
         submissions.push(options.data);
         if (options.data.platform === failPlatform) {
@@ -183,7 +192,7 @@ test("双平台并行提交，保留各平台输入并只重试失败平台", as
     assert.equal(page.data.task.hasPlaybackPlatforms, false);
     assert.deepEqual(scrollTargets, []);
     page.setData({ "screenshots.dy": "ineligible" });
-    await page.submitScreenshot(dy);
+    await page.uploadScreenshot(dy);
     assert.equal(submissions.length, 5);
 
     dyRecord.status = "approved";
@@ -200,9 +209,7 @@ test("双平台并行提交，保留各平台输入并只重试失败平台", as
     assert.deepEqual(scrollTargets, ["#screenshots"]);
     const unpublishedDraft = "https://xhslink.com/a/next";
     changeLink(xhs, unpublishedDraft);
-    page.drafts.dy = { screenshot: "file-id" };
-    page.setData({ "screenshots.dy": "file-id" });
-    await page.submitScreenshot(dy);
+    await page.uploadScreenshot(dy);
     assert.deepEqual(submissions[5], {
       platform: "dy",
       url: dyRecord.url,

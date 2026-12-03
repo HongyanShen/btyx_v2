@@ -23,7 +23,7 @@ test("创作列表使用单项创作费，展示奖励、已领状态，并在�
     online: true, limit: 1, used: 1, tasks: [video, photo],
     mine: [{ id: "work", status: "draft", revision: 1, task: video }],
   };
-  let page, url, title;
+  let page, redirected;
   const original = { Page: global.Page, wx: global.wx };
   t.after(() => Object.assign(global, original));
   global.Page = (config) => {
@@ -31,14 +31,24 @@ test("创作列表使用单项创作费，展示奖励、已领状态，并在�
   };
   global.wx = {
     getStorageSync: () => "session",
-    setNavigationBarTitle: (opts) => { title = opts.title; },
-    navigateTo: (opts) => { url = opts.url; },
-    request: (opts) => opts.success({ statusCode: 200, data: { code: 0, data: catalog } }),
+    setNavigationBarTitle() {},
+    redirectTo: ({ url }) => { redirected = url; },
+    request: (opts) => {
+      const responses = {
+        "/me": { status: "approved", consented: true },
+        "/assignments": [],
+        "/tasks/today": { creative_online: true, price_fen: "750" },
+        "/creative/catalog": catalog,
+      };
+      const path = new URL(opts.url).pathname.slice("/api/v1".length);
+      opts.success({ statusCode: 200, data: { code: 0, data: responses[path] } });
+    },
   };
-  require("../src/subpackages/task/creative/index");
-  page.onLoad({});
+  require("../src/subpackages/task/market/index");
+  page.onLoad({ tab: "creative" });
   await page.onShow();
-  assert.equal(title, "营销分发");
+  assert.equal(require("../src/subpackages/task/market/index.json").navigationBarTitleText, "营销分发");
+  assert.equal(page.data.creativeTab, true);
   const [first, second] = page.data.tasks;
   assert.equal(first.baseAmount, "20.00");
   assert.equal(first.maxReward, "1500.00");
@@ -47,10 +57,8 @@ test("创作列表使用单项创作费，展示奖励、已领状态，并在�
   assert.equal(first.workId, "work");
   assert.equal(second.baseAmount, "90071992547409.93");
   assert.equal(second.kind, "图文");
-  page.select({ currentTarget: { dataset: { task: first.id, work: first.workId } } });
-  assert.match(url, /\?work=work$/);
-  page.select({ currentTarget: { dataset: { task: second.id } } });
-  assert.match(url, /\?task=photo$/);
+  assert.match(first.url, /\?work=work$/);
+  assert.match(second.url, /\?task=photo$/);
   page.search({ detail: { value: "小红书" } });
   assert.deepEqual(page.data.tasks.map((item) => item.id), ["photo"]);
   assert.equal(page.data.mine.length, 0);
@@ -65,7 +73,10 @@ test("创作列表使用单项创作费，展示奖励、已领状态，并在�
   catalog.tasks = [];
   await page.onShow();
   assert.equal(page.data.online, false);
-  assert.equal(page.data.mine[0].id, "work");
+  assert.equal(page.data.mine[0].workId, "work");
+  require("../src/subpackages/task/creative/index");
+  page.onLoad({});
+  assert.equal(redirected, "/subpackages/task/market/index?tab=creative");
   page.onLoad({ work: "work" });
   await page.onShow();
   assert.equal(page.data.task.endsAt, first.deadline);

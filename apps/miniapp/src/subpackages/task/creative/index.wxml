@@ -1,23 +1,12 @@
-<import src="/templates/creative-card.wxml" />
-<import src="../catalog-header.wxml" />
-<view class="{{catalogPage ? 'catalog' : briefPage ? 'brief' : 'creative'}}">
-  <template wx:if="{{catalogPage}}" is="marketingHeader" data="{{keyword, creativeTab: true, showTabs: true}}" />
+<view class="{{briefPage ? 'brief' : 'creative'}}">
   <view wx:if="{{loading}}" class="card">正在加载…</view>
   <view wx:elif="{{error}}" class="card">{{error}}<button bindtap="load">重新加载</button></view>
   <block wx:elif="{{!task}}">
-    <view wx:if="{{catalogPage && online}}" class="catalog-hint">
-      <text>自己创作内容，发到自己的号。<text class="catalog-quota">创作任务每天可领 {{limit}} 个</text>{{used ? '（今天已领 ' + used + ' 个）' : ''}}，{{allowMixedClaims ? '和分发任务分开算' : '分发和创作当天只能选一类'}}。</text>
-    </view>
     <view wx:if="{{mineOnly || mine.length}}" class="heading">我在做的</view>
     <view wx:for="{{mine}}" wx:key="id" class="catalog-work" bindtap="select" data-work="{{item.id}}">
       <text class="catalog-work-title">{{item.task.title}}</text><text class="catalog-work-status">{{item.label}} ›</text>
     </view>
     <view wx:if="{{mineOnly && !mine.length}}" class="card">还没有领取创作任务</view>
-    <block wx:if="{{catalogPage && online}}">
-      <template wx:for="{{tasks}}" wx:key="id" is="creative-card" data="{{item, creativeBlocked, used, limit}}" />
-      <view wx:if="{{!tasks.length && (!keyword || !mine.length)}}" class="catalog-empty">{{keyword ? '没有找到匹配的创作任务' : '暂无可领取的创作任务'}}</view>
-    </block>
-    <view wx:if="{{catalogPage && !online}}" class="catalog-empty">创作任务暂未开放</view>
   </block>
   <block wx:elif="{{briefPage}}"><include src="brief.wxml" /></block>
   <block wx:else><include src="work.wxml" /></block>

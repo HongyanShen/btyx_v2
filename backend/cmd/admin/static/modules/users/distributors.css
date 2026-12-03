@@ -21,16 +21,90 @@
   overflow-wrap: anywhere;
 }
 
-.distributor-dialog-body {
-  display: grid;
-  gap: 12px;
-  overflow-wrap: anywhere;
+.distributor-profile .distributor-handle {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.distributor-profile-heading {
+.server-dialog.distributor-profile h3 {
+  font-size: 17px;
+}
+
+.distributor-profile dd {
+  min-width: 0;
+  font-size: 14px;
+}
+
+.distributor-profile .server-tag {
+  border: 0;
+  border-radius: 5px;
+  padding: 1px 6px;
+  font-weight: 600;
+}
+
+.distributor-profile header .server-tag-green {
+  background: #e5f5eb;
+  color: #16834e;
+}
+
+.distributor-profile-tags .server-tag {
+  background: #f0edf8;
+  color: #484074;
+}
+
+.distributor-profile .applicant-platform {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 6px;
+}
+
+.distributor-profile .applicant-account .account-search-link {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.distributor-profile .applicant-account .server-tag {
+  justify-self: end;
+}
+
+.distributor-account-review {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  grid-column: 1 / -1;
+}
+
+.distributor-account-review input:not([type="hidden"]) {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
+.distributor-account-management {
+  margin-top: 8px;
+  color: #6b6487;
+  font-size: 12px;
+}
+
+.distributor-account-management summary {
+  cursor: pointer;
+}
+
+.distributor-account-management form {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.distributor-account-management .server-button {
+  justify-self: start;
+}
+
+.distributor-profile footer .server-button {
+  font-weight: 700;
 }
 
 .distributor-modal .ant-modal-body {

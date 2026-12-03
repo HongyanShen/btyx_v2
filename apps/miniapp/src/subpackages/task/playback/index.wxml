@@ -18,13 +18,20 @@
     </view>
     <view class="playback-platforms">
       <block wx:for="{{row.platforms}}" wx:for-item="platform" wx:key="key">
-        <view wx:if="{{platform.screenshot || drafts[row.id + '_' + platform.key]}}" class="playback-platform playback-platform-done">
-          <text>✓ {{platform.label}}</text>
+        <view wx:if="{{platform.screenshot || drafts[row.id + '_' + platform.key]}}" class="playback-platform {{platform.screenshot ? 'playback-platform-done' : ''}}">
+          <text>{{platform.screenshot ? '✓ ' : ''}}{{platform.label}}</text>
           <template wx:if="{{platform.screenshot}}" is="playback-screenshot" data="{{src: screenshotPreviews[platform.screenshot].src, loading: screenshotPreviews[platform.screenshot].loading, fileId: platform.screenshot}}" />
           <template wx:else is="playback-screenshot" data="{{src: drafts[row.id + '_' + platform.key].preview}}" />
           <text wx:if="{{platform.screenshot}}" class="playback-platform-caption">播放量截图已提交</text>
           <text wx:if="{{platform.screenshot && platform.settlementLabel}}" class="playback-platform-caption">可结算时间 {{platform.settlementLabel}}</text>
-          <button wx:if="{{!platform.screenshot}}" class="playback-preview-action" bindtap="chooseScreenshot" data-slot="{{row.id + '_' + platform.key}}" disabled="{{submitting || !!uploading}}">{{uploading === row.id + '_' + platform.key ? '上传中…' : '更换截图'}}</button>
+          <block wx:if="{{!platform.screenshot}}">
+            <text wx:if="{{submitting === row.id + '_' + platform.key}}" class="playback-platform-caption">提交中…</text>
+            <block wx:elif="{{drafts[row.id + '_' + platform.key].error}}">
+              <text class="playback-submit-error">{{drafts[row.id + '_' + platform.key].error}}</text>
+              <button class="playback-preview-action" bindtap="chooseScreenshot" data-slot="{{row.id + '_' + platform.key}}" data-retry="{{true}}" disabled="{{!!submitting || !!uploading}}">重试提交</button>
+              <button class="playback-preview-action" bindtap="chooseScreenshot" data-slot="{{row.id + '_' + platform.key}}" disabled="{{!!submitting || !!uploading}}">{{uploading === row.id + '_' + platform.key ? '上传中…' : '更换截图'}}</button>
+            </block>
+          </block>
         </view>
         <button wx:else class="playback-platform" bindtap="chooseScreenshot" data-slot="{{row.id + '_' + platform.key}}" disabled="{{submitting || !!uploading}}">
           <text>{{uploading === row.id + '_' + platform.key ? '上传中…' : '＋ ' + platform.label}}</text>
@@ -47,7 +54,7 @@
   </view>
   <block wx:else>
     <view class="playback-rule">
-      发布链接审核通过后，可提交该平台的<text class="playback-bold">播放量截图</text>。各任务的截止时间以页面为准（北京时间）。晚交仍可补交，按规则顺延结算。
+      发布链接审核通过后，上传该平台的<text class="playback-bold">播放量截图</text>即自动提交。各任务的截止时间以页面为准（北京时间）。晚交仍可补交，按规则顺延结算。
     </view>
 
     <view class="playback-card">
@@ -90,12 +97,6 @@
           </block>
         </block>
       </block>
-    </view>
-    <view wx:if="{{pendingCount}}" class="playback-card">
-      <view wx:if="{{submitError}}" class="playback-submit-error">{{submitError}}</view>
-      <button class="playback-primary" bindtap="submit" loading="{{submitting}}" disabled="{{submitting || !!uploading}}">
-        <text>提交已上传的播放数据（{{readyCount}}）</text>
-      </button>
     </view>
   </block>
 </view>

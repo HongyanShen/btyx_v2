@@ -12,7 +12,6 @@ import (
 
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
 	"baituber.cn/yanxuan/v2/internal/modules/accounts"
-	"baituber.cn/yanxuan/v2/internal/modules/creative"
 	"baituber.cn/yanxuan/v2/internal/modules/identity"
 	"baituber.cn/yanxuan/v2/internal/modules/task"
 	"baituber.cn/yanxuan/v2/internal/platform/app"
@@ -56,11 +55,11 @@ type distributorView struct {
 }
 
 type distributorDialog struct {
-	Accounts       *accounts.List
-	CanBind        bool
-	CanUnbind      bool
-	Creative       []creative.WorkDTO
-	ShowCreative   bool
+	Accounts  *accounts.List
+	CanBind   bool
+	CanUnbind bool
+	profileTasks
+	Groups         []applicantAccountGroup
 	Profile        distributorView
 	Mode           string
 	CanBlock       bool
@@ -73,7 +72,6 @@ type distributorDialog struct {
 	Revision       string
 	EnrollmentDate string
 	BlockDate      string
-	Tasks          []distributorTask
 	Unpublished    bool
 }
 
@@ -216,14 +214,14 @@ func (admin *admin) loadDistributors(ctx *gin.Context) (*distributorsPage, error
 		}
 
 		page.Dialog.Accounts = &list
+		page.Dialog.Groups = distributorAccountGroups(page.Dialog.Profile, list.Accounts)
 		page.Dialog.CanBind = canCall(account, "POST /users/:id/accounts")
 		page.Dialog.CanUnbind = canCall(account, "POST /users/:id/accounts/:account/remove")
 	}
 
 	if mode == "details" && canCall(account, creativeWorksRoute.Endpoint) {
 		page.Dialog.ShowCreative = true
-		page.Dialog.Creative, err = admin.services.Creative.Works(request, id)
-		if err != nil {
+		if err := admin.loadProfileCreative(ctx, id, "#distributor-dialog-slot", &page.Dialog.profileTasks); err != nil {
 			return nil, err
 		}
 	}
@@ -245,9 +243,41 @@ func distributorRow(user identity.UserDTO, names map[string]string) distributorV
 	return row
 }
 
+func distributorAccountGroups(member distributorView, registered []accounts.Account) []applicantAccountGroup {
+	var groups []applicantAccountGroup
+	for _, platform := range []enum.Platform{enum.PlatformDouyin, enum.PlatformXiaohongshu} {
+		group := applicantAccountGroup{Platform: platform}
+		for _, account := range registered {
+			if account.Platform == platform {
+				group.Rows = append(group.Rows, profileAccount(account))
+			}
+		}
+
+		if len(group.Rows) == 0 {
+			link := member.DouyinLink
+			if platform == enum.PlatformXiaohongshu {
+				link = member.XHSLink
+			}
+
+			if link.Text != "—" && link.Text != "" {
+				group.Rows = append(group.Rows, applicantAccount{
+					Link:  link,
+					Label: "报名账号",
+				})
+			}
+		}
+
+		groups = append(groups, group)
+	}
+
+	return groups
+}
+
 func distributorDialogView(ctx *gin.Context, row distributorView, page *distributorsPage, mode string, tasks []task.DistributorTaskDTO) *distributorDialog {
 	dialog := &distributorDialog{
 		Profile:        row,
+		profileTasks:   profileTasks{ShowTasks: true},
+		Groups:         distributorAccountGroups(row, nil),
 		Mode:           mode,
 		CanBlock:       page.CanBlock,
 		Stale:          mode != "details" && row.Blocked == (mode == "block"),
@@ -259,7 +289,7 @@ func distributorDialogView(ctx *gin.Context, row distributorView, page *distribu
 		BlockDate:      "—",
 	}
 	if row.EnrollmentSubmittedAt != nil {
-		dialog.EnrollmentDate = dateText(*row.EnrollmentSubmittedAt)
+		dialog.EnrollmentDate = row.EnrollmentSubmittedAt.In(beijing).Format(time.DateOnly)
 	}
 
 	if row.BlockInfo != nil {

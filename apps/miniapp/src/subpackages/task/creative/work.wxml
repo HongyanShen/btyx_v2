@@ -27,9 +27,10 @@
   <view class="work-title">审核通过，可以发布了</view><view class="brief-copy">按审核通过的作品和文案，发到{{task.platformNames}}，再交发布链接。</view>
   <view wx:for="{{platformRows}}" wx:key="id" class="work-field">
     <text>{{item.label}}</text>
-    <textarea class="work-input" data-platform="{{item.id}}" value="{{urls[item.id]}}" placeholder="粘贴{{item.label}}分享内容" bindinput="editUrl" maxlength="-1" />
+    <textarea class="work-input" data-platform="{{item.id}}" value="{{urls[item.id]}}" placeholder="粘贴{{item.label}}分享内容" bindinput="editUrl" disabled="{{busy === 'links'}}" maxlength="-1" />
   </view>
-  <button class="work-primary submit-links" disabled="{{busy}}" bindtap="submitLinks">交链接</button>
+  <view wx:if="{{actionError}}" class="brief-error" aria-role="alert">{{actionError}}</view>
+  <button class="work-primary submit-links" loading="{{busy === 'links'}}" disabled="{{!!busy}}" bindtap="submitLinks">{{busy === 'links' ? '提交中…' : '交链接'}}</button>
 </view>
 <block wx:for="{{work.links}}" wx:key="id">
   <settlement-appeal class="settlement-appeal" wx:if="{{item.exception_at}}" submission-id="{{item.id}}" work-id="{{work.id}}" revision="{{work.revision}}"
@@ -61,7 +62,7 @@
   <view class="work-title">已提交的作品</view>
   <upload-preview file-ids="{{files}}" local-media="{{localMedia}}" video="{{task.kind === '视频'}}" />
 </view>
-<view wx:if="{{actionError}}" class="brief-error" aria-role="alert">{{actionError}}</view>
+<view wx:if="{{actionError && work.status !== 'approved'}}" class="brief-error" aria-role="alert">{{actionError}}</view>
 
 <view wx:if="{{work.can_cancel || work.status === 'draft' || work.status === 'rejected'}}" class="task-actions-space {{work.can_cancel && (work.status === 'draft' || work.status === 'rejected') ? 'work-review-actions' : ''}}"><view class="task-actions">
   <button wx:if="{{work.can_cancel}}" class="task-abandon" disabled="{{busy || work.cancel_remaining === 0}}" bindtap="cancelTask">{{work.cancel_remaining === 0 ? '今日放弃次数已用完' : '放弃这个任务'}}</button>

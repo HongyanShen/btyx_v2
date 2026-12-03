@@ -3,8 +3,30 @@ const { marketingTaskStatus } = require("../../../services/marketing-task-status
 const { EnrollmentStatus } = require("../../../services/generated/enums");
 const { formatFen } = require("../../../services/money");
 const { marketingReferencePriceFen } = require("../../../services/config");
+const { catalogCard, creativeWorkStatus, taskView } = require("../../../services/creative-catalog");
+const { request, tokenKey } = require("../../../services/request");
+const { isCurrentSession } = require("../../../services/session");
 
 const offerURL = "/subpackages/task/today/index";
+
+function creativeRows(catalog) {
+  const mine = catalog.mine.map((work) => {
+    const state = creativeWorkStatus(work);
+    return { paid: state.paid, status: work.status, card: catalogCard(taskView(work.task), work, state) };
+  });
+  const claimed = new Map(mine.filter((row) => row.status !== "cancelled").map(({ card }) => [card.id, card]));
+  return {
+    tasks: catalog.tasks.map((task) => claimed.get(task.id) || catalogCard(taskView(task))),
+    mine: mine.filter((row) => !row.paid).map((row) => row.card),
+  };
+}
+
+function filterCreative(rows, keyword) {
+  const query = keyword.trim().toLowerCase();
+  const matches = (card) => [card.title, card.kind, card.requirements, card.platformNames]
+    .some((value) => value?.toLowerCase().includes(query));
+  return { tasks: rows.tasks.filter(matches), mine: rows.mine.filter(matches) };
+}
 
 function distributionCard({ user, today, hasContent, distributionBlocked, dailyLimit = 1, used = 0 }) {
   const mayClaim = user?.status === EnrollmentStatus.EnrollmentApproved && user.consented &&
@@ -44,10 +66,21 @@ Page({
     loading: true,
     error: "",
     creativeOnline: false,
+    creativeTab: false,
     keyword: "",
     matches: true,
     sort: "收益高",
     sorts: ["收益高", "最新", "名额多"],
+  },
+  onLoad(options) {
+    this.setData({ creativeTab: options.tab === "creative" });
+  },
+  switchTab(event) {
+    const creativeTab = event.currentTarget.dataset.tab === "creative";
+    if (this.data.creativeOnline && creativeTab !== this.data.creativeTab) {
+      this.setData({ creativeTab });
+      if (creativeTab) return this.loadCreative();
+    }
   },
   onShow() {
     return this.load();
@@ -65,6 +98,7 @@ Page({
       this.searchText = ["今日营销分发", "图文 视频 素材 抖音 小红书 发布链接", today?.title,
         today?.task_code, today?.body, card.message, card.button].join(" ").toLowerCase();
       this.setData({
+        creativeTab: !!creativeOnline && this.data.creativeTab,
         card,
         gate: today ? null : enrollmentGate(user),
         dailyLimit,
@@ -75,19 +109,48 @@ Page({
         error: "",
         loading: false,
       });
+      if (this.data.creativeTab) await this.loadCreative();
     } catch (error) {
       if (revision === this.loadRevision) this.setData({ error: error.message, loading: false });
+    }
+  },
+  async loadCreative() {
+    const revision = this.loadRevision;
+    if (this.creativeRevision === revision) return;
+    this.creativeRevision = revision;
+    const token = wx.getStorageSync(tokenKey);
+    this.setData({ creativeLoading: true, creativeError: "" });
+    try {
+      const catalog = await request("/creative/catalog");
+      if (revision !== this.loadRevision) return;
+      if (!isCurrentSession(token)) throw new Error("登录状态已变化，请重新加载");
+      this.creativeRows = creativeRows(catalog);
+      this.setData({
+        ...filterCreative(this.creativeRows, this.data.keyword),
+        online: catalog.online,
+        limit: catalog.limit,
+        used: catalog.used,
+        allowMixedClaims: catalog.allow_mixed_claims !== false,
+        creativeBlocked: catalog.allow_mixed_claims === false && !!catalog.claimed_distribution_today,
+      });
+    } catch (error) {
+      if (revision === this.loadRevision) this.setData({ creativeError: error.message });
+    } finally {
+      if (revision === this.loadRevision) this.setData({ creativeLoading: false });
     }
   },
   match(keyword) {
     return (this.searchText || "").includes(keyword.trim().toLowerCase());
   },
   search(event) {
-    const keyword = event.detail.value;
-    this.setData({ keyword, matches: this.match(keyword) });
+    this.filter(event.detail.value);
   },
   clearSearch() {
-    this.setData({ keyword: "", matches: true });
+    this.filter("");
+  },
+  filter(keyword) {
+    const rows = this.creativeRows ? filterCreative(this.creativeRows, keyword) : {};
+    this.setData({ keyword, matches: this.match(keyword), ...rows });
   },
   chooseSort(event) {
     this.setData({ sort: event.currentTarget.dataset.sort });

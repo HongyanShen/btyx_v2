@@ -69,7 +69,7 @@ func main() {
 		for {
 			request := logging.NewRequest(ctx)
 			if err := services.CheckDueLinks(request, services.Day()); err != nil && ctx.Err() == nil {
-				logging.Error(request, err).Msg("结算前游客链接检测失败")
+				logging.Error(request, err).Msg("结算前作品可见性检测失败")
 			}
 
 			select {

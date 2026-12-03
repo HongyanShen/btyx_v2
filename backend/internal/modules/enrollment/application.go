@@ -262,6 +262,12 @@ func (s *Service) canApply(ctx context.Context, client *ent.Client, member *ent.
 		return false, app.Forbidden("账号已暂停")
 	}
 
+	if saved := member.Edges.Verification; saved != nil && saved.VerifiedAt != nil && saved.IdentityCipher != "" {
+		if err := identity.ValidateIdentityAge(s.Decrypt(saved.IdentityCipher), s.Day()); err != nil {
+			return false, err
+		}
+	}
+
 	enrollment := enrollmentstate.Current(member)
 	if enrollment == nil || enrollment.Status == enum.EnrollmentNone {
 		if input.PreviousEnrollmentID == "" {

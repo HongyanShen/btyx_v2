@@ -25,6 +25,7 @@ test("a rejected application prefills its accounts and lets the owner reuse both
   let accountIssues = [];
   let accountCheckUnavailable = false;
   const checks = [];
+  const warnings = [];
   let agreementReads = 0;
   let lateIssues;
   let agreementUnavailable = false;
@@ -34,6 +35,7 @@ test("a rejected application prefills its accounts and lets the owner reuse both
     body: "协议正文",
   };
   global.wx = {
+    showModal: (options) => warnings.push(options),
     getStorageSync: (key) => (key === "btyx-session" ? "test-session" : ""),
     requestSubscribeMessage({ tmplIds, success }) {
       success(Object.fromEntries(tmplIds.map((id) => [id, "reject"])));
@@ -103,10 +105,12 @@ test("a rejected application prefills its accounts and lets the owner reuse both
                   enrollment_id: "previous",
                   status: "rejected",
                   identity_verified: false,
+                  name: "上次报名姓名",
                   reason: "小红书主页打不开",
                   douyin: "douyin-owner",
                   xhs: "https://xhslink.com/a/old-profile",
                   enrollment_document: {
+                    number: "9900**********0017",
                     front_file_id: "previous-front",
                     back_file_id: "previous-back",
                   },
@@ -128,6 +132,7 @@ test("a rejected application prefills its accounts and lets the owner reuse both
     assert.equal(page.data.xhs, "");
     assert.equal(page.data.needsXiaohongshuNumber, true);
     assert.deepEqual(page.data.document, {
+      name: "上次报名姓名",
       front_file_id: "previous-front",
       back_file_id: "previous-back",
     });
@@ -144,11 +149,31 @@ test("a rejected application prefills its accounts and lets the owner reuse both
     page.photoChanged({
       detail: { side: "front", fileID: "replacement-front" },
     });
+    page.identityRecognized({ detail: { name: "测试姓名", identity: "990000202001010011" } });
+    assert.match(warnings[0]?.content || "", /18 周岁/);
     await page.submit();
-    assert.match(page.data.error, /识别身份证人像面/);
+    assert.match(page.data.ageError, /18 周岁/);
+    assert.equal(checks.length, 0);
+    assert.equal(page.data.agreementOpen, false);
+    page.changeName({ detail: { value: "更正姓名" } });
+    page.changeIdentity({ detail: { value: "990000199001010017" } });
+    assert.equal(page.data.ageError, "");
+    page.changePhone({ detail: { value: "13800000000" } });
+    await page.submit();
+    assert.equal(page.pendingEnrollment.name, "更正姓名");
+    assert.equal(page.pendingEnrollment.identity, "990000199001010017");
+    page.dismissAgreement();
+    page.changePhone({ detail: { value: "" } });
+    checks.length = 0;
+    agreementReads = 0;
+    page.photoChanged({ detail: { side: "front", fileID: "corrected-front" } });
+    assert.equal(page.data.ageError, "");
+    await page.submit();
+    assert.match(page.data.error, /真实姓名和完整身份证号/);
     assert.equal(submissions.length, 0);
 
     page.data.document = {
+      name: "上次报名姓名",
       front_file_id: "previous-front",
       back_file_id: "previous-back",
     };

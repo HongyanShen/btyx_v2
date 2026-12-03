@@ -1,6 +1,7 @@
 package business
 
 import (
+	"baituber.cn/yanxuan/v2/internal/integrations/okdata"
 	"baituber.cn/yanxuan/v2/internal/testkit/okdatafixture"
 	"context"
 	"strings"
@@ -35,7 +36,7 @@ func OpenTest(ctx context.Context, path string) (*Service, func(), error) {
 		return nil, nil, e
 	}
 
-	s.SettlementService.GuestCheck = func(context.Context, enum.Platform, string) enum.Visibility { return enum.VisibilityVisible }
+	s.SettlementService.LookupPost = func(context.Context, enum.Platform, string) (okdata.Post, error) { return okdata.Post{ID: "work"}, nil }
 	s.Accounts.Reader = &okdatafixture.Reader{}
 	s.Now = func() time.Time {
 		return time.Date(2026, 11, 16, 10, 0, 0, 0, time.FixedZone("CST", 8*3600))

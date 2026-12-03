@@ -540,10 +540,11 @@ try {
     await expectNoOverflow();
   }
   await visit("分发结算", "营销分发 · 分发结算");
-  await page.getByRole("link", { name: "导出劳务报表" }).first().click();
-  const laborPreview = page.getByRole("dialog", { name: "导出劳务报表" });
-  await laborPreview.getByRole("link", { name: "下载 Excel" }).waitFor();
-  await laborPreview.getByRole("button", { name: "关闭" }).click();
+  await page.locator(".settlement-week").first().waitFor();
+  assert.equal(
+    await page.locator(".settlement-page").getByText("导出劳务报表").count(),
+    0,
+  );
   await visit("财务劳务报表", "每周应付劳务报表");
   const laborFilter = page.getByRole("button", { name: "查询" });
   const field = page.getByRole("searchbox", { name: "项目或任务编号" });
@@ -1294,6 +1295,27 @@ try {
   await member
     .getByRole("button", { name: "指派验收分发员", exact: true })
     .click();
+  const profile = page.getByRole("dialog", { name: "分发员详情" });
+  const taskTypes = profile.getByRole("radiogroup", { name: "任务类型" });
+  assert.ok(
+    await taskTypes.getByRole("radio", { name: /分发任务/ }).isChecked(),
+  );
+  await taskTypes.getByRole("radio", { name: /创作任务/ }).check();
+  assert.ok(await profile.locator(".applicant-creative").isVisible());
+  assert.ok(await profile.locator(".applicant-distribution").isHidden());
+  await taskTypes.getByRole("radio", { name: /分发任务/ }).check();
+  await screenshot("distributor-detail", profile);
+  const profileViewport = page.viewportSize();
+  await page.setViewportSize({ width: 390, height: 740 });
+  await profile.getByText("账号管理", { exact: true }).click();
+  assert.ok(
+    await profile.getByRole("button", { name: "核验并绑定" }).isVisible(),
+  );
+  assert.ok(
+    await profile.evaluate((node) => node.scrollWidth <= node.clientWidth),
+  );
+  await profile.getByText("账号管理", { exact: true }).click();
+  await page.setViewportSize(profileViewport);
   await page
     .getByRole("dialog", { name: "分发员详情" })
     .getByRole("button", { name: "拉黑", exact: true })

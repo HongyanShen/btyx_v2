@@ -1,5 +1,5 @@
 {{define "traffic-appeals"}}
-<p class="settlement-category-note">游客看不到的发布链接暂缓结算。核对平台通知后，平台或版权原因恢复结算，账号自身原因不予结算。</p>
+<p class="settlement-category-note">检测为不可见的作品暂缓结算。核对平台通知后，平台或版权原因恢复结算，账号自身原因不予结算。</p>
 <div class="server-table-scroll"><table class="server-table"><thead><tr><th>分发员</th><th>任务</th><th>异常平台</th><th>检测时间</th><th>申诉</th></tr></thead>
 <tbody>{{range .Rows}}<tr><td>{{.Owner}}</td><td>{{.Title}}<small> · {{.Kind}}任务</small></td><td>{{.PlatformName}}</td><td>{{with .DetectedAt}}{{creativeTime .}}{{else}}—{{end}}</td>
 <td>{{if not .ID}}分发员尚未申诉{{else if eq .Status "pending"}}申诉中 {{if .Overdue}}<strong class="server-alert">已超时</strong>{{else}}还剩 {{.Remaining}} 天{{end}}
@@ -8,7 +8,7 @@
   <header><h3 id="appeal-title-{{.ID}}">处理申诉</h3></header>
   <div class="server-dialog-body">
     <dl><dt>分发员</dt><dd>{{.Owner}}</dd><dt>任务</dt><dd>{{.Title}}（{{.Kind}}任务）</dd>
-      <dt>检测结果</dt><dd>{{if .DetectedAt}}{{.PlatformName}}链接游客看不到 · {{creativeTime .DetectedAt}}{{else}}历史审核申诉{{end}}</dd>
+      <dt>检测结果</dt><dd>{{if .DetectedAt}}{{.PlatformName}}作品不可见 · {{creativeTime .DetectedAt}}{{else}}历史审核申诉{{end}}</dd>
       <dt>申诉理由</dt><dd>{{.Explanation}}</dd><dt>通知截图</dt><dd>{{if and $.CanFiles .Files}}{{template "marketing-gallery-cover" .Files}}{{else}}—{{end}}</dd>
       <dt>提交时间</dt><dd>{{creativeTime .At}}{{if .Overdue}} · 已超时{{else}} · 还剩 {{.Remaining}} 天{{end}}</dd>
     </dl>

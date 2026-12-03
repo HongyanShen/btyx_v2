@@ -21,9 +21,8 @@ Page({
     loading: true,
     signedIn: false,
     error: "",
-    submitError: "",
     uploading: "",
-    submitting: false,
+    submitting: "",
     submittedEarlier: false,
     drafts: {},
     screenshotPreviews: {},
@@ -72,7 +71,6 @@ Page({
         .map((platform) => ({
           ...platform,
           taskId: row.id,
-          title: row.title,
           slot: row.id + "_" + platform.key,
         })),
     );
@@ -94,7 +92,6 @@ Page({
         Object.entries(previews).filter(([id]) => this.screenshotIds.has(id)),
       ),
       pendingCount: pending.length,
-      readyCount: Object.keys(activeDrafts).length,
     });
   },
 
@@ -159,120 +156,64 @@ Page({
   },
 
   async chooseScreenshot(event) {
-    const { slot } = event.currentTarget.dataset;
-    const platform = this.pending.find((item) => item.slot === slot);
-    if (
-      !platform ||
-      this.data.loading ||
-      this.data.submitting ||
-      this.data.uploading
-    )
-      return;
+    const { slot, retry } = event.currentTarget.dataset;
+    const platform = this.pending?.find((item) => item.slot === slot);
+    if (!platform || this.data.loading || this.data.uploading || this.data.submitting) return;
 
-    this.setData({ uploading: slot, submitError: "" });
+    let draft = this.data.drafts[slot];
+    this.setData({ uploading: slot });
     try {
-      const path = await chooseImage();
-      const screenshot = await upload(path);
-      const drafts = {
-        ...this.data.drafts,
-        [slot]: { screenshot, url: platform.url, preview: path },
-      };
-      this.setData({ drafts, readyCount: Object.keys(drafts).length });
-    } catch (error) {
-      if (error.message !== "未选择图片") {
-        wx.showToast({ title: error.message, icon: "none" });
+      if (!retry) {
+        const preview = await chooseImage();
+        const screenshot = await upload(preview);
+        draft = { screenshot, url: platform.url, preview };
+        this.setData({ drafts: { ...this.data.drafts, [slot]: draft } });
       }
-    } finally {
-      this.setData({ uploading: "" });
-    }
-  },
+      if (!draft || draft.url !== platform.url) return;
 
-  async submit() {
-    if (
-      this.data.loading ||
-      this.data.submitting ||
-      this.data.uploading ||
-      !this.pending?.length
-    )
-      return;
-    const drafts = { ...this.data.drafts };
-    const selected = this.pending.filter(({ slot }) => drafts[slot]);
-    if (!selected.length) {
-      this.setData({ submitError: "请先上传要提交的播放量截图" });
-      return;
-    }
-
-    this.setData({ submitting: true, submitError: "" });
-    try {
+      this.setData({ uploading: "", submitting: slot });
       if (wx.requestSubscribeMessage) await subscribe("screenshots");
       const records = await request("/assignments");
-      this.present(records, drafts);
-      const current = new Map(
-        this.pending.map((platform) => [platform.slot, platform]),
-      );
-      const errors = [];
-      const submitted = new Map();
-      const uploadedPreviews = {};
-      for (const platform of selected) {
-        const { slot, label, title, taskId, key, url } = platform;
-        const latest = current.get(slot);
-        if (!latest) continue;
-        if (latest.url !== url) {
-          errors.push(title + " · " + label + "：链接已更新，请重新上传截图");
-          continue;
+      this.present(records);
+      const latest = this.pending.find((item) => item.slot === slot);
+      const task = records.find((row) => row.id === platform.taskId);
+      const submission = task?.submissions.find((row) => row.platform === platform.key);
+      if (!latest || latest.url !== draft.url) {
+        if (submission?.screenshot === draft.screenshot && submission.url === draft.url) {
+          wx.showToast({ title: "播放量截图已提交", icon: "success" });
+        } else {
+          wx.showToast({ title: "任务状态已更新，请查看最新记录", icon: "none" });
         }
+        void this.loadScreenshotPreviews();
+        return;
+      }
 
-        try {
-          const { screenshot, preview } = drafts[slot];
-          await post(
-            "/assignments/" + encodeURIComponent(taskId) + "/submissions",
-            {
-              platform: key,
-              url,
-              screenshot,
-            },
-          );
-          submitted.set(slot, screenshot);
-          uploadedPreviews[screenshot] = { src: preview };
-          delete drafts[slot];
-        } catch (error) {
-          errors.push(title + " · " + label + "：" + error.message);
-        }
-      }
-      let updated = records.map((task) => ({
-        ...task,
-        submissions: task.submissions.map((item) => {
-          const screenshot = submitted.get(task.id + "_" + item.platform);
-          return screenshot
-            ? { ...item, screenshot, settlement_eligible_at: "" }
-            : item;
-        }),
-      }));
-      if (submitted.size) {
-        try {
-          updated = await request("/assignments");
-        } catch {
-          // Keep completed submissions when only the refresh failed.
-        }
-      }
-      this.present(updated, drafts, {
-        ...this.data.screenshotPreviews,
-        ...uploadedPreviews,
+      await post("/assignments/" + encodeURIComponent(platform.taskId) + "/submissions", {
+        platform: platform.key, url: draft.url, screenshot: draft.screenshot,
       });
-      void this.loadScreenshotPreviews();
-      if (submitted.size && !this.data.pendingCount) {
-        this.setData({ submittedEarlier: true });
+      submission.screenshot = draft.screenshot;
+      submission.settlement_eligible_at = "";
+      let updated = records;
+      try {
+        updated = await request("/assignments");
+      } catch {
+        // Keep the confirmed screenshot until the next refresh.
       }
-      if (errors.length) this.setData({ submitError: errors.join("\n") });
-      if (submitted.size)
-        wx.showToast({
-          title: errors.length ? "部分截图已提交" : "播放数据已提交",
-          icon: errors.length ? "none" : "success",
-        });
+      this.present(updated, this.data.drafts, {
+        ...this.data.screenshotPreviews,
+        [draft.screenshot]: { src: draft.preview },
+      });
+      if (!this.data.pendingCount) this.setData({ submittedEarlier: true });
+      wx.showToast({ title: "播放量截图已提交", icon: "success" });
+      void this.loadScreenshotPreviews();
     } catch (error) {
-      this.setData({ submitError: error.message });
+      if (error.message === "未选择图片") return;
+      if (draft && this.data.drafts[slot]?.screenshot === draft.screenshot) {
+        this.setData({ drafts: { ...this.data.drafts, [slot]: { ...draft, error: error.message } } });
+      }
+      wx.showToast({ title: error.message, icon: "none" });
     } finally {
-      this.setData({ submitting: false });
+      this.setData({ uploading: "", submitting: "" });
     }
   },
 

@@ -99,6 +99,10 @@ var unavailable = &app.Error{
 	Message: "平台数据暂时无法核实，请稍后重试",
 }
 var notFound = errors.New("platform object not found")
+var confirmedNotFound = fmt.Errorf("provider confirmed missing object: %w", notFound)
+
+// ErrPostNotFound is returned only when OKData explicitly reports the work is missing.
+var ErrPostNotFound = app.Invalid("未查到该作品，请确认链接有效并公开")
 var temporaryNoteFailure = fmt.Errorf("temporary note lookup failure: %w", unavailable)
 
 func fetch[T any](ctx context.Context, client Client, path, param, value string) (T, error) {
@@ -143,6 +147,9 @@ func fetchWithKey[T any](ctx context.Context, client Client, path, param, value,
 		return empty, unavailable
 	}
 
+	if envelope.Code == "not_found" && (response.StatusCode == http.StatusOK || response.StatusCode == http.StatusNotFound) {
+		return empty, confirmedNotFound
+	}
 	if response.StatusCode == 404 || envelope.Code == "not_found" || envelope.Code == "invalid_params" {
 		return empty, notFound
 	}
@@ -266,6 +273,15 @@ func (client Client) douyinProfileByHandle(ctx context.Context, handle string, c
 }
 
 func (client Client) Post(ctx context.Context, platform enum.Platform, link string) (Post, error) {
+	post, err := client.FindPost(ctx, platform, link)
+	if err == nil && post.Author.ID == "" {
+		return Post{}, unavailable
+	}
+	return post, err
+}
+
+// FindPost verifies the work itself, including when author details are omitted.
+func (client Client) FindPost(ctx context.Context, platform enum.Platform, link string) (Post, error) {
 	switch platform {
 	case enum.PlatformXiaohongshu:
 		return client.note(ctx, link)
@@ -280,6 +296,9 @@ func (client Client) lookupPost(ctx context.Context, path, param, value, key, ex
 	result, err := fetchWithKey[struct {
 		Item Post `json:"item"`
 	}](ctx, client, path, param, value, key)
+	if errors.Is(err, confirmedNotFound) {
+		return Post{}, ErrPostNotFound
+	}
 	if errors.Is(err, notFound) {
 		return Post{}, app.Invalid("未查到该作品，请确认链接有效并公开")
 	}
@@ -288,7 +307,7 @@ func (client Client) lookupPost(ctx context.Context, path, param, value, key, ex
 		return Post{}, err
 	}
 
-	if result.Item.Author.ID == "" || result.Item.ID == "" || (expectedID != "" && result.Item.ID != expectedID) {
+	if result.Item.ID == "" || (expectedID != "" && result.Item.ID != expectedID) {
 		return Post{}, unavailable
 	}
 

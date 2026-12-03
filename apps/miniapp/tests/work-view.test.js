@@ -201,7 +201,7 @@ test("workbench shows the playback entry only after a platform has been reviewed
   }
 });
 
-test("playback page previews uploaded screenshots and reloads them after submission", async () => {
+test("播放量截图上传后按平台自动提交，失败可复用原图重试，返回后可预览", async () => {
   const past = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
   const records = [
     assignment("last", past, {
@@ -294,22 +294,21 @@ test("playback page previews uploaded screenshots and reloads them after submiss
     records[0].status = AssignmentStatus.AssignmentPendingSettlement;
     await page.load();
     assert.deepEqual(page.pending.map(({ key }) => key), ["dy", "xhs"]);
-    await page.submit();
-    assert.match(page.data.submitError, /请先上传/);
     assert.deepEqual(attempts, []);
 
     for (const { slot } of page.pending) {
       imagePath = "wxfile://tmp/" + slot + ".png";
-      await page.chooseScreenshot({ currentTarget: { dataset: { slot } } });
-      assert.equal(page.data.drafts[slot].preview, imagePath);
+      const event = { currentTarget: { dataset: { slot } } };
+      const uploading = page.chooseScreenshot(event);
+      await page.chooseScreenshot(event);
+      await uploading;
+      if (slot === "last_dy") assert.deepEqual(attempts, ["dy"]);
     }
     await page.previewScreenshot({
       currentTarget: { dataset: { src: imagePath } },
     });
     assert.deepEqual(previewed, [imagePath]);
-    await page.submit();
-    assert.match(page.data.submitError, /小红书.*提交冲突/);
-    assert.equal(page.data.readyCount, 1);
+    assert.match(page.data.drafts.last_xhs.error, /提交冲突/);
     assert.equal(page.data.pendingCount, 1);
     assert.equal(page.data.drafts.last_xhs.preview, "wxfile://tmp/last_xhs.png");
     assert.equal(
@@ -317,7 +316,8 @@ test("playback page previews uploaded screenshots and reloads them after submiss
       "wxfile://tmp/last_dy.png",
     );
 
-    await page.submit();
+    imagePath = "";
+    await page.chooseScreenshot({ currentTarget: { dataset: { slot: "last_xhs", retry: true } } });
     assert.equal(page.data.pendingCount, 0);
     assert.deepEqual(attempts, ["dy", "xhs", "xhs"]);
 

@@ -7,17 +7,8 @@ const { platformLabels } = require("../../../services/labels");
 const { taskView, taskBrief, rewardRows, missingTopics } = require("./presentation");
 const { upload } = require("../../../services/files");
 const { publicationLink } = require("../detail/presentation");
-const { catalogCard, creativeWorkStatus } = require("../../../services/creative-catalog");
+const { creativeWorkStatus } = require("../../../services/creative-catalog");
 const platformName = (p) => platformLabels[p];
-function filteredCatalog(catalog, keyword) {
-  const query = keyword.trim().toLowerCase();
-  const matches = (task) => [task.title, task.kind, task.requirements, task.platformNames]
-    .some((field) => field.toLowerCase().includes(query));
-  return {
-    tasks: catalog.tasks.filter(matches),
-    mine: catalog.mine.filter((work) => matches(work.task)),
-  };
-}
 function workView(w) {
   const { paid = false, label } = creativeWorkStatus(w);
   const earnings = (w.earnings || []).map((entry) => ({
@@ -45,34 +36,35 @@ Page({
   data: {
     loading: true,
     error: "",
-    busy: false,
+    busy: "",
     work: null,
     task: null,
     mine: [],
-    tasks: [],
     files: [],
     localMedia: {},
     copy: "",
     urls: {},
     platformRows: [],
     mineOnly: false,
-    catalogPage: false,
     briefPage: false,
     briefSteps: ["领取任务", "交作品给运营审", "审核通过后发布", "交发布链接"],
     copiedTopics: "",
     manualCopy: false,
-    keyword: "",
     steps: [],
   },
   onLoad(query) {
     this.query = query;
     this.focusAction = !!query.work && query.focus === "action";
     const mineOnly = query.mine === "1";
-    const catalogPage = !mineOnly && !query.task && !query.work;
-    this.setData({ mineOnly, catalogPage, briefPage: !!query.task && !query.work });
+    if (!mineOnly && !query.task && !query.work) {
+      wx.redirectTo({ url: "/subpackages/task/market/index?tab=creative" });
+      return;
+    }
+    this.setData({ mineOnly, briefPage: !!query.task && !query.work });
   },
   onShow() {
-    const title = this.data.catalogPage ? "营销分发" : this.data.briefPage ? "创作任务" : "我的创作任务";
+    if (!this.data.mineOnly && !this.query.task && !this.query.work) return;
+    const title = this.data.briefPage ? "创作任务" : "我的创作任务";
     wx.setNavigationBarTitle({ title });
     return this.load();
   },
@@ -92,20 +84,8 @@ Page({
       const t = w?.task || tasks.find((t) => t.id === this.query.task) || null;
       if ((this.query.work || this.query.task) && !t)
         throw new Error("任务已下架或无法访问");
-      let rows = { tasks: [], mine: this.data.mineOnly ? mine : [] };
-      if (this.data.catalogPage) {
-        const worksByTask = new Map(mine.filter((work) => work.status !== "cancelled").map((work) => [work.task.id, work]));
-        this.catalog = {
-          tasks: tasks.map((task) => {
-            const work = worksByTask.get(task.id);
-            return catalogCard(work?.task || task, work);
-          }),
-          mine: mine.filter((work) => !work.paid),
-        };
-        rows = filteredCatalog(this.catalog, this.data.keyword);
-      }
       this.setData({
-        ...rows,
+        mine: this.data.mineOnly ? mine : [],
         work: w,
         task: t,
         brief: this.data.briefPage && t ? taskBrief(t) : null,
@@ -174,16 +154,6 @@ Page({
   openWork() {
     this.openRelated("work", this.data.work.id);
   },
-  search(e) {
-    this.filter(e.detail.value);
-  },
-  clearSearch() {
-    this.filter("");
-  },
-  filter(keyword) {
-    const rows = this.catalog ? filteredCatalog(this.catalog, keyword) : {};
-    this.setData({ keyword, ...rows });
-  },
   select(e) {
     const { task, work } = e.currentTarget.dataset;
     wx.navigateTo({
@@ -192,16 +162,16 @@ Page({
         (work ? "work=" + work : "task=" + task),
     });
   },
-  async act(fn) {
+  async act(fn, action = "saving") {
     if (this.data.busy) return;
-    this.setData({ busy: true, actionError: "" });
+    this.setData({ busy: action, actionError: "" });
     try {
       await fn();
       await this.load();
     } catch (e) {
       this.setData({ actionError: e.message });
     } finally {
-      this.setData({ busy: false });
+      this.setData({ busy: "" });
     }
   },
   claim() {
@@ -227,7 +197,7 @@ Page({
   },
   async selectFiles() {
     if (this.data.busy) return;
-    this.setData({ busy: true, actionError: "" });
+    this.setData({ busy: "uploading", actionError: "" });
     try {
       const selected = await new Promise((resolve, reject) =>
         wx.chooseMedia({
@@ -250,7 +220,7 @@ Page({
     } catch (e) {
       this.setData({ actionError: e.message });
     } finally {
-      this.setData({ busy: false });
+      this.setData({ busy: "" });
     }
   },
   submit() {
@@ -283,17 +253,8 @@ Page({
       });
       if (wx.requestSubscribeMessage) await subscribe("creative");
       await post("/creative/works/" + this.data.work.id + "/links", { links });
-    });
-  },
-  distribution() {
-    const pages = getCurrentPages();
-    if (
-      [
-        "subpackages/task/today/index",
-        "subpackages/task/market/index",
-      ].includes(pages[pages.length - 2]?.route)
-    )
-      wx.navigateBack();
-    else wx.redirectTo({ url: "/subpackages/task/market/index" });
+      wx.showToast({ title: "链接已提交", icon: "success" });
+      this.focusAction = true;
+    }, "links");
   },
 });

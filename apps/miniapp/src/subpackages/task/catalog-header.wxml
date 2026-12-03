@@ -10,9 +10,7 @@
     <text>抖音 + 小红书</text>
   </view>
   <view wx:if="{{showTabs}}" class="catalog-tabs">
-    <view wx:if="{{creativeTab}}" class="catalog-tab" aria-role="button" bindtap="distribution">分发任务</view>
-    <view wx:else class="catalog-tab catalog-tab-active">分发任务</view>
-    <view wx:if="{{creativeTab}}" class="catalog-tab catalog-tab-active">创作任务</view>
-    <navigator wx:else class="catalog-tab creative-tab-link" url="/subpackages/task/creative/index">创作任务</navigator>
+    <view class="catalog-tab {{!creativeTab ? 'catalog-tab-active' : ''}}" aria-role="button" data-tab="distribution" bindtap="switchTab">分发任务</view>
+    <view class="catalog-tab {{creativeTab ? 'catalog-tab-active' : ''}}" aria-role="button" data-tab="creative" bindtap="switchTab">创作任务</view>
   </view>
 </template>

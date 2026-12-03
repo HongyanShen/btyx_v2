@@ -113,6 +113,29 @@ try {
   await page.screenshot({
     path: path.join(evidence, "1126-manual-review-result.png"),
   });
+  await page.goto(base + "/settlements?month=2026-11&category=creative");
+  await page
+    .locator('.settlement-detail-trigger[href*="through=2026-11-30"]')
+    .click();
+  const earning = page.locator(".settlement-detail-table tbody tr").filter({
+    hasText: "双平台创作 · 点赞核实验收",
+  });
+  await earning.first().waitFor();
+  assert.equal(await earning.count(), 1);
+  assert.match(await earning.innerText(), /266\.00/);
+  for (const [platform, url] of [
+    ["抖音", "https://v.douyin.com/creativeQC/"],
+    ["小红书", "https://xhslink.cn/a/creativeQC"],
+  ]) {
+    await earning.getByText(platform, { exact: true }).waitFor();
+    const link = earning.getByRole("link", { name: url, exact: true });
+    assert.equal(await link.getAttribute("href"), url);
+    assert.equal(await link.getAttribute("target"), "_blank");
+    const copy = earning.getByRole("button", {
+      name: "复制" + platform + "链接",
+    });
+    assert.equal(await copy.getAttribute("data-copy-text"), url);
+  }
   assert.deepEqual(nativeDialogs, []);
 } finally {
   await browser.close();

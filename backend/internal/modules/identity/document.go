@@ -80,7 +80,7 @@ func PrepareDocument(ctx context.Context, client *ent.Client, runtime *app.Runti
 	}
 
 	number := strings.ToUpper(strings.TrimSpace(input.Identity))
-	if err := validateIdentityAge(number, runtime.Day()); err != nil {
+	if err := ValidateIdentityAge(number, runtime.Day()); err != nil {
 		return Document{}, err
 	}
 
@@ -127,7 +127,7 @@ func (document Document) Check(ctx context.Context, runtime *app.Runtime, verifi
 		return app.Invalid("实名资料不完整，请重新提交")
 	}
 
-	if err := validateIdentityAge(number, runtime.Day()); err != nil {
+	if err := ValidateIdentityAge(number, runtime.Day()); err != nil {
 		return err
 	}
 
@@ -175,7 +175,7 @@ func SaveDocument(ctx context.Context, tx *ent.Tx, userID string, document Docum
 		Exec(ctx)
 }
 
-func validateIdentityAge(number, today string) error {
+func ValidateIdentityAge(number, today string) error {
 	formatError := app.Invalid("请输入有效的 18 位身份证号")
 	if !identityNumberPattern.MatchString(number) {
 		return formatError

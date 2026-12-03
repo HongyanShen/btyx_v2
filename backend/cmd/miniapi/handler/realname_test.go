@@ -495,6 +495,26 @@ func TestRealNameAndEnrollmentAreIndependent(t *testing.T) {
 	}
 
 	otherPlatforms := `"phone":"13600002222","douyin":"other-dy","xhs":"other_xhs"` + agreementField
+	// Previously verified members submit their saved document without uploading it again.
+	setSavedNumber := func(number string) {
+		t.Helper()
+		cipher, err := services.Encrypt(number)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		err = services.Client.UserVerification.Update().
+			Where(userverification.UserIDEQ(other.UserID)).
+			SetIdentityCipher(cipher).
+			Exec(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	setSavedNumber("990000202001010011")
+	post("/enrollment", other.Token, "{"+otherPlatforms+"}", http.StatusBadRequest)
+	setSavedNumber(expectedNumber)
 	post("/enrollment", other.Token, "{"+platforms+"}", http.StatusConflict)
 	post("/enrollment", other.Token, "{"+otherPlatforms+"}", http.StatusOK)
 	if err := services.ReviewEnrollment(ctx, "staff", other.UserID, false, "账号资料需更新", nil, nil); err != nil {

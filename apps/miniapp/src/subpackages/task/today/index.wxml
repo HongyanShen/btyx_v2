@@ -2,7 +2,7 @@
   <view wx:if="{{error}}" class="offer-feedback" aria-role="alert">{{error}}</view>
   <view wx:elif="{{!loading && blocked && !today}}" class="offer-feedback">你的账号已暂停领取营销任务。已发布的任务可在工作台查看。</view>
 
-  <view wx:if="{{creativeOnline}}" class="creative-tabs"><text class="active">分发任务</text><navigator url="/subpackages/task/creative/index">创作任务</navigator></view>
+  <navigator wx:if="{{creativeOnline}}" class="creative-catalog-link" url="/subpackages/task/market/index?tab=creative">查看创作任务 ›</navigator>
   <view class="offer-summary">
     <include src="../distribution-summary.wxml" />
   </view>

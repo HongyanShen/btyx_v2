@@ -2,6 +2,7 @@ package main
 
 import (
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
+	"baituber.cn/yanxuan/v2/internal/integrations/okdata"
 	"baituber.cn/yanxuan/v2/internal/modules/submission"
 	"baituber.cn/yanxuan/v2/internal/testkit"
 	"context"
@@ -51,7 +52,9 @@ func TestSettlementExceptionBrowser(t *testing.T) {
 
 	now := s.Now().AddDate(0, 0, 14)
 	s.Now = func() time.Time { return now }
-	s.GuestCheck = func(context.Context, enum.Platform, string) enum.Visibility { return enum.VisibilityUnavailable }
+	s.LookupPost = func(context.Context, enum.Platform, string) (okdata.Post, error) {
+		return okdata.Post{}, okdata.ErrPostNotFound
+	}
 	must(s.CheckDueLinks(ctx, s.Day()))
 	records, err := s.Client.Submission.Query().All(ctx)
 	must(err)

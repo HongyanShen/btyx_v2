@@ -1,6 +1,6 @@
 const {
   identityAgeError,
-  identityPhotoEvents,
+  identityFormEvents,
 } = require("../../../services/identity");
 const { profilePhotoURL } = require("../../../services/profile");
 const { request, post, tokenKey } = require("../../../services/request");
@@ -141,7 +141,7 @@ Page({
   },
 
   openLogin,
-  ...identityPhotoEvents,
+  ...identityFormEvents,
 
   async refreshSavedPhotos() {
     const { user } = this.data;
@@ -189,19 +189,6 @@ Page({
         },
       });
     }
-  },
-
-  changeName(event) {
-    this.setData({ "document.name": event.detail.value, error: "" });
-  },
-
-  changeIdentity(event) {
-    const identity = event.detail.value.toUpperCase();
-    this.setData({
-      "document.identity": identity,
-      ageError: identity.length === 18 ? identityAgeError(identity) : "",
-      error: "",
-    });
   },
 
   canEditContacts() {
@@ -274,6 +261,7 @@ Page({
       !user ||
       user.blocked ||
       verificationResult ||
+      this.data.ageError ||
       (user.identity_verified && !editingIdentity) ||
       submitting ||
       uploading ||

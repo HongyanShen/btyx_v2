@@ -64,7 +64,7 @@ test("素材采用真实 MIME 类型和文件名，保持图片顺序，签发�
   );
   assert.equal(result.images[0].imageURL, "https://example.com/first");
   assert.equal(result.images[1].imageURL, "");
-  assert.equal(result.videos[0].title, "成片");
+  assert.deepEqual(result.videos[0], { id: "video", name: "成片.MP4" });
   assert.equal(result.attachments[0].id, "unavailable");
 });
 

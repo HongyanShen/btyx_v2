@@ -2,6 +2,7 @@ package settlement
 
 import (
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
+	"baituber.cn/yanxuan/v2/internal/integrations/okdata"
 	"baituber.cn/yanxuan/v2/internal/platform/app"
 	"context"
 )
@@ -9,5 +10,5 @@ import (
 // Service owns the settlement use cases. The runtime supplies shared infrastructure.
 type Service struct {
 	*app.Runtime
-	GuestCheck func(context.Context, enum.Platform, string) enum.Visibility
+	LookupPost func(context.Context, enum.Platform, string) (okdata.Post, error)
 }
