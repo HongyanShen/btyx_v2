@@ -48,6 +48,7 @@ func (Assignment) Fields() []ent.Field {
 			Default(""),
 
 		field.String("business_date"),
+		field.String("cancel_date").Optional(),
 
 		field.String("due_date"),
 

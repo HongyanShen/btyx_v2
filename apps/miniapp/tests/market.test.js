@@ -59,9 +59,9 @@ test("营销分发列表按当前进度继续任务，仍有名额和内容时�
   today.status = "pending_settlement";
   today.submissions = [{ platform: "dy", status: "approved", url: "link" }];
   await page.onShow();
-  assert.equal(page.data.card.button, "去交数据");
+  assert.equal(page.data.card.button, "查看");
   page.followCard();
-  assert.equal(destination, "/subpackages/task/detail/index?id=assigned&section=screenshots");
+  assert.equal(destination, "/subpackages/task/detail/index?id=assigned");
 
   page.search({ detail: { value: "不存在的关键词" } });
   assert.equal(page.data.matches, false);
@@ -76,6 +76,33 @@ test("营销分发列表按当前进度继续任务，仍有名额和内容时�
   await page.switchTab({ currentTarget: { dataset: { tab: "creative" } } });
   availability.creative_online = false;
   await page.onShow();
+  responses["/me"] = { status: "pending", verified: true };
+  availability.groups = [{ id: "masked", title: "夏***日", excerpt: "大***好", redacted: true, price_fen: "880", platforms: ["xhs"], remaining: 1 }];
+  await page.onShow();
+  assert.deepEqual(page.data.previewGroups, [{
+    id: "masked", title: "夏***日", price: "8.80", platformNames: "小红书", remaining: 1, deadline: "", kind: "", url: "/subpackages/task/today/index?group=masked",
+  }]);
+  assert.equal(page.data.hasPreviews, true);
+  assert.equal(page.data.gate.button, "查看进度");
+  responses["/me"] = { status: "none" };
+  await page.onShow();
+  assert.equal(page.data.gate, null, "未报名的分发列表不应再显示招募卡片");
+  assert.equal(page.data.previewMode, true);
+  assert.equal(page.data.hasPreviews, true);
+  availability.groups = [];
+  await page.onShow();
+  assert.equal(page.data.previewMode, true);
+  assert.equal(page.data.hasPreviews, false);
+  assert.equal(page.data.gate, null);
   assert.equal(page.data.creativeOnline, false);
   assert.equal(page.data.creativeTab, false);
+
+  availability.creative_online = true;
+  responses["/creative/catalog"].tasks = [{ id: "creative", title: "创作任务", redacted: true, platforms: [], creation_fen: "2000" }];
+  await page.onShow();
+  await page.switchTab({ currentTarget: { dataset: { tab: "creative" } } });
+  assert.equal(page.data.tasks[0].baseAmount, "20.00");
+  assert.equal(page.data.showCreativeEmpty, false);
+  page.search({ detail: { value: "无匹配" } });
+  assert.equal(page.data.showCreativeEmpty, true);
 });

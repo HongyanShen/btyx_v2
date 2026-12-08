@@ -92,11 +92,11 @@ button.brief-link {
 }
 .brief-total { max-width: 42%; color: #9d97b8; font-size: 22rpx; }
 .brief-total text { color: #3b3568; font-size: 36rpx; }
-button.brief-claim, .work-primary {
+.brief-claim, .work-primary {
   margin: 0; padding: 0 18rpx; border-radius: 48rpx; text-align: center; line-height: 88rpx;
   color: #fff; background: linear-gradient(135deg,#8b82be,#7b72aa); font-size: 30rpx; font-weight: 700;
 }
-button.brief-claim { flex: 1; min-width: 0; }
+.brief-claim { flex: 1; min-width: 0; }
 button.brief-claim[disabled], button.work-primary[disabled] { background: #e2dff0; color: #6b6494; }
 .brief-error { padding: 14rpx 20rpx; margin-bottom: 14rpx; border-radius: 14rpx; color: #a13943; background: #fff0f0; font-size: 26rpx; }
 .work-title { font-size: 30rpx; font-weight: 700; overflow-wrap: anywhere; }

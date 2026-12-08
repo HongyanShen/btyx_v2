@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/rsa"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -16,6 +17,31 @@ import (
 	"github.com/wechatpay-apiv3/wechatpay-go/core/auth/verifiers"
 	"github.com/wechatpay-apiv3/wechatpay-go/core/notify"
 )
+
+func TestOnlyExplicitSubmitRejectionMeansInsufficientFunds(t *testing.T) {
+	for _, tc := range []struct {
+		err          error
+		insufficient bool
+	}{
+		{&core.APIError{
+			StatusCode: 403,
+			Code:       "NOT_ENOUGH",
+		}, true},
+		{&core.APIError{
+			StatusCode: 403,
+			Code:       "NO_AUTH",
+		}, false},
+		{&core.APIError{
+			StatusCode: 500,
+			Code:       "NOT_ENOUGH",
+		}, false},
+		{errors.New("NOT_ENOUGH"), false},
+	} {
+		if errors.Is(submitError(tc.err), transfer.ErrInsufficientFunds) != tc.insufficient {
+			t.Fatalf("unexpected classification for %v", tc.err)
+		}
+	}
+}
 
 func TestTransferSubmitErrorLogsSafeProviderDiagnostics(t *testing.T) {
 	var buffer bytes.Buffer

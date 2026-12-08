@@ -631,6 +631,22 @@ test("消息通知按审核、任务和结算筛选，其他通知仍在全部�
   }
 });
 
+test("已读任务消息先打开详情，点查看任务才进入执行页", async () => {
+  const fake = mockWx();
+  fake.storage.set(tokenKey, "active");
+  const messages = page("../src/subpackages/member/notifications/index");
+  const finished = messages.load();
+  await flushRequests();
+  const url = "/subpackages/task/creative/index?work=work1";
+  ok(fake.requests[0], [{id:"n", title:"任务内容已更新", read:true, task_path:url, created_at:"2026-12-02T01:00:00Z"}]);
+  await finished;
+  await messages.read({currentTarget:{dataset:{id:"n"}}});
+  assert.equal(messages.data.detail.id, "n");
+  assert.equal(fake.navigations.length, 0);
+  messages.viewTask();
+  assert.equal(fake.navigations.at(-1), url);
+});
+
 test("实名表单先上传身份证照片，再显示姓名和证件号", () => {
   const markup = readFileSync(
     join(__dirname, "../src/subpackages/member/identity/index.wxml"),

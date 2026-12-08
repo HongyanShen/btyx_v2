@@ -51,8 +51,6 @@ type enrollmentTagView struct {
 }
 
 type enrollmentView struct {
-	DouyinAccounts []string
-	XHSAccounts    []string
 	distributorView
 	StatusText        string
 	Date              string
@@ -63,7 +61,14 @@ type enrollmentView struct {
 	TagsOnly          bool
 }
 
+type accountTagView struct {
+	ID      string
+	Name    string
+	Choices []contentTagChoice
+}
+
 type enrollmentDialog struct {
+	AccountTags     []accountTagView
 	Profile         *applicantProfile
 	PreviousReason  string
 	Row             enrollmentView
@@ -85,8 +90,7 @@ type enrollmentDialog struct {
 	TagOnly         bool
 	Reason          string
 	Revision        string
-	RecentPost      string
-	NewAccount      string
+	Gender          string
 	Ages            []contentTagChoice
 	TagChoices      []contentTagChoice
 	Tag             enrollmentTagView
@@ -200,8 +204,16 @@ func (admin *admin) loadEnrollments(ctx *gin.Context) (*enrollmentsPage, error) 
 		})
 	}
 
+	registered, err := admin.distributionAccountsByUser(request, users)
+	if err != nil {
+		return nil, err
+	}
+
+	includeAdded := canReview || canCall(account, "GET /users/:id/accounts")
 	for _, user := range users {
-		page.Rows = append(page.Rows, enrollmentRow(user, names, photos[user.EnrollmentID], canReview))
+		row := enrollmentRow(user, photos[user.EnrollmentID], canReview)
+		row.setAccountGroups(registered[user.ID], names, includeAdded)
+		page.Rows = append(page.Rows, row)
 		used = append(used, user.Tags...)
 	}
 
@@ -232,11 +244,9 @@ func enrollmentPager(current, count int, status, tag string) pagination {
 	return pager
 }
 
-func enrollmentRow(user identity.UserDTO, names map[string]string, photos *identity.EnrollmentPhotoPreviewDTO, canReview bool) enrollmentView {
+func enrollmentRow(user identity.UserDTO, photos *identity.EnrollmentPhotoPreviewDTO, canReview bool) enrollmentView {
 	row := enrollmentView{
-		DouyinAccounts:  user.PlatformAccounts[enum.PlatformDouyin],
-		XHSAccounts:     user.PlatformAccounts[enum.PlatformXiaohongshu],
-		distributorView: distributorRow(user, names),
+		distributorView: distributorRow(user),
 		StatusText:      enrollmentStatusText[user.Status],
 		Date:            "—",
 	}
@@ -248,6 +258,17 @@ func enrollmentRow(user identity.UserDTO, names map[string]string, photos *ident
 	if photos != nil {
 		row.Photos = identityPhotos(photos.FrontURL, photos.BackURL)
 		row.PhotosUnavailable = photos.Unavailable
+	}
+
+	if user.EnrollmentGender != nil {
+		label := "男"
+		if *user.EnrollmentGender == enum.GenderFemale {
+			label = "女"
+		}
+
+		row.ReviewInfo = append(row.ReviewInfo, label)
+	} else {
+		row.ReviewInfo = append(row.ReviewInfo, "性别：—")
 	}
 
 	if user.EnrollmentRecentPost != nil {
@@ -433,6 +454,7 @@ func (admin *admin) openEnrollmentDialog(ctx *gin.Context, page *enrollmentsPage
 			dialog.PreviousReason = label(previous.Reason, "—")
 			dialog.Row.EnrollmentRecentPost = previous.RecentPost
 			dialog.Row.EnrollmentNewAccount = previous.NewAccount
+			dialog.Row.EnrollmentGender = previous.Gender
 			dialog.Row.EnrollmentAgeGroup = previous.AgeGroup
 			if len(dialog.Row.Tags) == 0 {
 				for _, tag := range tags {
@@ -446,6 +468,20 @@ func (admin *admin) openEnrollmentDialog(ctx *gin.Context, page *enrollmentsPage
 	}
 
 	configureEnrollmentReview(dialog, page, tags)
+	for _, group := range dialog.Row.AccountGroups {
+		for _, item := range group.Rows {
+			if item.ID == "" {
+				continue
+			}
+
+			dialog.AccountTags = append(dialog.AccountTags, accountTagView{
+				ID:      item.ID,
+				Name:    platformNames[group.Platform] + " · " + item.Link.Text,
+				Choices: enrollmentTagChoices(tags, item.TagKeys, item.TagKeys),
+			})
+		}
+	}
+
 	dialog.Action = "/users/" + id + "/review?" + dialog.BackQuery
 	return dialog, nil
 }
@@ -468,17 +504,13 @@ func configureEnrollmentReview(dialog *enrollmentDialog, page *enrollmentsPage, 
 		dialog.Title = "改 " + row.DisplayName + " 的画像 / 标签"
 	}
 
-	if row.EnrollmentRecentPost != nil {
-		dialog.RecentPost = strconv.FormatBool(*row.EnrollmentRecentPost)
-	}
-
-	if row.EnrollmentNewAccount != nil {
-		dialog.NewAccount = strconv.FormatBool(*row.EnrollmentNewAccount)
+	if row.EnrollmentGender != nil {
+		dialog.Gender = string(*row.EnrollmentGender)
 	}
 
 	for _, age := range enrollmentAges {
 		age.Selected = row.EnrollmentAgeGroup != nil && age.Key == string(*row.EnrollmentAgeGroup)
-		if age.Key != string(enum.EnrollmentAgeUnknown) || age.Selected {
+		if age.Key != string(enum.EnrollmentAgeUnknown) {
 			dialog.Ages = append(dialog.Ages, age)
 		}
 	}
@@ -513,12 +545,24 @@ func (admin *admin) saveEnrollment(ctx *gin.Context) {
 		Reason:       strings.TrimSpace(ctx.PostForm("reason")),
 		UpdatedAt:    &revision,
 		Tags:         append([]string{}, ctx.PostFormArray("tags")...),
-		RecentPost:   formBool(ctx.PostForm("recent_post")),
-		NewAccount:   formBool(ctx.PostForm("new_account")),
+		Gender:       enum.EnrollmentGender(ctx.PostForm("gender")),
 		AgeGroup:     enum.EnrollmentAge(ctx.PostForm("age_group")),
 		PortraitOnly: ctx.PostForm("portrait") == "1",
 		TagsOnly:     ctx.PostForm("tags_only") == "1",
 	}
+	for _, id := range ctx.PostFormArray("tag_account") {
+		for _, key := range ctx.PostFormArray("tags_" + id) {
+			if !slices.Contains(input.Tags, key) {
+				input.Tags = append(input.Tags, key)
+			}
+		}
+
+		input.AccountTags = append(input.AccountTags, enrollment.AccountTagInput{
+			ID:   id,
+			Tags: ctx.PostFormArray("tags_" + id),
+		})
+	}
+
 	if input.PortraitOnly && ctx.PostForm("portrait_changed") == "" {
 		input.TagsOnly = true
 	}
@@ -528,7 +572,7 @@ func (admin *admin) saveEnrollment(ctx *gin.Context) {
 		input.PortraitOnly = false
 	}
 
-	if input.Approved && !input.TagsOnly && (input.RecentPost == nil || input.NewAccount == nil || input.AgeGroup == "") {
+	if input.Approved && !input.TagsOnly && (!input.Gender.Valid() || input.AgeGroup == "") {
 		err = app.Invalid("请填写完整的人工复核")
 	} else if !input.Approved && !input.TagsOnly && input.Reason == "" {
 		err = app.Invalid("请填写驳回原因，分发员将收到此原因")
@@ -564,14 +608,20 @@ func (admin *admin) saveEnrollment(ctx *gin.Context) {
 	dialog.PortraitChanged = ctx.PostForm("portrait_changed") == "1"
 	dialog.Revision = ctx.PostForm("revision")
 	dialog.Reason = input.Reason
-	dialog.RecentPost = ctx.PostForm("recent_post")
-	dialog.NewAccount = ctx.PostForm("new_account")
+	dialog.Gender = ctx.PostForm("gender")
 	for index := range dialog.Ages {
 		dialog.Ages[index].Selected = dialog.Ages[index].Key == string(input.AgeGroup)
 	}
 
 	for index := range dialog.TagChoices {
 		dialog.TagChoices[index].Selected = slices.Contains(input.Tags, dialog.TagChoices[index].Key)
+	}
+
+	for i := range dialog.AccountTags {
+		for j := range dialog.AccountTags[i].Choices {
+			choice := &dialog.AccountTags[i].Choices[j]
+			choice.Selected = slices.Contains(ctx.PostFormArray("tags_"+dialog.AccountTags[i].ID), choice.Key)
+		}
 	}
 
 	admin.finishEnrollment(ctx, "", dialog, err)

@@ -4,6 +4,7 @@ import (
 	"baituber.cn/yanxuan/v2/ent/creativelink"
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
 	"baituber.cn/yanxuan/v2/internal/integrations/okdata"
+	"baituber.cn/yanxuan/v2/internal/modules/accounts"
 	"baituber.cn/yanxuan/v2/internal/modules/creative"
 	"baituber.cn/yanxuan/v2/internal/modules/settlement"
 	"baituber.cn/yanxuan/v2/internal/modules/submission"
@@ -30,6 +31,9 @@ func TestCreativeOperatorRewardAndCredit(t *testing.T) {
 	must(err)
 	uid := login.UserID
 	must(s.PrepareTestUser(ctx, uid))
+	nameCipher, err := s.Encrypt("测试实名")
+	must(err)
+	must(s.Client.UserVerification.Create().SetUserID(uid).SetNameCipher(nameCipher).SetVerifiedAt(now).Exec(ctx))
 	newFile := func() string {
 		t.Helper()
 		row, err := s.Client.FileObject.Create().
@@ -68,11 +72,11 @@ func TestCreativeOperatorRewardAndCredit(t *testing.T) {
 		t.Helper()
 		list, err := s.Creative.Participants(ctx, id)
 		must(err)
-		if len(list.Rows) != 1 || list.Rows[0].Step != step || list.Rows[0].Status != status || len(list.Rows[0].Accounts) != accountCount {
+		if len(list.Rows) != 1 || list.Rows[0].RealName != "测试实名" || list.Rows[0].Step != step || list.Rows[0].Status != status || len(list.Rows[0].Accounts) != accountCount {
 			t.Fatalf("领取明细与履约进度不一致，预期 %s / %s / %d 个账号，实际 %+v", step, status, accountCount, list.Rows)
 		}
 	}
-	checkParticipant("领取", "已领取", 0)
+	checkParticipant("领取", "已领取", 2)
 	other, err := s.DemoLogin(ctx, "creative-second-claimant")
 	must(err)
 	must(s.PrepareTestUser(ctx, other.UserID))
@@ -148,6 +152,20 @@ func TestCreativeOperatorRewardAndCredit(t *testing.T) {
 	must(s.Creative.Submit(ctx, uid, work, draft))
 	must(s.Creative.Review(ctx, "operator", work, creative.ReviewInput{Revision: 3,
 		Approve: true}))
+	must(s.Creative.Remind(ctx, "operator", work))
+	notices, err := s.Notifications(ctx, uid)
+	must(err)
+	found := false
+	for _, notice := range notices {
+		if notice.Title == "创作任务催办" && notice.TaskPath == "/subpackages/task/creative/index?work="+work {
+			found = true
+		}
+	}
+
+	if !found {
+		t.Fatalf("催办通知应打开本次创作任务：%+v", notices)
+	}
+
 	beforeLinks, err := s.Wallet(ctx, uid)
 	must(err)
 	if beforeLinks.PendingFen != "0" || beforeLinks.AvailableFen != "0" {
@@ -169,9 +187,25 @@ func TestCreativeOperatorRewardAndCredit(t *testing.T) {
 		t.Fatal("缺一个平台仍允许申诉作品结算")
 	}
 
+	settings, err := s.DistributionSettings(ctx)
+	must(err)
+	settings.Schedule.SettlementFrequency = enum.SettlementDaily
+	settings.Schedule.SettlementClock = "17:55"
+	_, err = s.UpdateDistributionSettings(ctx, "operator", settings)
+	must(err)
 	must(s.Creative.Links(ctx, uid, work, links))
+	earning, err := s.Client.CreativeEarning.Query().Only(ctx)
+	must(err)
+	if !earning.EligibleAt.Equal(time.Date(2026, 11, 2, 9, 55, 0, 0, time.UTC)) {
+		t.Fatalf("创作费未按日结开放：%v", earning.EligibleAt)
+	}
+
 	must(s.Creative.Links(ctx, uid, work, links))
 	checkParticipant("交链接", "已交链接", 2)
+	if err := s.Creative.Remind(ctx, "operator", work); err == nil {
+		t.Fatal("已交链接应拒绝催办")
+	}
+
 	first := 6800
 	second := 1200
 	award := creative.AwardInput{Links: []creative.PlatformLikes{{
@@ -185,6 +219,16 @@ func TestCreativeOperatorRewardAndCredit(t *testing.T) {
 		t.Fatal("未到兑奖时间就核定了奖励")
 	}
 
+	must(s.Creative.SaveLikes(ctx, "operator", work, award.Links[0]))
+	must(s.Creative.SaveLikes(ctx, "operator", work, award.Links[0]))
+	row, err := s.Client.CreativeLink.Query().
+		Where(creativelink.WorkIDEQ(work), creativelink.PlatformEQ(enum.PlatformDouyin)).
+		Only(ctx)
+	must(err)
+	if row.Likes == nil || *row.Likes != first {
+		t.Fatal("核定前保存的抖音点赞数错误")
+	}
+
 	now = now.Add(25 * time.Hour)
 	checkParticipant("兑奖", "待兑奖", 2)
 	if s.Creative.Award(ctx, "operator", work, creative.AwardInput{Links: award.Links[:1]}) == nil {
@@ -193,8 +237,20 @@ func TestCreativeOperatorRewardAndCredit(t *testing.T) {
 
 	must(s.Creative.Award(ctx, "operator", work, award))
 	must(s.Creative.Award(ctx, "operator", work, award))
+	earnings, err := s.Client.CreativeEarning.Query().All(ctx)
+	must(err)
+	for _, reward := range earnings {
+		if reward.LikesReward && !reward.EligibleAt.Equal(time.Date(2026, 11, 3, 9, 55, 0, 0, time.UTC)) {
+			t.Fatalf("点赞奖励未按核定日归期：%v", reward.EligibleAt)
+		}
+	}
+
 	checkParticipant("结算", "待结算", 2)
 	first++
+	if s.Creative.SaveLikes(ctx, "operator", work, award.Links[0]) == nil {
+		t.Fatal("保存操作覆盖了已核定的点赞数")
+	}
+
 	if s.Creative.Award(ctx, "operator", work, award) == nil {
 		t.Fatal("已核定的点赞数被覆盖")
 	}
@@ -264,5 +320,151 @@ func TestCreativeOperatorRewardAndCredit(t *testing.T) {
 	checkParticipant("结算", "已结算", 2)
 	if balance.AvailableFen != "30600" || balance.PendingFen != "0" {
 		t.Fatalf("入账后资金错误 %+v", balance)
+	}
+}
+
+func TestCreativeQuotaFollowsSelectedAccount(t *testing.T) {
+	s := testService(t)
+	ctx := t.Context()
+	login, err := s.DemoLogin(ctx, "creative-accounts")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	uid := login.UserID
+	if err := s.PrepareTestUser(ctx, uid); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := s.Accounts.Bind(ctx, "operator", uid, accounts.BindInput{
+		Platform: enum.PlatformDouyin,
+		Value:    "other123",
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	catalog, err := s.Creative.Catalog(ctx, uid)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var ids []string
+	for _, option := range catalog.AccountOptions {
+		if option.Platform == enum.PlatformDouyin {
+			ids = append(ids, option.ID)
+		}
+	}
+
+	if len(ids) != 2 {
+		t.Fatalf("可选择的抖音账号数量 %d", len(ids))
+	}
+
+	makeTask := func() string {
+		t.Helper()
+		id, err := s.Creative.Create(ctx, "operator", creative.TaskInput{
+			Title:        "按号领取",
+			Requirements: "提交作品",
+			CreationFen:  "100",
+			MediaType:    enum.FilePNG,
+			Platforms:    []enum.Platform{enum.PlatformDouyin},
+			StartsAt:     s.Now().Add(-time.Hour),
+			EndsAt:       s.Now().Add(time.Hour),
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		return id
+	}
+	first, second := makeTask(), makeTask()
+	claim := func(id, binding, key string) (string, error) {
+		return s.Creative.ClaimAccounts(ctx, uid, id, key, map[enum.Platform]string{enum.PlatformDouyin: binding})
+	}
+	work, err := claim(first, ids[0], "first-account")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := claim(first, ids[1], "first-account"); err == nil {
+		t.Fatal("同一幂等键不能更换账号")
+	}
+
+	if _, err := claim(second, ids[0], "second-account"); err == nil {
+		t.Fatal("同一账号不能超过每日创作名额")
+	}
+
+	if _, err := claim(second, ids[1], "second-account"); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := s.Creative.Cancel(ctx, uid, work); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := claim(makeTask(), ids[0], "cancelled-account"); err != nil {
+		t.Fatalf("放弃后应允许该账号领取其他创作任务：%v", err)
+	}
+
+	catalog, err = s.Creative.Catalog(ctx, uid)
+	if err != nil || catalog.Used != 2 {
+		t.Fatalf("创作名额应包含放弃的领取记录：%d，%v", catalog.Used, err)
+	}
+}
+
+func TestStatisticsSeparatesClaimsOfTheSameCreativeTask(t *testing.T) {
+	s := testService(t)
+	ctx := t.Context()
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	platforms := []enum.Platform{enum.PlatformDouyin, enum.PlatformXiaohongshu}
+	id, err := s.Creative.Create(ctx, "operator", creative.TaskInput{
+		Title:        "同一创作任务",
+		ClaimLimit:   2,
+		Requirements: "提交作品",
+		CreationFen:  "100",
+		MediaType:    enum.FilePNG,
+		Platforms:    platforms,
+		StartsAt:     s.Now().Add(-time.Hour),
+		EndsAt:       s.Now().Add(time.Hour),
+	})
+	must(err)
+	for _, member := range []string{"stats-artist-one", "stats-artist-two"} {
+		login, err := s.DemoLogin(ctx, member)
+		must(err)
+		must(s.PrepareTestUser(ctx, login.UserID))
+		workID, err := s.Creative.Claim(ctx, login.UserID, id, "stats-claim")
+		must(err)
+		for _, platform := range platforms {
+			must(s.Client.CreativeLink.Create().
+				SetWorkID(workID).
+				SetPlatform(platform).
+				SetURL("https://example.org/" + workID + "/" + string(platform)).
+				SetPublishedAt(s.Now()).
+				Exec(ctx))
+		}
+	}
+
+	report, err := s.StatisticsRange(ctx, s.Day(), s.Day(), settlement.StatisticsFilter{})
+	must(err)
+	if report.Metrics.Works != 2 || report.Metrics.Platforms != 4 || len(report.Publications) != 4 {
+		t.Fatal("两人各领一次双平台任务，应有两条任务和四条明细", report.Metrics)
+	}
+
+	for i, row := range report.Publications {
+		if row.Account == "" || row.Account == "—" {
+			t.Fatal("应展示领取时的发布账号")
+		}
+
+		if i%2 == 0 {
+			if row.RowSpan != 2 || len(row.Dates) != 1 || row.Dates[0] != s.Day() {
+				t.Fatal("每次领取独立合并，同一天只显示一次", row)
+			}
+		} else if row.RowSpan != 0 {
+			t.Fatal("第二个平台应归入同一次领取", row)
+		}
 	}
 }

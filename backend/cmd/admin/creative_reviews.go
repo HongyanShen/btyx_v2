@@ -10,12 +10,12 @@ import (
 	"baituber.cn/yanxuan/v2/ent/creativetask"
 	"baituber.cn/yanxuan/v2/ent/creativework"
 	"baituber.cn/yanxuan/v2/ent/fileobject"
-	"baituber.cn/yanxuan/v2/ent/user"
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
 )
 
 type creativeReviewRow struct {
 	ID          string
+	Project     string
 	TaskTitle   string
 	Distributor string
 	FileName    string
@@ -85,7 +85,7 @@ func (admin *admin) loadCreativeReviews(ctx context.Context, page *creativePage,
 	}
 
 	tasks, err := db.CreativeTask.Query().Where(creativetask.IDIn(taskIDs...)).
-		Select(creativetask.FieldID, creativetask.FieldTitle, creativetask.FieldMediaType).All(ctx)
+		Select(creativetask.FieldID, creativetask.FieldTitle, creativetask.FieldProject, creativetask.FieldMediaType).All(ctx)
 	if err != nil {
 		return err
 	}
@@ -95,15 +95,14 @@ func (admin *admin) loadCreativeReviews(ctx context.Context, page *creativePage,
 		taskByID[task.ID] = task
 	}
 
-	members, err := db.User.Query().Where(user.IDIn(memberIDs...)).
-		Select(user.FieldID, user.FieldNickname).All(ctx)
+	members, err := admin.services.UsersByIDs(ctx, memberIDs)
 	if err != nil {
 		return err
 	}
 
 	names := make(map[string]string, len(members))
 	for _, member := range members {
-		names[member.ID] = member.Nickname
+		names[member.ID] = member.Name
 	}
 
 	files := make(map[string]string, len(fileIDs))
@@ -149,6 +148,7 @@ func (admin *admin) loadCreativeReviews(ctx context.Context, page *creativePage,
 			SubmittedAt: submitted[work.ID],
 		}
 		if task := taskByID[work.TaskID]; task != nil {
+			row.Project = task.Project
 			row.TaskTitle = task.Title
 			row.MediaType = task.MediaType
 		}

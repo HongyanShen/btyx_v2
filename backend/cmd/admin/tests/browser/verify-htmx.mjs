@@ -416,6 +416,44 @@ try {
   await verifyStatistics(page, base, screenshot);
   await page.goto(base + "/tasks?dialog=new");
   const distributionEditor = page.getByRole("dialog", { name: /新建任务/ });
+  const recipients = distributionEditor.locator("[data-recipient-picker]");
+  await recipients.locator("summary").click();
+  const dyOnly = recipients.getByRole("checkbox", { name: /仅抖音指派验收/ });
+  assert.equal(await dyOnly.isDisabled(), true);
+  await distributionEditor.getByRole("radio", { name: "只发抖音" }).check();
+  await recipients.locator("summary").click();
+  assert.equal(await dyOnly.isEnabled(), true);
+  await dyOnly.check();
+  await distributionEditor
+    .getByRole("radio", { name: "抖音 + 小红书" })
+    .check();
+  assert.equal(await recipients.locator("ol input").count(), 0);
+  await recipients
+    .getByRole("status")
+    .filter({ hasText: /已移除.*仅抖音/ })
+    .waitFor();
+  await distributionEditor.getByRole("radio", { name: "只发抖音" }).check();
+  await recipients.locator("summary").click();
+  const options = recipients.locator("[data-recipient-option]:enabled");
+  const firstTwo = [options.nth(1), options.nth(0)];
+  const selection = [];
+  for (const option of firstTwo) {
+    selection.push(await option.getAttribute("value"));
+    await option.check();
+  }
+  assert.deepEqual(
+    await recipients
+      .locator("ol input")
+      .evaluateAll((nodes) => nodes.map((node) => node.value)),
+    selection,
+  );
+  await screenshot("distribution-recipient-order", distributionEditor);
+  await recipients
+    .getByRole("button", { name: /^移除 / })
+    .first()
+    .click();
+  assert.equal(await recipients.locator("ol input").count(), 1);
+  await recipients.locator("summary").click();
   await distributionEditor.getByRole("button", { name: "选择项目" }).click();
   await distributionEditor.getByRole("button", { name: "新增并选用" }).click();
   await distributionEditor.getByText("请输入项目名称").waitFor();
@@ -476,8 +514,7 @@ try {
   assert.equal(await dispatchSwitch.isChecked(), !wasOnline);
   await page.keyboard.press("Space");
   await marketingPolicyForm.getByLabel("每个平台单价（元）").fill("8.15");
-  const dailyLimit =
-    marketingPolicyForm.getByLabel("每个发布账号每天可领（条）");
+  const dailyLimit = marketingPolicyForm.locator("[name=daily_limit]");
   await dailyLimit.fill("0");
   await marketingPolicyForm
     .getByRole("button", { name: "保存营销设置" })
@@ -488,7 +525,7 @@ try {
         input.validity.rangeUnderflow && input === document.activeElement,
     ),
   );
-  await marketingPolicyForm.getByLabel("每个发布账号每天可领（条）").fill("2");
+  await marketingPolicyForm.locator("[name=daily_limit]").fill("2");
   const write = page.waitForResponse(
     (response) =>
       new URL(response.url()).pathname === "/distribution/settings/marketing" &&
@@ -958,8 +995,11 @@ try {
         has: page.getByRole("heading", { name: /11\/16.*11\/22/ }),
       })
       .last();
-    await week.getByText("1 条等截图，晚交顺延", { exact: true }).waitFor();
+    assert.equal(await week.getByText(/等截图，晚交顺延/).count(), 0);
     await page.getByRole("button", { name: "刷新", exact: true }).click();
+    await page.waitForFunction(
+      () => !document.querySelector(".htmx-request, .htmx-settling"),
+    );
     await screenshot("settlement-overview");
     await week
       .getByRole("button", { name: "结算验收分发员", exact: true })
@@ -972,7 +1012,10 @@ try {
     await week.getByRole("button", { name: "看明细" }).click();
     const detail = page.getByRole("dialog", { name: /结算明细/ });
     await detail.getByRole("cell", { name: "结算验收任务" }).first().waitFor();
-    await detail.getByText("截图没交", { exact: true }).waitFor();
+    assert.equal(
+      await detail.getByText("截图没交", { exact: true }).count(),
+      0,
+    );
     const workLink = detail.getByRole("link", { name: /v\.douyin\.com/ });
     assert.equal(await workLink.getAttribute("target"), "_blank");
     await page
@@ -1014,7 +1057,7 @@ try {
     await detail.getByRole("button", { name: "关闭", exact: true }).click();
     await week.getByRole("button", { name: /核对无误，确认入账/ }).click();
     const settlement = page.getByRole("dialog", { name: "确认入账" });
-    await settlement.getByText(/1 条平台记录/).waitFor();
+    await settlement.getByText(/2 条平台记录/).waitFor();
     await screenshot("settlement-confirm", settlement);
     await settlement.getByRole("button", { name: "取消" }).click();
     await settlement.waitFor({ state: "hidden" });
@@ -1094,8 +1137,13 @@ try {
     await page.locator("#withdrawal-results").waitFor();
   }
   await visit("余额流水");
-  await page.getByRole("cell", { name: "结算入账" }).waitFor();
-  await page.getByRole("button", { name: "关联调整", exact: true }).click();
+  const credit = page
+    .getByRole("row")
+    .filter({
+      has: page.getByRole("cell", { name: "结算入账", exact: true }),
+    })
+    .first();
+  await credit.getByRole("button", { name: "关联调整", exact: true }).click();
   const adjustment = page.getByRole("dialog", { name: "创建关联调整" });
   await adjustment.getByLabel(/调整金额/).fill("1.25");
   await adjustment.getByLabel("调整原因").fill("验收调整");
@@ -1140,39 +1188,46 @@ try {
   const dispatch = page.getByRole("dialog", {
     name: `手动指派 · ${assignTitle}`,
   });
-  await Promise.all([
-    page.waitForResponse(
-      (response) =>
-        new URL(response.url()).searchParams.has("user_id") &&
-        response.status() === 200,
-    ),
-    dispatch
-      .getByLabel("选择已通过报名并同意协议的分发员")
-      .selectOption({ label: "指派验收分发员" }),
-  ]);
-  await dispatch.locator("select[name='account_dy']").waitFor();
+  await dispatch.getByText("选择分发员", { exact: true }).click();
+  await dispatch
+    .getByRole("searchbox", { name: "搜索分发员" })
+    .fill("指派验收");
+  const branch = dispatch.getByRole("button", {
+    name: "指派验收分发员",
+    exact: true,
+  });
+  await branch.click();
+  assert.equal(await branch.getAttribute("aria-expanded"), "true");
+  const tree = dispatch.locator(".recipient-menu");
+  const secondAccount = tree
+    .getByRole("group", { name: "抖音号" })
+    .getByRole("radio", { name: /qc-douyin-2/ });
+  const bindingID = await secondAccount.getAttribute("value");
+  await secondAccount.check();
   assert.equal(
-    await dispatch.locator("select[name='account_dy'] option").count(),
-    3,
-  );
-  assert.equal(
-    await dispatch.locator("form").evaluate((form) => form.checkValidity()),
-    false,
-  );
-  for (const account of await dispatch
-    .locator("#admin-assign-accounts select")
-    .all()) {
-    const available = await account
-      .locator("option:not([disabled])")
-      .nth(1)
-      .getAttribute("value");
-    await account.selectOption(available);
-  }
-  const dispatchForm = dispatch.locator("form");
-  assert.equal(
-    await dispatchForm.evaluate((form) => form.checkValidity()),
+    await dispatch
+      .getByRole("checkbox", { name: "指派验收分发员" })
+      .isChecked(),
     true,
   );
+  assert.equal(
+    await dispatch
+      .locator("[data-recipient-order] input[name='user_id']")
+      .count(),
+    1,
+  );
+  const xhsAccount = tree
+    .getByRole("group", { name: "小红书号" })
+    .getByRole("radio", { name: /qc-xhs-1/ });
+  assert.equal(await xhsAccount.isChecked(), true);
+  await screenshot("assignment-account-tree", dispatch);
+  await branch.click();
+  assert.equal(await secondAccount.isVisible(), false);
+  await dispatch
+    .locator("[data-recipient-order]")
+    .getByText(/qc-douyin-2.*qc-xhs-1/)
+    .waitFor();
+  await dispatch.getByText("选择分发员", { exact: true }).click();
   const assignmentRequest = page.waitForRequest(
     (request) =>
       request.method() === "POST" &&
@@ -1183,7 +1238,12 @@ try {
     assignmentRequest,
     dispatch.getByRole("button", { name: "确认指派" }).click(),
   ]);
-  await page.getByText("已指派，占用分发员当天的一条名额").waitFor();
+  const submitted = new URLSearchParams((await assignmentRequest).postData());
+  assert.equal(
+    submitted.get("account_" + submitted.get("user_id") + "_dy"),
+    bindingID,
+  );
+  await page.getByText("已指派，已计入所选发布账号的今日名额").waitFor();
 
   await visit("发布链接审核", reviews);
   const creditedTask = page.getByRole("button", {
@@ -1307,14 +1367,17 @@ try {
   await screenshot("distributor-detail", profile);
   const profileViewport = page.viewportSize();
   await page.setViewportSize({ width: 390, height: 740 });
-  await profile.getByText("账号管理", { exact: true }).click();
-  assert.ok(
-    await profile.getByRole("button", { name: "核验并绑定" }).isVisible(),
+  assert.equal(await profile.getByText("账号管理", { exact: true }).count(), 0);
+  assert.equal(
+    await profile
+      .getByRole("button", { name: "核验并绑定", includeHidden: true })
+      .count(),
+    0,
   );
+  await profile.getByText("当前协议", { exact: true }).waitFor();
   assert.ok(
     await profile.evaluate((node) => node.scrollWidth <= node.clientWidth),
   );
-  await profile.getByText("账号管理", { exact: true }).click();
   await page.setViewportSize(profileViewport);
   await page
     .getByRole("dialog", { name: "分发员详情" })
@@ -1446,8 +1509,8 @@ try {
   await frequency.selectOption("monthly");
   await monthDay.fill("31");
   await clock.fill("16:30");
-  await cutoff.fill("15:00");
-  await deferral.fill("2");
+  assert.equal(await cutoff.count(), 0);
+  assert.equal(await deferral.count(), 0);
   await scheduleForm.getByRole("button", { name: "保存分发设置" }).click();
   await page
     .getByRole("status")
@@ -1457,8 +1520,7 @@ try {
   assert.equal(await frequency.inputValue(), "monthly");
   assert.equal(await monthDay.inputValue(), "31");
   assert.equal(await clock.inputValue(), "16:30");
-  assert.equal(await cutoff.inputValue(), "15:00");
-  assert.equal(await deferral.inputValue(), "2");
+  assert.equal(await frequency.inputValue(), "monthly");
   await screenshot("distribution-settings");
   await page.setViewportSize({ width: 320, height: 780 });
   await expectNoOverflow();

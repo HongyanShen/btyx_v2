@@ -16,6 +16,10 @@ func (handler *Handler) creativeCreate(ctx *gin.Context, input creative.TaskInpu
 	return handler.services.Creative.Create(ctx.Request.Context(), httpapi.CurrentUser(ctx), input)
 }
 
+func (handler *Handler) creativeEdit(ctx *gin.Context, input creative.EditInput) (*httpx.NoData, error) {
+	return nil, handler.services.Creative.Edit(ctx.Request.Context(), httpapi.CurrentUser(ctx), ctx.Param("id"), input)
+}
+
 func (handler *Handler) creativeVisibility(ctx *gin.Context, input setTaskVisibilityInput) (*httpx.NoData, error) {
 	return nil, handler.services.Creative.Visibility(ctx.Request.Context(), httpapi.CurrentUser(ctx), ctx.Param("id"), input.Online)
 }
@@ -32,8 +36,22 @@ func (handler *Handler) creativeAward(ctx *gin.Context, input creative.AwardInpu
 	return nil, handler.services.Creative.Award(ctx.Request.Context(), httpapi.CurrentUser(ctx), ctx.Param("id"), input)
 }
 
+func (handler *Handler) creativeSaveLikes(ctx *gin.Context, input creative.PlatformLikes) (*httpx.NoData, error) {
+	return nil, handler.services.Creative.SaveLikes(ctx.Request.Context(), httpapi.CurrentUser(ctx), ctx.Param("id"), input)
+}
+
+func (handler *Handler) creativeRemind(ctx *gin.Context) (*httpx.NoData, error) {
+	return nil, handler.services.Creative.Remind(ctx, httpapi.CurrentUser(ctx), ctx.Param("id"))
+}
+
 func (handler *Handler) creativeRoutes() []httpx.Route {
 	return []httpx.Route{
+		{
+			Method:  http.MethodPost,
+			Path:    "/creative/works/:id/remind",
+			Label:   "催交创作链接",
+			Handler: httpx.Adapt(handler.creativeRemind),
+		},
 		{
 			Method:  http.MethodGet,
 			Path:    "/creative/tasks",
@@ -45,6 +63,12 @@ func (handler *Handler) creativeRoutes() []httpx.Route {
 			Path:    "/creative/tasks",
 			Label:   "新建创作任务",
 			Handler: httpx.JSON(handler.creativeCreate),
+		},
+		{
+			Method:  http.MethodPost,
+			Path:    "/creative/tasks/:id/edit",
+			Label:   "修改创作任务",
+			Handler: httpx.JSON(handler.creativeEdit),
 		},
 		{
 			Method:  http.MethodPost,
@@ -63,6 +87,12 @@ func (handler *Handler) creativeRoutes() []httpx.Route {
 			Path:    "/creative/works/:id/review",
 			Label:   "审核创作作品",
 			Handler: httpx.JSON(handler.creativeReview),
+		},
+		{
+			Method:  http.MethodPost,
+			Path:    "/creative/works/:id/likes",
+			Label:   "保存平台点赞数",
+			Handler: httpx.JSON(handler.creativeSaveLikes),
 		},
 		{
 			Method:  http.MethodPost,

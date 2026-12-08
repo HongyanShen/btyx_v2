@@ -349,6 +349,9 @@ func (s *Service) userProfile(member *ent.User, enrollment *ent.UserEnrollment, 
 
 		if enrollment.ContactPhoneCipher != "" {
 			profile.Phone = MaskPhone(s.Decrypt(enrollment.ContactPhoneCipher))
+			if !admin {
+				profile.EnrollmentContactPhone = profile.Phone
+			}
 		}
 
 		profile.Status = enrollment.Status
@@ -389,11 +392,15 @@ func (s *Service) userProfile(member *ent.User, enrollment *ent.UserEnrollment, 
 
 			profile.EnrollmentRecentPost = enrollment.RecentPost
 			profile.EnrollmentNewAccount = enrollment.NewAccount
+			profile.EnrollmentGender = enrollment.Gender
 			profile.EnrollmentAgeGroup = enrollment.AgeGroup
 		}
 
 		if !enrollment.IsCurrent {
 			profile.Phone = MaskPhone(s.Decrypt(enrollment.ContactPhoneCipher))
+			if !admin {
+				profile.EnrollmentContactPhone = profile.Phone
+			}
 		}
 	}
 

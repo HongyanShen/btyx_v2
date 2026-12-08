@@ -63,7 +63,7 @@ func (gateway *Gateway) Submit(ctx context.Context, request transfer.Request) (t
 	})
 	if err != nil {
 		logSubmitError(ctx, err)
-		return transfer.Result{}, fmt.Errorf("微信转账请求未确认，必须按原商户单号查单")
+		return transfer.Result{}, submitError(err)
 	}
 
 	defer result.Response.Body.Close()
@@ -77,6 +77,15 @@ func (gateway *Gateway) Submit(ctx context.Context, request transfer.Request) (t
 	}
 
 	return bill.result(request.AmountFen, request.OpenID)
+}
+
+func submitError(err error) error {
+	var apiError *core.APIError
+	if errors.As(err, &apiError) && apiError.StatusCode == 403 && apiError.Code == "NOT_ENOUGH" {
+		return transfer.ErrInsufficientFunds
+	}
+
+	return fmt.Errorf("微信转账请求未确认，必须按原商户单号查单")
 }
 
 func logSubmitError(ctx context.Context, err error) {

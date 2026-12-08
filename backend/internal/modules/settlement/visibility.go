@@ -18,8 +18,10 @@ func (s *Service) linkVisibility(ctx context.Context, platform enum.Platform, li
 	if errors.Is(err, okdata.ErrPostNotFound) {
 		return enum.VisibilityUnavailable
 	}
+
 	if err != nil || post.ID == "" {
 		return enum.VisibilityUnknown
 	}
+
 	return enum.VisibilityVisible
 }

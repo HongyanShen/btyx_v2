@@ -95,6 +95,10 @@ func TestDistributorManagement(t *testing.T) {
 		return version.TaskID
 	}
 
+	if err := okdatafixture.BindPlatforms(ctx, service.Accounts, member.UserID, enum.PlatformDouyin); err != nil {
+		t.Fatal(err)
+	}
+
 	assignment, err := service.Assign(ctx, admin.UserID, member.UserID, createTask("今日指派"), "distributor-assignment")
 	if err != nil {
 		t.Fatal(err)
@@ -107,6 +111,12 @@ func TestDistributorManagement(t *testing.T) {
 	detailRequest.Header.Set("HX-Target", "distributor-dialog-slot")
 	detailResponse := httptest.NewRecorder()
 	router.ServeHTTP(detailResponse, detailRequest)
+	for _, removed := range []string{"账号管理", "核验并绑定", "确认解绑"} {
+		if strings.Contains(detailResponse.Body.String(), removed) {
+			t.Errorf("分发员详情仍显示 %s", removed)
+		}
+	}
+
 	for _, marker := range []string{`aria-label="任务类型"`, `value="distribution"`, `value="creative"`, "今日指派", "分发账号", "9900**********0017"} {
 		if !strings.Contains(detailResponse.Body.String(), marker) {
 			t.Errorf("分发员详情缺少 %s", marker)

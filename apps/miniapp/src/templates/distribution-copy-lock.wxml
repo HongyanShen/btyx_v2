@@ -1,0 +1,7 @@
+<view class="preview-lock distribution-copy-lock">
+  <view class="preview-lock-lines" aria-hidden="true"><view></view><view></view></view>
+  <view class="preview-lock-cover">
+    <view class="preview-lock-icon" aria-hidden="true"></view>
+    <text>报名审核通过后解锁分发文案</text>
+  </view>
+</view>

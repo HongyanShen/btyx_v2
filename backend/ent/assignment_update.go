@@ -205,6 +205,26 @@ func (_u *AssignmentUpdate) SetNillableBusinessDate(v *string) *AssignmentUpdate
 	return _u
 }
 
+// SetCancelDate sets the "cancel_date" field.
+func (_u *AssignmentUpdate) SetCancelDate(v string) *AssignmentUpdate {
+	_u.mutation.SetCancelDate(v)
+	return _u
+}
+
+// SetNillableCancelDate sets the "cancel_date" field if the given value is not nil.
+func (_u *AssignmentUpdate) SetNillableCancelDate(v *string) *AssignmentUpdate {
+	if v != nil {
+		_u.SetCancelDate(*v)
+	}
+	return _u
+}
+
+// ClearCancelDate clears the value of the "cancel_date" field.
+func (_u *AssignmentUpdate) ClearCancelDate() *AssignmentUpdate {
+	_u.mutation.ClearCancelDate()
+	return _u
+}
+
 // SetDueDate sets the "due_date" field.
 func (_u *AssignmentUpdate) SetDueDate(v string) *AssignmentUpdate {
 	_u.mutation.SetDueDate(v)
@@ -446,6 +466,12 @@ func (_u *AssignmentUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 	if value, ok := _u.mutation.BusinessDate(); ok {
 		_spec.SetField(assignment.FieldBusinessDate, field.TypeString, value)
 	}
+	if value, ok := _u.mutation.CancelDate(); ok {
+		_spec.SetField(assignment.FieldCancelDate, field.TypeString, value)
+	}
+	if _u.mutation.CancelDateCleared() {
+		_spec.ClearField(assignment.FieldCancelDate, field.TypeString)
+	}
 	if value, ok := _u.mutation.DueDate(); ok {
 		_spec.SetField(assignment.FieldDueDate, field.TypeString, value)
 	}
@@ -675,6 +701,26 @@ func (_u *AssignmentUpdateOne) SetNillableBusinessDate(v *string) *AssignmentUpd
 	if v != nil {
 		_u.SetBusinessDate(*v)
 	}
+	return _u
+}
+
+// SetCancelDate sets the "cancel_date" field.
+func (_u *AssignmentUpdateOne) SetCancelDate(v string) *AssignmentUpdateOne {
+	_u.mutation.SetCancelDate(v)
+	return _u
+}
+
+// SetNillableCancelDate sets the "cancel_date" field if the given value is not nil.
+func (_u *AssignmentUpdateOne) SetNillableCancelDate(v *string) *AssignmentUpdateOne {
+	if v != nil {
+		_u.SetCancelDate(*v)
+	}
+	return _u
+}
+
+// ClearCancelDate clears the value of the "cancel_date" field.
+func (_u *AssignmentUpdateOne) ClearCancelDate() *AssignmentUpdateOne {
+	_u.mutation.ClearCancelDate()
 	return _u
 }
 
@@ -948,6 +994,12 @@ func (_u *AssignmentUpdateOne) sqlSave(ctx context.Context) (_node *Assignment, 
 	}
 	if value, ok := _u.mutation.BusinessDate(); ok {
 		_spec.SetField(assignment.FieldBusinessDate, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.CancelDate(); ok {
+		_spec.SetField(assignment.FieldCancelDate, field.TypeString, value)
+	}
+	if _u.mutation.CancelDateCleared() {
+		_spec.ClearField(assignment.FieldCancelDate, field.TypeString)
 	}
 	if value, ok := _u.mutation.DueDate(); ok {
 		_spec.SetField(assignment.FieldDueDate, field.TypeString, value)

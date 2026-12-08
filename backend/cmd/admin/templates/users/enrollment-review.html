@@ -15,29 +15,21 @@
       {{if not .TagOnly}}
       {{with .PreviousReason}}<p class="enrollment-review-history">分发员已重新提交报名，请重新查看主页后复核。上次拒绝的原因：{{.}}</p>{{end}}
       <section class="enrollment-review-fields" aria-label="人工复核">
-        <div class="enrollment-review-section-head"><strong>人工复核</strong><span class="enrollment-muted">打开报名人的{{with .Row.DouyinLink.URL}}<a href="{{.}}" target="_blank" rel="noopener noreferrer" aria-label="搜索抖音号">抖音</a>{{else}}抖音{{end}}、{{with .Row.XHSLink.URL}}<a href="{{.}}" target="_blank" rel="noopener noreferrer" aria-label="搜索小红书号">小红书</a>{{else}}小红书{{end}}主页看</span></div>
-        <div class="enrollment-review-options" role="radiogroup" aria-labelledby="review-recent">
-          <span id="review-recent">① 近 30 天发过作品：</span>
-          <label><input type="radio" name="recent_post" value="true"{{if eq .RecentPost "true"}} checked{{end}}>有</label>
-          <label><input type="radio" name="recent_post" value="false"{{if eq .RecentPost "false"}} checked{{end}}>没有</label>
-        </div>
-        <div class="enrollment-review-options" role="radiogroup" aria-labelledby="review-new">
-          <span id="review-new">② 是不是新号：</span>
-          <label><input type="radio" name="new_account" value="false"{{if eq .NewAccount "false"}} checked{{end}}>不是</label>
-          <label><input type="radio" name="new_account" value="true"{{if eq .NewAccount "true"}} checked{{end}}>是新号</label>
+        <div class="enrollment-review-section-head"><strong>人工复核</strong><span class="enrollment-muted">打开报名人的{{with .Row.DouyinLink.URL}}{{template "business-link" (businessLink . "抖音" "复制抖音主页链接")}}{{else}}抖音{{end}}、{{with .Row.XHSLink.URL}}{{template "business-link" (businessLink . "小红书" "复制小红书主页链接")}}{{else}}小红书{{end}}主页看</span></div>
+        <div class="enrollment-review-options" role="radiogroup" aria-labelledby="review-gender">
+          <span id="review-gender">① 性别：</span>
+          <label><input type="radio" name="gender" value="male"{{if eq .Gender "male"}} checked{{end}}>男</label>
+          <label><input type="radio" name="gender" value="female"{{if eq .Gender "female"}} checked{{end}}>女</label>
         </div>
         <div class="enrollment-review-options" role="radiogroup" aria-labelledby="review-age">
-          <span id="review-age">③ 年龄层：</span>
+          <span id="review-age">② 年龄层：</span>
           {{range .Ages}}<label><input type="radio" name="age_group" value="{{.Key}}"{{if .Selected}} checked{{end}}>{{.Label}}</label>{{end}}
         </div>
       </section>
       {{end}}
       <section class="enrollment-review-tags" aria-label="画像标签">
-        <div class="enrollment-review-section-head"><strong>{{if .TagOnly}}标签{{else}}④ 标签{{end}}</strong><span class="enrollment-muted">：按这个号的画像选（可以多选）。上传营销视频时也选标签，系统优先把视频派给标签对得上的分发员。</span></div>
-        <div class="enrollment-review-options" data-enrollment-tag-options>
-          {{range .TagChoices}}<label data-tag-name="{{.Label}}"><input type="checkbox" name="tags" value="{{.Key}}"{{if .Selected}} checked{{end}}> #{{.Label}}</label>{{else}}<p class="enrollment-muted" data-tag-empty>暂无可选标签</p>{{end}}
-        </div>
-        {{if .CanCreateTag}}<div class="enrollment-review-inline"><input aria-label="新建画像标签" placeholder="没有合适的？自己加一个，例：#健身" maxlength="25" data-enrollment-tag-input><button type="button" class="server-button" data-enrollment-tag-add>＋ 加到标签库</button></div>{{end}}
+        <div class="enrollment-review-section-head"><strong>{{if .TagOnly}}标签{{else}}标签{{end}}</strong><span class="enrollment-muted">：按这个号的画像选（可以多选）。上传营销视频时也选标签，系统优先把视频派给标签对得上的分发员。</span></div>
+        {{range .AccountTags}}{{$id:=.ID}}<fieldset><legend>{{.Name}}</legend><input type="hidden" name="tag_account" value="{{$id}}"><div class="enrollment-review-options" data-enrollment-tag-options>{{range .Choices}}<label data-tag-name="{{.Label}}"><input type="checkbox" name="tags_{{$id}}" value="{{.Key}}" {{if .Selected}}checked{{end}}> #{{.Label}}</label>{{else}}<span data-tag-empty>暂无可选标签</span>{{end}}</div>{{if $.CanCreateTag}}<div class="enrollment-review-inline"><input aria-label="新建画像标签" placeholder="没有合适的？自己加一个，例：#健身" maxlength="25" data-enrollment-tag-input><button type="button" class="server-button" data-enrollment-tag-add>＋ 加到标签库</button></div>{{end}}</fieldset>{{end}}
       </section>
       {{if not (or .TagOnly .PortraitOnly)}}<div class="enrollment-review-inline enrollment-review-reject">
         <input name="reason" aria-label="驳回原因" maxlength="500" placeholder="不通过的话填原因，分发员会看到" value="{{.Reason}}">

@@ -30,3 +30,5 @@
   display: block;
   font-size: 20rpx;
 }
+
+.upload-status {position:fixed;bottom:calc(32rpx + env(safe-area-inset-bottom));left:10%;width:80%;box-sizing:border-box;padding:18rpx 24rpx;background:white;color:#332c4d;border-radius:16rpx;box-shadow:0 4rpx 22rpx #28203833;font-size:26rpx;z-index:9999;pointer-events:none}.upload-status progress{margin-top:10rpx}

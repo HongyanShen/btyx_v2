@@ -12,14 +12,14 @@
       {{with .Settings}}<span class="server-tag ant-tag{{if .Online}} task-online-tag{{end}}">{{if .Online}}上架{{else}}下架{{end}}</span>
         {{if .CanEdit}}<a class="server-button" role="button" href="{{$visibility}}" hx-get="{{$visibility}}" hx-target="#marketing-dialog-slot" data-open-server-dialog><span>{{if .Online}}下架{{else}}上架{{end}}</span></a>{{end}}
       {{end}}
-      <a href="https://yanxuan.baituber.cn/#/task/M1" target="_blank" rel="noreferrer">看用户端</a><span class="marketing-note">下架后停止新领取和指派</span>
+      {{template "business-link" (businessLink "https://yanxuan.baituber.cn/#/task/M1" "看用户端" "复制用户端链接")}}<span class="marketing-note">下架后停止新领取和指派</span>
     </div>
     <label class="marketing-setting-label" for="marketing-price">单价</label><div class="marketing-setting-inline">
       <span>每个平台 ¥</span>
       <input id="marketing-price" name="price" aria-label="每平台单价（元）" class="marketing-setting-input" inputmode="decimal"{{if .Settings}} value="{{.Settings.Price}}"{{end}} {{if and .Settings .Settings.CanEdit}}hx-get="{{$price}}" hx-trigger="change" hx-target="#marketing-dialog-slot" data-marketing-price{{else}}disabled{{end}}>
       {{with .Settings}}<span class="marketing-note">两个平台都发 ¥<span>{{.DoublePrice}}</span>，已领取的按领取时的单价结算</span>{{end}}
     </div>
-    <span class="marketing-setting-label">领取规则</span><span>每人每天 {{if .Settings}}{{.Settings.DailyLimit}}{{else}}1{{end}} 条，每条只给一个人，领取时优先匹配标签。</span>
+    <span class="marketing-setting-label">领取规则</span><span>每个发布账号每天 {{if .Settings}}{{.Settings.DailyLimit}}{{else}}1{{end}} 条，每条只给一个人，领取时优先匹配标签。</span>
     <label class="marketing-setting-label" for="marketing-expiry-mode">失效规则</label>
     <div class="marketing-setting-inline" data-expiry-controls>
       <span>领取、指派或重派后</span>

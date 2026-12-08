@@ -46,18 +46,17 @@ type AccountsSummary struct {
 }
 
 type distributorView struct {
+	AccountGroups       []applicantAccountGroup
+	UnassignedTagLabels []string
 	AccountsSummary
 	identity.UserDTO
 	DisplayName string
 	DouyinLink  platformAccount
 	XHSLink     platformAccount
-	TagLabels   []string
 }
 
 type distributorDialog struct {
-	Accounts  *accounts.List
-	CanBind   bool
-	CanUnbind bool
+	CanReviewAccount bool
 	profileTasks
 	Groups         []applicantAccountGroup
 	Profile        distributorView
@@ -180,13 +179,28 @@ func (admin *admin) loadDistributors(ctx *gin.Context) (*distributorsPage, error
 		}
 	}
 
-	for _, user := range filtered[start:end] {
-		row := distributorRow(user, labels)
+	id := ctx.Query("member")
+	pageUsers := filtered[start:end:end]
+	var registered map[string][]*ent.DistributionAccount
+	if showCounts {
+		lookup := pageUsers
+		if id != "" {
+			lookup = append(lookup, identity.UserDTO{ID: id})
+		}
+
+		registered, err = admin.distributionAccountsByUser(request, lookup)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	for _, user := range pageUsers {
+		row := distributorRow(user)
+		row.setPlatformAccounts(registered[user.ID], labels)
 		row.AccountsSummary = summaries[user.ID]
 		page.Rows = append(page.Rows, row)
 	}
 
-	id := ctx.Query("member")
 	if id == "" {
 		return page, nil
 	}
@@ -206,17 +220,17 @@ func (admin *admin) loadDistributors(ctx *gin.Context) (*distributorsPage, error
 		return nil, err
 	}
 
-	page.Dialog = distributorDialogView(ctx, distributorRow(profiles[0], labels), page, mode, tasks)
+	profile := distributorRow(profiles[0])
+	profile.setPlatformAccounts(registered[id], labels)
+	page.Dialog = distributorDialogView(ctx, profile, page, mode, tasks)
 	if mode == "details" && canCall(account, "GET /users/:id/accounts") {
 		list, err := admin.services.Accounts.List(request, id)
 		if err != nil {
 			return nil, err
 		}
 
-		page.Dialog.Accounts = &list
-		page.Dialog.Groups = distributorAccountGroups(page.Dialog.Profile, list.Accounts)
-		page.Dialog.CanBind = canCall(account, "POST /users/:id/accounts")
-		page.Dialog.CanUnbind = canCall(account, "POST /users/:id/accounts/:account/remove")
+		applyAccountDetails(page.Dialog.Groups, list.Accounts)
+		page.Dialog.CanReviewAccount = canCall(account, "POST /users/:id/accounts")
 	}
 
 	if mode == "details" && canCall(account, creativeWorksRoute.Endpoint) {
@@ -229,55 +243,25 @@ func (admin *admin) loadDistributors(ctx *gin.Context) (*distributorsPage, error
 	return page, nil
 }
 
-func distributorRow(user identity.UserDTO, names map[string]string) distributorView {
+func distributorRow(user identity.UserDTO) distributorView {
 	row := distributorView{
 		UserDTO:     user,
 		DisplayName: label(user.Name, label(user.Nickname, "分发员")),
 		DouyinLink:  playerAccount(user.Douyin, enum.PlatformDouyin),
 		XHSLink:     playerAccount(user.XHS, enum.PlatformXiaohongshu),
 	}
-	for _, key := range user.Tags {
-		row.TagLabels = append(row.TagLabels, label(names[key], key))
-	}
-
 	return row
 }
 
-func distributorAccountGroups(member distributorView, registered []accounts.Account) []applicantAccountGroup {
-	var groups []applicantAccountGroup
-	for _, platform := range []enum.Platform{enum.PlatformDouyin, enum.PlatformXiaohongshu} {
-		group := applicantAccountGroup{Platform: platform}
-		for _, account := range registered {
-			if account.Platform == platform {
-				group.Rows = append(group.Rows, profileAccount(account))
-			}
-		}
-
-		if len(group.Rows) == 0 {
-			link := member.DouyinLink
-			if platform == enum.PlatformXiaohongshu {
-				link = member.XHSLink
-			}
-
-			if link.Text != "—" && link.Text != "" {
-				group.Rows = append(group.Rows, applicantAccount{
-					Link:  link,
-					Label: "报名账号",
-				})
-			}
-		}
-
-		groups = append(groups, group)
+func distributorDialogView(ctx *gin.Context, row distributorView, page *distributorsPage, mode string, tasks []task.DistributorTaskDTO) *distributorDialog {
+	if row.AccountGroups == nil {
+		row.setPlatformAccounts(nil, nil)
 	}
 
-	return groups
-}
-
-func distributorDialogView(ctx *gin.Context, row distributorView, page *distributorsPage, mode string, tasks []task.DistributorTaskDTO) *distributorDialog {
 	dialog := &distributorDialog{
 		Profile:        row,
 		profileTasks:   profileTasks{ShowTasks: true},
-		Groups:         distributorAccountGroups(row, nil),
+		Groups:         row.AccountGroups,
 		Mode:           mode,
 		CanBlock:       page.CanBlock,
 		Stale:          mode != "details" && row.Blocked == (mode == "block"),

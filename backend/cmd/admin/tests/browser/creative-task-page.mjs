@@ -19,6 +19,7 @@ try {
   });
   const page = await context.newPage();
   page.setDefaultTimeout(8000);
+  page.setDefaultNavigationTimeout(45000);
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(process.env.BTYX_BROWSER_URL);
@@ -35,6 +36,150 @@ try {
   try {
     await verifyCreativeTasks(page, screenshot, process.env.BTYX_BROWSER_FILE);
     await verifyCreativeDateTime(page, screenshot);
+    const taskTitle = "浏览器创作验收";
+    const taskNumber = await page
+      .getByRole("row")
+      .filter({ hasText: taskTitle })
+      .locator(".creative-code")
+      .innerText();
+    await page.goto(process.env.BTYX_BROWSER_URL + "/reports/statistics");
+    await page
+      .getByRole("combobox", { name: "项目", exact: true })
+      .selectOption("后会有期");
+    const filter = page.getByRole("combobox", { name: "任务", exact: true });
+    await filter.selectOption({ label: taskTitle + " · " + taskNumber });
+    await page.getByRole("button", { name: "查询" }).click();
+    assert.equal(await filter.inputValue(), taskNumber);
+    await page.goto(process.env.BTYX_BROWSER_URL + "/tasks");
+    const group = page.getByRole("button", {
+      name: /批量视频折叠验收.*共 2 条/,
+    });
+    const first = page.getByText("第一条视频文案", { exact: true });
+    const second = page.getByText("第二条视频文案", { exact: true });
+    assert.equal(await group.getAttribute("aria-expanded"), "false");
+    assert.equal(await first.isVisible(), false);
+    await group.click();
+    await second.waitFor();
+    const actions = page.locator(".marketing-row-actions").first();
+    for (const width of [1440, 1024, 375, 320]) {
+      await page.setViewportSize({ width, height: 850 });
+      await actions.scrollIntoViewIfNeeded();
+      const buttons = await actions.getByRole("button").evaluateAll((items) =>
+        items.map((item) => {
+          const bounds = item.getBoundingClientRect();
+          const label = document.createRange();
+          label.selectNodeContents(item.querySelector("span") || item);
+          const cell = item.closest("td").getBoundingClientRect();
+          return {
+            text: item.textContent.trim(),
+            lines: label.getClientRects().length,
+            top: bounds.top,
+            height: bounds.height,
+            inside: bounds.left >= cell.left && bounds.right <= cell.right + 1,
+          };
+        }),
+      );
+      assert.deepEqual(
+        buttons.map((button) => button.text),
+        ["手动指派", "下架", "修改", "详情"],
+      );
+      await screenshot("distribution-actions-" + width, actions);
+      assert.ok(
+        buttons.every(
+          (button) =>
+            button.lines === 1 &&
+            button.inside &&
+            button.top === buttons[0].top &&
+            button.height === buttons[0].height,
+        ),
+        width +
+          "px 操作按钮应在单元格内等高单行显示：" +
+          JSON.stringify(buttons),
+      );
+      assert.ok(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth + 1,
+        ),
+      );
+    }
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    assert.ok((await first.boundingBox()).y < (await second.boundingBox()).y);
+    await page.locator("h2").click();
+    const poll = page.waitForResponse(
+      (res) =>
+        res.request().headers()["hx-target"] === "marketing-pool-results" &&
+        res.status() === 200,
+      { timeout: 20000 },
+    );
+    await poll;
+    await second.waitFor();
+    assert.equal(await group.getAttribute("aria-expanded"), "true");
+    await group.click();
+    await second.waitFor({ state: "hidden" });
+    for (const width of [1440, 375]) {
+      await page.setViewportSize({ width, height: 850 });
+      assert.ok(
+        (await page.locator(".marketing-pool-table thead").boundingBox())
+          .height <= 64,
+      );
+      await screenshot("feedback-pool-" + width);
+      await page
+        .getByRole("button", { name: "上传营销内容", exact: true })
+        .click();
+      const editor = page.getByRole("dialog", { name: "新建任务 · 营销分发" });
+      await editor.getByRole("radio", { name: "图文", exact: true }).check();
+      await editor.getByRole("button", { name: "＋ 添加图文" }).click();
+      await editor.locator("[name=caption_mode]").selectOption("each");
+      const captions = editor.getByRole("textbox", { name: "图文发布文案" });
+      assert.equal(await captions.count(), 2);
+      await captions.nth(1).fill("第二条独立文案");
+      await screenshot("feedback-image-editor-" + width, editor);
+      const dimensions = await editor.evaluate((el) => ({
+        width: el.clientWidth,
+        scroll: el.scrollWidth,
+        overflow: [...el.querySelectorAll("*")]
+          .filter(
+            (node) =>
+              node.getBoundingClientRect().right >
+              el.getBoundingClientRect().right + 1,
+          )
+          .map((node) => node.tagName + "." + node.className)
+          .slice(0, 8),
+      }));
+      assert.ok(
+        dimensions.scroll <= dimensions.width + 1,
+        JSON.stringify(dimensions),
+      );
+      assert.ok(
+        await editor.getByRole("button", { name: "上传到内容池" }).isVisible(),
+      );
+      await editor.getByRole("button", { name: "移除此条图文" }).click();
+      assert.equal(await captions.count(), 1);
+      await page.goto(process.env.BTYX_BROWSER_URL + "/settlements");
+      const stats = page.locator(".settlement-kpis > div");
+      assert.equal(await stats.count(), 3);
+      assert.ok(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth + 1,
+        ),
+      );
+      const refreshed = page.waitForResponse(
+        (res) =>
+          res.request().headers()["hx-target"] === "workspace-content" &&
+          res.status() === 200,
+      );
+      await refreshed;
+      await page.waitForFunction(
+        () => !document.querySelector(".htmx-request, .htmx-settling"),
+      );
+      assert.equal(
+        await page.locator("#admin-workspace #workspace-content").count(),
+        1,
+      );
+      assert.equal(await stats.count(), 3);
+      await screenshot("feedback-settlement-" + width);
+      await page.goto(process.env.BTYX_BROWSER_URL + "/tasks");
+    }
     assert.deepEqual(errors, []);
   } catch (error) {
     await screenshot("creative-failure");

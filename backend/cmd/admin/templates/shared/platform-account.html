@@ -1,3 +1,9 @@
 {{define "platform-account"}}
-  {{if .URL}}<a class="account-search-link" title="{{.Text}}" href="{{.URL}}" target="_blank" rel="noopener noreferrer">{{.Text}}</a>{{else}}{{.Text}}{{end}}
+  {{if .URL}}{{template "business-link" (businessLink .URL .Text "复制主页链接")}}{{else}}{{.Text}}{{end}}
+{{end}}
+{{define "platform-account-line"}}
+<div class="account-tag-line">{{template "platform-account" .Link}}{{template "enrollment-account-tags" .TagLabels}}</div>
+{{end}}
+{{define "platform-account-cells"}}
+{{range .}}<td>{{range .Rows}}<div class="enrollment-account" role="group" aria-label="{{.Link.Text}}">{{template "platform-account-line" .}}</div>{{else}}—{{end}}</td>{{end}}
 {{end}}

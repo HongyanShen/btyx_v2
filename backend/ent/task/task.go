@@ -28,6 +28,10 @@ const (
 	FieldCurrentVersionID = "current_version_id"
 	// FieldCreatorID holds the string denoting the creator_id field in the database.
 	FieldCreatorID = "creator_id"
+	// FieldDistributionGroup holds the string denoting the distribution_group field in the database.
+	FieldDistributionGroup = "distribution_group"
+	// FieldQueuePosition holds the string denoting the queue_position field in the database.
+	FieldQueuePosition = "queue_position"
 	// FieldOnline holds the string denoting the online field in the database.
 	FieldOnline = "online"
 	// Table holds the table name of the task in the database.
@@ -44,6 +48,8 @@ var Columns = []string{
 	FieldDisplayNumber,
 	FieldCurrentVersionID,
 	FieldCreatorID,
+	FieldDistributionGroup,
+	FieldQueuePosition,
 	FieldOnline,
 }
 
@@ -77,6 +83,10 @@ var (
 	DisplayNumberValidator func(int64) error
 	// DefaultCurrentVersionID holds the default value on creation for the "current_version_id" field.
 	DefaultCurrentVersionID string
+	// DefaultDistributionGroup holds the default value on creation for the "distribution_group" field.
+	DefaultDistributionGroup string
+	// DefaultQueuePosition holds the default value on creation for the "queue_position" field.
+	DefaultQueuePosition int
 	// DefaultOnline holds the default value on creation for the "online" field.
 	DefaultOnline bool
 	// DefaultID holds the default value on creation for the "id" field.
@@ -126,6 +136,16 @@ func ByCurrentVersionID(opts ...sql.OrderTermOption) OrderOption {
 // ByCreatorID orders the results by the creator_id field.
 func ByCreatorID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldCreatorID, opts...).ToFunc()
+}
+
+// ByDistributionGroup orders the results by the distribution_group field.
+func ByDistributionGroup(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDistributionGroup, opts...).ToFunc()
+}
+
+// ByQueuePosition orders the results by the queue_position field.
+func ByQueuePosition(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldQueuePosition, opts...).ToFunc()
 }
 
 // ByOnline orders the results by the online field.

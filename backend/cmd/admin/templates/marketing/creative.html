@@ -8,8 +8,29 @@
 {{if .CopyText}}<p>发布文案　{{.CopyText}}</p>{{end}}
 {{if .Reason}}<p>驳回原因　{{.Reason}}</p>{{end}}
 {{if $.CanFiles}}{{range .Files}}<button type="button" class="server-button" data-creative-file="{{.}}">查看作品</button>{{end}}{{end}}
-{{if .Links}}<form novalidate data-creative-action="award" data-id="{{.ID}}"><fieldset><legend>按发布链接核实点赞数</legend><p>兑奖时间　{{creativeTime .Task.RewardAt}}{{with .Task.RewardUntil}} 至 {{creativeTime .}}{{end}}（北京时间），作品须发布满 {{.Task.PublishDays}} 天。</p>{{range .Links}}<div class="creative-platform"><b>{{creativePlatform .Platform}}</b> {{with .AuthorAccountID}}发布账号 {{.}}{{end}} <a href="{{.URL}}" target="_blank" rel="noreferrer">发布链接</a>
-{{if .Likes}}<span>已核定 {{.Likes}} 赞</span>{{else}}<label>点赞数 <input type="number" min="0" max="2147483647" step="1" required data-platform="{{.Platform}}" {{if not (and $.CanAward (eq $work.Status "linked"))}}disabled{{end}}></label>{{end}}</div>{{end}}</fieldset>
-{{if and $.CanAward (eq .Status "linked")}}<button class="server-button server-primary" data-action-title="核定点赞奖励" data-subject="{{.Task.Title}}" data-confirm="将按已核实的点赞数计算奖励，确认后进入待结算。" data-accept="确认核定">核定点赞奖励</button>{{end}}<output role="status"></output></form>{{end}}
+{{if .Links}}
+<form novalidate data-creative-action="award" data-id="{{.ID}}">
+  <fieldset><legend>按发布链接核实点赞数</legend>
+    {{if .Task.Tiers}}<p>兑奖时间　{{creativeTime .Task.RewardAt}}{{with .Task.RewardUntil}} 至 {{creativeTime .}}{{end}}（北京时间），作品须发布满 {{.Task.PublishDays}} 天。</p>{{end}}
+    {{range .Links}}<div class="creative-platform">
+      {{template "creative-platform-link" .}}
+      {{if eq $work.Status "linked"}}
+        <label>点赞数 <input type="number" min="0" max="2147483647" step="1" required data-platform="{{.Platform}}" {{with .Likes}}value="{{.}}"{{end}} {{if not (or $.CanSaveLikes (and $.CanAward $work.Task.Tiers))}}disabled{{end}}></label>
+        {{if $.CanSaveLikes}}<button type="submit" class="server-button" data-save-likes="{{creativePlatform .Platform}}">保存点赞数</button>{{end}}
+      {{else if eq $work.Status "rewarded"}}{{with .Likes}}<span>已核定 {{.}} 赞</span>{{end}}{{end}}
+    </div>{{end}}
+  </fieldset>
+  {{if eq .Status "linked"}}
+    {{if not .Task.Tiers}}
+      <span class="creative-award-unavailable" tabindex="0" aria-describedby="award-reason-{{.ID}}">
+        <button type="button" class="server-button" disabled aria-describedby="award-reason-{{.ID}}">核定点赞奖励</button>
+        <span role="tooltip" id="award-reason-{{.ID}}">此任务未设置点赞奖励档位</span>
+      </span>
+    {{else if $.CanAward}}<button type="submit" class="server-button server-primary" data-action-title="核定点赞奖励" data-subject="{{.Task.Title}}" data-confirm="将按已核实的点赞数计算奖励，确认后进入待结算。" data-accept="确认核定">核定点赞奖励</button>{{end}}
+  {{end}}
+  <output role="status"></output>
+</form>{{end}}
 {{range .Earnings}}<p>{{if .LikesReward}}点赞奖励{{else}}创作费{{end}}　¥{{creativeFen .AmountFen}} · {{if eq .AmountFen "0"}}未达奖励档{{else if .BatchID}}已入账{{else}}待结算{{end}}</p>{{end}}</article>
 {{else}}<p>暂无创作作品</p>{{end}}{{end}}
+
+{{define "creative-platform-link"}}<b>{{creativePlatform .Platform}}</b> {{with .AuthorAccountID}}发布账号 {{.}}{{end}} {{template "business-link" (businessLink .URL "发布链接" (printf "复制%s链接" (creativePlatform .Platform)))}}{{end}}

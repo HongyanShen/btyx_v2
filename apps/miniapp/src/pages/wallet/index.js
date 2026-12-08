@@ -20,6 +20,7 @@ Page({
   },
 
   onShow() {
+    require("../../services/notification-badge").refreshBadge();
     return this.load();
   },
 

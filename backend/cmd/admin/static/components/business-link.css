@@ -1,0 +1,34 @@
+.business-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: min(248px, 50vw, 100%);
+  vertical-align: middle;
+}
+.business-link > a {
+  display: block;
+  min-width: 0;
+  max-width: 220px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #484074;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.business-link > button {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #7166a8;
+  cursor: pointer;
+}
+.business-link > button:is(:hover, :focus-visible) {
+  background: #efedf7;
+}

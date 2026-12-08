@@ -44,6 +44,9 @@
   margin-bottom: 12px;
   font-size: 13px;
 }
+.statistics-filter label {
+  max-width: 100%;
+}
 .statistics-filter input,
 .statistics-source input {
   border: 1px solid #d7d6de;
@@ -69,7 +72,8 @@
 }
 .statistics-metrics b,
 .statistics-metrics small,
-.statistics-table small {
+.statistics-table small,
+.statistics-dates time {
   display: block;
 }
 .statistics-metrics b {
@@ -141,9 +145,20 @@
     min-width: 0;
   }
   .statistics-filter label {
-    display: flex;
-    align-items: center;
+    display: grid;
+    width: 100%;
+    min-width: 0;
     gap: 4px;
+  }
+  .statistics-filter .statistics-range {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 4px;
+  }
+  .statistics-range input {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
   }
 }
 
@@ -157,4 +172,30 @@
   background: #bcb8ca;
   border: 2px solid #f3f2f6;
   border-radius: 8px;
+}
+
+.statistics-range {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 8px;
+  border: 1px solid #d7d6de;
+  border-radius: 8px;
+  background: white;
+}
+.statistics-range input {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.statistics-range:focus-within {
+  outline: 2px solid #8476ad;
+}
+.statistics-filter select {
+  max-width: 100%;
+  padding: 6px;
+  border: 1px solid #d7d6de;
+  border-radius: 6px;
+  background: white;
 }

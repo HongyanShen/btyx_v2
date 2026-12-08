@@ -7,9 +7,77 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
 )
+
+func TestNoteVisibilityHasLongerBudgetThanSubmission(t *testing.T) {
+	previous := transport
+	t.Cleanup(func() { transport = previous })
+	client := Client{Key: "test"}
+	for _, tc := range []struct {
+		name   string
+		lookup func(context.Context, enum.Platform, string) (Post, error)
+		budget time.Duration
+	}{
+		{"settlement", client.FindPost, 45 * time.Second},
+		{"submission", client.Post, 17 * time.Second},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			transport = &http.Client{
+				Timeout: previous.Timeout,
+				Transport: accountTransport(func(req *http.Request) (*http.Response, error) {
+					deadline, ok := req.Context().Deadline()
+					left := time.Until(deadline)
+					if !ok || left > tc.budget || left < tc.budget-time.Second {
+						t.Fatalf("HTTP request has %s left, want %s", left, tc.budget)
+					}
+
+					return &http.Response{
+						StatusCode: http.StatusOK,
+						Body:       io.NopCloser(strings.NewReader(`{"code":"ok","data":{"item":{"id":"note","author":{"id":"writer"}}}}`)),
+					}, nil
+				}),
+			}
+			_, err := tc.lookup(t.Context(), enum.PlatformXiaohongshu, "https://www.xiaohongshu.com/explore/111111111111111111111111")
+			if err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}
+
+func TestPublicationMetricsResolvesNoteBeforeQuery(t *testing.T) {
+	const id = "6b02fb8b000000002a00c82e"
+	previous := transport
+	t.Cleanup(func() { transport = previous })
+	transport = &http.Client{
+		CheckRedirect: previous.CheckRedirect,
+		Transport: accountTransport(func(req *http.Request) (*http.Response, error) {
+			if req.URL.Host == "xhslink.cn" {
+				return &http.Response{
+					StatusCode: http.StatusFound,
+					Header:     http.Header{"Location": {"https://www.xiaohongshu.com/explore/" + id + "?xsec_token=fixture"}},
+					Body:       http.NoBody,
+				}, nil
+			}
+
+			if req.URL.RawQuery != "id="+id || req.Header.Get("Idempotency-Key") != "stats-fixture-note-"+id {
+				t.Fatal("expected a single lookup by the resolved note ID with its stable billing key")
+			}
+
+			return &http.Response{
+				StatusCode: http.StatusOK,
+				Body:       io.NopCloser(strings.NewReader(`{"code":"ok","data":{"item":{"id":"` + id + `","metrics":{"likes":9,"comments":0,"favorites":1}}}}`)),
+			}, nil
+		}),
+	}
+	metrics, err := (Client{Key: "test"}).PublicationMetrics(t.Context(), enum.PlatformXiaohongshu, "https://xhslink.cn/o/sample", "stats-fixture", false)
+	if err != nil || metrics.Likes == nil || *metrics.Likes != 9 || metrics.Comments == nil || *metrics.Comments != 0 || metrics.Favorites == nil || *metrics.Favorites != 1 {
+		t.Fatalf("unexpected engagement metrics: %+v, error %v", metrics, err)
+	}
+}
 
 func TestNoteRetriesTemporaryLookupFailures(t *testing.T) {
 	const noteID = "6b02fb8b000000002a00c82e"

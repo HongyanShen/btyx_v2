@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"baituber.cn/yanxuan/v2/internal/domain/enrollmentstate"
 	"net/http"
 	"strconv"
 
@@ -54,6 +55,13 @@ func (handler *assignmentHandler) listAssignments(ctx *gin.Context) ([]task.Assi
 		return rows, nil
 	}
 
+	if principal.Role != enum.RoleAdmin {
+		canViewDetails, err := enrollmentstate.CanViewTaskDetails(ctx, handler.service.Client, principal.ID)
+		if err != nil || !canViewDetails {
+			return []task.AssignmentDTO{}, err
+		}
+	}
+
 	return handler.service.Assignments(ctx.Request.Context(), principal.ID, principal.Role)
 }
 
@@ -61,6 +69,15 @@ func (handler *assignmentHandler) getAssignment(ctx *gin.Context) (task.Assignme
 	principal := CurrentPrincipal(ctx)
 	if principal.Role == enum.RoleAdmin {
 		return handler.service.AdminAssignment(ctx.Request.Context(), ctx.Param("id"))
+	}
+
+	canViewDetails, err := enrollmentstate.CanViewTaskDetails(ctx, handler.service.Client, principal.ID)
+	if err != nil {
+		return task.AssignmentDTO{}, err
+	}
+
+	if !canViewDetails {
+		return task.AssignmentDTO{}, app.Forbidden("请先完成实名及报名审核")
 	}
 
 	return handler.service.Assignment(ctx.Request.Context(), principal.ID, ctx.Param("id"))

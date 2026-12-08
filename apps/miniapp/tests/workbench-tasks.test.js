@@ -38,10 +38,10 @@ test("驳回与补材料优先，已提交、已过期和待结算的记录可�
   const playback = { ...distribution, status: "pending_settlement", playback_deadline: "2026-12-02T03:00:00Z",
     submissions: [{ platform: "dy", url: "link", status: "approved" }] };
   const cards = workbenchCards([playback], [payout, expired, linked, rejected], now);
-  assert.deepEqual(cards.filter(c => c.actionable).map(c => c.action), ["去修改", "去交数据"]);
+  assert.deepEqual(cards.filter(c => c.actionable).map(c => c.action), ["去修改"]);
   assert.equal(cards[0].footer, "请补上话题");
   assert.equal(cards.find(c => c.id === "linked").statusLabel, "点赞待核实");
-  assert.equal(cards[1].url, "/subpackages/task/detail/index?id=same&section=screenshots");
+  assert.equal(cards.find(c => c.key === "distribution-same").url, "/subpackages/task/detail/index?id=same");
   assert.equal(cards.find(c => c.id === "old").statusLabel, "投稿已截止");
   assert.equal(cards.find(c => c.id === "payout").statusLabel, "奖励待结算");
 });
@@ -57,9 +57,9 @@ test("双平台分发分别识别缺少的链接和已通过平台的待交截�
   mixed.steps = [...mixed.steps, { key: "links", done: true }];
   mixed.submissions.push({ platform: "xhs", status: "approved", url: "approved" });
   const [evidence] = workbenchCards([mixed], [], now);
-  assert.equal(evidence.actionable, true);
-  assert.equal(evidence.action, "去交数据");
-  assert.match(evidence.url, /section=screenshots$/);
+  assert.equal(evidence.actionable, false);
+  assert.equal(evidence.action, "等待审核");
+  assert.equal(evidence.url, "/subpackages/task/detail/index?id=same");
   mixed.submissions[1].screenshot = "saved";
   assert.equal(workbenchCards([mixed], [], now)[0].actionable, false);
 });
@@ -106,4 +106,11 @@ test("工作台从个人已领记录取数，支持下架、返回刷新和单�
   await page.load();
   assert.equal(page.data.error, "");
   assert.equal(page.data.tasks.length, 2);
+});
+
+test("本人已取消的创作任务不进入推荐或继续执行", () => {
+  const { homeTasks } = require("../src/pages/home/tasks");
+  const brief = {...task, creation_fen: "500"};
+  const result = homeTasks([], {online: true, tasks: [brief], mine: [{...work, task: brief, status: "cancelled"}]});
+  assert.deepEqual(result, {claimed: [], available: [], groups: []});
 });

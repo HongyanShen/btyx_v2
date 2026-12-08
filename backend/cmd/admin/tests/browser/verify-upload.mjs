@@ -145,6 +145,20 @@ export async function verifyDirectUpload(page, options = {}) {
     exact: true,
   });
   if (video) {
+    assert.equal(
+      await dialog.locator('input[type="file"]').getAttribute("multiple"),
+      "",
+    );
+    const mode = dialog.getByLabel("发布文案", { exact: true });
+    await mode.selectOption("each");
+    const caption = dialog.getByRole("textbox", {
+      name: "第 1 条视频的发布文案",
+    });
+    await caption.fill("首条视频独立文案");
+    assert.equal(await dialog.getByLabel("分发语").isVisible(), false);
+    await mode.selectOption("same");
+    assert.equal(await caption.count(), 0);
+    assert.equal(await dialog.getByLabel("分发语").isVisible(), true);
     await preview.getByText("转码中", { exact: true }).waitFor();
     assert.equal(
       await preview.locator("video, img, .attachment-play").count(),
@@ -176,7 +190,12 @@ export async function verifyDirectUpload(page, options = {}) {
     await dialog.getByRole("button", { name: "上传到内容池" }).click();
     await page.getByText("已加入营销内容池", { exact: true }).waitFor();
   } else {
-    await dialog.getByRole("button", { name: "移除", exact: true }).click();
+    await dialog
+      .getByRole("button", {
+        name: video ? "移除 " + file.name : "移除",
+        exact: true,
+      })
+      .click();
     assert.equal(await preview.count(), 0);
     await dialog.getByRole("button", { name: /^取\s*消$/ }).click();
   }

@@ -1,10 +1,13 @@
-import { getByRole, getByText } from "@testing-library/dom";
+import { getByRole, getByText, waitFor } from "@testing-library/dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { upload } from "../static/api/files.js";
 import { uploadContentFile } from "../static/modules/content/content-files.js";
 import { syncMarketingFilePicker } from "../static/modules/tasks/marketing-file-state.js";
 
-vi.mock("../static/api/files.js", () => ({ upload: vi.fn() }));
+vi.mock("../static/api/files.js", async (original) => ({
+  ...(await original<typeof import("../static/api/files.js")>()),
+  upload: vi.fn(),
+}));
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -63,6 +66,14 @@ it("批量上传保留原有图片及成功图片的顺序，单张失败不影�
     images("first.png", "failed.png", "last.png"),
   );
   expect(upload).toHaveBeenCalledTimes(3);
+  expect(widget.querySelectorAll('[role="progressbar"]')).toHaveLength(3);
+  const update = vi.mocked(upload).mock.calls[0][2];
+  update?.(0.46);
+  expect(
+    getByRole(widget, "progressbar", { name: "first.png" }).getAttribute(
+      "aria-valuenow",
+    ),
+  ).toBe("46");
   expect(widget.getAttribute("aria-busy")).toBe("true");
   expect(submit.disabled).toBe(true);
   expect(selected()).toEqual(["existing-photo"]);
@@ -73,9 +84,19 @@ it("批量上传保留原有图片及成功图片的顺序，单张失败不影�
   expect(widget.hasAttribute("aria-busy")).toBe(false);
   expect(picker.disabled).toBe(false);
   expect(submit.disabled).toBe(false);
-  expect(
-    getByText(widget, /已上传 2 张，1 张失败。第二张图片上传失败/).hidden,
-  ).toBe(false);
+  expect(getByText(widget, /已上传 2 张，1 张失败。/).hidden).toBe(false);
+  expect(getByText(widget, "第二张图片上传失败").hidden).toBe(false);
+  vi.mocked(upload).mockResolvedValueOnce("second-photo");
+  getByRole(widget, "button", { name: "重试" }).click();
+  await waitFor(() =>
+    expect(selected()).toEqual([
+      "existing-photo",
+      "first-photo",
+      "second-photo",
+      "last-photo",
+    ]),
+  );
+  expect(widget.querySelector("[data-upload-slot]")).toBeNull();
 });
 
 it("按已有图片数量校验剩余名额", async () => {
@@ -108,4 +129,19 @@ it("移除前一张附件后，更新预览序号并保留已加载的小图", (
   syncMarketingFilePicker(widget);
   expect(getByRole(widget, "button", { name: "预览附件 1" })).toBe(preview);
   expect(preview.querySelector("img")).toBe(image);
+});
+
+it("取消上传会中止传输，迟到的确认结果不能加入表单", async () => {
+  const pending = Promise.withResolvers<string>();
+  vi.mocked(upload).mockReturnValueOnce(pending.promise);
+  const { widget, picker, submit, selected } = attachmentPicker([]);
+  widget.dataset.media = "video";
+  const file = new File(["video"], "clip.mp4", { type: "video/mp4" });
+  const sending = uploadContentFile(picker, [file]);
+  getByRole(widget, "button", { name: /取消上传/ }).click();
+  expect(vi.mocked(upload).mock.calls[0][3]?.aborted).toBe(true);
+  expect(submit.disabled).toBe(false);
+  pending.resolve("late-confirmation");
+  await sending;
+  expect(selected()).toEqual([]);
 });

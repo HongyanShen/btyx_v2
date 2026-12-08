@@ -1,6 +1,6 @@
 {{define "enrollments"}}
 <section class="page server-page workspace-page">
-  <div class="page-heading"><div><h2>营销分发 · 分发员报名审核</h2><span class="ant-typography-secondary">粉丝数不限，抖音和小红书账号均须填写。请查看两端主页，记录近 30 天发布情况、新号情况和账号画像。报名时确认《营销分发任务协议》，审核通过且已同意当前版本后可领取任务。</span></div></div>
+  <div class="page-heading"><div><h2>营销分发 · 分发员报名审核</h2><span class="ant-typography-secondary">粉丝数不限，抖音和小红书账号均须填写。请查看两端主页，记录性别、年龄层和账号标签。报名时确认《营销分发任务协议》，审核通过且已同意当前版本后可领取任务。</span></div></div>
   {{if .HasLibrary}}{{template "enrollment-tag-library" .}}{{end}}
   <form class="enrollment-filters table-toolbar" method="get" action="/users" hx-get="/users" hx-target="#admin-workspace" hx-push-url="true" hx-indicator="#admin-loading" hx-sync="#admin-workspace:replace">
     <div class="enrollment-filter-select"><select class="server-field" name="status" aria-label="按状态筛选" data-enrollment-filter-status><option value="">全部状态</option>{{range .Statuses}}<option value="{{.Key}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>{{end}}</select>{{template "down-chevron" .}}</div>
@@ -14,26 +14,25 @@
   <div class="server-table-frame">
   <div class="server-table-scroll" role="region" tabindex="0" aria-label="报名审核表格">
     <table class="server-table enrollment-table">
-      <colgroup><col style="width:154px"><col style="width:138px"><col style="width:160px"><col style="width:152px"><col style="width:94px"><col style="width:114px"><col style="width:128px"><col style="width:126px"><col style="width:126px"></colgroup>
-      <thead><tr><th scope="col">报名人</th><th scope="col">抖音号</th><th scope="col">小红书号</th><th scope="col">身份证照片</th><th scope="col">提交</th><th scope="col">状态</th><th scope="col">人工复核</th><th scope="col">标签</th><th scope="col">操作</th></tr></thead>
+      <colgroup><col style="width:154px"><col style="width:201px"><col style="width:223px"><col style="width:152px"><col style="width:94px"><col style="width:114px"><col style="width:128px"><col style="width:126px"></colgroup>
+      <thead><tr><th scope="col">报名人</th><th scope="col">抖音号</th><th scope="col">小红书号</th><th scope="col">身份证照片</th><th scope="col">提交</th><th scope="col">状态</th><th scope="col">人工复核</th><th scope="col">操作</th></tr></thead>
       <tbody>
         {{$page := .}}
         {{range .Rows}}{{$row := .}}
         <tr>
           <td>{{$url := enrollmentLink $page.Pager.Current $page.Filter $page.Tag .ID .EnrollmentID "details"}}<a class="server-link enrollment-person" role="button" href="{{$url}}" hx-get="{{$url}}" hx-target="#enrollment-dialog-slot" data-open-server-dialog><span>{{.DisplayName}}</span></a>{{if and .Name .Nickname (ne .Name .Nickname)}}<div class="enrollment-muted">{{.Nickname}}</div>{{end}}</td>
-          <td>{{template "platform-account" .DouyinLink}}{{with .DouyinAccounts}}{{if gt (len .) 1}}{{range $i,$v:=.}}{{if $i}}<div>{{$v}}</div>{{end}}{{end}}共 {{len .}} 个{{end}}{{end}}</td><td>{{template "platform-account" .XHSLink}}{{with .XHSAccounts}}{{if gt (len .) 1}}{{range $i,$v:=.}}{{if $i}}<div>{{$v}}</div>{{end}}{{end}}共 {{len .}} 个{{end}}{{end}}</td>
+          {{template "platform-account-cells" .AccountGroups}}
           <td>{{if .Photos}}<div class="identity-photo-thumbnails">{{range .Photos}}
             {{if .URL}}{{$mode := "back"}}{{if eq .Side "正面"}}{{$mode = "front"}}{{end}}{{$url := enrollmentLink $page.Pager.Current $page.Filter $page.Tag $row.ID $row.EnrollmentID $mode}}
             <a class="identity-photo-thumbnail" role="button" href="{{$url}}" hx-get="{{$url}}" hx-target="#enrollment-dialog-slot" data-open-server-dialog aria-label="查看身份证{{.Side}}大图"><img src="{{.URL}}" alt="" loading="lazy" referrerpolicy="no-referrer">{{.Side}}</a>
             {{else}}<span class="identity-photo-missing">{{.Side}} —</span>{{end}}
           {{end}}</div>{{else if .PhotosUnavailable}}预览暂不可用{{else if .EnrollmentHasPhotos}}已上传{{else}}—{{end}}</td>
           <td>{{.Date}}</td><td>{{template "enrollment-status" .}}</td>
-          <td>{{range .ReviewInfo}}<div>{{.}}</div>{{else}}—{{end}}</td>
-          <td>{{range .TagLabels}}<span class="server-tag platform-tag">#{{.}}</span> {{else}}—{{end}}</td>
+          <td>{{range .ReviewInfo}}<div>{{.}}</div>{{else}}—{{end}}{{with .UnassignedTagLabels}}<div class="enrollment-muted">未关联账号的报名标签</div>{{template "enrollment-account-tags" .}}{{end}}</td>
           <td>{{if .ReviewText}}{{$url := enrollmentLink $page.Pager.Current $page.Filter $page.Tag .ID .EnrollmentID "review"}}<a class="server-button ant-btn enrollment-action" role="button" href="{{$url}}" hx-get="{{$url}}" hx-target="#enrollment-dialog-slot" data-open-server-dialog><span>{{.ReviewText}}</span></a>
           {{if .TagsOnly}}{{$tags := enrollmentLink $page.Pager.Current $page.Filter $page.Tag .ID .EnrollmentID "tags"}}<div><a class="server-link" role="button" href="{{$tags}}" hx-get="{{$tags}}" hx-target="#enrollment-dialog-slot" data-open-server-dialog>只改标签</a></div>{{end}}{{else}}—{{end}}</td>
         </tr>
-        {{else}}<tr><td colspan="9" class="server-empty">{{if or .Filter .Tag}}没有符合筛选条件的报名{{else}}暂无分发员报名{{end}}</td></tr>{{end}}
+        {{else}}<tr><td colspan="8" class="server-empty">{{if or .Filter .Tag}}没有符合筛选条件的报名{{else}}暂无分发员报名{{end}}</td></tr>{{end}}
       </tbody>
     </table>
   </div></div>
@@ -41,6 +40,7 @@
   <div id="enrollment-dialog-slot">{{with .Dialog}}{{template "enrollment-dialog" .}}{{end}}</div>
 </section>
 {{end}}
+{{define "enrollment-account-tags"}}<div class="enrollment-row-tags">{{template "distributor-tags" .}}</div>{{end}}
 {{define "enrollment-status"}}
 <span class="server-tag {{if eq .Status "pending"}}enrollment-status-pending{{else if eq .Status "approved"}}enrollment-status-approved{{else}}enrollment-status-rejected{{end}}">{{.StatusText}}</span>
 {{if and (eq .Status "rejected") .Reason}}<div class="enrollment-reason">{{.Reason}}</div>{{end}}
@@ -79,13 +79,13 @@
       <dt>微信昵称</dt><dd>{{if $row.Nickname}}{{$row.Nickname}}{{else}}—{{end}}</dd>
       <dt>分发账号</dt><dd>{{range $profile.Groups}}
         <strong class="applicant-platform">{{creativePlatform .Platform}}号</strong>
-        {{range .Rows}}<div class="applicant-account" data-status="{{.Status}}">
-          {{template "platform-account" .Link}}{{if .Label}}<span class="server-tag">{{.Label}}</span>{{end}}
+        {{range .Rows}}<div class="applicant-account" role="group" aria-label="{{.Link.Text}}" data-status="{{.Status}}">
+          {{template "platform-account-line" .}}{{if .Label}}<span class="server-tag">{{.Label}}</span>{{end}}
           {{if eq .Status "approved"}}<small>今天已领 {{.TodayUsed}} 条</small>{{end}}
           {{if .Reason}}<small>原因：{{.Reason}}</small>{{end}}
         </div>{{else}}<span class="server-secondary">—</span>{{end}}
       {{end}}</dd>
-      <dt>标签</dt><dd>{{template "distributor-tags" $row.TagLabels}}</dd>
+      {{with $row.UnassignedTagLabels}}<dt>未关联账号的报名标签</dt><dd>{{template "enrollment-account-tags" .}}</dd>{{end}}
       <dt>报名时间</dt><dd>{{with $row.EnrollmentSubmittedAt}}{{creativeTime .}}{{else}}—{{end}}</dd>
     </dl></section>
     {{template "profile-tasks" $profile}}

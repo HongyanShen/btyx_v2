@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"baituber.cn/yanxuan/v2/ent/distributionaccount"
 	"baituber.cn/yanxuan/v2/internal/business"
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
 	"baituber.cn/yanxuan/v2/internal/modules/enrollment"
@@ -28,7 +29,20 @@ var tasksRoute = workspacePage{
 
 const marketingSettingsPermission = "POST /marketing-settings"
 
+type marketingGroupRows struct {
+	Total     int
+	Key       string
+	Title     string
+	Remaining int
+	Claimed   int
+	Published int
+	Offline   int
+	Expired   int
+	Rows      []marketingRow
+}
+
 type marketingPage struct {
+	Groups         []marketingGroupRows
 	LegacySettings bool
 	Filter         marketingFilter
 	Artists        []string
@@ -37,6 +51,7 @@ type marketingPage struct {
 	Rows           []marketingRow
 	Pager          pagination
 	Settings       *marketingSettingsView
+	CanOffline     bool
 	CanCreate      bool
 	CanEdit        bool
 	CanPreview     bool
@@ -78,7 +93,6 @@ type marketingRow struct {
 	Media         string
 	PlatformText  string
 	State         string
-	Next          bool
 	Recipient     string
 	RecipientNote string
 	Expiry        string
@@ -104,21 +118,25 @@ type marketingCopy struct {
 	MinText string
 }
 
-type publishingGroup struct {
-	Platform  enum.Platform
-	Options   []task.PublishingOption
-	Available bool
+type recipientChoice struct {
+	SelectedAccounts map[enum.Platform]string
+	Key              string
+	Label            string
+	Selected         bool
+	task.RecipientAvailability
+	DisabledReason string
 }
 
 type marketingDialog struct {
-	AccountURL   string
-	Publishing   []publishingGroup
+	Recipients   []recipientChoice
+	CaptionMode  string
+	Captions     []string
 	Mode         string
 	Row          marketingRow
 	Settings     *marketingSettingsView
 	Price        string
 	NextOnline   bool
-	Editors      []contentTagChoice
+	Editors      []recipientChoice
 	Projects     []string
 	Matches      []string
 	Choices      []contentTagChoice
@@ -155,11 +173,14 @@ func (admin *admin) loadMarketing(ctx *gin.Context) (*marketingPage, error) {
 
 	users := make(map[string]identity.UserDTO)
 	var eligible []identity.UserDTO
+	var roster []identity.UserDTO
 	if canCall(account, "GET /users") {
 		profiles, err := admin.services.Users(request)
 		if err != nil {
 			return nil, err
 		}
+
+		roster = profiles
 
 		for _, user := range profiles {
 			users[user.ID] = user
@@ -172,6 +193,7 @@ func (admin *admin) loadMarketing(ctx *gin.Context) (*marketingPage, error) {
 	page := &marketingPage{
 		LegacySettings: !canViewPage(account, distributionSettingsRoute) || !canCall(account, readDistributionSettings),
 		Filter:         filter,
+		CanOffline:     canCall(account, "POST /tasks/:id/visibility"),
 		CanCreate:      canCall(account, "POST /tasks"),
 		CanEdit:        canCall(account, "POST /tasks/:id/versions"),
 		CanPreview:     canCall(account, "GET /files/:id/download"),
@@ -193,11 +215,8 @@ func (admin *admin) loadMarketing(ctx *gin.Context) (*marketingPage, error) {
 	all := make([]marketingRow, 0, len(records))
 	var filtered []marketingRow
 	counts := make(map[string]int)
-	nextFound := false
 	for _, version := range records {
 		row := marketingRowView(version, users, names, today, canAssign)
-		row.Next = !nextFound && version.NextInQueue && row.State == "排队中" && (page.Settings == nil || page.Settings.Online)
-		nextFound = nextFound || row.Next
 		all = append(all, row)
 		if !slices.Contains(page.Artists, row.Artist) {
 			page.Artists = append(page.Artists, row.Artist)
@@ -214,7 +233,7 @@ func (admin *admin) loadMarketing(ctx *gin.Context) (*marketingPage, error) {
 		}
 	}
 
-	for _, text := range []string{"全部", "排队中", "已领取", "已发布"} {
+	for _, text := range []string{"全部", "排队中", "已领取", "已发布", "已下架", "已截止"} {
 		page.States = append(page.States, marketingState{
 			Text:    text,
 			Count:   counts[text],
@@ -223,43 +242,74 @@ func (admin *admin) loadMarketing(ctx *gin.Context) (*marketingPage, error) {
 	}
 
 	page.Dates = marketingDates(page.Filter.Date)
-	start, end, pager := pageBounds(ctx, tasksRoute.Path, len(filtered), 10)
+	var groups []marketingGroupRows
+	index := make(map[string]int)
+	for _, row := range filtered {
+		key := row.DistributionGroup
+		if key == "" {
+			key = row.TaskID
+		}
+
+		i, exists := index[key]
+		if !exists {
+			i = len(groups)
+			index[key] = i
+			groups = append(groups, marketingGroupRows{
+				Title: row.Title,
+				Key:   key,
+			})
+		}
+
+		groups[i].Rows = append(groups[i].Rows, row)
+	}
+
+	for _, row := range all {
+		key := row.DistributionGroup
+		if key == "" {
+			key = row.TaskID
+		}
+
+		i, exists := index[key]
+		if !exists {
+			continue
+		}
+
+		groups[i].Total++
+		switch row.State {
+		case "排队中":
+			groups[i].Remaining++
+		case "已领取":
+			groups[i].Claimed++
+		case "已发布":
+			groups[i].Published++
+		case "已下架":
+			groups[i].Offline++
+		case "已截止":
+			groups[i].Expired++
+		}
+	}
+
+	for i := range groups {
+		slices.SortStableFunc(groups[i].Rows, func(a, b marketingRow) int { return a.QueuePosition - b.QueuePosition })
+	}
+
+	start, end, pager := pageBounds(ctx, tasksRoute.Path, len(groups), 10)
 	pager.Search = "&" + marketingQuery(page.Filter)
 	pager.Label = "营销内容分页"
 	page.Filter.Page = pager.Current
 	page.Pager = pager
-	page.Rows = filtered[start:end]
+	page.Groups = groups[start:end]
+	for _, group := range page.Groups {
+		page.Rows = append(page.Rows, group.Rows...)
+	}
+
 	if mode := ctx.Query("dialog"); mode != "" {
-		page.Dialog, err = admin.buildMarketingDialog(ctx, page, mode, all, eligible, tags)
-		if err == nil && mode == "assign" && page.Dialog != nil {
-			page.Dialog.AccountURL = ctx.Request.URL.RequestURI()
-			uid := ctx.Query("user_id")
-			if slices.ContainsFunc(eligible, func(member identity.UserDTO) bool { return member.ID == uid }) {
-				policy, err := task.LoadMarketingPolicy(request, admin.services.Client)
-				if err != nil {
-					return nil, err
-				}
-
-				options, err := task.PublishingOptions(request, admin.services.Client, uid, admin.services.Day(), policy.DailyLimit)
-				if err != nil {
-					return nil, err
-				}
-
-				for _, platform := range page.Dialog.Row.Platforms {
-					group := publishingGroup{Platform: platform}
-					for _, option := range options {
-						if option.Platform == platform {
-							group.Options = append(group.Options, option)
-							group.Available = group.Available || option.Remaining > 0
-						}
-					}
-
-					if len(options) > 0 {
-						page.Dialog.Publishing = append(page.Dialog.Publishing, group)
-					}
-				}
-			}
+		dialogUsers := eligible
+		if mode == "new" || mode == "assign" {
+			dialogUsers = roster
 		}
+
+		page.Dialog, err = admin.buildMarketingDialog(ctx, page, mode, all, dialogUsers, tags)
 	}
 
 	return page, err
@@ -288,6 +338,15 @@ func marketingQuery(filter marketingFilter) string {
 	query.Set("picked", filter.Picked)
 	query.Set("state", filter.State)
 	return query.Encode()
+}
+
+func marketingOfflineLink(filter marketingFilter, id string, batch bool) string {
+	action := "offline"
+	if batch {
+		action = "offline-group"
+	}
+
+	return tasksRoute.Path + "/" + url.PathEscape(id) + "/" + action + "?" + marketingQuery(filter) + "&page=" + strconv.Itoa(filter.Page)
 }
 
 func marketingLink(filter marketingFilter, id, mode string) string {
@@ -393,6 +452,12 @@ func (admin *admin) buildMarketingDialog(ctx *gin.Context, page *marketingPage, 
 	}
 
 	if mode == "new" && page.CanCreate {
+		if canCall(account, "POST /tasks/:id/assign") && canCall(account, "GET /users") {
+			if err := admin.setRecipientChoices(ctx, form, users, "both"); err != nil {
+				return nil, err
+			}
+		}
+
 		form.Action = "/tasks" + query
 		form.Row.Copy.Minimum = "5"
 		if len(form.Projects) > 0 {
@@ -412,7 +477,17 @@ func (admin *admin) buildMarketingDialog(ctx *gin.Context, page *marketingPage, 
 	form.Row = rows[index]
 	switch mode {
 	case "detail":
-		form.Matches = marketingMatches(form.Row.Tags, users, tags)
+		var ids []string
+		for _, member := range users {
+			ids = append(ids, member.ID)
+		}
+
+		accounts, err := admin.services.Client.DistributionAccount.Query().Where(distributionaccount.UserIDIn(ids...), distributionaccount.PlatformIn(form.Row.Platforms...), distributionaccount.ReviewStatusEQ(enum.EnrollmentApproved)).All(ctx.Request.Context())
+		if err != nil {
+			return nil, err
+		}
+
+		form.Matches = marketingMatches(form.Row.Tags, users, tags, accounts)
 	case "edit":
 		if !page.CanEdit {
 			return nil, app.Forbidden("当前账号无权修改营销内容")
@@ -431,22 +506,23 @@ func (admin *admin) buildMarketingDialog(ctx *gin.Context, page *marketingPage, 
 			return nil, app.Forbidden("当前任务不可指派")
 		}
 		form.Action = "/tasks/" + id + "/assign" + query
-		for _, user := range users {
-			name := label(user.Name, user.Nickname)
-			if user.Douyin != "" {
-				name = label(name+" · "+user.Douyin, user.Douyin)
-			}
-
-			form.Editors = append(form.Editors, contentTagChoice{
-				Key:   user.ID,
-				Label: label(name, user.ID),
-			})
+		platform := "both"
+		if len(form.Row.Platforms) == 1 {
+			platform = string(form.Row.Platforms[0])
+		}
+		form.Platform = platform
+		if err := admin.setRecipientChoices(ctx, form, users, platform); err != nil {
+			return nil, err
 		}
 	default:
 		return nil, app.NotFound()
 	}
 
 	return form, nil
+}
+
+func (marketingDialog) AccountPlatforms() []enum.Platform {
+	return []enum.Platform{enum.PlatformDouyin, enum.PlatformXiaohongshu}
 }
 
 var marketingAmount = regexp.MustCompile(`^(0|[1-9][0-9]*)(\.[0-9]{1,2})?$`)
@@ -459,4 +535,46 @@ func marketingPriceInput(raw string) (decimal.Decimal, error) {
 	}
 
 	return amount.Shift(2), nil
+}
+
+func (admin *admin) setRecipientChoices(ctx *gin.Context, form *marketingDialog, users []identity.UserDTO, platform string) error {
+	var ids []string
+	for _, member := range users {
+		ids = append(ids, member.ID)
+	}
+
+	availability, err := admin.services.RecipientAvailability(ctx.Request.Context(), ids)
+	if err != nil {
+		return err
+	}
+
+	for _, member := range users {
+		state := availability[member.ID]
+		switch {
+		case member.Blocked:
+			state.CommonReason = "已暂停领取"
+		case member.Status != enum.EnrollmentApproved:
+			state.CommonReason = "报名未审核通过"
+		case !member.Consented:
+			state.CommonReason = "尚未确认当前协议"
+		}
+
+		choice := recipientChoice{
+			Key:                   member.ID,
+			Label:                 label(member.Name, member.Nickname),
+			RecipientAvailability: state,
+			DisabledReason:        state.CommonReason,
+		}
+		if choice.DisabledReason == "" && platform != "xhs" {
+			choice.DisabledReason = state.DYReason
+		}
+
+		if choice.DisabledReason == "" && platform != "dy" {
+			choice.DisabledReason = state.XHSReason
+		}
+
+		form.Editors = append(form.Editors, choice)
+	}
+
+	return nil
 }

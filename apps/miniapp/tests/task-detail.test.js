@@ -22,20 +22,14 @@ test("小红书分享链接校验兼容新旧短链并检查完整域名", () =>
   assert.equal(publicationLink("dy", "https://xhslink.cn/o/test"), "");
 });
 
-test("交链接表单的补交入口只显示审核已处理的平台", () => {
+test("交链接表单保留链接提交并取消播放截图入口", () => {
   const markup = readFileSync(
     join(__dirname, "../src/subpackages/task/detail/index.wxml"),
     "utf8",
   );
   assert.doesNotMatch(markup, /bindtap="toggleScreenshots"/);
-  assert.match(
-    markup,
-    /wx:if="{{screenshotsOpen && task.hasPlaybackPlatforms}}"\s+id="screenshots"/,
-  );
-  assert.match(
-    markup,
-    /wx:if="{{item.showPlayback}}" class="execution-screenshot-row"/,
-  );
+  assert.doesNotMatch(markup, /bindtap="(?:uploadScreenshot|openPlayback)"/);
+  assert.match(markup, /bindtap="submitLinks"/);
 });
 
 test("双平台并行提交，保留各平台输入并只重试失败平台", async () => {

@@ -35,6 +35,33 @@ func (_u *CreativeLinkUpdate) SetUpdatedAt(v time.Time) *CreativeLinkUpdate {
 	return _u
 }
 
+// SetPlaybackCount sets the "playback_count" field.
+func (_u *CreativeLinkUpdate) SetPlaybackCount(v int) *CreativeLinkUpdate {
+	_u.mutation.ResetPlaybackCount()
+	_u.mutation.SetPlaybackCount(v)
+	return _u
+}
+
+// SetNillablePlaybackCount sets the "playback_count" field if the given value is not nil.
+func (_u *CreativeLinkUpdate) SetNillablePlaybackCount(v *int) *CreativeLinkUpdate {
+	if v != nil {
+		_u.SetPlaybackCount(*v)
+	}
+	return _u
+}
+
+// AddPlaybackCount adds value to the "playback_count" field.
+func (_u *CreativeLinkUpdate) AddPlaybackCount(v int) *CreativeLinkUpdate {
+	_u.mutation.AddPlaybackCount(v)
+	return _u
+}
+
+// ClearPlaybackCount clears the value of the "playback_count" field.
+func (_u *CreativeLinkUpdate) ClearPlaybackCount() *CreativeLinkUpdate {
+	_u.mutation.ClearPlaybackCount()
+	return _u
+}
+
 // SetWorkID sets the "work_id" field.
 func (_u *CreativeLinkUpdate) SetWorkID(v string) *CreativeLinkUpdate {
 	_u.mutation.SetWorkID(v)
@@ -383,6 +410,15 @@ func (_u *CreativeLinkUpdate) sqlSave(ctx context.Context) (_node int, err error
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(creativelink.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if value, ok := _u.mutation.PlaybackCount(); ok {
+		_spec.SetField(creativelink.FieldPlaybackCount, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedPlaybackCount(); ok {
+		_spec.AddField(creativelink.FieldPlaybackCount, field.TypeInt, value)
+	}
+	if _u.mutation.PlaybackCountCleared() {
+		_spec.ClearField(creativelink.FieldPlaybackCount, field.TypeInt)
+	}
 	if value, ok := _u.mutation.WorkID(); ok {
 		_spec.SetField(creativelink.FieldWorkID, field.TypeString, value)
 	}
@@ -484,6 +520,33 @@ type CreativeLinkUpdateOne struct {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *CreativeLinkUpdateOne) SetUpdatedAt(v time.Time) *CreativeLinkUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetPlaybackCount sets the "playback_count" field.
+func (_u *CreativeLinkUpdateOne) SetPlaybackCount(v int) *CreativeLinkUpdateOne {
+	_u.mutation.ResetPlaybackCount()
+	_u.mutation.SetPlaybackCount(v)
+	return _u
+}
+
+// SetNillablePlaybackCount sets the "playback_count" field if the given value is not nil.
+func (_u *CreativeLinkUpdateOne) SetNillablePlaybackCount(v *int) *CreativeLinkUpdateOne {
+	if v != nil {
+		_u.SetPlaybackCount(*v)
+	}
+	return _u
+}
+
+// AddPlaybackCount adds value to the "playback_count" field.
+func (_u *CreativeLinkUpdateOne) AddPlaybackCount(v int) *CreativeLinkUpdateOne {
+	_u.mutation.AddPlaybackCount(v)
+	return _u
+}
+
+// ClearPlaybackCount clears the value of the "playback_count" field.
+func (_u *CreativeLinkUpdateOne) ClearPlaybackCount() *CreativeLinkUpdateOne {
+	_u.mutation.ClearPlaybackCount()
 	return _u
 }
 
@@ -864,6 +927,15 @@ func (_u *CreativeLinkUpdateOne) sqlSave(ctx context.Context) (_node *CreativeLi
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(creativelink.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.PlaybackCount(); ok {
+		_spec.SetField(creativelink.FieldPlaybackCount, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedPlaybackCount(); ok {
+		_spec.AddField(creativelink.FieldPlaybackCount, field.TypeInt, value)
+	}
+	if _u.mutation.PlaybackCountCleared() {
+		_spec.ClearField(creativelink.FieldPlaybackCount, field.TypeInt)
 	}
 	if value, ok := _u.mutation.WorkID(); ok {
 		_spec.SetField(creativelink.FieldWorkID, field.TypeString, value)

@@ -121,6 +121,11 @@ func startNoticeWorkers(ctx context.Context, s *business.Service, sender notific
 		sender:   sender,
 	})
 	river.AddWorker(workers, &reminderWorker{services: s})
+	river.AddWorker(workers, &statisticsBatchWorker{services: s})
+	river.AddWorker(workers, &statisticsItemWorker{services: s})
+	statistics := river.NewPeriodicJob(statisticsSchedule{}, func() (river.JobArgs, *river.InsertOpts) {
+		return statisticsBatch{Day: s.Day()}, &river.InsertOpts{UniqueOpts: river.UniqueOpts{ByArgs: true}}
+	}, nil)
 	periodic := river.NewPeriodicJob(river.PeriodicInterval(time.Minute), func() (river.JobArgs, *river.InsertOpts) { return reminderArgs{RequestID: business.NewID()}, nil }, &river.PeriodicJobOpts{RunOnStart: true})
 	client, err := river.NewClient(riverdatabasesql.NewWithPgxListener(s.DB, listener), &river.Config{
 		Logger:            logging.RiverLogger(ctx),
@@ -128,7 +133,7 @@ func startNoticeWorkers(ctx context.Context, s *business.Service, sender notific
 		FetchPollInterval: time.Minute,
 		Queues:            map[string]river.QueueConfig{river.QueueDefault: {MaxWorkers: 4}},
 		Workers:           workers,
-		PeriodicJobs:      []*river.PeriodicJob{periodic},
+		PeriodicJobs:      []*river.PeriodicJob{periodic, statistics},
 	})
 	if err != nil {
 		listener.Close()

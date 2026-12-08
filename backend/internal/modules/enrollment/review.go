@@ -39,11 +39,15 @@ func (s *Service) SaveEnrollmentReview(ctx context.Context, actorID, userID stri
 		return app.Invalid("驳回必须填写原因")
 	}
 
-	if input.AgeGroup != "" && !input.AgeGroup.Valid() {
+	if input.Gender != "" && !input.Gender.Valid() {
+		return app.Invalid("性别无效")
+	}
+
+	if input.AgeGroup != "" && (!input.AgeGroup.Valid() || input.AgeGroup == enum.EnrollmentAgeUnknown) {
 		return app.Invalid("年龄层无效")
 	}
 
-	if input.PortraitOnly && (input.UpdatedAt == nil || input.RecentPost == nil || input.NewAccount == nil || input.AgeGroup == "") {
+	if input.PortraitOnly && (input.UpdatedAt == nil || !input.Gender.Valid() || input.AgeGroup == "") {
 		return app.Invalid("请刷新报名并填写完整的人工复核")
 	}
 
@@ -116,6 +120,10 @@ func (s *Service) SaveEnrollmentReview(ctx context.Context, actorID, userID stri
 			return false, err
 		}
 
+		if _, err := saveAccountTags(ctx, tx, enrollment, input.AccountTags); err != nil {
+			return false, err
+		}
+
 		if input.Approved && !input.PortraitOnly && !identity.IsVerified(currentUser) {
 			if document.IdentityCipher == "" {
 				return false, app.Conflict("实名状态已更新，请刷新后重新审核")
@@ -146,6 +154,10 @@ func (s *Service) SaveEnrollmentReview(ctx context.Context, actorID, userID stri
 		update := tx.UserEnrollment.UpdateOne(enrollment).
 			SetNillableRecentPost(input.RecentPost).
 			SetNillableNewAccount(input.NewAccount)
+		if input.Gender != "" {
+			update.SetGender(input.Gender)
+		}
+
 		if input.AgeGroup != "" {
 			update.SetAgeGroup(input.AgeGroup)
 		}
@@ -218,7 +230,12 @@ func (s *Service) updateEnrollmentTags(ctx context.Context, actorID, userID stri
 			return false, app.Conflict("找不到可编辑标签的报名")
 		}
 
-		if slices.Equal(application.Tags, input.Tags) {
+		changed, err := saveAccountTags(ctx, tx, application, input.AccountTags)
+		if err != nil {
+			return false, err
+		}
+
+		if !changed && slices.Equal(application.Tags, input.Tags) {
 			return false, nil
 		}
 
@@ -288,7 +305,8 @@ func sameReview(application *ent.UserEnrollment, input ReviewInput) bool {
 		return false
 	}
 
-	return (input.RecentPost == nil || application.RecentPost != nil && *application.RecentPost == *input.RecentPost) &&
+	return (input.Gender == "" || application.Gender != nil && *application.Gender == input.Gender) &&
+		(input.RecentPost == nil || application.RecentPost != nil && *application.RecentPost == *input.RecentPost) &&
 		(input.NewAccount == nil || application.NewAccount != nil && *application.NewAccount == *input.NewAccount) &&
 		(input.AgeGroup == "" || application.AgeGroup != nil && *application.AgeGroup == input.AgeGroup)
 }
@@ -336,4 +354,34 @@ func reviewAccounts(ctx context.Context, tx *ent.Tx, application *ent.UserEnroll
 	}
 
 	return nil
+}
+
+func saveAccountTags(ctx context.Context, tx *ent.Tx, application *ent.UserEnrollment, inputs []AccountTagInput) (bool, error) {
+	changed := false
+	for _, input := range inputs {
+		row, err := tx.DistributionAccount.Query().Where(distributionaccount.IDEQ(input.ID), distributionaccount.UserIDEQ(application.UserID)).ForUpdate().Only(ctx)
+		if err != nil {
+			return false, app.WrapMissing(err)
+		}
+
+		if row.EnrollmentID != application.ID && !(row.EnrollmentID == "" && application.IsCurrent && application.Status == enum.EnrollmentApproved) {
+			return false, app.Conflict("该账号不属于本次报名")
+		}
+
+		if slices.Equal(row.Tags, input.Tags) {
+			continue
+		}
+
+		if err := marketingtags.CheckBindings(ctx, tx, input.Tags); err != nil {
+			return false, err
+		}
+
+		if err := tx.DistributionAccount.UpdateOne(row).SetTags(input.Tags).Exec(ctx); err != nil {
+			return false, err
+		}
+
+		changed = true
+	}
+
+	return changed, nil
 }

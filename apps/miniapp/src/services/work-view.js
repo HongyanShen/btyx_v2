@@ -24,7 +24,6 @@ const statusDetails = {
   [AssignmentStatus.AssignmentNotPayable]: ["不予结算", "neutral", "已结束"],
   [AssignmentStatus.AssignmentSettled]: ["已结算", "neutral", "已完成"],
   [AssignmentStatus.AssignmentExpired]: ["已失效", "neutral", "已结束"],
-  playback: ["待交数据", "warning", "去交数据"],
   reward: ["待兑奖", "warning", "查看进度"],
 };
 
@@ -58,17 +57,7 @@ function workCard(task, now = Date.now()) {
   const links = submissions.filter(
     ({ url, status }) => url && status !== SubmissionStatus.SubmissionInvalid,
   );
-  const needsScreenshot = playbackPlatforms(task).some(
-    ({ screenshot }) => !screenshot,
-  );
-  let status = task.status;
-  if (
-    status === AssignmentStatus.AssignmentPendingSettlement &&
-    needsScreenshot
-  ) {
-    status = "playback";
-  }
-
+  const status = task.status;
   const [statusLabel, tone, action] = statusDetails[status];
   const sourceLabel =
     task.source === AssignmentSource.SourceClaim
@@ -138,9 +127,6 @@ function distributionCard(task, now) {
       task.submissions?.some(row => row.platform === platform && (row.url || row.status === SubmissionStatus.SubmissionInvalid)));
     if (!linksDone) {
       card.status = AssignmentStatus.AssignmentInProgress;
-    } else if (playbackPlatforms(task).some(row => !row.screenshot)) {
-      card.status = "playback";
-      card.playback = true;
     }
     [card.statusLabel, card.tone, card.action] = statusDetails[card.status];
   }

@@ -43,6 +43,8 @@ const (
 	FieldSourceID = "source_id"
 	// FieldBusinessDate holds the string denoting the business_date field in the database.
 	FieldBusinessDate = "business_date"
+	// FieldCancelDate holds the string denoting the cancel_date field in the database.
+	FieldCancelDate = "cancel_date"
 	// FieldDueDate holds the string denoting the due_date field in the database.
 	FieldDueDate = "due_date"
 	// FieldExpiresAt holds the string denoting the expires_at field in the database.
@@ -78,6 +80,7 @@ var Columns = []string{
 	FieldSource,
 	FieldSourceID,
 	FieldBusinessDate,
+	FieldCancelDate,
 	FieldDueDate,
 	FieldExpiresAt,
 	FieldQuotaKey,
@@ -197,6 +200,11 @@ func BySourceID(opts ...sql.OrderTermOption) OrderOption {
 // ByBusinessDate orders the results by the business_date field.
 func ByBusinessDate(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldBusinessDate, opts...).ToFunc()
+}
+
+// ByCancelDate orders the results by the cancel_date field.
+func ByCancelDate(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCancelDate, opts...).ToFunc()
 }
 
 // ByDueDate orders the results by the due_date field.

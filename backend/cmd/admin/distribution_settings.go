@@ -118,9 +118,6 @@ func distributionSettingsInput(ctx *gin.Context, settings task.DistributionSetti
 	schedule.SettlementMonthDay, _ = strconv.Atoi(ctx.PostForm("settlement_month_day"))
 	schedule.SettlementClock = ctx.PostForm("settlement_clock")
 	schedule.SettlementDelayMinutes, _ = strconv.Atoi(ctx.PostForm("settlement_delay_minutes"))
-	schedule.PlaybackCutoffClock = ctx.PostForm("playback_cutoff_clock")
-	schedule.PlaybackCutoffMinutes, _ = strconv.Atoi(ctx.PostForm("playback_cutoff_minutes"))
-	schedule.PlaybackDeferralPeriods, _ = strconv.Atoi(ctx.PostForm("playback_deferral_periods"))
 	settings.ExpiryMode = enum.MarketingExpiryMode(ctx.PostForm("expiry_mode"))
 	input, err := marketingSettingsInput(ctx, "expiry")
 	if err != nil {
@@ -184,7 +181,11 @@ func (admin *admin) saveDispatchControls(ctx *gin.Context) {
 	online := ctx.PostForm("online") == "on"
 	creativeOnline := ctx.PostForm("creative_online") == "on"
 	fen := price.String()
+	perMember := false
+	reprice := ctx.PostForm("reprice") == "latest"
 	input := task.MarketingSettingsInput{
+		QuotaPerMember: &perMember,
+		RepricePending: &reprice,
 		DailyLimit:     &daily,
 		CreativeLimit:  &creative,
 		CreativeOnline: &creativeOnline,
@@ -250,8 +251,10 @@ func (admin *admin) saveDispatchControls(ctx *gin.Context) {
 	}
 
 	for name, target := range map[string]**int{
-		"cancel_limit": &input.CancelLimit,
-		"appeal_days":  &input.AppealDays,
+		"cancel_limit":          &input.CancelLimit,
+		"account_cancel_limit":  &input.AccountCancelLimit,
+		"link_reminder_minutes": &input.LinkReminderMinutes,
+		"appeal_days":           &input.AppealDays,
 	} {
 		if raw, exists := ctx.GetPostForm(name); exists {
 			count, err := strconv.Atoi(raw)

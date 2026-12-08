@@ -26,6 +26,16 @@ func TestWorkKeyXiaohongshuLinks(t *testing.T) {
 			want:     "xhslink.com/a/efgh",
 		},
 		{
+			name:     "douyin profile is not a work",
+			platform: enum.PlatformDouyin,
+			url:      "https://www.douyin.com/user/MS4example",
+		},
+		{
+			name:     "empty note ID",
+			platform: enum.PlatformXiaohongshu,
+			url:      "https://www.xiaohongshu.com/explore/",
+		},
+		{
 			name:     "note link",
 			platform: enum.PlatformXiaohongshu,
 			url:      "https://www.xiaohongshu.com/explore/abc123",

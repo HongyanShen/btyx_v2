@@ -1,4 +1,4 @@
-const { loadMarketingTasks } = require("../../../services/marketing-tasks");
+const { distributionPreviews, loadMarketingTasks } = require("../../../services/marketing-tasks");
 const { marketingTaskStatus } = require("../../../services/marketing-task-status");
 const { EnrollmentStatus } = require("../../../services/generated/enums");
 const { formatFen } = require("../../../services/money");
@@ -16,7 +16,7 @@ function creativeRows(catalog) {
   });
   const claimed = new Map(mine.filter((row) => row.status !== "cancelled").map(({ card }) => [card.id, card]));
   return {
-    tasks: catalog.tasks.map((task) => claimed.get(task.id) || catalogCard(taskView(task))),
+    tasks: catalog.tasks.map((task) => claimed.get(task.id) || catalogCard(taskView(task), null, null, catalog.account_options)),
     mine: mine.filter((row) => !row.paid).map((row) => row.card),
   };
 }
@@ -25,7 +25,9 @@ function filterCreative(rows, keyword) {
   const query = keyword.trim().toLowerCase();
   const matches = (card) => [card.title, card.kind, card.requirements, card.platformNames]
     .some((value) => value?.toLowerCase().includes(query));
-  return { tasks: rows.tasks.filter(matches), mine: rows.mine.filter(matches) };
+  const tasks = rows.tasks.filter(matches);
+  const mine = rows.mine.filter(matches);
+  return { tasks, mine, hasMine: mine.length > 0, showCreativeEmpty: tasks.length === 0 && (!query || mine.length === 0) };
 }
 
 function distributionCard({ user, today, hasContent, distributionBlocked, dailyLimit = 1, used = 0 }) {
@@ -44,6 +46,7 @@ function distributionCard({ user, today, hasContent, distributionBlocked, dailyL
   if (user?.blocked) message = "账号已暂停领取";
   else if (distributionBlocked) message = "今天已领创作任务，当天只能选一类";
   else if (used >= dailyLimit) message = `今天 ${dailyLimit} 条已领满`;
+  else if (user && user.status !== EnrollmentStatus.EnrollmentApproved) message = "可预览任务和费用";
   else if (!user?.consented) message = "确认当前协议后可领取";
   else if (!hasContent) message = "暂无可领取任务";
   return { message, button: mayClaim ? "领取任务" : "查看详情", url: offerURL };
@@ -51,17 +54,19 @@ function distributionCard({ user, today, hasContent, distributionBlocked, dailyL
 
 function enrollmentGate(user) {
   const url = "/subpackages/member/enrollment/index";
-  if (!user) return { title: "报名后才能看到营销任务", button: "去登录", url: "/subpackages/member/login/index" };
+  if (!user) return { title: "报名审核通过后可领取任务", button: "去登录", url: "/subpackages/member/login/index" };
   if (user.status === EnrollmentStatus.EnrollmentPending)
     return { title: "报名审核中", button: "查看进度", url };
   if (user.status === EnrollmentStatus.EnrollmentRejected)
     return { title: "报名没通过", reason: user.reason, button: "修改资料，重新报名", url };
-  if (user.status !== EnrollmentStatus.EnrollmentApproved)
-    return { title: "报名后才能看到营销任务", button: "报名成为分发员", url };
   return null;
 }
 
+const { openTaskCard, promptTaskEnrollment } = require("../../../services/task-preview");
+
 Page({
+  openTaskCard,
+  promptTaskEnrollment,
   data: {
     loading: true,
     error: "",
@@ -95,12 +100,17 @@ Page({
       if (revision !== this.loadRevision) return;
       const { today, user, priceFen, creativeOnline, dailyLimit = 1 } = overview;
       const card = distributionCard(overview);
-      this.searchText = ["今日营销分发", "图文 视频 素材 抖音 小红书 发布链接", today?.title,
+      const previewGroups = distributionPreviews(overview.groups);
+      this.searchText = ["今日营销分发", "分发任务", "图文 视频 素材 抖音 小红书 发布链接", today?.title,
         today?.task_code, today?.body, card.message, card.button].join(" ").toLowerCase();
       this.setData({
         creativeTab: !!creativeOnline && this.data.creativeTab,
         card,
         gate: today ? null : enrollmentGate(user),
+        previewMode: !today && !!user && user.status !== EnrollmentStatus.EnrollmentApproved,
+        previewGroups,
+        hasPreviews: previewGroups.length > 0,
+        morePreviews: !!overview.nextCursor,
         dailyLimit,
         creativeOnline: !!creativeOnline,
         price: today && card.url === card.currentURL

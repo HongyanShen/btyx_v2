@@ -196,3 +196,68 @@ func TestMixedClaimsPolicy(t *testing.T) {
 		t.Fatalf("quota did not reset at Beijing midnight: %+v", next)
 	}
 }
+
+func TestMemberCancelReleasesQuotaTwicePerAccount(t *testing.T) {
+	s := testService(t)
+	ctx := t.Context()
+	now := time.Date(2026, 12, 7, 15, 59, 0, 0, time.UTC)
+	s.Now = func() time.Time { return now }
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	member, err := s.DemoLogin(ctx, "cancelled-daily-quota")
+	must(err)
+	must(s.PrepareTestUser(ctx, member.UserID))
+	reclaim := true
+	_, err = s.UpdateMarketingSettings(ctx, "operator", task.MarketingSettingsInput{ReclaimSame: &reclaim})
+	must(err)
+	version, err := s.CreateTask(ctx, "operator", TaskInput{
+		Title:     "双平台名额",
+		Body:      "发布",
+		PriceFen:  "750",
+		Platforms: []enum.Platform{enum.PlatformDouyin, enum.PlatformXiaohongshu},
+	})
+	must(err)
+	work, err := s.Claim(ctx, member.UserID, version.TaskID, "before-cancel")
+	must(err)
+	must(s.CancelAssignment(ctx, member.UserID, work.ID))
+	must(s.CancelAssignment(ctx, member.UserID, work.ID))
+
+	available, err := s.UserTodayAvailability(ctx, member.UserID)
+	must(err)
+	if available.Used != 0 || !available.HasContent || len(available.AccountOptions) != 2 {
+		t.Fatalf("取消后双平台应释放名额：%+v", available)
+	}
+
+	second, err := s.Assign(ctx, "operator", member.UserID, version.TaskID, "after-first")
+	must(err)
+	must(s.CancelAssignment(ctx, member.UserID, second.ID))
+	third, err := s.Claim(ctx, member.UserID, version.TaskID, "after-second")
+	must(err)
+	if err := s.CancelAssignment(ctx, member.UserID, third.ID); err == nil {
+		t.Fatal("第三次取消应拒绝")
+	}
+
+	id, err := s.Creative.Create(ctx, "operator", creative.TaskInput{
+		Title:        "创作与分发共用账号取消次数",
+		Requirements: "上传",
+		MediaType:    enum.FileMP4,
+		Platforms:    []enum.Platform{enum.PlatformDouyin},
+		CreationFen:  "300",
+		StartsAt:     now.Add(-time.Hour),
+		EndsAt:       now.Add(time.Hour),
+	})
+	must(err)
+	creativeWork, err := s.Creative.Claim(ctx, member.UserID, id, "creative-cross-quota")
+	must(err)
+	if err := s.Creative.Cancel(ctx, member.UserID, creativeWork); err == nil {
+		t.Fatal("分发用完同一抖音号的次数后，创作任务不得再取消")
+	}
+
+	now = now.Add(time.Minute)
+	must(s.CancelAssignment(ctx, member.UserID, third.ID))
+	must(s.Creative.Cancel(ctx, member.UserID, creativeWork))
+}

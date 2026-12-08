@@ -19,6 +19,12 @@ func TestCreativeCaptionChecksWholeRequiredTopicsAndMentions(t *testing.T) {
 	}
 }
 
+func TestAdjacentConfiguredTopics(t *testing.T) {
+	if err := validateCaption("#新歌#首发 @小白", "今晚#首发#新歌@小白"); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestDualPlatformRewardPaysOnlySelectedAward(t *testing.T) {
 	tiers := []Tier{{
 		Likes:     100,

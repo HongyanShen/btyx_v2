@@ -234,6 +234,7 @@ func (admin *admin) page(page workspacePage) gin.HandlerFunc {
 				return
 			}
 
+			participants.CanRemind = canCall(account, "POST /creative/works/:id/remind")
 			admin.render(ctx, http.StatusOK, "creative-roster-dialog", participants)
 			return
 		}
@@ -379,13 +380,6 @@ func (admin *admin) page(page workspacePage) gin.HandlerFunc {
 
 		if data.Tasks != nil && partialRequest(ctx) {
 			switch ctx.GetHeader("HX-Target") {
-			case "admin-assign-accounts":
-				if data.Tasks.Dialog != nil && data.Tasks.Dialog.Mode == "assign" {
-					admin.render(ctx, http.StatusOK, "assign-account-options", data.Tasks.Dialog)
-				} else {
-					ctx.Status(http.StatusNoContent)
-				}
-				return
 			case "marketing-dialog-slot":
 				if data.Tasks.Dialog == nil {
 					ctx.Status(http.StatusNoContent)
@@ -441,7 +435,12 @@ func (admin *admin) workspace(ctx *gin.Context, page workspacePage) workspaceDat
 
 func (admin *admin) renderWorkspace(ctx *gin.Context, status int, data workspaceData) {
 	if partialRequest(ctx) {
-		ctx.Header("HX-Retarget", "#admin-workspace")
+		target := "#admin-workspace"
+		if ctx.Request.Method == http.MethodGet && ctx.GetHeader("HX-Target") == "workspace-content" {
+			target = "#workspace-content"
+		}
+
+		ctx.Header("HX-Retarget", target)
 		ctx.Header("HX-Reswap", "outerHTML")
 		admin.render(ctx, status, "workspace", data)
 

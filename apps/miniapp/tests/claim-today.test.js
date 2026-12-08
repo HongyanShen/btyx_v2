@@ -124,21 +124,25 @@ test("首页第二步打开领取前详情，只在详情确认后提交并以�
     assert.equal(detail.data.actionLabel, "今天已领创作任务");
     await detail.followAction();
     assert.equal(requests.length, 0);
-    quota = {};
+    quota = {next_platforms: ["dy"], account_options: [{platform: "dy", id: "chosen", remaining: 1}]};
     await detail.onShow();
 
-    const first = detail.followAction();
+    await detail.followAction();
+    assert.equal(requests.length, 0);
+    assert.equal(detail.data.choosing, true);
+    const first = detail.claimToday();
     await detail.followAction();
     assert.equal(requests.length, 1);
     pendingClaim.fail();
     await first;
     assert.equal(toasts.length, 1);
 
-    const retry = detail.followAction();
+    await detail.followAction();
+    const retry = detail.claimToday();
     assert.equal(requests.length, 2);
     const [original, repeated] = requests;
     assert.match(repeated.url, /\/tasks\/claim$/);
-    assert.deepEqual(repeated.data, {});
+    assert.deepEqual(repeated.data, {accounts: {dy: "chosen"}});
     assert.ok(original.header["Idempotency-Key"]);
     assert.equal(
       original.header["Idempotency-Key"],
@@ -201,6 +205,23 @@ test("首页第二步打开领取前详情，只在详情确认后提交并以�
       await detail.load();
       assert.equal(detail.data.actionLabel, label);
       assert.equal(detail.data.action, action);
+    }
+    detail.groupID = "group";
+    for (const [accountOptions, label] of [
+      [[], "所需平台缺少可用账号"],
+      [[{ id: "dy1", platform: "dy", remaining: 0 }], "所需发布账号今日名额已满"],
+    ]) {
+      detail.initialOverview = {
+        user: { status: "approved", consented: true },
+        groups: [{ id: "group", platforms: ["dy"], remaining: 1 }],
+        accountOptions,
+        hasContent: false,
+        dailyLimit: 1,
+        used: 1,
+      };
+      await detail.load();
+      assert.equal(detail.data.actionLabel, label);
+      assert.equal(detail.data.action, "");
     }
   } finally {
     global.wx = prior.wx;

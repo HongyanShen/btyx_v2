@@ -4,9 +4,27 @@ export async function verifyEnrollment(page, screenshot) {
   const applicant = page.getByRole("row").filter({ hasText: "报名回归用户" });
   const xhs = applicant.getByRole("link", { name: "xhs-fixture" });
   assert.equal(await xhs.getAttribute("target"), "_blank");
-  const search = new URL(await xhs.getAttribute("href"));
-  assert.equal(search.hostname, "www.xiaohongshu.com");
-  assert.equal(search.searchParams.get("keyword"), "xhs-fixture");
+  const search = new URL(await xhs.getAttribute("href"), page.url());
+  assert.equal(search.pathname, "/platform-accounts/xhs/home");
+  const copyProfile = xhs
+    .locator("..")
+    .getByRole("button", { name: "复制主页链接" });
+  assert.equal(await copyProfile.count(), 1);
+  await xhs.hover();
+  assert.equal(await xhs.getAttribute("title"), search.href);
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await copyProfile.click();
+  assert.equal(
+    await page.evaluate(() => navigator.clipboard.readText()),
+    search.href,
+  );
+  const resolved = await page.request.get(search.href, { maxRedirects: 0 });
+  assert.equal(resolved.status(), 302);
+  assert.match(
+    resolved.headers().location,
+    /^https:\/\/www\.xiaohongshu\.com\/user\/profile\//,
+  );
+  assert.equal(search.searchParams.get("handle"), "xhs-fixture");
 
   const name = applicant.getByRole("button", { name: "报名回归用户" });
   await name.click();
@@ -56,15 +74,11 @@ export async function verifyEnrollment(page, screenshot) {
   const edit = approved.getByRole("button", { name: "改画像 / 标签" });
   await edit.click();
   const portrait = page.getByRole("dialog", { name: /画像 \/ 标签/ });
-  assert.ok(
-    await portrait
-      .locator('input[name="recent_post"][value="true"]')
-      .isChecked(),
-  );
-  assert.ok(
-    await portrait
-      .locator('input[name="new_account"][value="false"]')
-      .isChecked(),
+  await portrait.waitFor();
+  assert.equal(await portrait.locator('input[name="gender"]').count(), 2);
+  assert.equal(
+    await portrait.locator('input[name="gender"]:checked').count(),
+    0,
   );
   assert.ok(
     await portrait
@@ -75,9 +89,14 @@ export async function verifyEnrollment(page, screenshot) {
     await portrait.getByRole("button", { name: "拒绝", exact: true }).count(),
     0,
   );
-  await portrait.getByLabel("新建画像标签").fill("浏览器画像标签");
-  await portrait.getByRole("button", { name: /加到标签库/ }).click();
-  const newTag = portrait.getByRole("checkbox", { name: "#浏览器画像标签" });
+  await portrait.getByLabel("新建画像标签").first().fill("浏览器画像标签");
+  await portrait
+    .getByRole("button", { name: /加到标签库/ })
+    .first()
+    .click();
+  const newTag = portrait
+    .getByRole("checkbox", { name: "#浏览器画像标签" })
+    .first();
   await newTag.waitFor();
   assert.ok(await newTag.isChecked());
   await portrait.getByRole("button", { name: "保存", exact: true }).click();
@@ -93,9 +112,8 @@ export async function verifyEnrollment(page, screenshot) {
     name: "复核 报名回归用户 的报名",
   });
   for (const [question, answer] of [
-    [/^① 近 30 天发过作品/, "有"],
-    [/^② 是不是新号/, "不是"],
-    [/^③ 年龄层/, "18–24 岁"],
+    [/^① 性别/, "男"],
+    [/^② 年龄层/, "18–24 岁"],
   ]) {
     const prompt = await decision.getByText(question).boundingBox();
     const chip = decision.getByText(answer, { exact: true });

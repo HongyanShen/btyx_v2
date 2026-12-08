@@ -17,6 +17,40 @@ try {
   await page.getByRole("button", { name: "进入运营后台" }).click();
   await page.waitForURL((url) => url.pathname !== "/login");
   await page.goto(base + "/#/admin/mktapps");
+  const multi = page.getByRole("row").filter({ hasText: "报名回归用户" });
+  const multiTags = [
+    ["dy-fixture", ["#舞蹈"]],
+    ["dy-second", ["#音乐"]],
+    ["xhs-fixture", ["未打标签"]],
+    ["xhs-second", ["#穿搭"]],
+  ];
+  async function checkAccountTags(container, accounts = multiTags) {
+    for (const [handle, tags] of accounts) {
+      const link = container.getByRole("link", { name: handle, exact: true });
+      const group = container.getByRole("group", { name: handle, exact: true });
+      assert.equal(await group.count(), 1, handle + " 应有自己的标签分组");
+      assert.equal(await link.getAttribute("target"), "_blank");
+      const accountBox = await link.boundingBox();
+      const badges = group.locator(".enrollment-row-tags > span");
+      assert.deepEqual(await badges.allTextContents(), tags);
+      for (const badge of await badges.all()) {
+        const tagBox = await badge.boundingBox();
+        assert.ok(
+          tagBox.x >= accountBox.x + accountBox.width - 1 &&
+            tagBox.y < accountBox.y + accountBox.height &&
+            accountBox.y < tagBox.y + tagBox.height,
+          handle + " 和所有标签应在同一行",
+        );
+      }
+    }
+  }
+  await multi.waitFor();
+  await checkAccountTags(multi);
+  await multi.getByRole("button", { name: "报名回归用户" }).click();
+  const multiProfile = page.getByRole("dialog", { name: "报名回归用户" });
+  await multiProfile.waitFor();
+  await checkAccountTags(multiProfile);
+  await multiProfile.getByRole("button", { name: "关闭" }).click();
   const directory = path.resolve(
     import.meta.dirname,
     "../../../../../artifacts/screenshots",
@@ -47,10 +81,10 @@ try {
   await review.getByRole("button", { name: "取消" }).click();
   await page.setViewportSize({ width: 1280, height: 900 });
   await applicant.getByRole("button", { name: "去复核" }).click();
+  await review.getByRole("radio", { name: "女", exact: true }).check();
   await review.getByRole("button", { name: "复核通过并保存标签" }).click();
   await review.waitFor({ state: "hidden" });
   await applicant.getByText("已通过", { exact: true }).waitFor();
-  const multi = page.getByRole("row").filter({ hasText: "报名回归用户" });
   await multi.getByRole("button", { name: "去复核" }).click();
   const form = page.getByRole("dialog", { name: /复核 报名回归用户/ });
   assert.equal(
@@ -65,16 +99,29 @@ try {
   await form.screenshot({
     path: path.join(directory, "enrollment-whole-review.png"),
   });
-  await form.getByRole("radio", { name: "有", exact: true }).check();
+  await form.getByRole("radio", { name: "男", exact: true }).check();
   await form.getByRole("button", { name: "拒绝", exact: true }).click();
   await form.getByText(/请填写驳回原因/).waitFor();
   assert.ok(
-    await form.getByRole("radio", { name: "有", exact: true }).isChecked(),
+    await form.getByRole("radio", { name: "男", exact: true }).isChecked(),
   );
   await form.getByLabel("驳回原因").fill("请补充近期发布记录");
   await form.getByRole("button", { name: "拒绝", exact: true }).click();
   await form.waitFor({ state: "hidden" });
   await multi.getByText("请补充近期发布记录").waitFor();
+  await checkAccountTags(multi);
+  await page.goto(base + "/users/manage");
+  const active = page.getByRole("row").filter({ hasText: "portrait-multi" });
+  const activeTags = [["portrait-multi", ["#音乐", "#舞蹈"]]];
+  for (const width of [1280, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    await checkAccountTags(active, activeTags);
+    await active.getByRole("button", { name: "详情", exact: true }).click();
+    const details = page.getByRole("dialog", { name: "分发员详情" });
+    await details.waitFor();
+    await checkAccountTags(details, activeTags);
+    await details.getByRole("button", { name: "关闭", exact: true }).click();
+  }
 } finally {
   await browser.close();
 }

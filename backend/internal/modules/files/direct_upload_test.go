@@ -250,6 +250,24 @@ func TestDownloadRequiresOwnerAdminOrAnActiveAssignmentSnapshot(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	if _, err := services.Download(ctx, login.UserID, enum.RoleUser, ticket.ID); err == nil {
+		t.Fatal("未实名时即使持有历史领取记录也不能下载艺人素材")
+	}
+
+	err = services.Client.UserVerification.Create().SetUserID(login.UserID).SetVerifiedAt(services.Now()).
+		OnConflictColumns("user_id").UpdateVerifiedAt().Exec(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := services.Download(ctx, login.UserID, enum.RoleUser, ticket.ID); err == nil {
+		t.Fatal("已实名未通过报名的用户不能获取任务素材")
+	}
+
+	if err := services.Client.UserEnrollment.Create().SetUserID(login.UserID).SetStatus(enum.EnrollmentApproved).Exec(ctx); err != nil {
+		t.Fatal(err)
+	}
+
 	download, err := services.Download(ctx, login.UserID, enum.RoleUser, ticket.ID)
 	if err != nil {
 		t.Fatal(err)

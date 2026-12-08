@@ -77,6 +77,7 @@ type UserDTO struct {
 	IdentityDocument             *VerifiedIdentityDTO       `json:"identity_document"`
 	IdentityResubmissionRequired bool                       `json:"identity_resubmission_required"`
 	PlatformAccounts             map[enum.Platform][]string `json:"platform_accounts,omitempty"`
+	EnrollmentContactPhone       string                     `json:"enrollment_contact_phone,omitempty"`
 	EnrollmentID                 string                     `json:"enrollment_id,omitempty"`
 	EnrollmentDocument           *VerifiedIdentityDTO       `json:"enrollment_document,omitempty"`
 	EnrollmentUpdatedAt          *time.Time                 `json:"enrollment_updated_at"`
@@ -85,6 +86,7 @@ type UserDTO struct {
 	EnrollmentPhotoPreviews      *EnrollmentPhotoPreviewDTO `json:"enrollment_photo_previews,omitempty"`
 	EnrollmentRecentPost         *bool                      `json:"enrollment_recent_post,omitempty"`
 	EnrollmentNewAccount         *bool                      `json:"enrollment_new_account,omitempty"`
+	EnrollmentGender             *enum.EnrollmentGender     `json:"enrollment_gender,omitempty"`
 	EnrollmentAgeGroup           *enum.EnrollmentAge        `json:"enrollment_age_group,omitempty"`
 	Douyin                       string                     `json:"douyin"`
 	XHS                          string                     `json:"xhs"`

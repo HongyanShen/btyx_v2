@@ -22,11 +22,9 @@
 </fieldset></section>
       <section class="settings-group"><div class="settings-caption"><h3 id="cancel-settings">取消和申诉</h3></div>
         <fieldset aria-labelledby="cancel-settings" {{if not .CanEdit}}disabled{{end}}>
-          <label>每天最多放弃几次（0 为不限）<input type="number" name="cancel_limit" min="0" value="{{.CancelLimit}}" required></label>
+          <label>每个发布账号每日可取消次数（分发与创作共用）<input type="number" min="0" name="account_cancel_limit" value="{{.AccountCancelLimit}}" required></label>
+          <label>分发后提醒交链接（分钟）<input type="number" min="1" name="link_reminder_minutes" value="{{.LinkReminderMinutes}}" required></label>
           <label>申诉处理时限（天）<input type="number" name="appeal_days" min="1" max="365" value="{{.AppealDays}}" required></label>
-          <label>分发任务可取消时间<select name="distribution_cancel"><option value="off" {{if eq .DistributionCancel "off"}}selected{{end}}>不允许</option><option value="before_screenshot" {{if eq .DistributionCancel "before_screenshot"}}selected{{end}}>提交截图前</option><option value="before_link" {{if eq .DistributionCancel "before_link"}}selected{{end}}>首次提交链接前</option></select></label>
-          <label>创作任务可取消时间<select name="creative_cancel"><option value="off" {{if eq .CreativeCancel "off"}}selected{{end}}>不允许</option><option value="before_draft" {{if eq .CreativeCancel "before_draft"}}selected{{end}}>提交创作作品前</option><option value="before_link" {{if eq .CreativeCancel "before_link"}}selected{{end}}>首次提交链接前</option></select></label>
-          <label>允许分发员取消手动指派<select name="cancel_assigned"><option value="true" {{if .CancelAssigned}}selected{{end}}>是</option><option value="false" {{if not .CancelAssigned}}selected{{end}}>否</option></select></label>
           <label>允许取消后重新领取同一任务<select name="reclaim_same"><option value="true" {{if .ReclaimSame}}selected{{end}}>是</option><option value="false" {{if not .ReclaimSame}}selected{{end}}>否</option></select></label>
           <label>允许驳回后再次申诉<select name="repeat_appeal"><option value="true" {{if .RepeatAppeal}}selected{{end}}>是</option><option value="false" {{if not .RepeatAppeal}}selected{{end}}>否</option></select></label>
           <label>允许原任务与重派任务分别结算<select name="pay_both"><option value="true" {{if .PayBoth}}selected{{end}}>是</option><option value="false" {{if not .PayBoth}}selected{{end}}>否</option></select></label>
@@ -50,7 +48,8 @@
         </div>
         <fieldset aria-labelledby="dispatch-title" {{if not .CanEdit}}disabled{{end}}>
           <label>开启派单 <input type="checkbox" name="online" {{if .Online}}checked{{end}}></label>
-          <label><span>每个平台单价（元）<small>新单价仅对后续分配生效。</small></span><input name="price" inputmode="decimal" value="{{.Price}}" required></label>
+          <label><span>每个平台单价（元）<small>按下方调价规则结算。</small></span><input name="price" inputmode="decimal" value="{{.Price}}" required></label>
+          <label>修改金额时，未入账任务按<select name="reprice"><option value="claim">领取价</option><option value="latest" {{if .RepricePending}}selected{{end}}>新价格</option></select></label>
           <label><span>每个发布账号每天可领（条）<small>调低名额后，今天已领的任务保留。</small></span><input name="daily_limit" type="number" step="1" min="1" value="{{.DailyLimit}}" required></label>
         </fieldset>
       </section>
@@ -62,7 +61,7 @@
         </div>
         <fieldset aria-labelledby="creative-title" {{if not .CanEdit}}disabled{{end}}>
           <label>开启创作任务 <input type="checkbox" name="creative_online" {{if .CreativeOnline}}checked{{end}}></label>
-          <label>每人每天可领（个）<input name="creative_limit" type="number" step="1" min="1" value="{{.CreativeLimit}}" required></label>
+          <label>每个发布账号每天可领（个）<input name="creative_limit" type="number" step="1" min="1" value="{{.CreativeLimit}}" required></label>
         </fieldset>
       </section>
     </div>
@@ -97,7 +96,7 @@
       <section class="settings-group">
         <div class="settings-caption">
           <h3 id="settlement-title">{{template "settings-icon" "settlement"}}分发结算</h3>
-          <p>日、周、月结算分别覆盖前一天、上一自然周、上一自然月。开放后由运营核对并确认入账。</p>
+          <p>日结在当天指定时间开放，周结和月结分别覆盖上一自然周和上一自然月。保存后，分发和创作的未入账记录按新规则重新归期，由运营核对并确认入账。</p>
         </div>
         <fieldset aria-labelledby="settlement-title"{{if not .CanEdit}} disabled{{end}}>
           <label>结算方式
@@ -128,7 +127,7 @@
       <section class="settings-group">
         <div class="settings-caption">
           <h3 id="submission-title">{{template "settings-icon" "time"}}小程序提交时间</h3>
-          <p>已分配任务保留原链接截止时间。已交截图保留原结算时间，待交截图按新规则计算。</p>
+          <p>已分配任务保留原链接截止时间。链接审核通过后进入待结算。</p>
         </div>
         <fieldset aria-labelledby="submission-title"{{if not .CanEdit}} disabled{{end}}>
           <label><span>首次提交发布链接<small>从领取、指派或重派后起算。</small></span>
@@ -139,15 +138,6 @@
           </label>
           <label data-expiry-duration{{if ne .ExpiryMode "fixed_duration"}} hidden{{end}}>发布链接时限
             <span class="settings-unit"><input type="number" min="0.5" max="24" step="0.5" name="hours" value="{{.Hours}}"> 小时</span>
-          </label>
-          <label data-schedule-modes="daily weekly monthly"{{if eq .Schedule.SettlementFrequency "after_delay"}} hidden{{end}}>播放数据截图截止
-            <span class="settings-unit">结算日 <input type="time" name="playback_cutoff_clock" value="{{.Schedule.PlaybackCutoffClock}}"> 前</span>
-          </label>
-          <label data-schedule-modes="after_delay"{{if ne .Schedule.SettlementFrequency "after_delay"}} hidden{{end}}>播放数据截图截止
-            <span class="settings-unit">分配后 <input type="number" min="1" step="1" name="playback_cutoff_minutes" value="{{.Schedule.PlaybackCutoffMinutes}}"> 分钟内</span>
-          </label>
-          <label><span>逾期补交顺延<small>截图可补交。按时长结算时，一期等于等待时长，从补交时起算。</small></span>
-            <span class="settings-unit"><input type="number" min="1" max="1200" step="1" name="playback_deferral_periods" value="{{.Schedule.PlaybackDeferralPeriods}}"> 期</span>
           </label>
         </fieldset>
       </section>

@@ -4,14 +4,59 @@ import (
 	"net/http/httptest"
 	"os"
 	"os/exec"
+	"slices"
 	"strings"
 	"testing"
 
+	"baituber.cn/yanxuan/v2/ent"
 	"baituber.cn/yanxuan/v2/ent/userenrollment"
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
 	"baituber.cn/yanxuan/v2/internal/modules/identity"
 	"baituber.cn/yanxuan/v2/internal/testkit"
 )
+
+func TestEnrollmentTagsFollowAccountsInSelectedRecord(t *testing.T) {
+	user := identity.UserDTO{
+		ID:           "member",
+		EnrollmentID: "old",
+		Status:       enum.EnrollmentRejected,
+		Douyin:       "same-handle",
+		XHS:          "same-handle",
+		Tags:         []string{"music", "legacy"},
+	}
+	names := map[string]string{
+		"music":  "音乐",
+		"legacy": "历史标签",
+	}
+	row := enrollmentRow(user, nil, false)
+	row.setAccountGroups([]*ent.DistributionAccount{
+		{
+			EnrollmentID: "old",
+			Platform:     enum.PlatformDouyin,
+			Handle:       "same-handle",
+			Tags:         []string{"music"},
+		},
+		{
+			EnrollmentID: "new",
+			Platform:     enum.PlatformXiaohongshu,
+			Handle:       "same-handle",
+			Tags:         []string{"美食"},
+		},
+	}, names, true)
+	douyin := row.AccountGroups[0].Rows
+	xhs := row.AccountGroups[1].Rows
+	if len(douyin) != 1 || !slices.Equal(douyin[0].TagLabels, []string{"音乐"}) {
+		t.Fatalf("抖音账号标签不符：%v", douyin)
+	}
+
+	if len(xhs) != 1 || xhs[0].Link.Text != user.XHS || len(xhs[0].TagLabels) != 0 {
+		t.Fatalf("旧报名的小红书账号应保留原值和空标签：%v", xhs)
+	}
+
+	if !slices.Equal(row.UnassignedTagLabels, []string{"历史标签"}) {
+		t.Fatalf("未关联账号的报名标签不符：%v", row.UnassignedTagLabels)
+	}
+}
 
 func TestApplicantProfileOpensSelectedEnrollment(t *testing.T) {
 	service := testkit.Service(t, "../../..")
@@ -174,6 +219,19 @@ func TestReapplicationReviewShowsPreviousDecision(t *testing.T) {
 	}
 
 	browserEnrollmentFixture(t, ctx, service)
+	err = service.Client.DistributionAccount.Create().
+		SetUserID(member.ID).
+		SetEnrollmentID(pending.ID).
+		SetPlatform(enum.PlatformDouyin).
+		SetAccountID("portrait-multi").
+		SetHandle("portrait-multi").
+		SetTags([]string{"音乐", "舞蹈"}).
+		SetReviewStatus(enum.EnrollmentPending).
+		Exec(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+
 	multi, err := service.Client.UserEnrollment.Query().
 		Where(userenrollment.ApplicantNicknameEQ("报名回归用户")).
 		Only(ctx)
@@ -181,13 +239,22 @@ func TestReapplicationReviewShowsPreviousDecision(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	for _, platform := range []enum.Platform{enum.PlatformDouyin, enum.PlatformXiaohongshu} {
+	for _, account := range []struct {
+		platform enum.Platform
+		handle   string
+		tag      string
+	}{
+		{enum.PlatformDouyin, "dy-fixture", "舞蹈"},
+		{enum.PlatformDouyin, "dy-second", "音乐"},
+		{enum.PlatformXiaohongshu, "xhs-second", "穿搭"},
+	} {
 		err := service.Client.DistributionAccount.Create().
 			SetUserID(multi.UserID).
 			SetEnrollmentID(multi.ID).
-			SetPlatform(platform).
-			SetAccountID(string(platform) + "-fixture").
-			SetHandle(string(platform) + "-fixture").
+			SetPlatform(account.platform).
+			SetAccountID(account.handle).
+			SetHandle(account.handle).
+			SetTags([]string{account.tag}).
 			SetReviewStatus(enum.EnrollmentPending).
 			Exec(ctx)
 		if err != nil {

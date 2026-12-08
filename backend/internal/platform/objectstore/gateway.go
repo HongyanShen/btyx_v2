@@ -26,6 +26,10 @@ type VideoPreview struct {
 	PosterURL string
 }
 
+type ThumbnailSigner interface {
+	SignThumbnail(Reference, enum.FileMediaType, time.Duration) (string, error)
+}
+
 type VideoPreviewer interface {
 	VideoPreview(context.Context, Reference, time.Time, time.Duration) (VideoPreview, error)
 }

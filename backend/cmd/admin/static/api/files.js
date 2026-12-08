@@ -21,8 +21,10 @@ function fileMediaType(file) {
   }
   throw new Error("仅支持 JPG、PNG、GIF、WEBP 图片及 MP4 视频");
 }
-async function transfer(file, creativeMaterial) {
-  const maximumMB = creativeMaterial ? 500 : 25;
+async function transfer(file, creativeMaterial, onProgress, signal) {
+  signal?.throwIfAborted();
+  const type = fileMediaType(file);
+  const maximumMB = creativeMaterial || type === "video/mp4" ? 500 : 25;
   if (
     !Number.isSafeInteger(file.size) ||
     file.size < 1 ||
@@ -32,7 +34,7 @@ async function transfer(file, creativeMaterial) {
   }
   const input = {
     name: file.name,
-    media_type: fileMediaType(file),
+    media_type: type,
     size: file.size,
     ...(creativeMaterial ? { creative_material: true } : {}),
   };
@@ -44,7 +46,8 @@ async function transfer(file, creativeMaterial) {
     };
     uploadKeys.set(file, state);
   }
-  const ticket = await post("/files/uploads", input, state.key);
+  const ticket = await post("/files/uploads", input, state.key, signal);
+  signal?.throwIfAborted();
   if (ticket.completed) {
     uploadKeys.delete(file);
     return ticket.id;
@@ -58,43 +61,76 @@ async function transfer(file, creativeMaterial) {
   // TOS requires the file part last. This request must never use the business
   // Axios client, its Authorization interceptor, or browser cookies.
   form.append("file", file);
-  const controller = new AbortController();
-  const timeout = window.setTimeout(
-    () => controller.abort(),
-    creativeMaterial ? 6e5 : 18e4,
-  );
   let uploadError;
   try {
-    const response = await fetch(ticket.url, {
-      method: "POST",
-      body: form,
-      credentials: "omit",
-      referrerPolicy: "no-referrer",
-      signal: controller.signal,
-    });
-    if (!response.ok) {
-      uploadError = new Error("文件直传失败，请检查网络后重试");
-    }
-  } catch {
-    uploadError = new Error("文件直传结果待确认，请检查网络后重试");
-  } finally {
-    window.clearTimeout(timeout);
+    if (
+      !onProgress ||
+      new URL(ticket.url, location.href).origin === location.origin
+    ) {
+      const response = await fetch(ticket.url, {
+        method: "POST",
+        body: form,
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
+        signal: signal
+          ? AbortSignal.any([signal, AbortSignal.timeout(600000)])
+          : AbortSignal.timeout(600000),
+      });
+      if (!response.ok) throw new Error("对象存储响应 " + response.status);
+      onProgress?.(1);
+    } else
+      await new Promise((resolve, reject) => {
+        const request = new XMLHttpRequest();
+        request.open("POST", ticket.url);
+        request.withCredentials = false;
+        request.timeout = maximumMB === 500 ? 600000 : 180000;
+        request.upload.onprogress = (event) => {
+          if (event.lengthComputable) onProgress?.(event.loaded / event.total);
+        };
+        request.onload = () =>
+          request.status >= 200 && request.status < 300
+            ? resolve()
+            : reject(
+                new Error("对象存储拒绝上传（HTTP " + request.status + "）"),
+              );
+        request.onerror = () => reject(new Error("上传时网络连接中断"));
+        request.ontimeout = () => reject(new Error("上传超时"));
+        const abort = () => request.abort();
+        request.onabort = () =>
+          reject(new DOMException("已取消上传", "AbortError"));
+        request.onloadend = () => signal?.removeEventListener("abort", abort);
+        signal?.addEventListener("abort", abort, { once: true });
+        request.send(form);
+      });
+  } catch (error) {
+    signal?.throwIfAborted();
+    uploadError = error;
   }
   try {
-    const confirmed = await post(`/files/${ticket.id}/complete`, {});
+    signal?.throwIfAborted();
+    const confirmed = await post(
+      `/files/${ticket.id}/complete`,
+      {},
+      undefined,
+      signal,
+    );
+    signal?.throwIfAborted();
     uploadKeys.delete(file);
     return confirmed.id;
   } catch (error) {
-    throw uploadError ?? error;
+    throw new Error(
+      "上传失败：" +
+        [uploadError?.message, error.message].filter(Boolean).join("，"),
+    );
   }
 }
-export function upload(file, creativeMaterial = false) {
+export function upload(file, creativeMaterial = false, onProgress, signal) {
   const existing = inFlight.get(file);
   if (existing) {
     return existing;
   }
-  const pending = transfer(file, creativeMaterial).finally(() =>
-    inFlight.delete(file),
+  const pending = transfer(file, creativeMaterial, onProgress, signal).finally(
+    () => inFlight.delete(file),
   );
   inFlight.set(file, pending);
   return pending;
@@ -140,4 +176,17 @@ export async function download(id) {
   document.body.append(link);
   link.click();
   link.remove();
+}
+
+export function fileProgress(status, file) {
+  const label = document.createElement("label");
+  label.textContent = file.name + " ";
+  const bar = document.createElement("progress");
+  bar.max = 1;
+  bar.value = 0;
+  label.append(bar);
+  status.append(label);
+  return (value) => {
+    bar.value = value;
+  };
 }

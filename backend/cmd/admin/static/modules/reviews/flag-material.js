@@ -1,4 +1,4 @@
-import { upload } from "../../api/files.js";
+import { fileProgress, upload } from "../../api/files.js";
 
 function showReplacement(widget, entries) {
   const replaced = entries.length > 0;
@@ -51,8 +51,19 @@ document.addEventListener("change", async (event) => {
   widget.setAttribute("aria-busy", "true");
   picker.disabled = restore.disabled = submit.disabled = true;
   status.textContent = "正在上传并确认…";
+  const controller = new AbortController();
+  const cancel = document.createElement("button");
+  cancel.type = "button";
+  cancel.textContent = "取消上传";
+  cancel.onclick = () => controller.abort();
+  status.append(cancel);
   try {
-    const results = await Promise.allSettled(files.map((file) => upload(file)));
+    const results = await Promise.allSettled(
+      files.map((file) =>
+        upload(file, false, fileProgress(status, file), controller.signal),
+      ),
+    );
+    controller.signal.throwIfAborted();
     const failure = results.find((result) => result.status === "rejected");
     if (failure) throw failure.reason;
     showReplacement(
@@ -61,8 +72,11 @@ document.addEventListener("change", async (event) => {
     );
     status.hidden = true;
   } catch (error) {
-    status.textContent =
-      error instanceof Error ? error.message : "上传失败，请重试";
+    status.textContent = controller.signal.aborted
+      ? "已取消上传"
+      : error instanceof Error
+        ? error.message
+        : "上传失败，请重试";
   } finally {
     widget.removeAttribute("aria-busy");
     picker.disabled = restore.disabled = submit.disabled = false;

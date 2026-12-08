@@ -295,6 +295,20 @@ func (_c *UserEnrollmentCreate) SetNillableNewAccount(v *bool) *UserEnrollmentCr
 	return _c
 }
 
+// SetGender sets the "gender" field.
+func (_c *UserEnrollmentCreate) SetGender(v enum.EnrollmentGender) *UserEnrollmentCreate {
+	_c.mutation.SetGender(v)
+	return _c
+}
+
+// SetNillableGender sets the "gender" field if the given value is not nil.
+func (_c *UserEnrollmentCreate) SetNillableGender(v *enum.EnrollmentGender) *UserEnrollmentCreate {
+	if v != nil {
+		_c.SetGender(*v)
+	}
+	return _c
+}
+
 // SetAgeGroup sets the "age_group" field.
 func (_c *UserEnrollmentCreate) SetAgeGroup(v enum.EnrollmentAge) *UserEnrollmentCreate {
 	_c.mutation.SetAgeGroup(v)
@@ -468,6 +482,11 @@ func (_c *UserEnrollmentCreate) check() error {
 	if _, ok := _c.mutation.Reason(); !ok {
 		return &ValidationError{Name: "reason", err: errors.New(`ent: missing required field "UserEnrollment.reason"`)}
 	}
+	if v, ok := _c.mutation.Gender(); ok {
+		if err := userenrollment.GenderValidator(v); err != nil {
+			return &ValidationError{Name: "gender", err: fmt.Errorf(`ent: validator failed for field "UserEnrollment.gender": %w`, err)}
+		}
+	}
 	if v, ok := _c.mutation.AgeGroup(); ok {
 		if err := userenrollment.AgeGroupValidator(v); err != nil {
 			return &ValidationError{Name: "age_group", err: fmt.Errorf(`ent: validator failed for field "UserEnrollment.age_group": %w`, err)}
@@ -596,6 +615,10 @@ func (_c *UserEnrollmentCreate) createSpec() (*UserEnrollment, *sqlgraph.CreateS
 	if value, ok := _c.mutation.NewAccount(); ok {
 		_spec.SetField(userenrollment.FieldNewAccount, field.TypeBool, value)
 		_node.NewAccount = &value
+	}
+	if value, ok := _c.mutation.Gender(); ok {
+		_spec.SetField(userenrollment.FieldGender, field.TypeEnum, value)
+		_node.Gender = &value
 	}
 	if value, ok := _c.mutation.AgeGroup(); ok {
 		_spec.SetField(userenrollment.FieldAgeGroup, field.TypeEnum, value)
@@ -931,6 +954,24 @@ func (u *UserEnrollmentUpsert) UpdateNewAccount() *UserEnrollmentUpsert {
 // ClearNewAccount clears the value of the "new_account" field.
 func (u *UserEnrollmentUpsert) ClearNewAccount() *UserEnrollmentUpsert {
 	u.SetNull(userenrollment.FieldNewAccount)
+	return u
+}
+
+// SetGender sets the "gender" field.
+func (u *UserEnrollmentUpsert) SetGender(v enum.EnrollmentGender) *UserEnrollmentUpsert {
+	u.Set(userenrollment.FieldGender, v)
+	return u
+}
+
+// UpdateGender sets the "gender" field to the value that was provided on create.
+func (u *UserEnrollmentUpsert) UpdateGender() *UserEnrollmentUpsert {
+	u.SetExcluded(userenrollment.FieldGender)
+	return u
+}
+
+// ClearGender clears the value of the "gender" field.
+func (u *UserEnrollmentUpsert) ClearGender() *UserEnrollmentUpsert {
+	u.SetNull(userenrollment.FieldGender)
 	return u
 }
 
@@ -1314,6 +1355,27 @@ func (u *UserEnrollmentUpsertOne) UpdateNewAccount() *UserEnrollmentUpsertOne {
 func (u *UserEnrollmentUpsertOne) ClearNewAccount() *UserEnrollmentUpsertOne {
 	return u.Update(func(s *UserEnrollmentUpsert) {
 		s.ClearNewAccount()
+	})
+}
+
+// SetGender sets the "gender" field.
+func (u *UserEnrollmentUpsertOne) SetGender(v enum.EnrollmentGender) *UserEnrollmentUpsertOne {
+	return u.Update(func(s *UserEnrollmentUpsert) {
+		s.SetGender(v)
+	})
+}
+
+// UpdateGender sets the "gender" field to the value that was provided on create.
+func (u *UserEnrollmentUpsertOne) UpdateGender() *UserEnrollmentUpsertOne {
+	return u.Update(func(s *UserEnrollmentUpsert) {
+		s.UpdateGender()
+	})
+}
+
+// ClearGender clears the value of the "gender" field.
+func (u *UserEnrollmentUpsertOne) ClearGender() *UserEnrollmentUpsertOne {
+	return u.Update(func(s *UserEnrollmentUpsert) {
+		s.ClearGender()
 	})
 }
 
@@ -1867,6 +1929,27 @@ func (u *UserEnrollmentUpsertBulk) UpdateNewAccount() *UserEnrollmentUpsertBulk 
 func (u *UserEnrollmentUpsertBulk) ClearNewAccount() *UserEnrollmentUpsertBulk {
 	return u.Update(func(s *UserEnrollmentUpsert) {
 		s.ClearNewAccount()
+	})
+}
+
+// SetGender sets the "gender" field.
+func (u *UserEnrollmentUpsertBulk) SetGender(v enum.EnrollmentGender) *UserEnrollmentUpsertBulk {
+	return u.Update(func(s *UserEnrollmentUpsert) {
+		s.SetGender(v)
+	})
+}
+
+// UpdateGender sets the "gender" field to the value that was provided on create.
+func (u *UserEnrollmentUpsertBulk) UpdateGender() *UserEnrollmentUpsertBulk {
+	return u.Update(func(s *UserEnrollmentUpsert) {
+		s.UpdateGender()
+	})
+}
+
+// ClearGender clears the value of the "gender" field.
+func (u *UserEnrollmentUpsertBulk) ClearGender() *UserEnrollmentUpsertBulk {
+	return u.Update(func(s *UserEnrollmentUpsert) {
+		s.ClearGender()
 	})
 }
 

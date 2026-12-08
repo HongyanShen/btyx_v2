@@ -1,11 +1,15 @@
 package main
 
 import (
+	"baituber.cn/yanxuan/v2/ent/notification"
+	"baituber.cn/yanxuan/v2/internal/modules/creative"
+	"github.com/shopspring/decimal"
 	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
 	"baituber.cn/yanxuan/v2/internal/modules/task"
@@ -54,6 +58,19 @@ func TestCreativeTaskPageBrowser(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	video := task.TaskInput{
+		Title:     "批量视频折叠验收",
+		Project:   "批量视频验收项目",
+		Body:      "第一条视频文案",
+		PriceFen:  "750",
+		Platforms: []enum.Platform{enum.PlatformDouyin},
+	}
+	next := video
+	next.Body = "第二条视频文案"
+	if _, err := s.CreateDistribution(ctx, account.UserID, []task.TaskInput{video, next}, "", "browser-video-group", nil); err != nil {
+		t.Fatal(err)
+	}
+
 	router, err := newAdminRouter(s, false)
 	if err != nil {
 		t.Fatal(err)
@@ -72,5 +89,50 @@ func TestCreativeTaskPageBrowser(t *testing.T) {
 	)
 	if output, err := command.CombinedOutput(); err != nil {
 		t.Fatalf("Edge: %v\n%s", err, output)
+	}
+
+	briefID, err := s.Creative.Create(ctx, account.UserID, creative.TaskInput{
+		Title:        "催办验收",
+		Project:      "样式验收",
+		Requirements: "发布审核通过的作品",
+		MediaType:    enum.FileMP4,
+		Platforms:    []enum.Platform{enum.PlatformDouyin},
+		CreationFen:  "800",
+		StartsAt:     s.Now().Add(-time.Hour),
+		EndsAt:       s.Now().Add(time.Hour),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	member, err := s.DemoLogin(ctx, "roster-member")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	work, err := s.Client.CreativeWork.Create().
+		SetTaskID(briefID).
+		SetUserID(member.UserID).
+		SetBusinessDate(s.Day()).
+		SetCreationFen(decimal.NewFromInt(800)).
+		SetPublishFen(decimal.Zero).
+		SetRequestKey("roster-review").
+		SetPublishingAccounts(map[enum.Platform]string{enum.PlatformDouyin: "douyin-test"}).
+		SetStatus(enum.CreativeApproved).
+		Save(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	actions := exec.CommandContext(ctx, "node", "browser/verify-feedback-actions.mjs")
+	actions.Dir = command.Dir
+	actions.Env = command.Env
+	if output, err := actions.CombinedOutput(); err != nil {
+		t.Fatalf("Edge 操作验收：%v\n%s", err, output)
+	}
+
+	count, err := s.Client.Notification.Query().Where(notification.ReferenceIDEQ(work.ID), notification.TitleEQ("创作任务催办")).Count(ctx)
+	if err != nil || count != 1 {
+		t.Fatalf("催办发送次数 %d, %v", count, err)
 	}
 }

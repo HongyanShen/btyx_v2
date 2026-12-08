@@ -39,8 +39,8 @@ async function fileInfo(filePath) {
       fail: () => reject(new Error("无法读取文件信息")),
     });
   });
-  if (!Number.isSafeInteger(size) || size < 1 || size > 25 * 1024 * 1024) {
-    throw new Error("请选择25MB以内的非空文件");
+  if (!Number.isSafeInteger(size) || size < 1 || size > 500 * 1024 * 1024) {
+    throw new Error("文件为空或超过 500 MB");
   }
 
   const prefix = await new Promise((resolve, reject) => {
@@ -53,9 +53,12 @@ async function fileInfo(filePath) {
     });
   });
 
+  const type = mediaType(prefix);
+  if (type !== FileMediaType.FileMP4 && size > 25 * 1024 * 1024) throw new Error("请选择 25 MB 以内的图片");
+
   return {
     name: filePath.split("/").pop(),
-    media_type: mediaType(prefix),
+    media_type: type,
     size,
   };
 }

@@ -75,6 +75,11 @@ func UpdatedAt(v time.Time) predicate.CreativeLink {
 	return predicate.CreativeLink(sql.FieldEQ(FieldUpdatedAt, v))
 }
 
+// PlaybackCount applies equality check predicate on the "playback_count" field. It's identical to PlaybackCountEQ.
+func PlaybackCount(v int) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldEQ(FieldPlaybackCount, v))
+}
+
 // WorkID applies equality check predicate on the "work_id" field. It's identical to WorkIDEQ.
 func WorkID(v string) predicate.CreativeLink {
 	return predicate.CreativeLink(sql.FieldEQ(FieldWorkID, v))
@@ -213,6 +218,56 @@ func UpdatedAtLT(v time.Time) predicate.CreativeLink {
 // UpdatedAtLTE applies the LTE predicate on the "updated_at" field.
 func UpdatedAtLTE(v time.Time) predicate.CreativeLink {
 	return predicate.CreativeLink(sql.FieldLTE(FieldUpdatedAt, v))
+}
+
+// PlaybackCountEQ applies the EQ predicate on the "playback_count" field.
+func PlaybackCountEQ(v int) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldEQ(FieldPlaybackCount, v))
+}
+
+// PlaybackCountNEQ applies the NEQ predicate on the "playback_count" field.
+func PlaybackCountNEQ(v int) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldNEQ(FieldPlaybackCount, v))
+}
+
+// PlaybackCountIn applies the In predicate on the "playback_count" field.
+func PlaybackCountIn(vs ...int) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldIn(FieldPlaybackCount, vs...))
+}
+
+// PlaybackCountNotIn applies the NotIn predicate on the "playback_count" field.
+func PlaybackCountNotIn(vs ...int) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldNotIn(FieldPlaybackCount, vs...))
+}
+
+// PlaybackCountGT applies the GT predicate on the "playback_count" field.
+func PlaybackCountGT(v int) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldGT(FieldPlaybackCount, v))
+}
+
+// PlaybackCountGTE applies the GTE predicate on the "playback_count" field.
+func PlaybackCountGTE(v int) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldGTE(FieldPlaybackCount, v))
+}
+
+// PlaybackCountLT applies the LT predicate on the "playback_count" field.
+func PlaybackCountLT(v int) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldLT(FieldPlaybackCount, v))
+}
+
+// PlaybackCountLTE applies the LTE predicate on the "playback_count" field.
+func PlaybackCountLTE(v int) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldLTE(FieldPlaybackCount, v))
+}
+
+// PlaybackCountIsNil applies the IsNil predicate on the "playback_count" field.
+func PlaybackCountIsNil() predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldIsNull(FieldPlaybackCount))
+}
+
+// PlaybackCountNotNil applies the NotNil predicate on the "playback_count" field.
+func PlaybackCountNotNil() predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldNotNull(FieldPlaybackCount))
 }
 
 // WorkIDEQ applies the EQ predicate on the "work_id" field.

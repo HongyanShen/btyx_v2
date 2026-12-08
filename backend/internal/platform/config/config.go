@@ -21,6 +21,8 @@ type Config struct {
 	BootstrapAdminUsername string
 	BootstrapAdminPassword string
 	OKDataAPIKey           string
+	VerifyPlatformAccounts bool
+	VerifySubmissionLinks  bool
 	EncryptionKey          string
 	MiniAddr               string
 	AdminWebAddr           string
@@ -72,6 +74,8 @@ func Load(path string) (Config, error) {
 		BootstrapAdminUsername: v.GetString("BOOTSTRAP_ADMIN_USERNAME"),
 		BootstrapAdminPassword: v.GetString("BOOTSTRAP_ADMIN_PASSWORD"),
 		OKDataAPIKey:           v.GetString("OKDATA_API_KEY"),
+		VerifyPlatformAccounts: v.GetBool("OKDATA_VERIFY_ACCOUNTS"),
+		VerifySubmissionLinks:  v.GetBool("OKDATA_VERIFY_SUBMISSION_LINKS"),
 		EncryptionKey:          v.GetString("ENCRYPTION_KEY"),
 		Demo:                   v.GetBool("DEMO_ENABLED"),
 		MiniAddr:               v.GetString("MINI_ADDR"),

@@ -36,6 +36,10 @@ func (s *Service) InitiateUpload(ctx context.Context, userID string, role enum.R
 		limit = CreativeMaterialMaximumSize
 	}
 
+	if input.MediaType == enum.FileMP4 {
+		limit = CreativeMaterialMaximumSize
+	}
+
 	if !input.MediaType.Valid() || input.Size < 1 || input.Size > limit {
 		return UploadTicket{}, app.Invalid(fmt.Sprintf("仅支持%dMB以内的 JPG、PNG、GIF、WEBP 图片及 MP4 视频", limit>>20))
 	}

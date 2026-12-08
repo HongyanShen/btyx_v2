@@ -1,7 +1,7 @@
 const { request } = require("./request");
 const { isCurrentSession, pendingSession, tokenKey } = require("./session");
 const { formatFen } = require("./money");
-const { assignmentLabels, sourceLabels } = require("./labels");
+const { assignmentLabels, sourceLabels, platformLabels, mediaTypeLabel } = require("./labels");
 const { AssignmentStatus } = require("./generated/enums");
 
 const taskSnapshotMaxAgeMs = 30000;
@@ -37,7 +37,27 @@ function todaysAssignment(assignments, now = Date.now()) {
   );
 }
 
-async function loadMarketingTasks({ includeCreative = false } = {}) {
+function distributionPreviews(groups = []) {
+  return groups.filter(group => group.redacted).map(group => ({
+    id: group.id,
+    title: group.title || "分发任务",
+    price: formatFen(group.price_fen),
+    platformNames: (group.platforms || []).map(platform => platformLabels[platform]).join(" + "),
+    remaining: group.remaining,
+    deadline: group.deadline || "",
+    kind: mediaTypeLabel(group.media_type),
+    url: "/subpackages/task/today/index?group=" + encodeURIComponent(group.id),
+  }));
+}
+
+function loadGroupPage({ after, groupID, previewFileID } = {}) {
+  const data = groupID ? { group_id: groupID } : { group_page: "1" };
+  if (after) data.after = after;
+  if (groupID && previewFileID) data.preview_file_id = previewFileID;
+  return request("/tasks/today", { data });
+}
+
+async function loadMarketingTasks({ includeCreative = false, groupID } = {}) {
   await pendingSession();
   const token = wx.getStorageSync(tokenKey);
   if (!token) {
@@ -47,7 +67,7 @@ async function loadMarketingTasks({ includeCreative = false } = {}) {
   let creativeError = "";
   const [user, availability, assignments, creativeCatalog] = await Promise.all([
     request("/me"),
-    request("/tasks/today"),
+    loadGroupPage({ groupID }),
     request("/assignments"),
     includeCreative ? request("/creative/catalog").catch((error) => {
       creativeError = error.message;
@@ -66,6 +86,8 @@ async function loadMarketingTasks({ includeCreative = false } = {}) {
     user,
     ...(includeCreative ? { assignments, creativeCatalog, creativeError } : {}),
     today: today ? presentAssignment(today) : null,
+    groups: availability.groups || [],
+    nextCursor: availability.next_group_cursor || "",
     accountOptions: availability.account_options || [],
     nextPlatforms: availability.next_platforms || [],
     dailyLimit,
@@ -90,11 +112,13 @@ function presentAssignment(assignment) {
 }
 
 module.exports = {
+  distributionPreviews,
   taskSnapshotMaxAgeMs,
   rememberClaimedAssignment,
   takeClaimedAssignment,
   marketingBusinessDate,
   todaysAssignment,
   loadMarketingTasks,
+  loadGroupPage,
   presentAssignment,
 };

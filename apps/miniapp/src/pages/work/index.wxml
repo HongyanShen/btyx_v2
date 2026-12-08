@@ -9,9 +9,7 @@
     <view wx:if="{{signedIn && showSubscription}}" class="work-notice work-subscribe" aria-role="button" bindtap="subscribe">
       <text class="grow">🔔 开启通知，审核结果第一时间告诉你</text><text>›</text>
     </view>
-    <view wx:if="{{!loading && showPlayback}}" class="work-notice {{pendingTasks ? 'work-notice-pending' : ''}}" aria-role="button" bindtap="openPlayback">
-      <text class="grow">📊 {{playbackMessage}}</text><text class="work-notice-action">交播放数据 ›</text>
-    </view>
+
 
     <scroll-view scroll-x class="work-tabs" aria-label="任务状态筛选">
       <view class="work-tabs-inner">

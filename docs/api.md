@@ -16,7 +16,7 @@
 
 `GET /api/v1/notifications` 的 `delivery_state` 和 `delivery_reason` 供本人消息中心回显。客服排查可按用户、模板和时间查看 `subscription_choices`，按 `notifications.choice_id` 或 `subscription_choices.used_by` 追溯授权使用情况。微信接口受理记录为 `sent`，没有收件人阅读回执。微信明确拒绝时保存数值错误码，网络发送结果不明确时记录 `unknown`。
 
-业务事务同时保存站内消息、微信模板快照，并通过 River InsertTx 写入对应的微信发送任务。PostgreSQL 在提交后唤醒 worker，发送前重查授权并预占一次机会。首次链接截止前 15 分钟提醒仍无链接的任务，截图截止前 2 小时提醒已通过或照常结算、尚未交齐截图的任务。时间依据现有营销设置，北京时间展示。
+业务事务同时保存站内消息、微信模板快照，并通过 River InsertTx 写入对应的微信发送任务。PostgreSQL 在提交后唤醒 worker，发送前重查授权并预占一次机会。分发任务按领取或指派后经过的分钟数提醒尚未提交链接的平台，默认 30 分钟，可在营销设置中修改。创作任务可在领取人数弹窗中按人催办。时间依据现有营销设置，北京时间展示。
 
 ## 身份与小程序
 
@@ -30,16 +30,16 @@
 | POST /me/phone | `{code}` 来自微信手机号组件。后端向微信换取手机号，加密保存并返回 `{verified_phone}`。传 `use_for_contact: true` 可同时采用该号码作为实名联系手机号，另返回本人可在本次实名提交中使用的 `contact_phone_receipt`，有效期 30 分钟 |
 | POST /me/identity/recognize | `{file_id}` 为本人已确认的人像面图片。返回 `{name,identity}` |
 | POST /me/identity | 提交 `{name,identity,front_file_id,back_file_id}`。联系方式可选，按本次实际填写传 `wechat` 和 `contact_phone`，或用 `contact_phone_receipt` 传本次微信取号结果。校验年龄并通过腾讯云核验后保存实名状态。更正时传 `correct_identity: true`，沿用当前已认证人像面时可省略 `identity`，由服务端读取原号码。更正核验通过后更新当前档案，被替换的照片从当前档案退役，历史核验保留各自的照片引用。已实名可单独更新微信号和联系手机号，手填号码仅作联系使用 |
-| POST /enrollment/check-accounts | 提交 `platform_accounts` 中的抖音号和小红书号，核验账号是否存在、重复或已绑定。返回 `{issues:[{platform,index,message}]}`，其中 `index` 从 0 起。问题列表为空时小程序才展示协议。预检只读，正式报名时服务端复核账号并返回最新冲突对应的字段。 |
+| POST /enrollment/check-accounts | 提交 `platform_accounts` 中的抖音号和小红书号，校验账号格式、重复及既有绑定。启用 OKDATA_VERIFY_ACCOUNTS 时另查平台账号是否存在。返回 `{issues:[{platform,index,message}]}`，其中 `index` 从 0 起。问题列表为空时小程序才展示协议。预检只读，正式报名时服务端复核账号并返回最新冲突对应的字段。 |
 | POST /enrollment | 提交 `{douyin,xhs,agreement_id}`，其中 `xhs` 填写小红书号，`agreement_id` 填写报名人刚确认的协议版本。报名与协议确认一并保存，版本已更新或尚未发布时返回 409。未实名时额外提交识别的 `name,identity` 及照片 `front_file_id,back_file_id`。驳回后重新报名须传当前已驳回报名的 `previous_enrollment_id`，服务端创建新的待审核记录。沿用这次驳回报名的人像面时可以只传两张照片的 ID。提交时自动核验实名资料，审核通过后完成实名认证 |
 | GET /agreement | 当前协议 `{id,title,body,body_html?}`。富文本版本同时返回可供旧客户端显示的纯文本；历史纯文本原样展示。尚未发布时返回 409 |
 | POST /agreement/consent | `{agreement_id}`；版本变更返回 409 |
-| GET /tasks/today | 返回内容可用状态、单价、结算说明及每日名额。`allow_mixed_claims` 为 false 且 `claimed_creative_today` 为 true 时，当天不能再领分发任务 |
-| POST /tasks/claim | 空对象，要求 Idempotency-Key。后端按当前分发员标签选一条，返回任务详情快照 |
-| GET /assignments | 本人任务，含五步进度及平台记录。`published_on` 为平台首次交链接的北京时间日期。`playback_deadline` 和 `playback_settlement_at` 分别为截图截止及当前补交预计开放入账的时间。已提交截图的平台可从 `settlement_eligible_at` 读取保存的开放入账时间。 |
+| GET /tasks/today | `group_page=1` 按组返回首批 10 条，后续以 `after=next_group_cursor` 续取，`group_id` 可单独查组。返回内容可用状态、单价、结算说明及每日名额。`allow_mixed_claims` 为 false 且 `claimed_creative_today` 为 true 时，当天不能再领分发任务 |
+| POST /tasks/claim | 提交按平台指定绑定记录 ID 的 accounts 和可选 group_id，要求 Idempotency-Key。后端分配一条素材，返回任务详情快照 |
+| GET /assignments | 本人任务，含五步进度及平台记录。`published_on` 为平台首次交链接的北京时间日期。链接审核后按结算周期和可见性确认入账。 |
 | GET /assignments/:id | 本人任务详情及领取时的要求/价格快照 |
 | POST /assignments/:id/steps | `{step}`；仅 content、publish 可手工确认 |
-| POST /assignments/:id/submissions | `{platform,url,share_text?,screenshot}`，url 用于作品核验，share_text 原样保存在该平台记录并随任务详情返回。补图可省略原文。截图为本人文件 ID，同一作品链接可以用于不同任务 |
+| POST /assignments/:id/submissions | `{platform,url,share_text?,screenshot}`，url 校验平台及作品路径，启用 OKDATA_VERIFY_SUBMISSION_LINKS 时另查作品和作者，share_text 原样保存在该平台记录并随任务详情返回。补图可省略原文。截图为本人文件 ID，同一作品链接可以用于不同任务 |
 | GET /wallet | `{available_fen,frozen_fen,withdrawn_fen,earned_fen,month_earned_fen,pending_fen,min_withdrawal_fen,max_withdrawal_fen}`。累计与本月为营销结算入账额，本月按北京时间划分。待结算为已审核通过或标记照常结算、尚未入账的平台奖励 |
 | POST /withdrawals | `{amount_fen}`，要求 Idempotency-Key，冻结后异步转账 |
 | GET /withdrawals | 本人提现记录，含状态、原因、商户号及确认收款 package_info |
@@ -87,14 +87,14 @@
 | GET /tasks/:id/versions | 不可变版本记录及创建人 |
 | POST /tasks/:id/versions | 同新任务输入；只影响之后的领取/派发 |
 | POST /tasks/:id/visibility | `{online}` |
-| POST /tasks/:id/assign | `{user_id}`，要求 Idempotency-Key |
+| POST /tasks/:id/assign | `{user_id,accounts}`，要求 Idempotency-Key |
 | GET /assignments、GET /assignments/:id | 跨用户执行、审核与结算状态 |
 | POST /assignments/:id/review | 通过传 `{approved:true,submissions:[{platform,revision}]}`，须覆盖本次派发全部待审核链接。兼容单平台格式 `{platform,revision,approved,reason}`，若通过时遗漏其他待审核平台则返回 409。驳回可选一个或多个平台，传 `{submissions:[{platform,revision}],reason}`。服务端在同一事务中核对提交版本并保存审核结果 |
 | POST /assignments/:id/reissue | `{platform,reason,keep_pay}`；keep_pay=true 表示照常结算，false 为重派 |
 | POST /assignments/:id/revoke | `{reason}`；未提交链接的工作人员指派任务 |
 | GET /settlements/preview?through=YYYY-MM-DD | 结算预览及平台明细 |
 | GET /settlements/weeks?month=YYYY-MM | 按北京时间结算日归月，返回平台记录是否到期及已保存的开放时间。结算预览与批次读取权限分别控制待核对与已入账明细。分发员资料、截图引用及已到账提现汇总沿用对应读取权限。 |
-| GET /distribution/settings | 查看首次链接时限、结算频率、开放时间、截图截止与补交顺延设置。 |
+| GET /distribution/settings | 查看首次链接时限、结算频率、开放时间、名额及未结算任务调价设置。 |
 | POST /distribution/settings | 保存分发时间设置并记录审计。需「修改分发设置」权限。 |
 | GET /settlements/export?through=YYYY-MM-DD | 使用结算批次读取权限下载指定结算日的已入账 Excel 汇总。 |
 | POST /settlements | `{through, review_token?}`，要求 Idempotency-Key。结算日不得晚于当前北京时间日期，各平台记录须已达到保存的开放时间。提供概览的 `review_token` 时只核对该期已到期记录，记录变化返回冲突。 |
@@ -124,12 +124,25 @@
 
 ## 1126 营销创作任务
 
-小程序 GET /api/v1/creative/catalog 返回可领取任务、自己的作品、当天领取数量和创作名额。`allow_mixed_claims` 为 false 且 `claimed_distribution_today` 为 true 时，当天不能再新领创作任务。POST /creative/tasks/:id/claim 使用幂等键，POST /creative/works/:id/submit 携带作品文件 ID、文案与修订号，/links 提交指定平台链接。以上相对路径均位于 /api/v1。
+小程序 GET /api/v1/creative/catalog 返回可领取任务、自己的作品、当天领取数量和创作名额。`allow_mixed_claims` 为 false 且 `claimed_distribution_today` 为 true 时，当天不能再新领创作任务。POST /creative/tasks/:id/claim 使用幂等键，并通过 accounts 提交每个要求平台的绑定记录 ID。catalog.account_options 提供每个账号当天剩余的创作名额，POST /creative/works/:id/submit 携带作品文件 ID、文案与修订号，/links 提交指定平台链接。以上相对路径均位于 /api/v1。
 
 后台在相同前缀下以独立的运营账号权限访问 GET/POST /creative/tasks、POST /creative/tasks/:id/visibility、GET /creative/works 和 POST /creative/works/:id/review 和 /creative/works/:id/award。运营打开发布链接核实点赞数，核定时逐平台传入 platform 和非负整数 likes。确认入账沿用现有结算预览、期间核对、账本及可提现余额接口。
+
+待核点赞时，运营可通过 `POST /api/v1/creative/works/:id/likes` 单独保存一个已交链接平台的 `platform` 和非负整数 `likes`，包括 0。保存后仍可修改。核定奖励须配置点赞奖励档位，并通过原有核定接口提交所有平台的点赞数。
 
 ### 结算异常申诉
 
 营销设置读写字段 `settlement_exception_tip` 为纯文本。更新时省略该字段保留原值，传空字符串清空。分发员的任务详情、派发列表及创作目录（顶层）返回当前文案。
 
 发布链接申诉通过 `POST /api/v1/submissions/:id/appeal` 提交理由和已确认的图片文件 ID。创作任务使用 `POST /api/v1/creative/works/:id/appeals`，同时提供当前 `revision` 和异常平台的 `link_id`。待审核、被驳回、临时网络错误和仅被判限流的链接不具备申诉资格。申诉通过只恢复后续批次入账资格。任务详情中的 `exception_at` 为结算前首次确认不可见的时间。
+
+
+## 分组领取和统计筛选
+
+`GET /api/v1/tasks/today` 的 `groups` 包含任务组标识、标题、平台和剩余素材数。小程序通过 `POST /api/v1/tasks/claim` 传入 `group_id` 及所选平台的 `accounts`。领取返回具体分派记录，重复请求复用原幂等键。按各平台分别保存审核与结算记录。
+
+任务卡片的 `thumbnails[].url` 用于展示封面。点击视频时，以该卡片的 `group_id` 和素材的 `preview_file_id` 重新请求 `GET /api/v1/tasks/today`。接口复核预览资格，仅为该组当前展示的视频返回 `preview_state`。转码就绪时，`playback_url` 为可直接播放的短期 H.264 视频地址。
+
+按 `group_id` 查询任务详情时，组内的 `price_fen` 是按当前分配规则计算的每平台单价，`deadline` 是可选的领取截止日期。有预览资格时，`body` 返回示例素材的完整发布文案，优先展示下一条可用素材。列表使用 `excerpt` 展示摘要。
+
+`GET /api/v1/notifications/unread` 返回当前用户的未读数 `count`。任务类站内信的 `task_path` 供消息详情打开本人对应任务，其余通知省略该字段。管理端的 `GET /api/v1/reports/statistics` 及其 `/export` 接受 `date`、`end`、`project` 和 `task`。日期为包含两端的北京时间业务日，项目名和任务编号分别精确匹配，旧参数 `q` 仍兼容。后台发布人展示已生效的实名姓名，艺人版 Excel 使用昵称。

@@ -80,6 +80,7 @@ describe("TOS 前端直传", () => {
         size: 8,
       },
       expect.any(String),
+      undefined,
     );
     expect(fetchUpload).toHaveBeenCalledWith(
       ticket.url,
@@ -93,7 +94,12 @@ describe("TOS 前端直传", () => {
     const form = options.body as FormData;
     expect([...form.keys()].at(-1)).toBe("file");
     expect(form.get("policy")).toBe("signed-policy");
-    expect(post).toHaveBeenLastCalledWith("/files/upload-1/complete", {});
+    expect(post).toHaveBeenLastCalledWith(
+      "/files/upload-1/complete",
+      {},
+      undefined,
+      undefined,
+    );
     expect(get).not.toHaveBeenCalled();
   });
 

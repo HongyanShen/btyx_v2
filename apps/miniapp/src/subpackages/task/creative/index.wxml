@@ -12,3 +12,4 @@
   <block wx:else><include src="work.wxml" /></block>
 </view>
 <page-watermark id="page-watermark" />
+<include src="../account-picker.wxml" />

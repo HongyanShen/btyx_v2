@@ -1,9 +1,9 @@
 <view class="brief-hero">
-  <text class="brief-chip">创作 · {{task.kind}} · 发 {{task.platformNames}}{{task.difficultyLabel ? ' · 难度' + task.difficultyLabel : ''}}</text>
+  <text class="brief-chip">创作{{task.kind ? ' · ' + task.kind : ''}}{{task.platformNames ? ' · ' + task.platformNames : ''}}{{task.difficultyLabel ? ' · 难度' + task.difficultyLabel : ''}}</text>
   <view class="brief-title">{{task.title}}</view>
   <view class="brief-money">
     <view>创作费<text>¥{{task.baseAmount}}</text></view>
-    <view>{{task.perPlatformReward ? '单平台点赞最高' : '点赞奖励最高'}}<text class="brief-high">¥{{task.maxReward}}</text></view>
+    <view wx:if="{{task.hasRewardTiers}}">{{task.perPlatformReward ? '单平台点赞最高' : '点赞奖励最高'}}<text class="brief-high">¥{{task.maxReward}}</text></view>
   </view>
 </view>
 <view class="brief-panel">
@@ -11,11 +11,13 @@
   <view class="brief-tags">
     <view wx:for="{{briefSteps}}" wx:key="*this" class="brief-step"><text>{{index + 1}}</text>{{item}}</view>
   </view>
-  <view class="brief-heading">参与方式</view>
-  <view class="brief-copy">{{task.requirements}}</view>
-  <block wx:if="{{task.copy_text}}">
-    <view class="brief-heading">文案</view>
-    <view class="brief-copy">{{task.copy_text}}</view>
+  <view class="brief-heading">{{task.redacted ? '任务要求与素材' : '参与方式'}}</view>
+  <block wx:if="{{task.redacted}}"><include src="/templates/task-preview-lock.wxml" /></block>
+  <view wx:else class="brief-copy">{{task.requirements}}</view>
+  <block wx:if="{{task.redacted || task.copy_text}}">
+    <view class="brief-heading">发布文案</view>
+    <block wx:if="{{task.redacted}}"><include src="/templates/distribution-copy-lock.wxml" /></block>
+    <view wx:else class="brief-copy">{{task.copy_text}}</view>
   </block>
   <block wx:if="{{brief.topics.length}}">
     <view class="brief-heading">必带话题</view>
@@ -40,7 +42,7 @@
     <upload-preview wx:if="{{task.files.length}}" class="brief-materials" file-ids="{{task.files}}" downloadable="{{true}}" />
   </block>
 </view>
-<view class="brief-panel">
+<view wx:if="{{task.hasRewardTiers}}" class="brief-panel">
   <view class="brief-heading">奖励机制</view>
   <view wx:for="{{brief.ladder}}" wx:key="likes" class="brief-tier">
     <view class="brief-track">
@@ -55,20 +57,21 @@
   <view class="brief-heading">活动时间</view>
   <view class="brief-dates">
     <view><text>投稿时间</text><view>{{brief.startsAt}}</view><view>至 {{brief.endsAt}}</view></view>
-    <text>→</text>
-    <view><text>兑奖时间</text><view>{{brief.rewardAt}}</view><view wx:if="{{brief.rewardUntil}}">至 {{brief.rewardUntil}}</view><view wx:else>起可兑奖</view></view>
+    <text wx:if="{{task.hasRewardTiers}}">→</text>
+    <view wx:if="{{task.hasRewardTiers}}"><text>兑奖时间</text><view>{{brief.rewardAt}}</view><view wx:if="{{brief.rewardUntil}}">至 {{brief.rewardUntil}}</view><view wx:else>起可兑奖</view></view>
   </view>
-  <view class="brief-note">任务费用和已核定的点赞奖励，分别计入下一周一的结算。</view>
+  <view class="brief-note">创作费按任务结算安排入账。</view>
   <block wx:if="{{task.restrictions}}">
     <view class="brief-heading">注意</view>
     <view class="brief-copy">{{task.restrictions}}</view>
   </block>
 </view>
-<view class="brief-reminder">创作任务每天可领 {{limit}} 个 · 领了要在投稿截止前交作品</view>
+<view class="brief-reminder"><block wx:if="{{task.claim_limit}}">已领 {{task.claimed || 0}} / {{task.claim_limit}} 人 · </block>每个发布账号每天可领创作任务 {{limit}} 个 · 领了要在投稿截止前交作品</view>
 <view class="brief-footer">
   <view wx:if="{{actionError}}" class="brief-error" aria-role="alert">{{actionError}}</view>
   <view class="brief-bar">
     <view class="brief-total">创作费<text>¥{{task.baseAmount}}</text></view>
-    <button class="brief-claim" loading="{{busy}}" bindtap="claim" disabled="{{busy || (!work && (!online || (task.claim_limit && task.claimed >= task.claim_limit) || creativeBlocked || used >= limit))}}">{{work ? '去做（' + work.label + '）' : !online ? '暂停领取' : task.claim_limit && task.claimed >= task.claim_limit ? '已领满（' + task.claim_limit + ' 人）' : creativeBlocked ? '今天已领分发任务' : used >= limit ? '今日创作名额已领满' : '领取任务'}}</button>
+    <button class="brief-claim" wx:if="{{task.redacted}}" bindtap="promptTaskEnrollment">领取任务</button>
+    <button wx:else class="brief-claim" loading="{{busy}}" bindtap="claim" disabled="{{busy || (!work && (!online || (task.claim_limit && task.claimed >= task.claim_limit) || creativeBlocked || noAccount))}}">{{work ? '去做（' + work.label + '）' : !online ? '暂停领取' : task.claim_limit && task.claimed >= task.claim_limit ? '已领满（' + task.claim_limit + ' 人）' : creativeBlocked ? '今天已领分发任务' : noAccount ? '所需平台没有可用名额' : '领取任务'}}</button>
   </view>
 </view>

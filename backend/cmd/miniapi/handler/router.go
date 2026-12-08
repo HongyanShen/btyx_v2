@@ -156,6 +156,11 @@ func NewRouter(services *business.Service, payments ...*wechatpay.Gateway) *gin.
 		},
 		{
 			Method:  http.MethodGet,
+			Path:    "/notifications/unread",
+			Handler: httpx.Adapt(handler.unreadNotifications),
+		},
+		{
+			Method:  http.MethodGet,
 			Path:    "/notifications",
 			Handler: httpx.Adapt(handler.notifications),
 		},

@@ -1,12 +1,71 @@
+<view wx:if="{{listMode}}" class="group-list">
+  <view wx:if="{{error}}" class="group-state" bindtap="load">{{error}} · 点击重试</view>
+  <view wx:elif="{{loading && !hasGroups}}" class="group-state">正在加载任务…</view>
+  <view wx:elif="{{!hasGroups}}" class="group-state">暂无上架的营销分发任务</view>
+  <view aria-role="button" wx:for="{{groups}}" wx:for-index="groupIndex" wx:for-item="group" wx:key="id" class="group-card {{group.redacted || group.remaining ? '' : 'group-full'}}" data-id="{{group.id}}" bindtap="openGroup" hover-class="group-pressed">
+    <view class="group-main">
+      <view wx:if="{{group.hasMedia}}" class="group-media {{group.thumbnails.length > 1 ? 'group-media-stacked' : ''}}" data-group="{{groupIndex}}" data-media="{{0}}" catchtap="previewGroupMedia" aria-role="button" aria-label="{{(group.thumbnails.length > 1 ? '多份素材，' : '') + (group.thumbnails[0].video ? '播放视频' : '查看图片')}}">
+        <view class="group-thumb">
+          <image class="group-thumb-image" wx:if="{{group.thumbnails[0].url && !group.thumbnails[0].failed}}" src="{{group.thumbnails[0].url}}" mode="aspectFill" lazy-load="{{true}}" binderror="thumbnailFailed" data-group="{{groupIndex}}" data-media="{{0}}" data-url="{{group.thumbnails[0].url}}"/>
+          <text wx:else class="group-thumb-empty">暂无预览</text>
+          <text wx:if="{{group.thumbnails[0].video}}" class="group-media-type">▶ 视频</text>
+        </view>
+      </view>
+      <view class="group-copy">
+        <view wx:if="{{group.project && group.project !== group.title}}" class="group-project">{{group.project}}</view>
+        <view class="group-title">{{group.title}}</view>
+        <block wx:if="{{group.redacted}}"><include src="/templates/distribution-copy-lock.wxml" /></block>
+        <view wx:elif="{{group.excerpt}}" class="group-excerpt">{{group.excerpt}}</view>
+      </view>
+    </view>
+    <view class="group-bottom">
+      <view class="group-platforms"><text wx:if="{{group.kind}}" class="group-platform">{{group.kind}}</text><text wx:for="{{group.platformLabels}}" wx:for-item="platform" wx:key="*this" class="group-platform">{{platform}}</text></view>
+      <view class="group-status"><block wx:if="{{group.redacted}}">¥{{group.price}}／平台 · {{group.remaining ? '剩余 ' + group.remaining + ' 条' : '已领满'}}</block><block wx:elif="{{group.remaining}}">剩余 <text class="group-count">{{group.remaining}}</text> 条</block><block wx:else>任务已领满</block><view class="group-chevron"></view></view>
+    </view>
+    <button wx:if="{{group.redacted}}" class="preview-claim-button" catchtap="promptTaskEnrollment">领取任务</button>
+  </view>
+  <button wx:if="{{moreError}}" class="group-tail" bindtap="loadMore">{{moreError}} · 点击重试</button>
+  <view wx:elif="{{hasGroups && !error}}" class="group-tail">{{loadingMore ? '正在加载…' : nextCursor ? '上拉加载更多' : '已显示全部任务'}}</view>
+</view>
+<block wx:else>
 <view class="offer-page">
   <view wx:if="{{error}}" class="offer-feedback" aria-role="alert">{{error}}</view>
   <view wx:elif="{{!loading && blocked && !today}}" class="offer-feedback">你的账号已暂停领取营销任务。已发布的任务可在工作台查看。</view>
 
-  <navigator wx:if="{{creativeOnline}}" class="creative-catalog-link" url="/subpackages/task/market/index?tab=creative">查看创作任务 ›</navigator>
-  <view class="offer-summary">
+  <view wx:if="{{group}}" class="offer-summary task-summary">
+    <view class="task-heading">
+      <view class="task-cover" data-group="{{detailGroupIndex}}" data-media="{{0}}" bindtap="previewGroupMedia" aria-label="{{group.thumbnails[0].video ? '播放第一条视频' : '任务封面'}}">
+        <image wx:if="{{group.thumbnails[0].url && !group.thumbnails[0].failed}}" class="task-cover-image" src="{{group.thumbnails[0].url}}" mode="aspectFill" binderror="thumbnailFailed" data-group="{{detailGroupIndex}}" data-media="{{0}}" data-url="{{group.thumbnails[0].url}}" />
+        <image wx:else class="offer-icon-image" src="/assets/marketing-white.png" mode="aspectFit" />
+        <text wx:if="{{group.thumbnails[0].video}}" class="task-cover-play">▶</text>
+      </view>
+      <view class="offer-heading-text">
+        <view wx:if="{{group.project && group.project !== group.title}}" class="task-project">{{group.project}}</view>
+        <view class="offer-title task-title">{{group.title}}</view>
+      </view>
+    </view>
+    <view class="task-meta">
+      <view class="group-platforms"><text wx:if="{{group.kind}}" class="group-platform">{{group.kind}}</text><text wx:for="{{group.platformLabels}}" wx:key="*this" class="group-platform">{{item}}</text></view>
+      <text class="task-remaining">{{group.remaining ? '剩余 ' + group.remaining + ' 条' : '任务已领满'}}</text>
+    </view>
+    <view wx:if="{{group.deadline}}" class="task-deadline">领取截止　{{group.deadline}}</view>
+    <view wx:if="{{group.redacted}}" class="task-copy"><view class="task-copy-label">发布文案</view><include src="/templates/distribution-copy-lock.wxml" /></view>
+    <view wx:elif="{{group.body || group.excerpt}}" class="task-copy">
+      <view class="task-copy-label">分发文案示例</view>
+      <view class="task-copy-text">{{bodyOpen ? group.body : group.excerpt}}</view>
+      <button wx:if="{{hasMoreBody}}" class="task-copy-toggle" bindtap="toggleBody">{{bodyOpen ? '收起文案' : '查看完整文案'}}</button>
+    </view>
+  </view>
+  <view wx:elif="{{!detailMode}}" class="offer-summary">
     <include src="../distribution-summary.wxml" />
   </view>
+  <view wx:elif="{{loading}}" class="offer-summary">正在加载任务详情…</view>
+  <view wx:elif="{{!error}}" class="offer-feedback">{{signedIn ? '该任务已下架或已过领取截止日期。' : '请登录后查看任务详情。'}}</view>
 
+  <button wx:if="{{detailMode && group}}" class="rules-toggle" bindtap="toggleRules" aria-expanded="{{rulesOpen}}">
+    <text>计费、结算与发布说明</text><text class="rules-action">{{rulesOpen ? '收起' : '展开'}}</text>
+  </button>
+  <block wx:if="{{!detailMode || (group && rulesOpen)}}">
   <view class="offer-section">
     <view class="offer-section-title">能拿到什么</view>
     <view class="offer-subheading">怎么算钱</view>
@@ -18,7 +77,7 @@
       <view class="offer-bullet">
         <text>按领取任务时显示的单价计费。以 <text class="offer-strong">¥{{price}}／平台</text> 为例，每有一个平台发布并通过审核，就计 <text class="offer-strong">¥{{price}}</text>。</text>
       </view>
-      <view class="offer-bullet">
+      <view wx:if="{{!group || group.platforms.length > 1}}" class="offer-bullet">
         <text>抖音和小红书都通过审核，合计 <text class="offer-strong">¥{{twoPlatformPrice}}</text>。</text>
       </view>
       <view class="offer-bullet">
@@ -45,7 +104,7 @@
         <text>{{item}}</text>
       </view>
     </view>
-    <view class="offer-data-note">到「工作台」查看播放数据截图截止时间并提交。</view>
+    <view class="offer-data-note">链接审核通过后进入待结算，可在工作台查看进度。</view>
   </view>
 
   <view class="offer-section">
@@ -68,6 +127,7 @@
     </view>
   </view>
 
+  </block>
   <view class="offer-section">
     <view class="offer-section-title">领取前检查</view>
     <view wx:if="{{loading}}" class="offer-check">正在检查领取资格…</view>
@@ -103,12 +163,11 @@
     hover-class="offer-button-pressed"
   >{{loading ? '正在检查…' : error ? '重新加载' : claiming ? '正在领取…' : actionLabel}}</button>
 </view>
-<view wx:if="{{choosing}}" class="account-mask"><view class="account-sheet">
-  <view class="offer-section-title">用哪个号发这条？</view>
-  <view wx:for="{{accountGroups}}" wx:key="platform" wx:for-item="group"><text>{{group.label}}</text>
-    <button wx:for="{{group.options}}" wx:key="id" disabled="{{claiming || !item.remaining}}" data-platform="{{group.platform}}" data-id="{{item.id}}" bindtap="selectAccount">{{selected[group.platform] === item.id ? '✓ ' : ''}}{{item.handle}} · {{item.remaining ? '还可领 ' + item.remaining + ' 条' : '今日已满'}}</button>
-    <text wx:if="{{!group.options.length}}">没有可用账号</text>
-  </view>
-  <button disabled="{{claiming}}" bindtap="closeAccounts">返回</button><button class="primary" disabled="{{claiming}}" bindtap="claimToday">确认领取</button>
-</view></view>
+<include src="../account-picker.wxml" />
+</block>
 <page-watermark id="page-watermark" />
+<view wx:if="{{videoOpen}}" class="card-video-overlay" aria-role="dialog">
+  <button class="card-video-close" bindtap="closeVideo" aria-label="关闭视频">关闭</button>
+  <video wx:if="{{playingVideo}}" class="card-video-player" src="{{playingVideo}}" autoplay="{{true}}" controls="{{true}}" object-fit="contain" binderror="videoFailed" />
+  <text wx:else>正在加载视频…</text>
+</view>

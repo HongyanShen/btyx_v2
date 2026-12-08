@@ -154,6 +154,12 @@ func (_c *DistributionAccountCreate) SetNillableNickname(v *string) *Distributio
 	return _c
 }
 
+// SetTags sets the "tags" field.
+func (_c *DistributionAccountCreate) SetTags(v []string) *DistributionAccountCreate {
+	_c.mutation.SetTags(v)
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *DistributionAccountCreate) SetID(v string) *DistributionAccountCreate {
 	_c.mutation.SetID(v)
@@ -243,6 +249,10 @@ func (_c *DistributionAccountCreate) defaults() error {
 		v := distributionaccount.DefaultNickname
 		_c.mutation.SetNickname(v)
 	}
+	if _, ok := _c.mutation.Tags(); !ok {
+		v := distributionaccount.DefaultTags
+		_c.mutation.SetTags(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		if distributionaccount.DefaultID == nil {
 			return fmt.Errorf("ent: uninitialized distributionaccount.DefaultID (forgotten import ent/runtime?)")
@@ -302,6 +312,9 @@ func (_c *DistributionAccountCreate) check() error {
 	}
 	if _, ok := _c.mutation.Nickname(); !ok {
 		return &ValidationError{Name: "nickname", err: errors.New(`ent: missing required field "DistributionAccount.nickname"`)}
+	}
+	if _, ok := _c.mutation.Tags(); !ok {
+		return &ValidationError{Name: "tags", err: errors.New(`ent: missing required field "DistributionAccount.tags"`)}
 	}
 	if v, ok := _c.mutation.ID(); ok {
 		if err := distributionaccount.IDValidator(v); err != nil {
@@ -387,6 +400,10 @@ func (_c *DistributionAccountCreate) createSpec() (*DistributionAccount, *sqlgra
 	if value, ok := _c.mutation.Nickname(); ok {
 		_spec.SetField(distributionaccount.FieldNickname, field.TypeString, value)
 		_node.Nickname = value
+	}
+	if value, ok := _c.mutation.Tags(); ok {
+		_spec.SetField(distributionaccount.FieldTags, field.TypeJSON, value)
+		_node.Tags = value
 	}
 	return _node, _spec
 }
@@ -521,6 +538,18 @@ func (u *DistributionAccountUpsert) SetNickname(v string) *DistributionAccountUp
 // UpdateNickname sets the "nickname" field to the value that was provided on create.
 func (u *DistributionAccountUpsert) UpdateNickname() *DistributionAccountUpsert {
 	u.SetExcluded(distributionaccount.FieldNickname)
+	return u
+}
+
+// SetTags sets the "tags" field.
+func (u *DistributionAccountUpsert) SetTags(v []string) *DistributionAccountUpsert {
+	u.Set(distributionaccount.FieldTags, v)
+	return u
+}
+
+// UpdateTags sets the "tags" field to the value that was provided on create.
+func (u *DistributionAccountUpsert) UpdateTags() *DistributionAccountUpsert {
+	u.SetExcluded(distributionaccount.FieldTags)
 	return u
 }
 
@@ -679,6 +708,20 @@ func (u *DistributionAccountUpsertOne) SetNickname(v string) *DistributionAccoun
 func (u *DistributionAccountUpsertOne) UpdateNickname() *DistributionAccountUpsertOne {
 	return u.Update(func(s *DistributionAccountUpsert) {
 		s.UpdateNickname()
+	})
+}
+
+// SetTags sets the "tags" field.
+func (u *DistributionAccountUpsertOne) SetTags(v []string) *DistributionAccountUpsertOne {
+	return u.Update(func(s *DistributionAccountUpsert) {
+		s.SetTags(v)
+	})
+}
+
+// UpdateTags sets the "tags" field to the value that was provided on create.
+func (u *DistributionAccountUpsertOne) UpdateTags() *DistributionAccountUpsertOne {
+	return u.Update(func(s *DistributionAccountUpsert) {
+		s.UpdateTags()
 	})
 }
 
@@ -1004,6 +1047,20 @@ func (u *DistributionAccountUpsertBulk) SetNickname(v string) *DistributionAccou
 func (u *DistributionAccountUpsertBulk) UpdateNickname() *DistributionAccountUpsertBulk {
 	return u.Update(func(s *DistributionAccountUpsert) {
 		s.UpdateNickname()
+	})
+}
+
+// SetTags sets the "tags" field.
+func (u *DistributionAccountUpsertBulk) SetTags(v []string) *DistributionAccountUpsertBulk {
+	return u.Update(func(s *DistributionAccountUpsert) {
+		s.SetTags(v)
+	})
+}
+
+// UpdateTags sets the "tags" field to the value that was provided on create.
+func (u *DistributionAccountUpsertBulk) UpdateTags() *DistributionAccountUpsertBulk {
+	return u.Update(func(s *DistributionAccountUpsert) {
+		s.UpdateTags()
 	})
 }
 

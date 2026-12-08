@@ -749,6 +749,7 @@ type AssignmentMutation struct {
 	source              *enum.AssignmentSource
 	source_id           *string
 	business_date       *string
+	cancel_date         *string
 	due_date            *string
 	expires_at          *time.Time
 	quota_key           *string
@@ -1426,6 +1427,55 @@ func (m *AssignmentMutation) ResetBusinessDate() {
 	m.business_date = nil
 }
 
+// SetCancelDate sets the "cancel_date" field.
+func (m *AssignmentMutation) SetCancelDate(s string) {
+	m.cancel_date = &s
+}
+
+// CancelDate returns the value of the "cancel_date" field in the mutation.
+func (m *AssignmentMutation) CancelDate() (r string, exists bool) {
+	v := m.cancel_date
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCancelDate returns the old "cancel_date" field's value of the Assignment entity.
+// If the Assignment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AssignmentMutation) OldCancelDate(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCancelDate is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCancelDate requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCancelDate: %w", err)
+	}
+	return oldValue.CancelDate, nil
+}
+
+// ClearCancelDate clears the value of the "cancel_date" field.
+func (m *AssignmentMutation) ClearCancelDate() {
+	m.cancel_date = nil
+	m.clearedFields[assignment.FieldCancelDate] = struct{}{}
+}
+
+// CancelDateCleared returns if the "cancel_date" field was cleared in this mutation.
+func (m *AssignmentMutation) CancelDateCleared() bool {
+	_, ok := m.clearedFields[assignment.FieldCancelDate]
+	return ok
+}
+
+// ResetCancelDate resets all changes to the "cancel_date" field.
+func (m *AssignmentMutation) ResetCancelDate() {
+	m.cancel_date = nil
+	delete(m.clearedFields, assignment.FieldCancelDate)
+}
+
 // SetDueDate sets the "due_date" field.
 func (m *AssignmentMutation) SetDueDate(s string) {
 	m.due_date = &s
@@ -1780,7 +1830,7 @@ func (m *AssignmentMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *AssignmentMutation) Fields() []string {
-	fields := make([]string, 0, 21)
+	fields := make([]string, 0, 22)
 	if m.created_at != nil {
 		fields = append(fields, assignment.FieldCreatedAt)
 	}
@@ -1822,6 +1872,9 @@ func (m *AssignmentMutation) Fields() []string {
 	}
 	if m.business_date != nil {
 		fields = append(fields, assignment.FieldBusinessDate)
+	}
+	if m.cancel_date != nil {
+		fields = append(fields, assignment.FieldCancelDate)
 	}
 	if m.due_date != nil {
 		fields = append(fields, assignment.FieldDueDate)
@@ -1880,6 +1933,8 @@ func (m *AssignmentMutation) Field(name string) (ent.Value, bool) {
 		return m.SourceID()
 	case assignment.FieldBusinessDate:
 		return m.BusinessDate()
+	case assignment.FieldCancelDate:
+		return m.CancelDate()
 	case assignment.FieldDueDate:
 		return m.DueDate()
 	case assignment.FieldExpiresAt:
@@ -1931,6 +1986,8 @@ func (m *AssignmentMutation) OldField(ctx context.Context, name string) (ent.Val
 		return m.OldSourceID(ctx)
 	case assignment.FieldBusinessDate:
 		return m.OldBusinessDate(ctx)
+	case assignment.FieldCancelDate:
+		return m.OldCancelDate(ctx)
 	case assignment.FieldDueDate:
 		return m.OldDueDate(ctx)
 	case assignment.FieldExpiresAt:
@@ -2052,6 +2109,13 @@ func (m *AssignmentMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetBusinessDate(v)
 		return nil
+	case assignment.FieldCancelDate:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCancelDate(v)
+		return nil
 	case assignment.FieldDueDate:
 		v, ok := value.(string)
 		if !ok {
@@ -2140,6 +2204,9 @@ func (m *AssignmentMutation) ClearedFields() []string {
 	if m.FieldCleared(assignment.FieldPlatforms) {
 		fields = append(fields, assignment.FieldPlatforms)
 	}
+	if m.FieldCleared(assignment.FieldCancelDate) {
+		fields = append(fields, assignment.FieldCancelDate)
+	}
 	if m.FieldCleared(assignment.FieldExpiresAt) {
 		fields = append(fields, assignment.FieldExpiresAt)
 	}
@@ -2174,6 +2241,9 @@ func (m *AssignmentMutation) ClearField(name string) error {
 		return nil
 	case assignment.FieldPlatforms:
 		m.ClearPlatforms()
+		return nil
+	case assignment.FieldCancelDate:
+		m.ClearCancelDate()
 		return nil
 	case assignment.FieldExpiresAt:
 		m.ClearExpiresAt()
@@ -2236,6 +2306,9 @@ func (m *AssignmentMutation) ResetField(name string) error {
 		return nil
 	case assignment.FieldBusinessDate:
 		m.ResetBusinessDate()
+		return nil
+	case assignment.FieldCancelDate:
+		m.ResetCancelDate()
 		return nil
 	case assignment.FieldDueDate:
 		m.ResetDueDate()
@@ -6020,6 +6093,8 @@ type CreativeLinkMutation struct {
 	id                    *string
 	created_at            *time.Time
 	updated_at            *time.Time
+	playback_count        *int
+	addplayback_count     *int
 	work_id               *string
 	platform              *enum.Platform
 	observed_likes        *int
@@ -6218,6 +6293,76 @@ func (m *CreativeLinkMutation) OldUpdatedAt(ctx context.Context) (v time.Time, e
 // ResetUpdatedAt resets all changes to the "updated_at" field.
 func (m *CreativeLinkMutation) ResetUpdatedAt() {
 	m.updated_at = nil
+}
+
+// SetPlaybackCount sets the "playback_count" field.
+func (m *CreativeLinkMutation) SetPlaybackCount(i int) {
+	m.playback_count = &i
+	m.addplayback_count = nil
+}
+
+// PlaybackCount returns the value of the "playback_count" field in the mutation.
+func (m *CreativeLinkMutation) PlaybackCount() (r int, exists bool) {
+	v := m.playback_count
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPlaybackCount returns the old "playback_count" field's value of the CreativeLink entity.
+// If the CreativeLink object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CreativeLinkMutation) OldPlaybackCount(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPlaybackCount is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPlaybackCount requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPlaybackCount: %w", err)
+	}
+	return oldValue.PlaybackCount, nil
+}
+
+// AddPlaybackCount adds i to the "playback_count" field.
+func (m *CreativeLinkMutation) AddPlaybackCount(i int) {
+	if m.addplayback_count != nil {
+		*m.addplayback_count += i
+	} else {
+		m.addplayback_count = &i
+	}
+}
+
+// AddedPlaybackCount returns the value that was added to the "playback_count" field in this mutation.
+func (m *CreativeLinkMutation) AddedPlaybackCount() (r int, exists bool) {
+	v := m.addplayback_count
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearPlaybackCount clears the value of the "playback_count" field.
+func (m *CreativeLinkMutation) ClearPlaybackCount() {
+	m.playback_count = nil
+	m.addplayback_count = nil
+	m.clearedFields[creativelink.FieldPlaybackCount] = struct{}{}
+}
+
+// PlaybackCountCleared returns if the "playback_count" field was cleared in this mutation.
+func (m *CreativeLinkMutation) PlaybackCountCleared() bool {
+	_, ok := m.clearedFields[creativelink.FieldPlaybackCount]
+	return ok
+}
+
+// ResetPlaybackCount resets all changes to the "playback_count" field.
+func (m *CreativeLinkMutation) ResetPlaybackCount() {
+	m.playback_count = nil
+	m.addplayback_count = nil
+	delete(m.clearedFields, creativelink.FieldPlaybackCount)
 }
 
 // SetWorkID sets the "work_id" field.
@@ -6946,12 +7091,15 @@ func (m *CreativeLinkMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *CreativeLinkMutation) Fields() []string {
-	fields := make([]string, 0, 16)
+	fields := make([]string, 0, 17)
 	if m.created_at != nil {
 		fields = append(fields, creativelink.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, creativelink.FieldUpdatedAt)
+	}
+	if m.playback_count != nil {
+		fields = append(fields, creativelink.FieldPlaybackCount)
 	}
 	if m.work_id != nil {
 		fields = append(fields, creativelink.FieldWorkID)
@@ -7007,6 +7155,8 @@ func (m *CreativeLinkMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case creativelink.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case creativelink.FieldPlaybackCount:
+		return m.PlaybackCount()
 	case creativelink.FieldWorkID:
 		return m.WorkID()
 	case creativelink.FieldPlatform:
@@ -7048,6 +7198,8 @@ func (m *CreativeLinkMutation) OldField(ctx context.Context, name string) (ent.V
 		return m.OldCreatedAt(ctx)
 	case creativelink.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case creativelink.FieldPlaybackCount:
+		return m.OldPlaybackCount(ctx)
 	case creativelink.FieldWorkID:
 		return m.OldWorkID(ctx)
 	case creativelink.FieldPlatform:
@@ -7098,6 +7250,13 @@ func (m *CreativeLinkMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
+		return nil
+	case creativelink.FieldPlaybackCount:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPlaybackCount(v)
 		return nil
 	case creativelink.FieldWorkID:
 		v, ok := value.(string)
@@ -7205,6 +7364,9 @@ func (m *CreativeLinkMutation) SetField(name string, value ent.Value) error {
 // this mutation.
 func (m *CreativeLinkMutation) AddedFields() []string {
 	var fields []string
+	if m.addplayback_count != nil {
+		fields = append(fields, creativelink.FieldPlaybackCount)
+	}
 	if m.addobserved_likes != nil {
 		fields = append(fields, creativelink.FieldObservedLikes)
 	}
@@ -7225,6 +7387,8 @@ func (m *CreativeLinkMutation) AddedFields() []string {
 // was not set, or was not defined in the schema.
 func (m *CreativeLinkMutation) AddedField(name string) (ent.Value, bool) {
 	switch name {
+	case creativelink.FieldPlaybackCount:
+		return m.AddedPlaybackCount()
 	case creativelink.FieldObservedLikes:
 		return m.AddedObservedLikes()
 	case creativelink.FieldObservedComments:
@@ -7242,6 +7406,13 @@ func (m *CreativeLinkMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *CreativeLinkMutation) AddField(name string, value ent.Value) error {
 	switch name {
+	case creativelink.FieldPlaybackCount:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddPlaybackCount(v)
+		return nil
 	case creativelink.FieldObservedLikes:
 		v, ok := value.(int)
 		if !ok {
@@ -7278,6 +7449,9 @@ func (m *CreativeLinkMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *CreativeLinkMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(creativelink.FieldPlaybackCount) {
+		fields = append(fields, creativelink.FieldPlaybackCount)
+	}
 	if m.FieldCleared(creativelink.FieldObservedLikes) {
 		fields = append(fields, creativelink.FieldObservedLikes)
 	}
@@ -7316,6 +7490,9 @@ func (m *CreativeLinkMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *CreativeLinkMutation) ClearField(name string) error {
 	switch name {
+	case creativelink.FieldPlaybackCount:
+		m.ClearPlaybackCount()
+		return nil
 	case creativelink.FieldObservedLikes:
 		m.ClearObservedLikes()
 		return nil
@@ -7353,6 +7530,9 @@ func (m *CreativeLinkMutation) ResetField(name string) error {
 		return nil
 	case creativelink.FieldUpdatedAt:
 		m.ResetUpdatedAt()
+		return nil
+	case creativelink.FieldPlaybackCount:
+		m.ResetPlaybackCount()
 		return nil
 	case creativelink.FieldWorkID:
 		m.ResetWorkID()
@@ -10371,28 +10551,32 @@ func (m *CreativeTierMutation) ResetEdge(name string) error {
 // CreativeWorkMutation represents an operation that mutates the CreativeWork nodes in the graph.
 type CreativeWorkMutation struct {
 	config
-	op            Op
-	typ           string
-	id            *string
-	created_at    *time.Time
-	updated_at    *time.Time
-	task_id       *string
-	publish_fen   *decimal.Decimal
-	user_id       *string
-	business_date *string
-	request_key   *string
-	status        *enum.CreativeWorkStatus
-	revision      *int
-	addrevision   *int
-	copy_text     *string
-	files         *[]string
-	appendfiles   []string
-	reason        *string
-	reviewer_id   *string
-	clearedFields map[string]struct{}
-	done          bool
-	oldValue      func(context.Context) (*CreativeWork, error)
-	predicates    []predicate.CreativeWork
+	op                  Op
+	typ                 string
+	id                  *string
+	created_at          *time.Time
+	updated_at          *time.Time
+	task_id             *string
+	creation_fen        *decimal.Decimal
+	publish_fen         *decimal.Decimal
+	user_id             *string
+	business_date       *string
+	cancel_date         *string
+	publishing_accounts *map[enum.Platform]string
+	publishing_handles  *map[enum.Platform]string
+	request_key         *string
+	status              *enum.CreativeWorkStatus
+	revision            *int
+	addrevision         *int
+	copy_text           *string
+	files               *[]string
+	appendfiles         []string
+	reason              *string
+	reviewer_id         *string
+	clearedFields       map[string]struct{}
+	done                bool
+	oldValue            func(context.Context) (*CreativeWork, error)
+	predicates          []predicate.CreativeWork
 }
 
 var _ ent.Mutation = (*CreativeWorkMutation)(nil)
@@ -10607,6 +10791,55 @@ func (m *CreativeWorkMutation) ResetTaskID() {
 	m.task_id = nil
 }
 
+// SetCreationFen sets the "creation_fen" field.
+func (m *CreativeWorkMutation) SetCreationFen(d decimal.Decimal) {
+	m.creation_fen = &d
+}
+
+// CreationFen returns the value of the "creation_fen" field in the mutation.
+func (m *CreativeWorkMutation) CreationFen() (r decimal.Decimal, exists bool) {
+	v := m.creation_fen
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreationFen returns the old "creation_fen" field's value of the CreativeWork entity.
+// If the CreativeWork object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CreativeWorkMutation) OldCreationFen(ctx context.Context) (v *decimal.Decimal, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreationFen is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreationFen requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreationFen: %w", err)
+	}
+	return oldValue.CreationFen, nil
+}
+
+// ClearCreationFen clears the value of the "creation_fen" field.
+func (m *CreativeWorkMutation) ClearCreationFen() {
+	m.creation_fen = nil
+	m.clearedFields[creativework.FieldCreationFen] = struct{}{}
+}
+
+// CreationFenCleared returns if the "creation_fen" field was cleared in this mutation.
+func (m *CreativeWorkMutation) CreationFenCleared() bool {
+	_, ok := m.clearedFields[creativework.FieldCreationFen]
+	return ok
+}
+
+// ResetCreationFen resets all changes to the "creation_fen" field.
+func (m *CreativeWorkMutation) ResetCreationFen() {
+	m.creation_fen = nil
+	delete(m.clearedFields, creativework.FieldCreationFen)
+}
+
 // SetPublishFen sets the "publish_fen" field.
 func (m *CreativeWorkMutation) SetPublishFen(d decimal.Decimal) {
 	m.publish_fen = &d
@@ -10713,6 +10946,153 @@ func (m *CreativeWorkMutation) OldBusinessDate(ctx context.Context) (v string, e
 // ResetBusinessDate resets all changes to the "business_date" field.
 func (m *CreativeWorkMutation) ResetBusinessDate() {
 	m.business_date = nil
+}
+
+// SetCancelDate sets the "cancel_date" field.
+func (m *CreativeWorkMutation) SetCancelDate(s string) {
+	m.cancel_date = &s
+}
+
+// CancelDate returns the value of the "cancel_date" field in the mutation.
+func (m *CreativeWorkMutation) CancelDate() (r string, exists bool) {
+	v := m.cancel_date
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCancelDate returns the old "cancel_date" field's value of the CreativeWork entity.
+// If the CreativeWork object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CreativeWorkMutation) OldCancelDate(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCancelDate is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCancelDate requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCancelDate: %w", err)
+	}
+	return oldValue.CancelDate, nil
+}
+
+// ClearCancelDate clears the value of the "cancel_date" field.
+func (m *CreativeWorkMutation) ClearCancelDate() {
+	m.cancel_date = nil
+	m.clearedFields[creativework.FieldCancelDate] = struct{}{}
+}
+
+// CancelDateCleared returns if the "cancel_date" field was cleared in this mutation.
+func (m *CreativeWorkMutation) CancelDateCleared() bool {
+	_, ok := m.clearedFields[creativework.FieldCancelDate]
+	return ok
+}
+
+// ResetCancelDate resets all changes to the "cancel_date" field.
+func (m *CreativeWorkMutation) ResetCancelDate() {
+	m.cancel_date = nil
+	delete(m.clearedFields, creativework.FieldCancelDate)
+}
+
+// SetPublishingAccounts sets the "publishing_accounts" field.
+func (m *CreativeWorkMutation) SetPublishingAccounts(value map[enum.Platform]string) {
+	m.publishing_accounts = &value
+}
+
+// PublishingAccounts returns the value of the "publishing_accounts" field in the mutation.
+func (m *CreativeWorkMutation) PublishingAccounts() (r map[enum.Platform]string, exists bool) {
+	v := m.publishing_accounts
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPublishingAccounts returns the old "publishing_accounts" field's value of the CreativeWork entity.
+// If the CreativeWork object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CreativeWorkMutation) OldPublishingAccounts(ctx context.Context) (v map[enum.Platform]string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPublishingAccounts is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPublishingAccounts requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPublishingAccounts: %w", err)
+	}
+	return oldValue.PublishingAccounts, nil
+}
+
+// ClearPublishingAccounts clears the value of the "publishing_accounts" field.
+func (m *CreativeWorkMutation) ClearPublishingAccounts() {
+	m.publishing_accounts = nil
+	m.clearedFields[creativework.FieldPublishingAccounts] = struct{}{}
+}
+
+// PublishingAccountsCleared returns if the "publishing_accounts" field was cleared in this mutation.
+func (m *CreativeWorkMutation) PublishingAccountsCleared() bool {
+	_, ok := m.clearedFields[creativework.FieldPublishingAccounts]
+	return ok
+}
+
+// ResetPublishingAccounts resets all changes to the "publishing_accounts" field.
+func (m *CreativeWorkMutation) ResetPublishingAccounts() {
+	m.publishing_accounts = nil
+	delete(m.clearedFields, creativework.FieldPublishingAccounts)
+}
+
+// SetPublishingHandles sets the "publishing_handles" field.
+func (m *CreativeWorkMutation) SetPublishingHandles(value map[enum.Platform]string) {
+	m.publishing_handles = &value
+}
+
+// PublishingHandles returns the value of the "publishing_handles" field in the mutation.
+func (m *CreativeWorkMutation) PublishingHandles() (r map[enum.Platform]string, exists bool) {
+	v := m.publishing_handles
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPublishingHandles returns the old "publishing_handles" field's value of the CreativeWork entity.
+// If the CreativeWork object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CreativeWorkMutation) OldPublishingHandles(ctx context.Context) (v map[enum.Platform]string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPublishingHandles is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPublishingHandles requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPublishingHandles: %w", err)
+	}
+	return oldValue.PublishingHandles, nil
+}
+
+// ClearPublishingHandles clears the value of the "publishing_handles" field.
+func (m *CreativeWorkMutation) ClearPublishingHandles() {
+	m.publishing_handles = nil
+	m.clearedFields[creativework.FieldPublishingHandles] = struct{}{}
+}
+
+// PublishingHandlesCleared returns if the "publishing_handles" field was cleared in this mutation.
+func (m *CreativeWorkMutation) PublishingHandlesCleared() bool {
+	_, ok := m.clearedFields[creativework.FieldPublishingHandles]
+	return ok
+}
+
+// ResetPublishingHandles resets all changes to the "publishing_handles" field.
+func (m *CreativeWorkMutation) ResetPublishingHandles() {
+	m.publishing_handles = nil
+	delete(m.clearedFields, creativework.FieldPublishingHandles)
 }
 
 // SetRequestKey sets the "request_key" field.
@@ -11050,7 +11430,7 @@ func (m *CreativeWorkMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *CreativeWorkMutation) Fields() []string {
-	fields := make([]string, 0, 13)
+	fields := make([]string, 0, 17)
 	if m.created_at != nil {
 		fields = append(fields, creativework.FieldCreatedAt)
 	}
@@ -11060,6 +11440,9 @@ func (m *CreativeWorkMutation) Fields() []string {
 	if m.task_id != nil {
 		fields = append(fields, creativework.FieldTaskID)
 	}
+	if m.creation_fen != nil {
+		fields = append(fields, creativework.FieldCreationFen)
+	}
 	if m.publish_fen != nil {
 		fields = append(fields, creativework.FieldPublishFen)
 	}
@@ -11068,6 +11451,15 @@ func (m *CreativeWorkMutation) Fields() []string {
 	}
 	if m.business_date != nil {
 		fields = append(fields, creativework.FieldBusinessDate)
+	}
+	if m.cancel_date != nil {
+		fields = append(fields, creativework.FieldCancelDate)
+	}
+	if m.publishing_accounts != nil {
+		fields = append(fields, creativework.FieldPublishingAccounts)
+	}
+	if m.publishing_handles != nil {
+		fields = append(fields, creativework.FieldPublishingHandles)
 	}
 	if m.request_key != nil {
 		fields = append(fields, creativework.FieldRequestKey)
@@ -11104,12 +11496,20 @@ func (m *CreativeWorkMutation) Field(name string) (ent.Value, bool) {
 		return m.UpdatedAt()
 	case creativework.FieldTaskID:
 		return m.TaskID()
+	case creativework.FieldCreationFen:
+		return m.CreationFen()
 	case creativework.FieldPublishFen:
 		return m.PublishFen()
 	case creativework.FieldUserID:
 		return m.UserID()
 	case creativework.FieldBusinessDate:
 		return m.BusinessDate()
+	case creativework.FieldCancelDate:
+		return m.CancelDate()
+	case creativework.FieldPublishingAccounts:
+		return m.PublishingAccounts()
+	case creativework.FieldPublishingHandles:
+		return m.PublishingHandles()
 	case creativework.FieldRequestKey:
 		return m.RequestKey()
 	case creativework.FieldStatus:
@@ -11139,12 +11539,20 @@ func (m *CreativeWorkMutation) OldField(ctx context.Context, name string) (ent.V
 		return m.OldUpdatedAt(ctx)
 	case creativework.FieldTaskID:
 		return m.OldTaskID(ctx)
+	case creativework.FieldCreationFen:
+		return m.OldCreationFen(ctx)
 	case creativework.FieldPublishFen:
 		return m.OldPublishFen(ctx)
 	case creativework.FieldUserID:
 		return m.OldUserID(ctx)
 	case creativework.FieldBusinessDate:
 		return m.OldBusinessDate(ctx)
+	case creativework.FieldCancelDate:
+		return m.OldCancelDate(ctx)
+	case creativework.FieldPublishingAccounts:
+		return m.OldPublishingAccounts(ctx)
+	case creativework.FieldPublishingHandles:
+		return m.OldPublishingHandles(ctx)
 	case creativework.FieldRequestKey:
 		return m.OldRequestKey(ctx)
 	case creativework.FieldStatus:
@@ -11189,6 +11597,13 @@ func (m *CreativeWorkMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetTaskID(v)
 		return nil
+	case creativework.FieldCreationFen:
+		v, ok := value.(decimal.Decimal)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreationFen(v)
+		return nil
 	case creativework.FieldPublishFen:
 		v, ok := value.(decimal.Decimal)
 		if !ok {
@@ -11209,6 +11624,27 @@ func (m *CreativeWorkMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetBusinessDate(v)
+		return nil
+	case creativework.FieldCancelDate:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCancelDate(v)
+		return nil
+	case creativework.FieldPublishingAccounts:
+		v, ok := value.(map[enum.Platform]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPublishingAccounts(v)
+		return nil
+	case creativework.FieldPublishingHandles:
+		v, ok := value.(map[enum.Platform]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPublishingHandles(v)
 		return nil
 	case creativework.FieldRequestKey:
 		v, ok := value.(string)
@@ -11304,6 +11740,18 @@ func (m *CreativeWorkMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *CreativeWorkMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(creativework.FieldCreationFen) {
+		fields = append(fields, creativework.FieldCreationFen)
+	}
+	if m.FieldCleared(creativework.FieldCancelDate) {
+		fields = append(fields, creativework.FieldCancelDate)
+	}
+	if m.FieldCleared(creativework.FieldPublishingAccounts) {
+		fields = append(fields, creativework.FieldPublishingAccounts)
+	}
+	if m.FieldCleared(creativework.FieldPublishingHandles) {
+		fields = append(fields, creativework.FieldPublishingHandles)
+	}
 	if m.FieldCleared(creativework.FieldFiles) {
 		fields = append(fields, creativework.FieldFiles)
 	}
@@ -11321,6 +11769,18 @@ func (m *CreativeWorkMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *CreativeWorkMutation) ClearField(name string) error {
 	switch name {
+	case creativework.FieldCreationFen:
+		m.ClearCreationFen()
+		return nil
+	case creativework.FieldCancelDate:
+		m.ClearCancelDate()
+		return nil
+	case creativework.FieldPublishingAccounts:
+		m.ClearPublishingAccounts()
+		return nil
+	case creativework.FieldPublishingHandles:
+		m.ClearPublishingHandles()
+		return nil
 	case creativework.FieldFiles:
 		m.ClearFiles()
 		return nil
@@ -11341,6 +11801,9 @@ func (m *CreativeWorkMutation) ResetField(name string) error {
 	case creativework.FieldTaskID:
 		m.ResetTaskID()
 		return nil
+	case creativework.FieldCreationFen:
+		m.ResetCreationFen()
+		return nil
 	case creativework.FieldPublishFen:
 		m.ResetPublishFen()
 		return nil
@@ -11349,6 +11812,15 @@ func (m *CreativeWorkMutation) ResetField(name string) error {
 		return nil
 	case creativework.FieldBusinessDate:
 		m.ResetBusinessDate()
+		return nil
+	case creativework.FieldCancelDate:
+		m.ResetCancelDate()
+		return nil
+	case creativework.FieldPublishingAccounts:
+		m.ResetPublishingAccounts()
+		return nil
+	case creativework.FieldPublishingHandles:
+		m.ResetPublishingHandles()
 		return nil
 	case creativework.FieldRequestKey:
 		m.ResetRequestKey()
@@ -11440,6 +11912,8 @@ type DistributionAccountMutation struct {
 	account_id    *string
 	handle        *string
 	nickname      *string
+	tags          *[]string
+	appendtags    []string
 	clearedFields map[string]struct{}
 	done          bool
 	oldValue      func(context.Context) (*DistributionAccount, error)
@@ -11946,6 +12420,57 @@ func (m *DistributionAccountMutation) ResetNickname() {
 	m.nickname = nil
 }
 
+// SetTags sets the "tags" field.
+func (m *DistributionAccountMutation) SetTags(s []string) {
+	m.tags = &s
+	m.appendtags = nil
+}
+
+// Tags returns the value of the "tags" field in the mutation.
+func (m *DistributionAccountMutation) Tags() (r []string, exists bool) {
+	v := m.tags
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTags returns the old "tags" field's value of the DistributionAccount entity.
+// If the DistributionAccount object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DistributionAccountMutation) OldTags(ctx context.Context) (v []string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTags is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTags requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTags: %w", err)
+	}
+	return oldValue.Tags, nil
+}
+
+// AppendTags adds s to the "tags" field.
+func (m *DistributionAccountMutation) AppendTags(s []string) {
+	m.appendtags = append(m.appendtags, s...)
+}
+
+// AppendedTags returns the list of values that were appended to the "tags" field in this mutation.
+func (m *DistributionAccountMutation) AppendedTags() ([]string, bool) {
+	if len(m.appendtags) == 0 {
+		return nil, false
+	}
+	return m.appendtags, true
+}
+
+// ResetTags resets all changes to the "tags" field.
+func (m *DistributionAccountMutation) ResetTags() {
+	m.tags = nil
+	m.appendtags = nil
+}
+
 // Where appends a list predicates to the DistributionAccountMutation builder.
 func (m *DistributionAccountMutation) Where(ps ...predicate.DistributionAccount) {
 	m.predicates = append(m.predicates, ps...)
@@ -11980,7 +12505,7 @@ func (m *DistributionAccountMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *DistributionAccountMutation) Fields() []string {
-	fields := make([]string, 0, 11)
+	fields := make([]string, 0, 12)
 	if m.created_at != nil {
 		fields = append(fields, distributionaccount.FieldCreatedAt)
 	}
@@ -12014,6 +12539,9 @@ func (m *DistributionAccountMutation) Fields() []string {
 	if m.nickname != nil {
 		fields = append(fields, distributionaccount.FieldNickname)
 	}
+	if m.tags != nil {
+		fields = append(fields, distributionaccount.FieldTags)
+	}
 	return fields
 }
 
@@ -12044,6 +12572,8 @@ func (m *DistributionAccountMutation) Field(name string) (ent.Value, bool) {
 		return m.Handle()
 	case distributionaccount.FieldNickname:
 		return m.Nickname()
+	case distributionaccount.FieldTags:
+		return m.Tags()
 	}
 	return nil, false
 }
@@ -12075,6 +12605,8 @@ func (m *DistributionAccountMutation) OldField(ctx context.Context, name string)
 		return m.OldHandle(ctx)
 	case distributionaccount.FieldNickname:
 		return m.OldNickname(ctx)
+	case distributionaccount.FieldTags:
+		return m.OldTags(ctx)
 	}
 	return nil, fmt.Errorf("unknown DistributionAccount field %s", name)
 }
@@ -12161,6 +12693,13 @@ func (m *DistributionAccountMutation) SetField(name string, value ent.Value) err
 		}
 		m.SetNickname(v)
 		return nil
+	case distributionaccount.FieldTags:
+		v, ok := value.([]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTags(v)
+		return nil
 	}
 	return fmt.Errorf("unknown DistributionAccount field %s", name)
 }
@@ -12242,6 +12781,9 @@ func (m *DistributionAccountMutation) ResetField(name string) error {
 		return nil
 	case distributionaccount.FieldNickname:
 		m.ResetNickname()
+		return nil
+	case distributionaccount.FieldTags:
+		m.ResetTags()
 		return nil
 	}
 	return fmt.Errorf("unknown DistributionAccount field %s", name)
@@ -16363,6 +16905,8 @@ type MarketingSettingsMutation struct {
 	id                           *string
 	created_at                   *time.Time
 	updated_at                   *time.Time
+	quota_per_member             *bool
+	reprice_pending              *bool
 	scope                        *string
 	price_fen                    *decimal.Decimal
 	price_overridden             *bool
@@ -16381,6 +16925,10 @@ type MarketingSettingsMutation struct {
 	settlement_exception_tip     *string
 	appeal_days                  *int
 	addappeal_days               *int
+	account_cancel_limit         *int
+	addaccount_cancel_limit      *int
+	link_reminder_minutes        *int
+	addlink_reminder_minutes     *int
 	cancel_limit                 *int
 	addcancel_limit              *int
 	account_limit                *int
@@ -16587,6 +17135,78 @@ func (m *MarketingSettingsMutation) OldUpdatedAt(ctx context.Context) (v time.Ti
 // ResetUpdatedAt resets all changes to the "updated_at" field.
 func (m *MarketingSettingsMutation) ResetUpdatedAt() {
 	m.updated_at = nil
+}
+
+// SetQuotaPerMember sets the "quota_per_member" field.
+func (m *MarketingSettingsMutation) SetQuotaPerMember(b bool) {
+	m.quota_per_member = &b
+}
+
+// QuotaPerMember returns the value of the "quota_per_member" field in the mutation.
+func (m *MarketingSettingsMutation) QuotaPerMember() (r bool, exists bool) {
+	v := m.quota_per_member
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldQuotaPerMember returns the old "quota_per_member" field's value of the MarketingSettings entity.
+// If the MarketingSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MarketingSettingsMutation) OldQuotaPerMember(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldQuotaPerMember is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldQuotaPerMember requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldQuotaPerMember: %w", err)
+	}
+	return oldValue.QuotaPerMember, nil
+}
+
+// ResetQuotaPerMember resets all changes to the "quota_per_member" field.
+func (m *MarketingSettingsMutation) ResetQuotaPerMember() {
+	m.quota_per_member = nil
+}
+
+// SetRepricePending sets the "reprice_pending" field.
+func (m *MarketingSettingsMutation) SetRepricePending(b bool) {
+	m.reprice_pending = &b
+}
+
+// RepricePending returns the value of the "reprice_pending" field in the mutation.
+func (m *MarketingSettingsMutation) RepricePending() (r bool, exists bool) {
+	v := m.reprice_pending
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRepricePending returns the old "reprice_pending" field's value of the MarketingSettings entity.
+// If the MarketingSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MarketingSettingsMutation) OldRepricePending(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRepricePending is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRepricePending requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRepricePending: %w", err)
+	}
+	return oldValue.RepricePending, nil
+}
+
+// ResetRepricePending resets all changes to the "reprice_pending" field.
+func (m *MarketingSettingsMutation) ResetRepricePending() {
+	m.reprice_pending = nil
 }
 
 // SetScope sets the "scope" field.
@@ -17187,6 +17807,118 @@ func (m *MarketingSettingsMutation) AddedAppealDays() (r int, exists bool) {
 func (m *MarketingSettingsMutation) ResetAppealDays() {
 	m.appeal_days = nil
 	m.addappeal_days = nil
+}
+
+// SetAccountCancelLimit sets the "account_cancel_limit" field.
+func (m *MarketingSettingsMutation) SetAccountCancelLimit(i int) {
+	m.account_cancel_limit = &i
+	m.addaccount_cancel_limit = nil
+}
+
+// AccountCancelLimit returns the value of the "account_cancel_limit" field in the mutation.
+func (m *MarketingSettingsMutation) AccountCancelLimit() (r int, exists bool) {
+	v := m.account_cancel_limit
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAccountCancelLimit returns the old "account_cancel_limit" field's value of the MarketingSettings entity.
+// If the MarketingSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MarketingSettingsMutation) OldAccountCancelLimit(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAccountCancelLimit is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAccountCancelLimit requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAccountCancelLimit: %w", err)
+	}
+	return oldValue.AccountCancelLimit, nil
+}
+
+// AddAccountCancelLimit adds i to the "account_cancel_limit" field.
+func (m *MarketingSettingsMutation) AddAccountCancelLimit(i int) {
+	if m.addaccount_cancel_limit != nil {
+		*m.addaccount_cancel_limit += i
+	} else {
+		m.addaccount_cancel_limit = &i
+	}
+}
+
+// AddedAccountCancelLimit returns the value that was added to the "account_cancel_limit" field in this mutation.
+func (m *MarketingSettingsMutation) AddedAccountCancelLimit() (r int, exists bool) {
+	v := m.addaccount_cancel_limit
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetAccountCancelLimit resets all changes to the "account_cancel_limit" field.
+func (m *MarketingSettingsMutation) ResetAccountCancelLimit() {
+	m.account_cancel_limit = nil
+	m.addaccount_cancel_limit = nil
+}
+
+// SetLinkReminderMinutes sets the "link_reminder_minutes" field.
+func (m *MarketingSettingsMutation) SetLinkReminderMinutes(i int) {
+	m.link_reminder_minutes = &i
+	m.addlink_reminder_minutes = nil
+}
+
+// LinkReminderMinutes returns the value of the "link_reminder_minutes" field in the mutation.
+func (m *MarketingSettingsMutation) LinkReminderMinutes() (r int, exists bool) {
+	v := m.link_reminder_minutes
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLinkReminderMinutes returns the old "link_reminder_minutes" field's value of the MarketingSettings entity.
+// If the MarketingSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MarketingSettingsMutation) OldLinkReminderMinutes(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLinkReminderMinutes is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLinkReminderMinutes requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLinkReminderMinutes: %w", err)
+	}
+	return oldValue.LinkReminderMinutes, nil
+}
+
+// AddLinkReminderMinutes adds i to the "link_reminder_minutes" field.
+func (m *MarketingSettingsMutation) AddLinkReminderMinutes(i int) {
+	if m.addlink_reminder_minutes != nil {
+		*m.addlink_reminder_minutes += i
+	} else {
+		m.addlink_reminder_minutes = &i
+	}
+}
+
+// AddedLinkReminderMinutes returns the value that was added to the "link_reminder_minutes" field in this mutation.
+func (m *MarketingSettingsMutation) AddedLinkReminderMinutes() (r int, exists bool) {
+	v := m.addlink_reminder_minutes
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetLinkReminderMinutes resets all changes to the "link_reminder_minutes" field.
+func (m *MarketingSettingsMutation) ResetLinkReminderMinutes() {
+	m.link_reminder_minutes = nil
+	m.addlink_reminder_minutes = nil
 }
 
 // SetCancelLimit sets the "cancel_limit" field.
@@ -17999,12 +18731,18 @@ func (m *MarketingSettingsMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *MarketingSettingsMutation) Fields() []string {
-	fields := make([]string, 0, 33)
+	fields := make([]string, 0, 37)
 	if m.created_at != nil {
 		fields = append(fields, marketingsettings.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, marketingsettings.FieldUpdatedAt)
+	}
+	if m.quota_per_member != nil {
+		fields = append(fields, marketingsettings.FieldQuotaPerMember)
+	}
+	if m.reprice_pending != nil {
+		fields = append(fields, marketingsettings.FieldRepricePending)
 	}
 	if m.scope != nil {
 		fields = append(fields, marketingsettings.FieldScope)
@@ -18050,6 +18788,12 @@ func (m *MarketingSettingsMutation) Fields() []string {
 	}
 	if m.appeal_days != nil {
 		fields = append(fields, marketingsettings.FieldAppealDays)
+	}
+	if m.account_cancel_limit != nil {
+		fields = append(fields, marketingsettings.FieldAccountCancelLimit)
+	}
+	if m.link_reminder_minutes != nil {
+		fields = append(fields, marketingsettings.FieldLinkReminderMinutes)
 	}
 	if m.cancel_limit != nil {
 		fields = append(fields, marketingsettings.FieldCancelLimit)
@@ -18111,6 +18855,10 @@ func (m *MarketingSettingsMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case marketingsettings.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case marketingsettings.FieldQuotaPerMember:
+		return m.QuotaPerMember()
+	case marketingsettings.FieldRepricePending:
+		return m.RepricePending()
 	case marketingsettings.FieldScope:
 		return m.Scope()
 	case marketingsettings.FieldPriceFen:
@@ -18141,6 +18889,10 @@ func (m *MarketingSettingsMutation) Field(name string) (ent.Value, bool) {
 		return m.SettlementExceptionTip()
 	case marketingsettings.FieldAppealDays:
 		return m.AppealDays()
+	case marketingsettings.FieldAccountCancelLimit:
+		return m.AccountCancelLimit()
+	case marketingsettings.FieldLinkReminderMinutes:
+		return m.LinkReminderMinutes()
 	case marketingsettings.FieldCancelLimit:
 		return m.CancelLimit()
 	case marketingsettings.FieldAccountLimit:
@@ -18186,6 +18938,10 @@ func (m *MarketingSettingsMutation) OldField(ctx context.Context, name string) (
 		return m.OldCreatedAt(ctx)
 	case marketingsettings.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case marketingsettings.FieldQuotaPerMember:
+		return m.OldQuotaPerMember(ctx)
+	case marketingsettings.FieldRepricePending:
+		return m.OldRepricePending(ctx)
 	case marketingsettings.FieldScope:
 		return m.OldScope(ctx)
 	case marketingsettings.FieldPriceFen:
@@ -18216,6 +18972,10 @@ func (m *MarketingSettingsMutation) OldField(ctx context.Context, name string) (
 		return m.OldSettlementExceptionTip(ctx)
 	case marketingsettings.FieldAppealDays:
 		return m.OldAppealDays(ctx)
+	case marketingsettings.FieldAccountCancelLimit:
+		return m.OldAccountCancelLimit(ctx)
+	case marketingsettings.FieldLinkReminderMinutes:
+		return m.OldLinkReminderMinutes(ctx)
 	case marketingsettings.FieldCancelLimit:
 		return m.OldCancelLimit(ctx)
 	case marketingsettings.FieldAccountLimit:
@@ -18270,6 +19030,20 @@ func (m *MarketingSettingsMutation) SetField(name string, value ent.Value) error
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
+		return nil
+	case marketingsettings.FieldQuotaPerMember:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetQuotaPerMember(v)
+		return nil
+	case marketingsettings.FieldRepricePending:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRepricePending(v)
 		return nil
 	case marketingsettings.FieldScope:
 		v, ok := value.(string)
@@ -18375,6 +19149,20 @@ func (m *MarketingSettingsMutation) SetField(name string, value ent.Value) error
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetAppealDays(v)
+		return nil
+	case marketingsettings.FieldAccountCancelLimit:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAccountCancelLimit(v)
+		return nil
+	case marketingsettings.FieldLinkReminderMinutes:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLinkReminderMinutes(v)
 		return nil
 	case marketingsettings.FieldCancelLimit:
 		v, ok := value.(int)
@@ -18505,6 +19293,12 @@ func (m *MarketingSettingsMutation) AddedFields() []string {
 	if m.addappeal_days != nil {
 		fields = append(fields, marketingsettings.FieldAppealDays)
 	}
+	if m.addaccount_cancel_limit != nil {
+		fields = append(fields, marketingsettings.FieldAccountCancelLimit)
+	}
+	if m.addlink_reminder_minutes != nil {
+		fields = append(fields, marketingsettings.FieldLinkReminderMinutes)
+	}
 	if m.addcancel_limit != nil {
 		fields = append(fields, marketingsettings.FieldCancelLimit)
 	}
@@ -18549,6 +19343,10 @@ func (m *MarketingSettingsMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedCreativeLimit()
 	case marketingsettings.FieldAppealDays:
 		return m.AddedAppealDays()
+	case marketingsettings.FieldAccountCancelLimit:
+		return m.AddedAccountCancelLimit()
+	case marketingsettings.FieldLinkReminderMinutes:
+		return m.AddedLinkReminderMinutes()
 	case marketingsettings.FieldCancelLimit:
 		return m.AddedCancelLimit()
 	case marketingsettings.FieldAccountLimit:
@@ -18598,6 +19396,20 @@ func (m *MarketingSettingsMutation) AddField(name string, value ent.Value) error
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddAppealDays(v)
+		return nil
+	case marketingsettings.FieldAccountCancelLimit:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddAccountCancelLimit(v)
+		return nil
+	case marketingsettings.FieldLinkReminderMinutes:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddLinkReminderMinutes(v)
 		return nil
 	case marketingsettings.FieldCancelLimit:
 		v, ok := value.(int)
@@ -18702,6 +19514,12 @@ func (m *MarketingSettingsMutation) ResetField(name string) error {
 	case marketingsettings.FieldUpdatedAt:
 		m.ResetUpdatedAt()
 		return nil
+	case marketingsettings.FieldQuotaPerMember:
+		m.ResetQuotaPerMember()
+		return nil
+	case marketingsettings.FieldRepricePending:
+		m.ResetRepricePending()
+		return nil
 	case marketingsettings.FieldScope:
 		m.ResetScope()
 		return nil
@@ -18746,6 +19564,12 @@ func (m *MarketingSettingsMutation) ResetField(name string) error {
 		return nil
 	case marketingsettings.FieldAppealDays:
 		m.ResetAppealDays()
+		return nil
+	case marketingsettings.FieldAccountCancelLimit:
+		m.ResetAccountCancelLimit()
+		return nil
+	case marketingsettings.FieldLinkReminderMinutes:
+		m.ResetLinkReminderMinutes()
 		return nil
 	case marketingsettings.FieldCancelLimit:
 		m.ResetCancelLimit()
@@ -26521,6 +27345,9 @@ type TaskMutation struct {
 	adddisplay_number  *int64
 	current_version_id *string
 	creator_id         *string
+	distribution_group *string
+	queue_position     *int
+	addqueue_position  *int
 	online             *bool
 	clearedFields      map[string]struct{}
 	done               bool
@@ -26917,6 +27744,98 @@ func (m *TaskMutation) ResetCreatorID() {
 	m.creator_id = nil
 }
 
+// SetDistributionGroup sets the "distribution_group" field.
+func (m *TaskMutation) SetDistributionGroup(s string) {
+	m.distribution_group = &s
+}
+
+// DistributionGroup returns the value of the "distribution_group" field in the mutation.
+func (m *TaskMutation) DistributionGroup() (r string, exists bool) {
+	v := m.distribution_group
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDistributionGroup returns the old "distribution_group" field's value of the Task entity.
+// If the Task object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TaskMutation) OldDistributionGroup(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDistributionGroup is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDistributionGroup requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDistributionGroup: %w", err)
+	}
+	return oldValue.DistributionGroup, nil
+}
+
+// ResetDistributionGroup resets all changes to the "distribution_group" field.
+func (m *TaskMutation) ResetDistributionGroup() {
+	m.distribution_group = nil
+}
+
+// SetQueuePosition sets the "queue_position" field.
+func (m *TaskMutation) SetQueuePosition(i int) {
+	m.queue_position = &i
+	m.addqueue_position = nil
+}
+
+// QueuePosition returns the value of the "queue_position" field in the mutation.
+func (m *TaskMutation) QueuePosition() (r int, exists bool) {
+	v := m.queue_position
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldQueuePosition returns the old "queue_position" field's value of the Task entity.
+// If the Task object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TaskMutation) OldQueuePosition(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldQueuePosition is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldQueuePosition requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldQueuePosition: %w", err)
+	}
+	return oldValue.QueuePosition, nil
+}
+
+// AddQueuePosition adds i to the "queue_position" field.
+func (m *TaskMutation) AddQueuePosition(i int) {
+	if m.addqueue_position != nil {
+		*m.addqueue_position += i
+	} else {
+		m.addqueue_position = &i
+	}
+}
+
+// AddedQueuePosition returns the value that was added to the "queue_position" field in this mutation.
+func (m *TaskMutation) AddedQueuePosition() (r int, exists bool) {
+	v := m.addqueue_position
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetQueuePosition resets all changes to the "queue_position" field.
+func (m *TaskMutation) ResetQueuePosition() {
+	m.queue_position = nil
+	m.addqueue_position = nil
+}
+
 // SetOnline sets the "online" field.
 func (m *TaskMutation) SetOnline(b bool) {
 	m.online = &b
@@ -26987,7 +27906,7 @@ func (m *TaskMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *TaskMutation) Fields() []string {
-	fields := make([]string, 0, 8)
+	fields := make([]string, 0, 10)
 	if m.created_at != nil {
 		fields = append(fields, task.FieldCreatedAt)
 	}
@@ -27008,6 +27927,12 @@ func (m *TaskMutation) Fields() []string {
 	}
 	if m.creator_id != nil {
 		fields = append(fields, task.FieldCreatorID)
+	}
+	if m.distribution_group != nil {
+		fields = append(fields, task.FieldDistributionGroup)
+	}
+	if m.queue_position != nil {
+		fields = append(fields, task.FieldQueuePosition)
 	}
 	if m.online != nil {
 		fields = append(fields, task.FieldOnline)
@@ -27034,6 +27959,10 @@ func (m *TaskMutation) Field(name string) (ent.Value, bool) {
 		return m.CurrentVersionID()
 	case task.FieldCreatorID:
 		return m.CreatorID()
+	case task.FieldDistributionGroup:
+		return m.DistributionGroup()
+	case task.FieldQueuePosition:
+		return m.QueuePosition()
 	case task.FieldOnline:
 		return m.Online()
 	}
@@ -27059,6 +27988,10 @@ func (m *TaskMutation) OldField(ctx context.Context, name string) (ent.Value, er
 		return m.OldCurrentVersionID(ctx)
 	case task.FieldCreatorID:
 		return m.OldCreatorID(ctx)
+	case task.FieldDistributionGroup:
+		return m.OldDistributionGroup(ctx)
+	case task.FieldQueuePosition:
+		return m.OldQueuePosition(ctx)
 	case task.FieldOnline:
 		return m.OldOnline(ctx)
 	}
@@ -27119,6 +28052,20 @@ func (m *TaskMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetCreatorID(v)
 		return nil
+	case task.FieldDistributionGroup:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDistributionGroup(v)
+		return nil
+	case task.FieldQueuePosition:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetQueuePosition(v)
+		return nil
 	case task.FieldOnline:
 		v, ok := value.(bool)
 		if !ok {
@@ -27137,6 +28084,9 @@ func (m *TaskMutation) AddedFields() []string {
 	if m.adddisplay_number != nil {
 		fields = append(fields, task.FieldDisplayNumber)
 	}
+	if m.addqueue_position != nil {
+		fields = append(fields, task.FieldQueuePosition)
+	}
 	return fields
 }
 
@@ -27147,6 +28097,8 @@ func (m *TaskMutation) AddedField(name string) (ent.Value, bool) {
 	switch name {
 	case task.FieldDisplayNumber:
 		return m.AddedDisplayNumber()
+	case task.FieldQueuePosition:
+		return m.AddedQueuePosition()
 	}
 	return nil, false
 }
@@ -27162,6 +28114,13 @@ func (m *TaskMutation) AddField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddDisplayNumber(v)
+		return nil
+	case task.FieldQueuePosition:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddQueuePosition(v)
 		return nil
 	}
 	return fmt.Errorf("unknown Task numeric field %s", name)
@@ -27219,6 +28178,12 @@ func (m *TaskMutation) ResetField(name string) error {
 		return nil
 	case task.FieldCreatorID:
 		m.ResetCreatorID()
+		return nil
+	case task.FieldDistributionGroup:
+		m.ResetDistributionGroup()
+		return nil
+	case task.FieldQueuePosition:
+		m.ResetQueuePosition()
 		return nil
 	case task.FieldOnline:
 		m.ResetOnline()
@@ -30907,6 +31872,7 @@ type UserEnrollmentMutation struct {
 	submitted_at               *time.Time
 	recent_post                *bool
 	new_account                *bool
+	gender                     *enum.EnrollmentGender
 	age_group                  *enum.EnrollmentAge
 	clearedFields              map[string]struct{}
 	user                       *string
@@ -31896,6 +32862,55 @@ func (m *UserEnrollmentMutation) ResetNewAccount() {
 	delete(m.clearedFields, userenrollment.FieldNewAccount)
 }
 
+// SetGender sets the "gender" field.
+func (m *UserEnrollmentMutation) SetGender(eg enum.EnrollmentGender) {
+	m.gender = &eg
+}
+
+// Gender returns the value of the "gender" field in the mutation.
+func (m *UserEnrollmentMutation) Gender() (r enum.EnrollmentGender, exists bool) {
+	v := m.gender
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGender returns the old "gender" field's value of the UserEnrollment entity.
+// If the UserEnrollment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserEnrollmentMutation) OldGender(ctx context.Context) (v *enum.EnrollmentGender, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGender is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGender requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGender: %w", err)
+	}
+	return oldValue.Gender, nil
+}
+
+// ClearGender clears the value of the "gender" field.
+func (m *UserEnrollmentMutation) ClearGender() {
+	m.gender = nil
+	m.clearedFields[userenrollment.FieldGender] = struct{}{}
+}
+
+// GenderCleared returns if the "gender" field was cleared in this mutation.
+func (m *UserEnrollmentMutation) GenderCleared() bool {
+	_, ok := m.clearedFields[userenrollment.FieldGender]
+	return ok
+}
+
+// ResetGender resets all changes to the "gender" field.
+func (m *UserEnrollmentMutation) ResetGender() {
+	m.gender = nil
+	delete(m.clearedFields, userenrollment.FieldGender)
+}
+
 // SetAgeGroup sets the "age_group" field.
 func (m *UserEnrollmentMutation) SetAgeGroup(ea enum.EnrollmentAge) {
 	m.age_group = &ea
@@ -32006,7 +33021,7 @@ func (m *UserEnrollmentMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UserEnrollmentMutation) Fields() []string {
-	fields := make([]string, 0, 22)
+	fields := make([]string, 0, 23)
 	if m.created_at != nil {
 		fields = append(fields, userenrollment.FieldCreatedAt)
 	}
@@ -32070,6 +33085,9 @@ func (m *UserEnrollmentMutation) Fields() []string {
 	if m.new_account != nil {
 		fields = append(fields, userenrollment.FieldNewAccount)
 	}
+	if m.gender != nil {
+		fields = append(fields, userenrollment.FieldGender)
+	}
 	if m.age_group != nil {
 		fields = append(fields, userenrollment.FieldAgeGroup)
 	}
@@ -32123,6 +33141,8 @@ func (m *UserEnrollmentMutation) Field(name string) (ent.Value, bool) {
 		return m.RecentPost()
 	case userenrollment.FieldNewAccount:
 		return m.NewAccount()
+	case userenrollment.FieldGender:
+		return m.Gender()
 	case userenrollment.FieldAgeGroup:
 		return m.AgeGroup()
 	}
@@ -32176,6 +33196,8 @@ func (m *UserEnrollmentMutation) OldField(ctx context.Context, name string) (ent
 		return m.OldRecentPost(ctx)
 	case userenrollment.FieldNewAccount:
 		return m.OldNewAccount(ctx)
+	case userenrollment.FieldGender:
+		return m.OldGender(ctx)
 	case userenrollment.FieldAgeGroup:
 		return m.OldAgeGroup(ctx)
 	}
@@ -32334,6 +33356,13 @@ func (m *UserEnrollmentMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetNewAccount(v)
 		return nil
+	case userenrollment.FieldGender:
+		v, ok := value.(enum.EnrollmentGender)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGender(v)
+		return nil
 	case userenrollment.FieldAgeGroup:
 		v, ok := value.(enum.EnrollmentAge)
 		if !ok {
@@ -32395,6 +33424,9 @@ func (m *UserEnrollmentMutation) ClearedFields() []string {
 	if m.FieldCleared(userenrollment.FieldNewAccount) {
 		fields = append(fields, userenrollment.FieldNewAccount)
 	}
+	if m.FieldCleared(userenrollment.FieldGender) {
+		fields = append(fields, userenrollment.FieldGender)
+	}
 	if m.FieldCleared(userenrollment.FieldAgeGroup) {
 		fields = append(fields, userenrollment.FieldAgeGroup)
 	}
@@ -32435,6 +33467,9 @@ func (m *UserEnrollmentMutation) ClearField(name string) error {
 		return nil
 	case userenrollment.FieldNewAccount:
 		m.ClearNewAccount()
+		return nil
+	case userenrollment.FieldGender:
+		m.ClearGender()
 		return nil
 	case userenrollment.FieldAgeGroup:
 		m.ClearAgeGroup()
@@ -32509,6 +33544,9 @@ func (m *UserEnrollmentMutation) ResetField(name string) error {
 		return nil
 	case userenrollment.FieldNewAccount:
 		m.ResetNewAccount()
+		return nil
+	case userenrollment.FieldGender:
+		m.ResetGender()
 		return nil
 	case userenrollment.FieldAgeGroup:
 		m.ResetAgeGroup()

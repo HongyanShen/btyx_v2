@@ -164,6 +164,7 @@ func (admin *admin) loadSettlementDetail(ctx context.Context, week settlementWee
 			workIDs = append(workIDs, line.AssignmentID)
 		}
 	}
+
 	byWork := make(map[string][]creative.PublishedLink)
 	if len(workIDs) > 0 {
 		links, err := admin.services.Client.CreativeLink.Query().
@@ -173,10 +174,15 @@ func (admin *admin) loadSettlementDetail(ctx context.Context, week settlementWee
 		if err != nil {
 			return nil, err
 		}
+
 		for _, link := range links {
-			byWork[link.WorkID] = append(byWork[link.WorkID], creative.PublishedLink{Platform: link.Platform, URL: link.URL})
+			byWork[link.WorkID] = append(byWork[link.WorkID], creative.PublishedLink{
+				Platform: link.Platform,
+				URL:      link.URL,
+			})
 		}
 	}
+
 	detail := &settlementDetail{
 		Title:   group.Name + " · " + week.Label + " 结算明细",
 		Amount:  group.Amount,

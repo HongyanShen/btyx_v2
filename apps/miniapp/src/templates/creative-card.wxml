@@ -1,20 +1,27 @@
 <template name="creative-card">
-  <navigator class="catalog-card" url="{{item.url}}" data-task="{{item.id}}" data-work="{{item.workId}}" hover-class="navigator-hover">
+  <view aria-role="link" bindtap="openTaskCard" class="catalog-card" data-url="{{item.url}}" data-task="{{item.id}}" data-work="{{item.workId}}" hover-class="navigator-hover">
     <view class="catalog-card-head">
       <view class="catalog-icon"><image src="/assets/marketing-white.png" mode="aspectFit" /></view>
       <view class="grow">
         <view class="catalog-title">{{item.title}}</view>
-        <text class="catalog-kind">创作 · {{item.kind}}</text>
+        <text class="catalog-kind">创作{{item.kind ? ' · ' + item.kind : ''}}</text>
       </view>
     </view>
     <view class="catalog-money">
       <view>创作费<text class="catalog-amount">¥{{item.baseAmount}}</text></view>
-      <view>{{item.perPlatformReward ? '单平台' : ''}}点赞奖励最高<text class="catalog-amount catalog-reward">¥{{item.maxReward}}</text></view>
+      <view wx:if="{{item.hasRewardTiers}}">{{item.perPlatformReward ? '单平台' : ''}}点赞奖励最高<text class="catalog-amount catalog-reward">¥{{item.maxReward}}</text></view>
     </view>
-    <view class="catalog-description">{{item.requirements}}</view>
+    <block wx:if="{{item.redacted}}">
+      <include src="distribution-copy-lock.wxml" />
+    </block>
+    <view wx:elif="{{item.copyText || item.requirements}}" class="catalog-description">
+      <view wx:if="{{item.requirements}}">{{item.requirements}}</view>
+      <view wx:if="{{item.copyText && item.copyText !== item.requirements}}">{{item.copyText}}</view>
+    </view>
     <view class="catalog-footer">
-      <text class="catalog-meta">{{item.workLabel ? item.workLabel + ' · ' : ''}}发{{item.platformNames}} · 截止 {{item.deadline}}</text>
-      <text class="catalog-action {{!item.workId && ((item.claim_limit && item.claimed >= item.claim_limit) || creativeBlocked || used >= limit) ? 'catalog-action-muted' : ''}}">{{item.workId ? item.workButton : item.claim_limit && item.claimed >= item.claim_limit ? '已领满（' + item.claim_limit + ' 人）' : creativeBlocked ? '今天已领分发任务' : used >= limit ? '今日已领满' : '领取任务'}}</text>
+      <view class="catalog-meta">{{item.workLabel ? item.workLabel + ' · ' : ''}}{{item.platformNames}}{{item.deadline ? (item.platformNames ? ' · ' : '') + '截止 ' + item.deadline : ''}}<view wx:if="{{item.redacted && item.claim_limit}}">已领 {{item.claimed || 0}} / {{item.claim_limit}} 人</view></view>
+      <view wx:if="{{item.redacted}}" class="catalog-action" aria-role="button" catchtap="promptTaskEnrollment">领取任务</view>
+      <text wx:else class="catalog-action {{!item.workId && ((item.claim_limit && item.claimed >= item.claim_limit) || creativeBlocked || item.noAccount) ? 'catalog-action-muted' : ''}}">{{item.workId ? item.workButton : item.claim_limit && item.claimed >= item.claim_limit ? '已领满（' + item.claim_limit + ' 人）' : creativeBlocked ? '今天已领分发任务' : item.noAccount ? '所需平台没有可用名额' : '领取任务'}}</text>
     </view>
-  </navigator>
+  </view>
 </template>

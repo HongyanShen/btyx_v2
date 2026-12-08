@@ -33,6 +33,12 @@ func (s *Service) Create(ctx context.Context, actor string, in TaskInput) (strin
 		return "", app.Invalid("请填写创作标题、要求、作品类型和创作费")
 	}
 
+	if len(in.Tiers) == 0 {
+		in.PublishDays = 1
+		in.RewardAt = in.EndsAt
+		in.RewardUntil = nil
+	}
+
 	if len(in.Platforms) == 0 || len(in.Platforms) > 2 || in.PublishDays < 1 || in.PublishDays > 3660 {
 		return "", app.Invalid("请选择发布平台和有效的发布天数")
 	}
@@ -45,13 +51,8 @@ func (s *Service) Create(ctx context.Context, actor string, in TaskInput) (strin
 		in.ClaimLimit = 1
 	}
 
-	if in.MaterialURL != "" {
-		link, err := url.ParseRequestURI(in.MaterialURL)
-		if err != nil || link.Scheme != "https" || link.Hostname() == "" || link.User != nil {
-			return "", app.Invalid("请填写有效的 HTTPS 网盘链接")
-		}
-	} else if in.MaterialPassword != "" {
-		return "", app.Invalid("请先填写网盘链接")
+	if err := validateMaterialLink(in.MaterialURL, in.MaterialPassword); err != nil {
+		return "", err
 	}
 
 	if in.RewardMode == "" {
@@ -97,10 +98,6 @@ func (s *Service) Create(ctx context.Context, actor string, in TaskInput) (strin
 
 		previousUpper = tier.UpperLikes
 		last = tier.Likes
-	}
-
-	if last == 0 {
-		return "", app.Invalid("至少设置一个点赞奖励档位")
 	}
 
 	number, err := displaynumber.Task.Next(ctx, s.Client)
@@ -197,6 +194,10 @@ func (s *Service) Visibility(ctx context.Context, actor, id string, online bool)
 }
 
 func (s *Service) Claim(ctx context.Context, uid, id, key string) (string, error) {
+	return s.ClaimAccounts(ctx, uid, id, key, nil)
+}
+
+func (s *Service) ClaimAccounts(ctx context.Context, uid, id, key string, choices map[enum.Platform]string) (string, error) {
 	if err := app.ValidateKey(key); err != nil {
 		return "", err
 	}
@@ -213,6 +214,10 @@ func (s *Service) Claim(ctx context.Context, uid, id, key string) (string, error
 		if err == nil {
 			if old.TaskID != id {
 				return "", app.Conflict("幂等键已用于其他创作任务")
+			}
+
+			if err := task.ValidatePublishingReplay(ctx, tx, uid, old.PublishingAccounts, choices); err != nil {
+				return "", err
 			}
 
 			return old.ID, nil
@@ -273,13 +278,23 @@ func (s *Service) Claim(ctx context.Context, uid, id, key string) (string, error
 			return "", app.Conflict("今天已领分发任务，不能再领创作任务")
 		}
 
-		if usage.Creative >= policy.CreativeLimit {
-			return "", app.Conflict("今天的创作名额已领满")
+		options, err := task.CreativePublishingOptions(ctx, tx.Client(), uid, day, policy.CreativeLimit)
+		if err != nil {
+			return "", err
+		}
+
+		_, accounts, handles, err := task.ChoosePublishingAccounts(row.Platforms, options, choices)
+		if err != nil {
+			return "", err
 		}
 
 		w, err := tx.CreativeWork.Create().
+			SetCreatedAt(now).
 			SetUserID(uid).
 			SetTaskID(id).
+			SetPublishingAccounts(accounts).
+			SetPublishingHandles(handles).
+			SetCreationFen(row.CreationFen).
 			SetBusinessDate(day).
 			SetPublishFen(decimal.Zero).
 			SetRequestKey(requestKey).
@@ -357,4 +372,17 @@ func taskDTO(ctx context.Context, c *ent.Client, t *ent.CreativeTask) (TaskDTO, 
 	}
 
 	return out, nil
+}
+
+func validateMaterialLink(address, password string) error {
+	if address != "" {
+		link, err := url.ParseRequestURI(address)
+		if err != nil || link.Scheme != "https" || link.Hostname() == "" || link.User != nil {
+			return app.Invalid("请填写有效的 HTTPS 网盘链接")
+		}
+	} else if password != "" {
+		return app.Invalid("请先填写网盘链接")
+	}
+
+	return nil
 }

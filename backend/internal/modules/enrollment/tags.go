@@ -9,6 +9,7 @@ import (
 
 	"baituber.cn/yanxuan/v2/ent"
 	"baituber.cn/yanxuan/v2/ent/content"
+	"baituber.cn/yanxuan/v2/ent/distributionaccount"
 	"baituber.cn/yanxuan/v2/ent/marketingtag"
 	"baituber.cn/yanxuan/v2/ent/marketingtagdeletion"
 	"baituber.cn/yanxuan/v2/ent/schema/mixin"
@@ -186,6 +187,17 @@ func (s *Service) DeleteMarketingTag(ctx context.Context, actorID, tagID string,
 }
 
 func checkTagUnused(ctx context.Context, tx *ent.Tx, key string) error {
+	accountUsesTag, err := tx.DistributionAccount.Query().Where(func(selector *sql.Selector) {
+		selector.Where(sqljson.ValueContains(selector.C(distributionaccount.FieldTags), key))
+	}).Exist(ctx)
+	if err != nil {
+		return err
+	}
+
+	if accountUsesTag {
+		return app.Conflict("请先解除发布账号上的标签")
+	}
+
 	enrollmentUsesTag, err := tx.UserEnrollment.Query().
 		Where(
 			userenrollment.StatusNEQ(enum.EnrollmentNone),

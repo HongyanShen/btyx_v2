@@ -4,10 +4,10 @@
     <header><h3 id="creative-roster-title">{{.Title}} · 已领 {{len .Rows}} 人{{if .Limit}} / 上限 {{.Limit}} 人{{end}}</h3>
       <button type="button" class="creative-close" aria-label="关闭" data-close-dialog>×</button></header>
     <div class="creative-roster-scroll" tabindex="0" role="region" aria-label="领取明细">
-      <table class="server-table"><thead><tr><th scope="col">分发员</th><th scope="col">用的号</th><th scope="col">领取时间</th><th scope="col">走到哪一步</th><th scope="col">状态</th></tr></thead>
-        <tbody>{{range .Rows}}<tr><td>{{or .Name "—"}}</td>
+      <table class="server-table"><thead><tr><th scope="col">分发员</th><th scope="col">用的号</th><th scope="col">领取时间</th><th scope="col">走到哪一步</th><th scope="col">状态</th>{{if .CanRemind}}<th scope="col">操作</th>{{end}}</tr></thead>
+        <tbody>{{range .Rows}}<tr><td>{{or .Name "—"}}{{if .RealName}}<div>实名：{{.RealName}}</div>{{end}}</td>
           <td>{{range .Accounts}}<div>{{creativePlatform .Platform}}：{{.Handle}}</div>{{else}}—{{end}}</td>
-          <td>{{creativeTime .ClaimedAt}}</td><td>{{.Step}}</td><td><span class="creative-state" data-work-status="{{.WorkStatus}}">{{.Status}}</span></td></tr>
+          <td>{{creativeTime .ClaimedAt}}</td><td>{{.Step}}</td><td><span class="creative-state" data-work-status="{{.WorkStatus}}">{{.Status}}</span></td>{{if $.CanRemind}}<td>{{if .AwaitingLinks}}<button type="button" class="server-button" data-creative-remind="{{.ID}}">催办</button><output role="status"></output>{{else}}—{{end}}</td>{{end}}</tr>
           {{else}}<tr><td colspan="5" class="server-empty">还没人领</td></tr>{{end}}</tbody>
       </table>
     </div>

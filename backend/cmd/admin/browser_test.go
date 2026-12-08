@@ -141,6 +141,28 @@ func TestAdminBrowser(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	dyOnly, err := services.DemoLogin(ctx, "htmx-dy-only")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	dyName := "仅抖音指派验收"
+	if err := services.UpdateProfile(ctx, dyOnly.UserID, identity.UpdateProfileInput{Nickname: &dyName}); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := services.Client.UserEnrollment.Create().SetUserID(dyOnly.UserID).SetApplicantNickname(dyName).SetStatus(enum.EnrollmentApproved).Exec(ctx); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := services.Consent(ctx, dyOnly.UserID); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := services.Client.DistributionAccount.Create().SetUserID(dyOnly.UserID).SetPlatform(enum.PlatformDouyin).SetHandle("dy-only-test").SetAccountID("dy-only-test").Exec(ctx); err != nil {
+		t.Fatal(err)
+	}
+
 	browserIdentityFixtures(t, ctx, services)
 	browserEnrollmentFixture(t, ctx, services)
 
@@ -187,8 +209,8 @@ func TestAdminBrowser(t *testing.T) {
 
 	t.Logf("%s", output)
 	wallet, err := services.Wallet(ctx, credit.UserID)
-	if err != nil || wallet.AvailableFen != "875" {
-		t.Fatalf("expected settled and adjusted balance of 875 fen: %v", err)
+	if err != nil || wallet.AvailableFen != "1625" {
+		t.Fatalf("expected 1625 fen from two approved platforms and the adjustment, got %s: %v", wallet.AvailableFen, err)
 	}
 
 	result, err := services.Assignment(ctx, review.UserID, review.ID)
@@ -213,7 +235,31 @@ func TestAdminBrowser(t *testing.T) {
 		}
 	}
 
-	browserCreativeAward(t, ctx, services, account.UserID, member.UserID, "双平台创作 · 点赞核实验收")
+	nameCipher, err := services.Encrypt("名单测试")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := services.Client.UserVerification.Create().SetUserID(member.UserID).SetNameCipher(nameCipher).SetVerifiedAt(services.Now()).OnConflictColumns("user_id").UpdateNewValues().Exec(ctx); err != nil {
+		t.Fatal(err)
+	}
+
+	browserCreativeAward(t, ctx, services, account.UserID, member.UserID, "双平台创作 · 点赞核实验收", []creative.Tier{{
+		Likes:     3000,
+		RewardFen: "26600",
+	}})
+	browserCreativeAward(t, ctx, services, account.UserID, member.UserID, "双平台创作 · 仅创作费", nil)
+	daily, err := services.DistributionSettings(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	daily.Schedule.SettlementFrequency = enum.SettlementDaily
+	daily.Schedule.SettlementClock = "18:35"
+	if _, err := services.UpdateDistributionSettings(ctx, account.UserID, daily); err != nil {
+		t.Fatal(err)
+	}
+
 	for _, script := range []string{"smoke", "verify-task-layout", "verify-creative-evidence"} {
 		t.Run(script, func(t *testing.T) {
 			command := exec.CommandContext(ctx, "node", "browser/"+script+".mjs")
@@ -238,7 +284,7 @@ func browserEnrollmentFixture(t *testing.T, ctx context.Context, services *busin
 	member := browserIdentityMember(t, ctx, services, "报名回归用户")
 	front := browserIdentityPhoto(t, ctx, services, member, "enrollment-front")
 	back := browserIdentityPhoto(t, ctx, services, member, "enrollment-back")
-	err := services.Client.UserEnrollment.Create().
+	record, err := services.Client.UserEnrollment.Create().
 		SetUserID(member).
 		SetApplicantNickname("报名回归用户").
 		SetStatus(enum.EnrollmentPending).
@@ -248,8 +294,19 @@ func browserEnrollmentFixture(t *testing.T, ctx context.Context, services *busin
 		SetBackFileID(back).
 		SetIdentityCheckedAt(services.Now()).
 		SetSubmittedAt(services.Now()).
-		Exec(ctx)
+		Save(ctx)
 	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := services.Client.DistributionAccount.Create().
+		SetUserID(member).
+		SetPlatform(enum.PlatformXiaohongshu).
+		SetHandle("xhs-fixture").
+		SetAccountID("fixture-xhs").
+		SetEnrollmentID(record.ID).
+		SetReviewStatus(enum.EnrollmentPending).
+		Exec(ctx); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -257,7 +314,25 @@ func browserEnrollmentFixture(t *testing.T, ctx context.Context, services *busin
 func browserSettlementFixtures(t *testing.T, ctx context.Context, services *business.Service, credit task.AssignmentDTO) {
 	t.Helper()
 
-	nickname := "结算验收分发员"
+	if err := services.Client.Assignment.UpdateOneID(credit.ID).
+		SetPublishingHandles(map[enum.Platform]string{
+			enum.PlatformDouyin:      "qc-stat-dy",
+			enum.PlatformXiaohongshu: "qc-stat-xhs",
+		}).
+		Exec(ctx); err != nil {
+		t.Fatal(err)
+	}
+
+	realName, err := services.Encrypt("结算验收分发员")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := services.Client.UserVerification.Create().SetUserID(credit.UserID).SetNameCipher(realName).SetVerifiedAt(services.Now()).OnConflictColumns("user_id").UpdateNewValues().Exec(ctx); err != nil {
+		t.Fatal(err)
+	}
+
+	nickname := "结算验收昵称"
 	if err := services.UpdateProfile(ctx, credit.UserID, identity.UpdateProfileInput{Nickname: &nickname}); err != nil {
 		t.Fatal(err)
 	}
@@ -286,6 +361,7 @@ func browserSettlementFixtures(t *testing.T, ctx context.Context, services *busi
 	if err := services.Client.Submission.Update().
 		Where(entsubmission.AssignmentIDEQ(credit.ID), entsubmission.PlatformEQ(enum.PlatformDouyin)).
 		SetPublishedAt(services.Now()).
+		SetPlaybackCount(12345).
 		SetScreenshot(screenshot.ID).
 		Exec(ctx); err != nil {
 		t.Fatal(err)
@@ -293,7 +369,8 @@ func browserSettlementFixtures(t *testing.T, ctx context.Context, services *busi
 
 	if err := services.Client.Submission.Update().
 		Where(entsubmission.AssignmentIDEQ(credit.ID), entsubmission.PlatformEQ(enum.PlatformXiaohongshu)).
-		SetPublishedAt(services.Now()).
+		SetPublishedAt(services.Now().AddDate(0, 0, 1)).
+		SetURL("https://www.xiaohongshu.com/explore/639f94c90000000023027dfe?xsec_token=statistics-browser-long-link-for-ellipsis-and-clipboard&xsec_source=pc_share").
 		SetScreenshot("").
 		Exec(ctx); err != nil {
 		t.Fatal(err)
@@ -330,14 +407,23 @@ func browserAssignment(t *testing.T, ctx context.Context, services *business.Ser
 		t.Fatal(err)
 	}
 
+	project := "浏览器测试项目"
+	if title == "结算验收任务" {
+		project = "后会有期"
+	}
+
 	version, err := services.CreateTask(ctx, operatorID, task.TaskInput{
 		Title:     title,
 		Body:      "发布要求与验收素材",
-		Project:   "浏览器测试项目",
+		Project:   project,
 		PriceFen:  "750",
 		Platforms: platforms,
 	})
 	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := okdatafixture.BindPlatforms(ctx, services.Accounts, member.UserID, platforms...); err != nil {
 		t.Fatal(err)
 	}
 
@@ -364,7 +450,7 @@ func browserAssignment(t *testing.T, ctx context.Context, services *business.Ser
 	return assignment
 }
 
-func browserCreativeAward(t *testing.T, ctx context.Context, s *business.Service, actor, member, title string) {
+func browserCreativeAward(t *testing.T, ctx context.Context, s *business.Service, actor, member, title string, tiers []creative.Tier) {
 	t.Helper()
 	when := s.Now().AddDate(0, 0, -10)
 	taskID, err := s.Creative.Create(ctx, actor, creative.TaskInput{
@@ -377,10 +463,7 @@ func browserCreativeAward(t *testing.T, ctx context.Context, s *business.Service
 		EndsAt:       when.AddDate(0, 0, 1),
 		RewardAt:     when.AddDate(0, 0, 4),
 		PublishDays:  3,
-		Tiers: []creative.Tier{{
-			Likes:     3000,
-			RewardFen: "26600",
-		}},
+		Tiers:        tiers,
 	})
 	if err != nil {
 		t.Fatal(err)

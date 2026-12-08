@@ -7,10 +7,10 @@ import (
 	"baituber.cn/yanxuan/v2/ent/trafficappeal"
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
 	"baituber.cn/yanxuan/v2/internal/modules/submission"
+	"baituber.cn/yanxuan/v2/internal/modules/task"
 	"baituber.cn/yanxuan/v2/internal/platform/app"
 	"context"
 	"strings"
-	"time"
 )
 
 type AppealInput struct {
@@ -104,9 +104,13 @@ func (s *Service) DecideAppeal(ctx context.Context, actor, id string, in submiss
 					return err
 				}
 
-				now := app.BeijingTime(s.Now())
-				monday := time.Date(now.Year(), now.Month(), now.Day()+(8-int(now.Weekday()))%7, 0, 0, 0, 0, now.Location())
-				if err := tx.CreativeEarning.Update().Where(creativeearning.WorkIDEQ(w.ID), creativeearning.BatchIDEQ(""), creativeearning.EligibleAtLT(monday)).SetEligibleAt(monday).Exec(ctx); err != nil {
+				policy, err := task.LoadMarketingPolicy(ctx, tx.Client())
+				if err != nil {
+					return err
+				}
+
+				opens := policy.Schedule.AppealSettlementAt(s.Now())
+				if err := tx.CreativeEarning.Update().Where(creativeearning.WorkIDEQ(w.ID), creativeearning.BatchIDEQ(""), creativeearning.EligibleAtLT(opens)).SetEligibleAt(opens).Exec(ctx); err != nil {
 					return err
 				}
 			}
@@ -118,7 +122,7 @@ func (s *Service) DecideAppeal(ctx context.Context, actor, id string, in submiss
 			}
 		}
 
-		if err := tx.TrafficAppeal.UpdateOne(row).SetReviewerID(actor).SetReason(in.Reason).SetStatus(status).Exec(ctx); err != nil {
+		if err := tx.TrafficAppeal.UpdateOne(row).SetUpdatedAt(s.Now()).SetReviewerID(actor).SetReason(in.Reason).SetStatus(status).Exec(ctx); err != nil {
 			return err
 		}
 

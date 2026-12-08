@@ -29,6 +29,7 @@ const AuditAction = Object.freeze({
   AuditCreativeVisibility: "creative.visibility",
   AuditCreativeClaim: "creative.claim",
   AuditCreativeSubmit: "creative.submit",
+  AuditCreativeRemind: "creative.remind",
   AuditCreativeReview: "creative.review",
   AuditCreativeLink: "creative.link",
   AuditCreativeEvidence: "creative.evidence",
@@ -128,6 +129,11 @@ const EnrollmentAge = Object.freeze({
   EnrollmentAge31To40: "31_40",
   EnrollmentAgeOver40: "over_40",
   EnrollmentAgeUnknown: "unknown",
+});
+
+const EnrollmentGender = Object.freeze({
+  GenderMale: "male",
+  GenderFemale: "female",
 });
 
 const EnrollmentStatus = Object.freeze({
@@ -291,6 +297,7 @@ module.exports = Object.freeze({
   CreativeWorkStatus,
   DeliveryState,
   EnrollmentAge,
+  EnrollmentGender,
   EnrollmentStatus,
   ErrorCode,
   FeedbackStatus,

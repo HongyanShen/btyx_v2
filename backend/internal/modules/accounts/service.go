@@ -2,10 +2,10 @@ package accounts
 
 import (
 	"context"
-	"errors"
 
 	"baituber.cn/yanxuan/v2/ent"
 	"baituber.cn/yanxuan/v2/ent/assignment"
+	"baituber.cn/yanxuan/v2/ent/creativework"
 	"baituber.cn/yanxuan/v2/ent/distributionaccount"
 	"baituber.cn/yanxuan/v2/ent/submission"
 	"baituber.cn/yanxuan/v2/ent/user"
@@ -63,7 +63,7 @@ func (s *Service) List(ctx context.Context, uid string) (List, error) {
 		Limit:      policy.AccountLimit,
 		Accounts:   make([]Account, 0, len(rows)),
 	}
-	options, err := task.PublishingOptions(ctx, s.Client, uid, s.Day(), policy.DailyLimit)
+	options, err := task.PublishingOptions(ctx, s.Client, uid, s.Day(), policy)
 	if err != nil {
 		return List{}, err
 	}
@@ -99,7 +99,7 @@ func (s *Service) List(ctx context.Context, uid string) (List, error) {
 }
 
 func (s *Service) Bind(ctx context.Context, actor, uid string, input BindInput) error {
-	info, err := s.Reader.Account(ctx, input.Platform, input.Value)
+	info, err := s.ResolveAccount(ctx, input.Platform, input.Value)
 	if err != nil {
 		return err
 	}
@@ -198,19 +198,6 @@ func (s *Service) Remove(ctx context.Context, actor, uid, id string) error {
 	return err
 }
 
-func RequireAuthor(ctx context.Context, tx *ent.Tx, uid string, platform enum.Platform, post okdata.Post) error {
-	if post.Author.ID == "" {
-		return errors.New("missing verified platform author")
-	}
-
-	_, err := tx.DistributionAccount.Query().Where(distributionaccount.UserIDEQ(uid), distributionaccount.PlatformEQ(platform), distributionaccount.AccountIDEQ(post.Author.ID), distributionaccount.ReviewStatusEQ(enum.EnrollmentApproved)).ForShare().Only(ctx)
-	if ent.IsNotFound(err) {
-		return app.Invalid("作品作者不属于你已绑定的分发账号，请检查链接或先绑定账号")
-	}
-
-	return err
-}
-
 func (s *Service) Review(ctx context.Context, actor, uid, id string, approve bool, reason string) error {
 	reason = strings.TrimSpace(reason)
 	if !approve && reason == "" {
@@ -279,6 +266,20 @@ func loadRemovalRules(ctx context.Context, db *ent.Client, uid string) (removalR
 		rules.approved[row.Platform]++
 	}
 
+	works, err := db.CreativeWork.Query().
+		Where(creativework.UserIDEQ(uid), creativework.StatusIn(enum.CreativeDraft, enum.CreativePending, enum.CreativeRejected, enum.CreativeApproved)).
+		Select(creativework.FieldPublishingAccounts).
+		All(ctx)
+	if err != nil {
+		return rules, err
+	}
+
+	for _, work := range works {
+		for platform, id := range work.PublishingAccounts {
+			rules.reserve(platform, id)
+		}
+	}
+
 	jobs, err := db.Assignment.Query().Where(assignment.UserIDEQ(uid), assignment.StatusIn(enum.AssignmentInProgress, enum.AssignmentRejected, enum.AssignmentPendingReview)).Select(assignment.FieldPublishingAccounts).All(ctx)
 	if err != nil {
 		return rules, err
@@ -310,16 +311,20 @@ func loadRemovalRules(ctx context.Context, db *ent.Client, uid string) (removalR
 	for _, job := range jobs {
 		for platform, id := range job.PublishingAccounts {
 			if !linked[slot{job.ID, platform}] {
-				if rules.unpublished[platform] == nil {
-					rules.unpublished[platform] = make(map[string]bool)
-				}
-
-				rules.unpublished[platform][id] = true
+				rules.reserve(platform, id)
 			}
 		}
 	}
 
 	return rules, nil
+}
+
+func (rules removalRules) reserve(platform enum.Platform, id string) {
+	if rules.unpublished[platform] == nil {
+		rules.unpublished[platform] = make(map[string]bool)
+	}
+
+	rules.unpublished[platform][id] = true
 }
 
 func (rules removalRules) reason(row *ent.DistributionAccount) string {

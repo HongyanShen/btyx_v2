@@ -7,7 +7,6 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
-	"time"
 )
 
 var laborRoute = workspacePage{
@@ -21,14 +20,10 @@ var statisticsRoute = workspacePage{
 	Endpoint: "GET /reports/statistics",
 }
 
-type reportWeekLink struct {
-	Label    string
-	URL      string
-	Selected bool
-}
-
 type weeklyReportPage struct {
-	Weeks []reportWeekLink
+	Options  []settlement.StatisticsOption
+	Projects []string
+	Selected settlement.StatisticsFilter
 	settlement.WeeklyReport
 	CanRecord    bool
 	CanFiles     bool
@@ -71,12 +66,17 @@ func (admin *admin) recordPlayback(ctx *gin.Context) {
 func (admin *admin) loadWeeklyReport(ctx *gin.Context, page workspacePage) (*weeklyReportPage, error) {
 	date := ctx.Query("date")
 	filter := ctx.Query("q")
+	selected := settlement.StatisticsFilter{
+		Project: ctx.Query("project"),
+		Task:    ctx.Query("task"),
+		Legacy:  filter,
+	}
 	var report settlement.WeeklyReport
 	var err error
 	if page.Path == laborRoute.Path {
 		report, err = admin.services.LaborReport(ctx.Request.Context(), date, filter, false)
 	} else {
-		report, err = admin.services.StatisticsReport(ctx.Request.Context(), date, filter)
+		report, err = admin.services.StatisticsRange(ctx.Request.Context(), date, ctx.Query("end"), selected)
 	}
 
 	if err != nil {
@@ -86,10 +86,29 @@ func (admin *admin) loadWeeklyReport(ctx *gin.Context, page workspacePage) (*wee
 	result := &weeklyReportPage{
 		WeeklyReport: report,
 		Filter:       filter,
+		Selected:     selected,
 		Path:         page.Path,
 	}
 	if page.Path == statisticsRoute.Path {
-		result.Weeks = statisticsWeeks(admin.services.Now(), report.Start, filter)
+		result.Options, err = admin.services.StatisticsOptions(ctx.Request.Context())
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	for _, option := range result.Options {
+		if len(result.Projects) == 0 || result.Projects[len(result.Projects)-1] != option.Project {
+			result.Projects = append(result.Projects, option.Project)
+		}
+
+		if selected.Legacy != "" && selected.Project == "" {
+			if option.Value == selected.Legacy {
+				result.Selected.Project = option.Project
+				result.Selected.Task = option.Value
+			} else if option.Project == selected.Legacy {
+				result.Selected.Project = option.Project
+			}
+		}
 	}
 
 	account := currentOperator(ctx)
@@ -103,36 +122,20 @@ func (admin *admin) loadWeeklyReport(ctx *gin.Context, page workspacePage) (*wee
 			"date": {report.Start},
 			"q":    {filter},
 		}
+		if page.Path == statisticsRoute.Path {
+			query.Set("end", report.End)
+			query.Set("project", selected.Project)
+			query.Set("task", selected.Task)
+		}
+
 		result.Export = "/api/v1" + page.Path + "/export?" + query.Encode()
 	}
 
 	return result, nil
 }
 
-func statisticsWeeks(now time.Time, selected, filter string) []reportWeekLink {
-	day := now.In(beijing)
-	monday := day.AddDate(0, 0, -(int(day.Weekday())+6)%7)
-	labels := []string{"本周 ", "上周 ", "", ""}
-	var weeks []reportWeekLink
-	for index, label := range labels {
-		start := monday.AddDate(0, 0, -7*index)
-		date := start.Format(time.DateOnly)
-		query := url.Values{
-			"date": {date},
-			"q":    {filter},
-		}
-		weeks = append(weeks, reportWeekLink{
-			Label:    label + start.Format("01/02") + "–" + start.AddDate(0, 0, 6).Format("01/02"),
-			URL:      statisticsRoute.Path + "?" + query.Encode(),
-			Selected: date == selected,
-		})
-	}
-
-	return weeks
-}
-
 func (page *weeklyReportPage) StatisticsHeaders() []string {
-	return []string{"发布日期", "项目", "发布人", "发布平台", "发布形式", "发布渠道", "内容", "发布链接", "播放 / 浏览", "点赞", "评论", "收藏", "播放量怎么来的"}
+	return []string{"发布日期", "项目", "发布人", "发布形式", "内容", "发布平台", "发布账号", "发布链接", "播放 / 浏览", "点赞", "评论", "收藏", "播放量怎么来的"}
 }
 
 // Each payment entry adds date, links, fee type, amount and posting status after the eleven summary columns.

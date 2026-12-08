@@ -20,6 +20,8 @@ func (Task) Fields() []ent.Field {
 			Default(""),
 
 		field.String("creator_id"),
+		field.String("distribution_group").Default(""),
+		field.Int("queue_position").Default(0),
 
 		field.Bool("online").
 			Default(true),
@@ -28,6 +30,7 @@ func (Task) Fields() []ent.Field {
 
 func (Task) Indexes() []ent.Index {
 	return []ent.Index{
+		index.Fields("distribution_group", "queue_position"),
 		index.Fields("display_number").
 			Unique().
 			Annotations(entsql.IndexWhere("NOT deleted")),

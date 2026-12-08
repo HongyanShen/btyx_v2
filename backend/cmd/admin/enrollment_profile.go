@@ -38,6 +38,8 @@ type applicantAccountGroup struct {
 }
 
 type applicantAccount struct {
+	TagKeys   []string
+	TagLabels []string
 	ID        string
 	Nickname  string
 	Link      platformAccount
@@ -50,49 +52,16 @@ type applicantAccount struct {
 func (admin *admin) applicantProfile(ctx *gin.Context, row enrollmentView) (*applicantProfile, error) {
 	request := ctx.Request.Context()
 	operator := currentOperator(ctx)
-	profile := &applicantProfile{}
+	profile := &applicantProfile{Groups: row.AccountGroups}
 	profile.ShowTasks = canCall(operator, reviewsRoute.Endpoint)
 	profile.ShowCreative = canCall(operator, creativeWorksRoute.Endpoint)
-	var registered []accounts.Account
 	if canCall(operator, "GET /users/:id/accounts") {
 		list, err := admin.services.Accounts.List(request, row.ID)
 		if err != nil {
 			return nil, err
 		}
 
-		registered = list.Accounts
-	}
-
-	for _, platform := range []enum.Platform{enum.PlatformDouyin, enum.PlatformXiaohongshu} {
-		group := applicantAccountGroup{Platform: platform}
-		for _, account := range registered {
-			addedAfterApproval := row.Status == enum.EnrollmentApproved && account.EnrollmentID == ""
-			if account.Platform != platform || (account.EnrollmentID != row.EnrollmentID && !addedAfterApproval) {
-				continue
-			}
-
-			group.Rows = append(group.Rows, profileAccount(account))
-		}
-
-		if len(group.Rows) == 0 {
-			values := row.PlatformAccounts[platform]
-			if len(values) == 0 {
-				value := row.UserDTO.Douyin
-				if platform == enum.PlatformXiaohongshu {
-					value = row.UserDTO.XHS
-				}
-
-				if value != "" {
-					values = []string{value}
-				}
-			}
-
-			for _, value := range values {
-				group.Rows = append(group.Rows, applicantAccount{Link: playerAccount(value, platform)})
-			}
-		}
-
-		profile.Groups = append(profile.Groups, group)
+		applyAccountDetails(profile.Groups, list.Accounts)
 	}
 
 	if profile.ShowTasks {
@@ -176,14 +145,22 @@ func (admin *admin) loadProfileCreative(ctx *gin.Context, memberID, target strin
 	return nil
 }
 
-func profileAccount(account accounts.Account) applicantAccount {
-	return applicantAccount{
-		ID:        account.ID,
-		Nickname:  account.Nickname,
-		Link:      playerAccount(label(account.Handle, account.Nickname), account.Platform),
-		Status:    account.Status,
-		Label:     enrollmentStatusText[account.Status],
-		Reason:    account.Reason,
-		TodayUsed: account.TodayUsed,
+func applyAccountDetails(groups []applicantAccountGroup, registered []accounts.Account) {
+	byID := make(map[string]accounts.Account, len(registered))
+	for _, account := range registered {
+		byID[account.ID] = account
+	}
+
+	for _, group := range groups {
+		for i := range group.Rows {
+			item := &group.Rows[i]
+			if account, ok := byID[item.ID]; ok {
+				item.Nickname = account.Nickname
+				item.Status = account.Status
+				item.Label = enrollmentStatusText[account.Status]
+				item.TodayUsed = account.TodayUsed
+				item.Reason = account.Reason
+			}
+		}
 	}
 }

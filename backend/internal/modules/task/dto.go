@@ -19,18 +19,19 @@ type TaskInput struct {
 }
 
 type VersionDTO struct {
-	TaskCode    string               `json:"task_code"`
-	ID          string               `json:"id"`
-	TaskID      string               `json:"task_id"`
-	Number      int64                `json:"number"`
-	CreatorID   string               `json:"creator_id"`
-	CreatedAt   time.Time            `json:"created_at"`
-	UploadedAt  *time.Time           `json:"uploaded_at,omitempty"`
-	MediaTypes  []enum.FileMediaType `json:"media_types,omitempty"`
-	Online      bool                 `json:"online"`
-	Allocation  *PoolAllocationDTO   `json:"allocation,omitempty"`
-	LastExpiry  *PoolExpiryDTO       `json:"last_expiry,omitempty"`
-	NextInQueue bool                 `json:"next_in_queue,omitempty"`
+	DistributionGroup string               `json:"distribution_group,omitempty"`
+	QueuePosition     int                  `json:"queue_position"`
+	TaskCode          string               `json:"task_code"`
+	ID                string               `json:"id"`
+	TaskID            string               `json:"task_id"`
+	Number            int64                `json:"number"`
+	CreatorID         string               `json:"creator_id"`
+	CreatedAt         time.Time            `json:"created_at"`
+	UploadedAt        *time.Time           `json:"uploaded_at,omitempty"`
+	MediaTypes        []enum.FileMediaType `json:"media_types,omitempty"`
+	Online            bool                 `json:"online"`
+	Allocation        *PoolAllocationDTO   `json:"allocation,omitempty"`
+	LastExpiry        *PoolExpiryDTO       `json:"last_expiry,omitempty"`
 	TaskInput
 }
 
@@ -53,15 +54,17 @@ type PoolExpiryDTO struct {
 }
 
 type TodayAvailabilityDTO struct {
-	NextPlatforms        []enum.Platform    `json:"next_platforms,omitempty"`
-	AccountLimit         int                `json:"account_limit"`
-	AccountOptions       []PublishingOption `json:"account_options,omitempty"`
-	AllowMixedClaims     bool               `json:"allow_mixed_claims"`
-	ClaimedCreativeToday bool               `json:"claimed_creative_today"`
-	DailyLimit           int                `json:"daily_limit"`
-	CreativeLimit        int                `json:"creative_limit"`
-	CreativeOnline       bool               `json:"creative_online"`
-	Used                 int                `json:"used"`
+	NextGroupCursor      string              `json:"next_group_cursor,omitempty"`
+	Groups               []DistributionGroup `json:"groups"`
+	NextPlatforms        []enum.Platform     `json:"next_platforms,omitempty"`
+	AccountLimit         int                 `json:"account_limit"`
+	AccountOptions       []PublishingOption  `json:"account_options,omitempty"`
+	AllowMixedClaims     bool                `json:"allow_mixed_claims"`
+	ClaimedCreativeToday bool                `json:"claimed_creative_today"`
+	DailyLimit           int                 `json:"daily_limit"`
+	CreativeLimit        int                 `json:"creative_limit"`
+	CreativeOnline       bool                `json:"creative_online"`
+	Used                 int                 `json:"used"`
 
 	HasContent      bool   `json:"has_content"`
 	PriceFen        string `json:"price_fen"`

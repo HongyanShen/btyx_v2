@@ -134,6 +134,7 @@ func TestEnrollmentReviewPreservesRejectedAttempt(t *testing.T) {
 		t.Fatalf("reviewed enrollments: %v, %v", rows, err)
 	}
 
+	input.Gender = enum.GenderFemale
 	input.PortraitOnly = true
 	input.UpdatedAt = rows[0].EnrollmentUpdatedAt
 	input.Tags = []string{"时尚", "摄影"}

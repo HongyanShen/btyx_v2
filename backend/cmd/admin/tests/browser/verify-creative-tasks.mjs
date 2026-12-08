@@ -81,6 +81,27 @@ export async function verifyCreativeTasks(page, screenshot, fileID) {
     uploadID: "creative-video",
     file: video,
   });
+  const interrupted = Promise.withResolvers();
+  const started = Promise.withResolvers();
+  const holdVideo = async (route) => {
+    started.resolve();
+    await interrupted.promise;
+    await route.abort().catch(() => {});
+  };
+  await page.route("**/test-tos-upload", holdVideo);
+  await chooseMaterial(page, dialog, video);
+  await started.promise;
+  try {
+    await dialog
+      .getByRole("button", { name: "取消上传 " + video.name })
+      .click();
+    await dialog.getByText(/已取消 1 个/).waitFor();
+    assert.equal(await materials.locator('input[name="files"]').count(), 0);
+    assert.equal(await submit.isDisabled(), false);
+  } finally {
+    interrupted.resolve();
+    await page.unroute("**/test-tos-upload", holdVideo);
+  }
   await chooseMaterial(page, dialog, video);
   const cover = materials.getByRole("button", { name: "预览 参考片段.mp4" });
   await cover.getByText("转码中").waitFor();
@@ -101,7 +122,7 @@ export async function verifyCreativeTasks(page, screenshot, fileID) {
   assert.equal(await materials.locator('input[name="files"]').count(), 0);
   await chooseMaterial(page, dialog, video);
   await cover.waitFor();
-  await dialog.getByRole("button", { name: "取消" }).click();
+  await dialog.getByRole("button", { name: "取消", exact: true }).click();
   await open.click();
   assert.equal(await materials.innerText(), "上传素材");
   assert.equal(await materials.locator('input[name="files"]').count(), 0);
@@ -133,7 +154,13 @@ export async function verifyCreativeTasks(page, screenshot, fileID) {
   while ((await rows.count()) > 1)
     await rows.nth(1).getByRole("button", { name: "删除" }).click();
   await rows.first().getByRole("button", { name: "删除" }).click();
-  await dialog.getByText("至少留 1 档").waitFor();
+  assert.equal(await rows.count(), 0);
+  assert.equal(
+    await dialog.getByLabel("兑奖时间（北京时间）").isVisible(),
+    false,
+  );
+  await dialog.getByRole("button", { name: "＋ 加一档" }).click();
+  assert.equal(await rows.count(), 1);
   await dialog.getByRole("button", { name: "＋ 加一档" }).click();
   await rows.first().getByLabel("到", { exact: true }).fill("8000");
   await rows.first().getByLabel("到", { exact: true }).press("Tab");
@@ -159,6 +186,10 @@ export async function verifyCreativeTasks(page, screenshot, fileID) {
     buffer: Buffer.from("text"),
   });
   await materials.getByText(/仅支持 JPG/).waitFor();
+  await materials
+    .locator("[data-upload-failed]")
+    .getByRole("button", { name: "移除" })
+    .click();
   assert.equal(await materials.locator('input[name="files"]').count(), 0);
   const photo = {
     name: "冬日参考.png",
@@ -175,10 +206,12 @@ export async function verifyCreativeTasks(page, screenshot, fileID) {
   });
   await chooseMaterial(page, dialog, photo);
   try {
+    await materials.getByRole("progressbar", { name: photo.name }).waitFor();
     await materials.getByText("正在上传并确认…").waitFor();
+    await screenshot("task-file-in-progress", dialog);
     assert.ok(await submit.isDisabled());
     assert.equal(await materials.locator('input[name="files"]').count(), 0);
-    await dialog.getByRole("button", { name: "取消" }).click();
+    await dialog.getByRole("button", { name: "取消", exact: true }).click();
     assert.ok(await dialog.isVisible());
   } finally {
     confirmation.resolve();
@@ -248,6 +281,9 @@ export async function verifyCreativeTasks(page, screenshot, fileID) {
   assert.match(await row.innerText(), /0 人\s*上限 3 人/);
   const people = row.getByRole("link", { name: /领取人执行详情/ });
   const listURL = page.url();
+  await page.getByText("创作任务已新建并上架", { exact: true }).waitFor();
+  await page.waitForLoadState("load");
+  await page.locator(".htmx-settling").waitFor({ state: "detached" });
   await people.click();
   const roster = page.getByRole("dialog", {
     name: "浏览器创作验收 · 已领 0 人 / 上限 3 人",
@@ -260,6 +296,7 @@ export async function verifyCreativeTasks(page, screenshot, fileID) {
     "领取时间",
     "走到哪一步",
     "状态",
+    "操作",
   ]);
   await roster.getByRole("button", { name: "关闭" }).click();
   assert.equal(
@@ -334,12 +371,58 @@ export async function verifyCreativeTasks(page, screenshot, fileID) {
   await page.unroute(downloadRoute);
   await screenshot("creative-preview", preview);
   await preview.getByRole("button", { name: "关闭预览" }).click();
+  await row.getByRole("button", { name: "修改", exact: true }).click();
+  const edit = page
+    .locator("dialog[open]")
+    .filter({ has: page.getByRole("heading", { name: "修改创作任务" }) });
+  const title = edit.getByLabel("任务标题", { exact: true });
+  const save = edit.getByRole("button", { name: "保存并通知" });
+  assert.ok(
+    await edit.evaluate((el) => !el.closest("table")),
+    "编辑表单不应继承列表操作栏的布局",
+  );
+  const editViewport = page.viewportSize();
+  const titleBox = await title.boundingBox();
+  const labelBox = await edit
+    .getByText("任务标题", { exact: true })
+    .boundingBox();
+  assert.ok(
+    labelBox.x + labelBox.width <= titleBox.x &&
+      Math.abs(labelBox.y - titleBox.y) < titleBox.height,
+  );
+  const material = edit.getByRole("group", { name: "可用素材" });
+  await material
+    .getByRole("button", { name: "预览附件 1" })
+    .locator("img")
+    .evaluate((el) => el.decode());
+  await screenshot("creative-edit-task", edit);
+  await page.setViewportSize({ width: 320, height: 568 });
+  await title.fill("");
+  await save.click();
+  await edit.getByText("请填写任务标题", { exact: true }).waitFor();
+  await title.fill("浏览器创作验收");
+  await material.getByRole("button", { name: "移除附件 1" }).click();
+  await edit.getByLabel("文案", { exact: true }).fill("修改后的发布文案");
+  assert.ok(await edit.evaluate((el) => el.scrollWidth <= el.clientWidth));
+  const footer = await save.boundingBox();
+  assert.ok(footer.y >= 0 && footer.y + footer.height <= 568);
+  await screenshot("creative-edit-task-mobile", edit);
+  const editResponse = page.waitForResponse(
+    (r) => r.request().method() === "POST" && r.url().endsWith("/edit"),
+  );
+  await save.click();
+  const edited = await editResponse;
+  assert.equal(edited.status(), 200);
+  assert.deepEqual(edited.request().postDataJSON().files, []);
+  await edit.waitFor({ state: "hidden" });
+  await page.getByText("创作任务已更新", { exact: true }).waitFor();
+  await page.setViewportSize(editViewport);
   await photoUpload.dispose();
   await row.getByRole("button", { name: "下架", exact: true }).click();
   const hideTask = page.getByRole("dialog", { name: "下架创作任务" });
   await hideTask.getByText("浏览器创作验收", { exact: true }).waitFor();
   await screenshot("creative-action-confirm", hideTask);
-  await hideTask.getByRole("button", { name: "取消" }).click();
+  await hideTask.getByRole("button", { name: "取消", exact: true }).click();
   assert.equal(await row.locator(".creative-state").innerText(), "上架");
   const viewportBeforeConfirm = page.viewportSize();
   await page.setViewportSize({ width: 320, height: 568 });
@@ -385,6 +468,7 @@ export async function verifyCreativeTasks(page, screenshot, fileID) {
   await submit.click();
   const xhsRow = page.getByRole("row").filter({ hasText: "奖励平台验收" });
   await xhsRow.getByText("仅小红书核算奖励", { exact: true }).waitFor();
+  await page.getByText("创作任务已新建并上架", { exact: true }).waitFor();
   page.off("dialog", dismissUnexpected);
   assert.deepEqual(nativeDialogs, []);
 }

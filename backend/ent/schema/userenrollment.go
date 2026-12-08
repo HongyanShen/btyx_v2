@@ -48,6 +48,7 @@ func (UserEnrollment) Fields() []ent.Field {
 			Nillable(),
 		field.Bool("recent_post").Optional().Nillable(),
 		field.Bool("new_account").Optional().Nillable(),
+		field.Enum("gender").GoType(enum.EnrollmentGender("")).Optional().Nillable(),
 		field.Enum("age_group").
 			GoType(enum.EnrollmentAge("")).
 			Optional().

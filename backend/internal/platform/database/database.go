@@ -106,12 +106,39 @@ func Migrate(ctx context.Context, c config.Config) error {
 		return err
 	}
 
+	// Supply an empty account tag list for bindings created before account-level matching.
+	if _, err := conn.ExecContext(ctx, "ALTER TABLE IF EXISTS "+pq.QuoteIdentifier(c.Schema)+".distribution_accounts ADD COLUMN IF NOT EXISTS tags jsonb NOT NULL DEFAULT '[]'::jsonb"); err != nil {
+		return err
+	}
+
 	if err = client.Schema.Create(
 		ctx,
 		schema.WithDropIndex(true),
 		schema.WithDiffHook(keepUnrelatedIndexes),
 		schema.WithHooks(legacyTimeHook(conn, c.Schema), userDomainsHook(conn, c.Schema)),
 	); err != nil {
+		return err
+	}
+
+	// Historical cancellations used the claim date for quotas. The audit stores the actual cancellation instant.
+	if _, err := schemaDB.ExecContext(ctx, `
+		UPDATE assignments a SET cancel_date = to_char(e.cancelled AT TIME ZONE 'Asia/Shanghai','YYYY-MM-DD'), quota_key = NULL
+		FROM (SELECT reference_id, min(created_at) AS cancelled FROM audit_events
+		      WHERE action = 'task.member_cancel' GROUP BY reference_id) e
+		WHERE a.id = e.reference_id AND a.member_cancelled AND a.cancel_date IS NULL;
+		UPDATE creative_works w SET cancel_date = to_char(e.cancelled AT TIME ZONE 'Asia/Shanghai','YYYY-MM-DD')
+		FROM (SELECT reference_id, min(created_at) AS cancelled FROM audit_events
+		      WHERE action = 'task.member_cancel' GROUP BY reference_id) e
+		WHERE w.id = e.reference_id AND w.status = 'cancelled' AND w.cancel_date IS NULL;`); err != nil {
+		return err
+	}
+
+	// Only previously verified link authors identify the publishing account of a legacy work.
+	if _, err := schemaDB.ExecContext(ctx, `
+		UPDATE creative_works w SET publishing_accounts = authors.accounts
+		FROM (SELECT work_id, jsonb_object_agg(platform, author_account_id) AS accounts
+		      FROM creative_links WHERE author_account_id <> '' GROUP BY work_id) authors
+		WHERE w.id = authors.work_id AND w.publishing_accounts IS NULL`); err != nil {
 		return err
 	}
 

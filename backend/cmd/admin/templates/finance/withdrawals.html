@@ -8,7 +8,7 @@
 </section>
 {{end}}
 {{define "withdrawal-results"}}
-<div id="withdrawal-results" hx-get="{{.URL}}" hx-trigger="every 15s" hx-target="this" hx-swap="outerHTML" hx-sync="this:drop">
+<div id="withdrawal-results" hx-get="{{.URL}}" hx-trigger="every 5s" hx-target="this" hx-swap="outerHTML" hx-sync="this:drop">
   {{if .Blocked}}<div class="server-alert server-alert-warning" role="status">微信转账通道尚未完成配置。相关申请处于等待处理状态，金额仍保留在冻结余额中。</div>{{end}}
   <div class="ant-card server-card"><div class="ant-card-body">
     <div class="ant-table-wrapper server-table-scroll" tabindex="0" role="region" aria-label="提现记录表格">

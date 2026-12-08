@@ -27,6 +27,8 @@
 
 ## 实现与验收边界
 
+发起转账收到微信支付 HTTP 403 和业务码 `NOT_ENOUGH` 时，worker 在同一事务内结束任务、将提现标记为失败、退回冻结金额并记录联系客服的通知。网络超时或结果不明时，继续保留冻结并按原商户单号查单。
+
 - 适配代码：`backend/internal/integrations/wechatpay/`。
 - 资金与状态：`internal/modules/wallet/`；异步处理：`cmd/worker/task/`；通知入口：`cmd/miniapi/handler/payment_callback.go`；共享转账接口：`internal/platform/transfer/`。
 - 回调：仅小程序 API 进程暴露，验证成功并完成事务后返回 HTTP 204；配置缺失返回 503。

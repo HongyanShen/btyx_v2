@@ -9,6 +9,7 @@ const (
 	AuditCreativeVisibility AuditAction = "creative.visibility"
 	AuditCreativeClaim      AuditAction = "creative.claim"
 	AuditCreativeSubmit     AuditAction = "creative.submit"
+	AuditCreativeRemind     AuditAction = "creative.remind"
 	AuditCreativeReview     AuditAction = "creative.review"
 	AuditCreativeLink       AuditAction = "creative.link"
 	AuditCreativeEvidence   AuditAction = "creative.evidence"
@@ -66,6 +67,7 @@ func (AuditAction) Values() []string {
 		string(AuditCreativeVisibility),
 		string(AuditCreativeClaim),
 		string(AuditCreativeSubmit),
+		string(AuditCreativeRemind),
 		string(AuditCreativeReview),
 		string(AuditCreativeLink),
 		string(AuditCreativeEvidence),

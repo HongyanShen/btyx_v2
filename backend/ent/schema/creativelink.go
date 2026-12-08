@@ -18,6 +18,7 @@ func (CreativeLink) Mixin() []ent.Mixin {
 
 func (CreativeLink) Fields() []ent.Field {
 	return []ent.Field{
+		field.Int("playback_count").Optional().Nillable(),
 		field.String("work_id"),
 
 		field.Enum("platform").GoType(enum.Platform("")),

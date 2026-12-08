@@ -1,7 +1,6 @@
 const { formatFen } = require("./money");
 const { beijingDateTime } = require("./task-progress");
-const { platformLabels } = require("./labels");
-const { FileMediaType } = require("./generated/enums");
+const { platformLabels, mediaTypeLabel } = require("./labels");
 
 function taskView(task) {
   const tiers = (task.tiers || []).map((tier) => ({
@@ -15,13 +14,14 @@ function taskView(task) {
   return {
     ...task,
     tiers,
+    hasRewardTiers: tiers.length > 0,
     maxFen,
     maxReward: formatFen(maxFen),
     baseAmount: formatFen(task.creation_fen),
     hasMaterials: Boolean(task.files?.length || task.material_note || task.material_url),
     rewardLabel: { dy: "仅抖音核算奖励", xhs: "仅小红书核算奖励", highest: "双平台取最高" }[task.reward_mode] || (task.combined_likes ? "两个平台点赞加起来对档" : "每个平台各自对档"),
     perPlatformReward: task.platforms.length > 1 && !task.reward_mode && !task.combined_likes,
-    kind: task.media_type === FileMediaType.FileMP4 ? "视频" : "图文",
+    kind: mediaTypeLabel(task.media_type),
     platformNames: task.platforms.map((platform) => platformLabels[platform]).join(" + "),
     endsAt: beijingDateTime(task.ends_at),
     rewardAt: beijingDateTime(task.reward_at),
@@ -29,17 +29,21 @@ function taskView(task) {
   };
 }
 
-function catalogCard(task, work, state = work && creativeWorkStatus(work)) {
+function catalogCard(task, work, state = work && creativeWorkStatus(work), options = []) {
   return {
     id: task.id,
+    redacted: !!task.redacted,
     title: task.title,
     kind: task.kind,
     requirements: task.requirements,
+    copyText: task.redacted ? "" : task.copy_text,
     platformNames: task.platformNames,
     deadline: task.endsAt,
     baseAmount: task.baseAmount,
     maxReward: task.maxReward,
+    hasRewardTiers: task.hasRewardTiers,
     perPlatformReward: task.perPlatformReward,
+    noAccount: task.platforms.some(platform => !options?.some(option => option.platform === platform && option.remaining > 0)),
     claim_limit: task.claim_limit,
     claimed: task.claimed,
     workId: work?.id || "",
@@ -63,6 +67,10 @@ function creativeWorkStatus(work, now = Date.now()) {
     case "pending":
       return { label: "作品审核中", button: "看审核进度" };
     case "linked": {
+      if (Array.isArray(work.task.tiers) && !work.task.tiers.length || work.task.tiers === null) {
+        const paid = (work.earnings || []).some((entry) => !!entry.batch_id);
+        return {paid, label: paid ? "已结算" : "创作费待结算", button: "查看进度"};
+      }
       const beforeReward = now < Date.parse(work.task.reward_at);
       return { label: beforeReward ? "等待兑奖" : "点赞待核实", button: "查看进度" };
     }

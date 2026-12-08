@@ -1,3 +1,4 @@
+const { accountGroups, openAccounts, closeAccounts, selectAccount } = require("../account-picker");
 const { marketingBusinessDate } = require("../../../services/marketing-tasks");
 const day = (value) => marketingBusinessDate(Date.parse(value));
 const { request, post, newKey } = require("../../../services/request");
@@ -32,7 +33,10 @@ function workView(w) {
 }
 const { subscribe } = require("../../../services/subscriptions");
 
+const { promptTaskEnrollment } = require("../../../services/task-preview");
+
 Page({
+  promptTaskEnrollment,
   data: {
     loading: true,
     error: "",
@@ -84,7 +88,11 @@ Page({
       const t = w?.task || tasks.find((t) => t.id === this.query.task) || null;
       if ((this.query.work || this.query.task) && !t)
         throw new Error("任务已下架或无法访问");
+      const groups = accountGroups(t?.platforms || [], catalog.account_options || []);
       this.setData({
+        accountGroups: groups,
+        choosing: false,
+        noAccount: groups.some(group => !group.options.some(option => option.remaining > 0)),
         mine: this.data.mineOnly ? mine : [],
         work: w,
         task: t,
@@ -169,21 +177,31 @@ Page({
       await fn();
       await this.load();
     } catch (e) {
+      if (this.data.choosing) await this.load();
       this.setData({ actionError: e.message });
     } finally {
       this.setData({ busy: "" });
     }
   },
+  openAccounts,
+  closeAccounts,
+  selectAccount,
   claim() {
+    if (this.data.task?.redacted) return promptTaskEnrollment();
     if (this.data.work) return this.openWork();
-    if (!this.data.online || this.data.creativeBlocked || this.data.used >= this.data.limit) return;
+    if (!this.data.online || this.data.creativeBlocked || this.data.noAccount) return;
+    this.openAccounts();
+  },
+  claimToday() {
+    if (!this.data.choosing || !this.data.accountsReady || this.data.busy) return;
     return this.act(async () => {
       this.key = this.key || newKey();
       const id = await post(
         "/creative/tasks/" + this.data.task.id + "/claim",
-        {},
+        { accounts: this.data.selected },
         this.key,
       );
+      this.setData({ choosing: false });
       this.openRelated("work", id);
     });
   },
@@ -218,6 +236,7 @@ Page({
       }
       this.setData({ files: ids, localMedia });
     } catch (e) {
+      if (this.data.choosing) await this.load();
       this.setData({ actionError: e.message });
     } finally {
       this.setData({ busy: "" });
@@ -238,9 +257,7 @@ Page({
   },
   async cancelTask() {
     if (this.data.busy) return;
-    const remaining = this.data.work.cancel_remaining;
-    const quota = remaining == null ? "" : "今天还能放弃 " + remaining + " 次。";
-    const answer = await wx.showModal({ title: "放弃这个任务？", content: "放弃后会释放领取名额，其他分发员可以领取。" + quota, confirmText: "确认放弃" });
+    const answer = await wx.showModal({ title: "放弃这个任务？", content: "放弃后会释放领取名额，本次任务不予结算", confirmText: "确认放弃" });
     if (answer.confirm) return this.act(() => post("/creative/works/" + this.data.work.id + "/cancel", {}));
   },
   submitLinks() {

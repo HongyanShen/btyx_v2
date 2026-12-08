@@ -127,7 +127,7 @@ func (s *Service) ReviewAtRevisions(ctx context.Context, actorID, id string, tar
 			remark := reason
 			if approved {
 				result = "已通过"
-				remark = "请按要求提交播放数据"
+				remark = "链接已通过审核，等待结算"
 			}
 
 			card := wxnotice.TaskStatus(wxnotice.Platform(target.Platform)+"发布链接", result, remark, wxnotice.Detail(id))

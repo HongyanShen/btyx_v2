@@ -64,6 +64,10 @@ func newReviewAssignment(t *testing.T) (*business.Service, identity.LoginResult,
 		t.Fatal(err)
 	}
 
+	if err := okdatafixture.BindPlatforms(ctx, service.Accounts, member.UserID, enum.PlatformDouyin, enum.PlatformXiaohongshu); err != nil {
+		t.Fatal(err)
+	}
+
 	assignment, err := service.Claim(ctx, member.UserID, version.TaskID, "review-list")
 	if err != nil {
 		t.Fatal(err)

@@ -147,6 +147,11 @@ func New(ctx context.Context, cfg config.Config) (*Service, error) {
 	taskService := &task.Service{
 		Runtime: runtime,
 	}
+	if storage != nil {
+		taskService.Thumbnails = storage
+		taskService.VideoPreviews = storage
+	}
+
 	platformData := okdata.Client{Key: cfg.OKDataAPIKey}
 	accountService := &accounts.Service{
 		Runtime: runtime,

@@ -15,7 +15,8 @@ function presentWithdrawal(record) {
   const frozen = !success && !refunded;
   const showReason =
     status === WithdrawalStatus.WithdrawalUnknown ||
-    status === WithdrawalStatus.WithdrawalBlockedConfig;
+    status === WithdrawalStatus.WithdrawalBlockedConfig ||
+    (status === WithdrawalStatus.WithdrawalFailed && record.reason?.includes("联系客服"));
   let reason = showReason ? record.reason || "" : "";
   if (waiting && !canConfirm) {
     reason = "本笔暂无收款凭证，请等待微信处理结果";

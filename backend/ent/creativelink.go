@@ -22,6 +22,8 @@ type CreativeLink struct {
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
+	// PlaybackCount holds the value of the "playback_count" field.
+	PlaybackCount *int `json:"playback_count,omitempty"`
 	// WorkID holds the value of the "work_id" field.
 	WorkID string `json:"work_id,omitempty"`
 	// Platform holds the value of the "platform" field.
@@ -58,7 +60,7 @@ func (*CreativeLink) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case creativelink.FieldObservedLikes, creativelink.FieldObservedComments, creativelink.FieldObservedFavorites, creativelink.FieldLikes:
+		case creativelink.FieldPlaybackCount, creativelink.FieldObservedLikes, creativelink.FieldObservedComments, creativelink.FieldObservedFavorites, creativelink.FieldLikes:
 			values[i] = new(sql.NullInt64)
 		case creativelink.FieldID, creativelink.FieldWorkID, creativelink.FieldPlatform, creativelink.FieldAuthorAccountID, creativelink.FieldVisibility, creativelink.FieldURL, creativelink.FieldScreenshot, creativelink.FieldEvidenceReason:
 			values[i] = new(sql.NullString)
@@ -96,6 +98,13 @@ func (_m *CreativeLink) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field updated_at", values[i])
 			} else if value.Valid {
 				_m.UpdatedAt = value.Time
+			}
+		case creativelink.FieldPlaybackCount:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field playback_count", values[i])
+			} else if value.Valid {
+				_m.PlaybackCount = new(int)
+				*_m.PlaybackCount = int(value.Int64)
 			}
 		case creativelink.FieldWorkID:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -229,6 +238,11 @@ func (_m *CreativeLink) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("updated_at=")
 	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
+	builder.WriteString(", ")
+	if v := _m.PlaybackCount; v != nil {
+		builder.WriteString("playback_count=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
 	builder.WriteString(", ")
 	builder.WriteString("work_id=")
 	builder.WriteString(_m.WorkID)

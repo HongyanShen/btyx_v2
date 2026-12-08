@@ -48,6 +48,8 @@ type Assignment struct {
 	SourceID string `json:"source_id,omitempty"`
 	// BusinessDate holds the value of the "business_date" field.
 	BusinessDate string `json:"business_date,omitempty"`
+	// CancelDate holds the value of the "cancel_date" field.
+	CancelDate string `json:"cancel_date,omitempty"`
 	// DueDate holds the value of the "due_date" field.
 	DueDate string `json:"due_date,omitempty"`
 	// ExpiresAt holds the value of the "expires_at" field.
@@ -76,7 +78,7 @@ func (*Assignment) scanValues(columns []string) ([]any, error) {
 			values[i] = new(decimal.Decimal)
 		case assignment.FieldMemberCancelled:
 			values[i] = new(sql.NullBool)
-		case assignment.FieldID, assignment.FieldUserID, assignment.FieldTaskID, assignment.FieldVersionID, assignment.FieldStatus, assignment.FieldSource, assignment.FieldSourceID, assignment.FieldBusinessDate, assignment.FieldDueDate, assignment.FieldQuotaKey, assignment.FieldAllocationKey, assignment.FieldRequestKey, assignment.FieldActorID:
+		case assignment.FieldID, assignment.FieldUserID, assignment.FieldTaskID, assignment.FieldVersionID, assignment.FieldStatus, assignment.FieldSource, assignment.FieldSourceID, assignment.FieldBusinessDate, assignment.FieldCancelDate, assignment.FieldDueDate, assignment.FieldQuotaKey, assignment.FieldAllocationKey, assignment.FieldRequestKey, assignment.FieldActorID:
 			values[i] = new(sql.NullString)
 		case assignment.FieldCreatedAt, assignment.FieldUpdatedAt, assignment.FieldExpiresAt:
 			values[i] = new(sql.NullTime)
@@ -190,6 +192,12 @@ func (_m *Assignment) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field business_date", values[i])
 			} else if value.Valid {
 				_m.BusinessDate = value.String
+			}
+		case assignment.FieldCancelDate:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field cancel_date", values[i])
+			} else if value.Valid {
+				_m.CancelDate = value.String
 			}
 		case assignment.FieldDueDate:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -315,6 +323,9 @@ func (_m *Assignment) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("business_date=")
 	builder.WriteString(_m.BusinessDate)
+	builder.WriteString(", ")
+	builder.WriteString("cancel_date=")
+	builder.WriteString(_m.CancelDate)
 	builder.WriteString(", ")
 	builder.WriteString("due_date=")
 	builder.WriteString(_m.DueDate)

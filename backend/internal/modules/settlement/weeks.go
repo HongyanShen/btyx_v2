@@ -279,7 +279,7 @@ func (s *Service) loadMonthLines(ctx context.Context, start, end string, periods
 			line.Due = true
 		} else if row.SettlementID != "" {
 			return app.Conflict("结算批次缺少已入账明细")
-		} else if row.Status != enum.SubmissionInvalid && row.Screenshot != "" &&
+		} else if row.Status != enum.SubmissionInvalid &&
 			(row.Visibility == enum.VisibilityVisible || row.Visibility == enum.VisibilityManualVerified) {
 			line.AmountFen = record.PriceFen.String()
 			if line.Due {

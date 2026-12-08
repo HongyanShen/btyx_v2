@@ -20,6 +20,14 @@ export async function verifySettlementCategories(page) {
     await filters.getByRole("link", { name: label, exact: true }).click();
     await active.filter({ hasText: label }).waitFor();
     assert.equal(new URL(page.url()).searchParams.get("month"), month);
+    await page.waitForFunction(
+      () =>
+        getComputedStyle(
+          document.querySelector(
+            '.settlement-category-options [aria-current="page"]',
+          ),
+        ).backgroundColor === "rgb(255, 255, 255)",
+    );
     assert.equal(
       await active.evaluate((link) => getComputedStyle(link).backgroundColor),
       "rgb(255, 255, 255)",

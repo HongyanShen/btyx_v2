@@ -3,3 +3,5 @@
     <view class="label">{{nickname || '白兔严选'}}<text wx:if="{{suffix}}" class="member">{{suffix}}</text></view>
   </view>
 </view>
+
+<view wx:if="{{uploadProgress >= 0}}" class="upload-status" aria-live="polite"><text>{{uploadProgress === 100 ? '正在确认文件' : '上传中 ' + uploadProgress + '%'}}</text><progress percent="{{uploadProgress}}" stroke-width="4" activeColor="#7463b6" /></view>

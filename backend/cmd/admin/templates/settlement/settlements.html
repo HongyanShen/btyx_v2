@@ -28,7 +28,6 @@
   <section class="settlement-week">
     <h3>{{if ne .Label .Date}}{{.Label}}<span> </span>{{end}}<span class="settlement-note"><time datetime="{{.Through}}">{{.Date}}</time> 结算 · <span>{{.People}}</span> 人 ·<span> </span><span>{{.Amount}}</span></span> {{if .Badge}}<span class="settlement-badge settlement-badge-{{.Tone}}">{{.Badge}}</span>{{end}}</h3>
     {{if .NextCredit}}<p class="settlement-note">下批 {{.NextCredit}} 开放入账（北京时间）</p>{{end}}
-    {{if and .Due .Groups}}<p class="settlement-playback">播放数据：已交齐 <strong>{{.Done}}</strong> 人 · 没交齐<span> </span><strong{{if .Waiting}} class="settlement-warning"{{end}}>{{.Waiting}}</strong><span> </span><span>人</span>{{if .Waiting}}<span>（</span><span>{{.WaitingLabel}}</span>）{{end}}</p>{{end}}
     {{if .Projects}}<p class="settlement-note settlement-projects">按项目：{{.Projects}}</p>{{end}}
     <div class="settlement-scroll">
       <table class="settlement-table settlement-week-table">
@@ -41,7 +40,7 @@
               <div class="settlement-note">{{if and .Owner .Owner.Douyin}}{{.Owner.Douyin}}{{else}}—{{end}}</div>
               {{$url := printf "%s&category=%s" (settlementLink $page.Month $week.Through .ID "detail") $page.Category}}<a class="server-button server-primary settlement-detail-trigger" role="button" href="{{$url}}" hx-get="{{$url}}" hx-target="#settlement-dialog-slot" data-open-server-dialog><span>看明细</span></a></td>
             <td>{{if and .Owner .Owner.Wechat}}{{.Owner.Wechat}}{{else}}—{{end}}</td>
-            <td>{{.Qualified}}{{if .Waiting}} <span class="settlement-badge settlement-badge-waiting">{{.Waiting}} 条等截图，晚交顺延</span>{{end}}{{if .Late}}<div class="settlement-note">含前期 {{.Late}} 条，顺延至本期</div>{{end}}</td>
+            <td>{{.Qualified}}{{if .Late}}<div class="settlement-note">含前期 {{.Late}} 条，顺延至本期</div>{{end}}</td>
             <td class="settlement-check">{{range .Checks}}<div class="{{if .Danger}}settlement-danger{{else}}settlement-note{{end}}">{{.Text}}</div>{{else}}<span class="settlement-note">—</span>{{end}}</td>
             <td>{{range .Prices}}<div>{{.}}</div>{{else}}—{{end}}</td><td><strong>{{.Amount}}</strong></td>
             <td>{{if .Posted}}<div><span class="settlement-badge settlement-badge-success">已入账</span> <span class="settlement-note">{{.Posted}}</span></div>{{end}}

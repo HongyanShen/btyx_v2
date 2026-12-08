@@ -18,6 +18,7 @@ const categories = {
   发布审核结果: "审核",
   作品已驳回: "审核",
   "作品已通过，可发布并提交链接": "审核",
+  任务内容已更新: "任务",
   营销任务已分配: "任务",
   任务指派已撤回: "任务",
   任务重新派发: "任务",
@@ -42,6 +43,7 @@ Page({
     error: "",
     items: [],
     visible: [],
+    detail: null,
   },
 
   onShow() {
@@ -60,7 +62,7 @@ Page({
     if (sequence !== this.sequence) return;
     const token = wx.getStorageSync(tokenKey);
     if (!this.owner || !token || !isCurrentSession(this.owner))
-      this.setData({ items: [], visible: [] });
+      this.setData({ items: [], visible: [], detail: null });
     this.owner = token;
     this.setData({ loading: true, error: "" });
     try {
@@ -69,8 +71,7 @@ Page({
       const items = records.map((item) => ({
         ...item,
         delivery: deliveryLabels[item.delivery_state]
-          ? "微信提醒 · " +
-            (item.delivery_reason || deliveryLabels[item.delivery_state])
+          ? "微信提醒 · " + deliveryLabels[item.delivery_state]
           : "",
         time: beijingDateTime(item.created_at).slice(5),
       }));
@@ -82,12 +83,35 @@ Page({
     }
   },
 
+  closeDetail() {
+    this.setData({ detail: null });
+  },
+
+  viewTask() {
+    const path = this.data.detail?.task_path;
+    if (!path || !isCurrentSession(this.owner)) return;
+    wx.navigateTo({
+      url: path,
+      fail: () =>
+        wx.showToast({ title: "任务详情打开失败，请重试", icon: "none" }),
+    });
+  },
+
   async read(event) {
     const id = event.currentTarget.dataset.id;
-    if (!this.data.items.some((item) => item.id === id && !item.read)) return;
+    const item = this.data.items.find((item) => item.id === id);
+    if (!item || !isCurrentSession(this.owner)) return;
+    this.setData({ detail: item });
+    if (item.read) return;
+    const owner = this.owner;
     try {
       await post("/notifications/" + encodeURIComponent(id) + "/read", {});
-      await this.load();
+      if (!isCurrentSession(owner)) return;
+      const items = this.data.items.map((record) =>
+        record.id === id ? { ...record, read: true } : record,
+      );
+      this.setData({ items, visible: visibleMessages(items, this.data.tab) });
+      require("../../../services/notification-badge").refreshBadge();
     } catch (error) {
       this.setData({ error: error.message });
     }

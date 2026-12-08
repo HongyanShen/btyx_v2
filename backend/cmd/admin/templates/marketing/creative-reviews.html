@@ -11,11 +11,11 @@
 <nav class="work-review-evidence" aria-label="点赞奖励"><a href="?state=linked" {{if eq .Filter "linked"}}aria-current="page"{{end}}>待核点赞</a><a href="?state=rewarded" {{if eq .Filter "rewarded"}}aria-current="page"{{end}}>已核奖励</a></nav>{{end}}
 {{if .Evidence}}{{template "creative-evidence" .}}{{else}}
 <div class="creative-scroll work-review-scroll"><table class="marketing-table work-review-table" aria-label="创作作品审核">
-  <thead><tr><th>提交时间</th><th>分发员</th><th>任务</th><th>作品</th><th>发布文案</th><th>第几次</th><th>状态</th><th>操作</th></tr></thead>
+  <thead><tr><th>提交时间</th><th>分发员</th><th>项目名</th><th>任务</th><th>作品</th><th>发布文案</th><th>第几次</th><th>状态</th><th>操作</th></tr></thead>
   <tbody>{{range .ReviewRows}}
     <tr>
       <td>{{if .SubmittedAt.IsZero}}—{{else}}<time datetime="{{.SubmittedAt.Format "2006-01-02T15:04:05Z07:00"}}" title="{{creativeTime .SubmittedAt}}">{{creativeReviewTime .SubmittedAt}}</time>{{end}}</td>
-      <td>{{or .Distributor "—"}}</td><td>{{or .TaskTitle "—"}}</td>
+      <td>{{or .Distributor "—"}}</td><td>{{or .Project "—"}}</td><td>{{or .TaskTitle "—"}}</td>
       <td>{{if .Files}}{{if $.CanFiles}}
         <div class="attachment-previews"><div class="attachment-preview-item{{if gt (len .Files) 1}} attachment-preview-stack{{end}}">
           <button class="attachment-thumbnail" type="button" aria-label="预览作品 {{template "creative-work-file-name" .}}" title="{{template "creative-work-file-name" .}}" data-gallery-cover data-gallery-asset="{{index .Files 0}}">
@@ -31,7 +31,7 @@
         <output role="status"></output></form>
       {{else if eq .Status "linked"}}<a class="work-review-file" href="?state=linked#work-{{.ID}}">待核点赞</a>{{else if eq .Status "rewarded"}}<a class="work-review-file" href="?state=rewarded#work-{{.ID}}">已核奖励</a>{{else}}<span class="creative-note">—</span>{{end}}</td>
     </tr>
-  {{else}}<tr><td colspan="8" class="creative-note">暂无创作作品</td></tr>{{end}}</tbody>
+  {{else}}<tr><td colspan="9" class="creative-note">暂无创作作品</td></tr>{{end}}</tbody>
 </table></div>
 {{if .CanReview}}{{template "creative-reject-dialog" .}}{{end}}
 {{if .CanFiles}}{{template "marketing-gallery-dialog" .}}{{end}}

@@ -19,6 +19,8 @@ const (
 	FieldCreatedAt = "created_at"
 	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
 	FieldUpdatedAt = "updated_at"
+	// FieldPlaybackCount holds the string denoting the playback_count field in the database.
+	FieldPlaybackCount = "playback_count"
 	// FieldWorkID holds the string denoting the work_id field in the database.
 	FieldWorkID = "work_id"
 	// FieldPlatform holds the string denoting the platform field in the database.
@@ -56,6 +58,7 @@ var Columns = []string{
 	FieldID,
 	FieldCreatedAt,
 	FieldUpdatedAt,
+	FieldPlaybackCount,
 	FieldWorkID,
 	FieldPlatform,
 	FieldObservedLikes,
@@ -139,6 +142,11 @@ func ByCreatedAt(opts ...sql.OrderTermOption) OrderOption {
 // ByUpdatedAt orders the results by the updated_at field.
 func ByUpdatedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUpdatedAt, opts...).ToFunc()
+}
+
+// ByPlaybackCount orders the results by the playback_count field.
+func ByPlaybackCount(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldPlaybackCount, opts...).ToFunc()
 }
 
 // ByWorkID orders the results by the work_id field.

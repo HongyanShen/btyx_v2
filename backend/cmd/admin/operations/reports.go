@@ -29,7 +29,11 @@ func (handler *Handler) reportRoutes() []httpx.Route {
 				return handler.services.LaborReport(ctx.Request.Context(), ctx.Query("date"), ctx.Query("q"), full)
 			}
 
-			return handler.services.StatisticsReport(ctx.Request.Context(), ctx.Query("date"), ctx.Query("q"))
+			return handler.services.StatisticsRange(ctx.Request.Context(), ctx.Query("date"), ctx.Query("end"), settlement.StatisticsFilter{
+				Project: ctx.Query("project"),
+				Task:    ctx.Query("task"),
+				Legacy:  ctx.Query("q"),
+			})
 		}
 		routes = append(routes, httpx.Route{
 

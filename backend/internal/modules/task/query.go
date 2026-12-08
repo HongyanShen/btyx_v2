@@ -2,6 +2,7 @@ package task
 
 import (
 	"context"
+	"entgo.io/ent/dialect/sql"
 	"math"
 	"slices"
 	"strings"
@@ -35,7 +36,6 @@ func (s *Service) TasksByCode(ctx context.Context, code string) ([]VersionDTO, e
 
 	taskRecords, err := query.
 		Order(ent.Desc(task.FieldCreatedAt)).
-		Limit(200).
 		All(ctx)
 	if err != nil {
 		return nil, err
@@ -80,22 +80,6 @@ func (s *Service) TasksByCode(ctx context.Context, code string) ([]VersionDTO, e
 		return nil, err
 	}
 
-	policy, err := LoadMarketingPolicy(ctx, s.Client)
-	if err != nil {
-		return nil, err
-	}
-
-	var next *ent.TaskVersion
-	if policy.Online {
-		next, err = unallocatedVersions(s.Client, s.Day()).
-			Order(ent.Asc(taskversion.FieldCreatedAt), ent.Asc(taskversion.FieldID)).
-			Select(taskversion.FieldID).
-			First(ctx)
-		if err != nil && !ent.IsNotFound(err) {
-			return nil, err
-		}
-	}
-
 	for _, taskRecord := range taskRecords {
 		version := byVersionID[taskRecord.CurrentVersionID]
 		if version == nil {
@@ -108,11 +92,12 @@ func (s *Service) TasksByCode(ctx context.Context, code string) ([]VersionDTO, e
 		}
 
 		currentVersion := versionDTO(version, code)
+		currentVersion.DistributionGroup = taskRecord.DistributionGroup
+		currentVersion.QueuePosition = taskRecord.QueuePosition
 		currentVersion.Online = taskRecord.Online
 		currentVersion.UploadedAt = &taskRecord.CreatedAt
 		currentVersion.Allocation = allocations[taskRecord.ID]
 		currentVersion.LastExpiry = expiries[taskRecord.ID]
-		currentVersion.NextInQueue = next != nil && next.ID == version.ID
 		for _, fileID := range version.Files {
 			mediaType, found := mediaByFileID[fileID]
 			if found && !slices.Contains(currentVersion.MediaTypes, mediaType) {
@@ -317,14 +302,7 @@ func (s *Service) assignment(ctx context.Context, userID, id string, role enum.R
 
 	detail.SettlementExceptionTip = policy.SettlementExceptionTip
 	detail.AppealDays = policy.AppealDays
-	detail.CanCancel = detail.mayCancel(policy, s.Now())
-	if detail.CanCancel {
-		detail.CancelRemaining, err = RemainingCancellations(ctx, s.Client, userID, detail.Date, policy.CancelLimit)
-		if err != nil {
-			return AssignmentDTO{}, err
-		}
-	}
-
+	detail.CanCancel = detail.mayCancel()
 	detail.setPlaybackTiming(policy.Schedule, assignmentRecord.CreatedAt, s.Now())
 	return detail, nil
 }
@@ -333,6 +311,25 @@ func (s *Service) loadAssignmentDetail(ctx context.Context, assignmentRecord *en
 	version, err := s.Client.TaskVersion.Get(ctx, assignmentRecord.VersionID)
 	if err != nil {
 		return AssignmentDTO{}, err
+	}
+
+	switch assignmentRecord.Status {
+	case enum.AssignmentInProgress, enum.AssignmentPendingReview, enum.AssignmentRejected, enum.AssignmentPendingSettlement:
+		current, err := s.Client.TaskVersion.Query().Where(
+			taskversion.TaskIDEQ(assignmentRecord.TaskID),
+			taskversion.NumberGT(version.Number),
+			func(query *sql.Selector) {
+				published := sql.Table(task.Table)
+				query.Where(sql.In(query.C(taskversion.FieldID), sql.Select(published.C(task.FieldCurrentVersionID)).From(published).Where(sql.EQ(published.C(task.FieldDeleted), false))))
+			},
+		).Only(ctx)
+		if err != nil && !ent.IsNotFound(err) {
+			return AssignmentDTO{}, err
+		}
+
+		if current != nil {
+			version = current
+		}
 	}
 
 	submissions, err := s.Client.Submission.Query().
@@ -405,19 +402,11 @@ func assignmentDetail(assignmentRecord *ent.Assignment, version *ent.TaskVersion
 		enum.StepContent,
 		enum.StepPublish,
 		enum.StepLinks,
-		enum.StepData,
 		enum.StepSettle,
 	} {
 		done := slices.Contains(assignmentRecord.Steps, step)
 		if step == enum.StepLinks {
 			done = len(submissions) == len(assignmentRecord.Platforms)
-		}
-
-		if step == enum.StepData {
-			done = len(submissions) == len(assignmentRecord.Platforms)
-			for _, record := range submissions {
-				done = done && record.Screenshot != ""
-			}
 		}
 
 		if step == enum.StepSettle {
@@ -480,7 +469,7 @@ func (s *Service) Assignments(ctx context.Context, userID string, role enum.Role
 		if role != enum.RoleAdmin {
 			detail.SettlementExceptionTip = policy.SettlementExceptionTip
 			detail.AppealDays = policy.AppealDays
-			detail.CanCancel = detail.mayCancel(policy, now)
+			detail.CanCancel = detail.mayCancel()
 			detail.setPlaybackTiming(policy.Schedule, record.CreatedAt, now)
 		}
 

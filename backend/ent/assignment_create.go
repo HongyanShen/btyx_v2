@@ -149,6 +149,20 @@ func (_c *AssignmentCreate) SetBusinessDate(v string) *AssignmentCreate {
 	return _c
 }
 
+// SetCancelDate sets the "cancel_date" field.
+func (_c *AssignmentCreate) SetCancelDate(v string) *AssignmentCreate {
+	_c.mutation.SetCancelDate(v)
+	return _c
+}
+
+// SetNillableCancelDate sets the "cancel_date" field if the given value is not nil.
+func (_c *AssignmentCreate) SetNillableCancelDate(v *string) *AssignmentCreate {
+	if v != nil {
+		_c.SetCancelDate(*v)
+	}
+	return _c
+}
+
 // SetDueDate sets the "due_date" field.
 func (_c *AssignmentCreate) SetDueDate(v string) *AssignmentCreate {
 	_c.mutation.SetDueDate(v)
@@ -441,6 +455,10 @@ func (_c *AssignmentCreate) createSpec() (*Assignment, *sqlgraph.CreateSpec) {
 		_spec.SetField(assignment.FieldBusinessDate, field.TypeString, value)
 		_node.BusinessDate = value
 	}
+	if value, ok := _c.mutation.CancelDate(); ok {
+		_spec.SetField(assignment.FieldCancelDate, field.TypeString, value)
+		_node.CancelDate = value
+	}
 	if value, ok := _c.mutation.DueDate(); ok {
 		_spec.SetField(assignment.FieldDueDate, field.TypeString, value)
 		_node.DueDate = value
@@ -692,6 +710,24 @@ func (u *AssignmentUpsert) SetBusinessDate(v string) *AssignmentUpsert {
 // UpdateBusinessDate sets the "business_date" field to the value that was provided on create.
 func (u *AssignmentUpsert) UpdateBusinessDate() *AssignmentUpsert {
 	u.SetExcluded(assignment.FieldBusinessDate)
+	return u
+}
+
+// SetCancelDate sets the "cancel_date" field.
+func (u *AssignmentUpsert) SetCancelDate(v string) *AssignmentUpsert {
+	u.Set(assignment.FieldCancelDate, v)
+	return u
+}
+
+// UpdateCancelDate sets the "cancel_date" field to the value that was provided on create.
+func (u *AssignmentUpsert) UpdateCancelDate() *AssignmentUpsert {
+	u.SetExcluded(assignment.FieldCancelDate)
+	return u
+}
+
+// ClearCancelDate clears the value of the "cancel_date" field.
+func (u *AssignmentUpsert) ClearCancelDate() *AssignmentUpsert {
+	u.SetNull(assignment.FieldCancelDate)
 	return u
 }
 
@@ -1054,6 +1090,27 @@ func (u *AssignmentUpsertOne) SetBusinessDate(v string) *AssignmentUpsertOne {
 func (u *AssignmentUpsertOne) UpdateBusinessDate() *AssignmentUpsertOne {
 	return u.Update(func(s *AssignmentUpsert) {
 		s.UpdateBusinessDate()
+	})
+}
+
+// SetCancelDate sets the "cancel_date" field.
+func (u *AssignmentUpsertOne) SetCancelDate(v string) *AssignmentUpsertOne {
+	return u.Update(func(s *AssignmentUpsert) {
+		s.SetCancelDate(v)
+	})
+}
+
+// UpdateCancelDate sets the "cancel_date" field to the value that was provided on create.
+func (u *AssignmentUpsertOne) UpdateCancelDate() *AssignmentUpsertOne {
+	return u.Update(func(s *AssignmentUpsert) {
+		s.UpdateCancelDate()
+	})
+}
+
+// ClearCancelDate clears the value of the "cancel_date" field.
+func (u *AssignmentUpsertOne) ClearCancelDate() *AssignmentUpsertOne {
+	return u.Update(func(s *AssignmentUpsert) {
+		s.ClearCancelDate()
 	})
 }
 
@@ -1601,6 +1658,27 @@ func (u *AssignmentUpsertBulk) SetBusinessDate(v string) *AssignmentUpsertBulk {
 func (u *AssignmentUpsertBulk) UpdateBusinessDate() *AssignmentUpsertBulk {
 	return u.Update(func(s *AssignmentUpsert) {
 		s.UpdateBusinessDate()
+	})
+}
+
+// SetCancelDate sets the "cancel_date" field.
+func (u *AssignmentUpsertBulk) SetCancelDate(v string) *AssignmentUpsertBulk {
+	return u.Update(func(s *AssignmentUpsert) {
+		s.SetCancelDate(v)
+	})
+}
+
+// UpdateCancelDate sets the "cancel_date" field to the value that was provided on create.
+func (u *AssignmentUpsertBulk) UpdateCancelDate() *AssignmentUpsertBulk {
+	return u.Update(func(s *AssignmentUpsert) {
+		s.UpdateCancelDate()
+	})
+}
+
+// ClearCancelDate clears the value of the "cancel_date" field.
+func (u *AssignmentUpsertBulk) ClearCancelDate() *AssignmentUpsertBulk {
+	return u.Update(func(s *AssignmentUpsert) {
+		s.ClearCancelDate()
 	})
 }
 

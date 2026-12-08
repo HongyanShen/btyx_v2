@@ -37,9 +37,12 @@ func TestProcessRoutersKeepTheirOwnCompleteRouteSurface(t *testing.T) {
 			routes: []string{
 				"GET /api/v1/creative/tasks",
 				"GET /api/v1/creative/works",
+				"POST /api/v1/creative/tasks/:id/edit",
 				"POST /api/v1/creative/tasks",
 				"POST /api/v1/creative/tasks/:id/visibility",
 				"POST /api/v1/creative/works/:id/review",
+				"POST /api/v1/creative/works/:id/remind",
+				"POST /api/v1/creative/works/:id/likes",
 				"POST /api/v1/creative/works/:id/award",
 				"GET /api/v1/agreements",
 				"GET /api/v1/audits",
@@ -101,6 +104,7 @@ func TestProcessRoutersKeepTheirOwnCompleteRouteSurface(t *testing.T) {
 			router: minihandler.NewRouter(services),
 			routes: []string{
 				"GET /api/v1/creative/catalog",
+				"GET /api/v1/notifications/unread",
 				"POST /api/v1/creative/tasks/:id/claim",
 				"POST /api/v1/creative/works/:id/submit",
 				"GET /api/v1/creative/works/:id/appeals",

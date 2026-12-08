@@ -38,6 +38,8 @@ const (
 	FieldHandle = "handle"
 	// FieldNickname holds the string denoting the nickname field in the database.
 	FieldNickname = "nickname"
+	// FieldTags holds the string denoting the tags field in the database.
+	FieldTags = "tags"
 	// Table holds the table name of the distributionaccount in the database.
 	Table = "distribution_accounts"
 )
@@ -56,6 +58,7 @@ var Columns = []string{
 	FieldAccountID,
 	FieldHandle,
 	FieldNickname,
+	FieldTags,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -94,6 +97,8 @@ var (
 	DefaultHandle string
 	// DefaultNickname holds the default value on creation for the "nickname" field.
 	DefaultNickname string
+	// DefaultTags holds the default value on creation for the "tags" field.
+	DefaultTags []string
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() string
 	// IDValidator is a validator for the "id" field. It is called by the builders before save.

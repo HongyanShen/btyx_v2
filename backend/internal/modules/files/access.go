@@ -1,6 +1,7 @@
 package files
 
 import (
+	"baituber.cn/yanxuan/v2/internal/domain/enrollmentstate"
 	"context"
 
 	"baituber.cn/yanxuan/v2/ent"
@@ -11,6 +12,7 @@ import (
 	"baituber.cn/yanxuan/v2/ent/fileobject"
 	"baituber.cn/yanxuan/v2/ent/marketingsettings"
 	"baituber.cn/yanxuan/v2/ent/operator"
+	"baituber.cn/yanxuan/v2/ent/task"
 	"baituber.cn/yanxuan/v2/ent/taskversion"
 	"baituber.cn/yanxuan/v2/ent/userenrollment"
 	"baituber.cn/yanxuan/v2/ent/userverification"
@@ -126,6 +128,15 @@ func (s *Service) FileForRead(ctx context.Context, userID string, role enum.Role
 		return record, nil
 	}
 
+	canViewDetails, err := enrollmentstate.CanViewTaskDetails(ctx, s.Client, userID)
+	if err != nil {
+		return nil, err
+	}
+
+	if !canViewDetails {
+		return nil, app.NotFound()
+	}
+
 	allowed, err := s.Client.Assignment.Query().
 		Where(
 			assignment.UserIDEQ(userID),
@@ -135,7 +146,10 @@ func (s *Service) FileForRead(ctx context.Context, userID string, role enum.Role
 				matchingVersions := sql.Select(versions.C(taskversion.FieldID)).
 					From(versions).
 					Where(sqljson.ValueContains(versions.C(taskversion.FieldFiles), id))
-				selector.Where(sql.In(selector.C(assignment.FieldVersionID), matchingVersions))
+				tasks := sql.Table(task.Table)
+				current := sql.Select(tasks.C(task.FieldID)).From(tasks).Where(sql.And(sql.EQ(tasks.C(task.FieldDeleted), false), sql.In(tasks.C(task.FieldCurrentVersionID), matchingVersions)))
+				selector.Where(sql.Or(sql.In(selector.C(assignment.FieldVersionID), matchingVersions),
+					sql.And(sql.In(selector.C(assignment.FieldStatus), enum.AssignmentInProgress, enum.AssignmentPendingReview, enum.AssignmentRejected, enum.AssignmentPendingSettlement), sql.In(selector.C(assignment.FieldTaskID), current))))
 			},
 		).
 		Exist(ctx)

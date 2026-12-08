@@ -1,6 +1,7 @@
 package main
 
 import (
+	"baituber.cn/yanxuan/v2/ent"
 	"regexp"
 	"slices"
 	"strconv"
@@ -177,29 +178,36 @@ func marketingMemberName(user identity.UserDTO) string {
 	return label(user.Name, label(user.Nickname, label(user.Douyin, "分发员")))
 }
 
-func marketingMatches(keys []string, users []identity.UserDTO, tags []enrollment.MarketingTagDTO) []string {
+func marketingMatches(keys []string, users []identity.UserDTO, tags []enrollment.MarketingTagDTO, accounts []*ent.DistributionAccount) []string {
 	type match struct {
-		user identity.UserDTO
-		keys []string
+		account string
+		member  identity.UserDTO
+		keys    []string
 	}
 	names := make(map[string]string, len(tags))
 	for _, tag := range tags {
 		names[tag.Key] = tag.Name
 	}
 
+	members := make(map[string]identity.UserDTO, len(users))
+	for _, member := range users {
+		members[member.ID] = member
+	}
+
 	var matches []match
-	for _, user := range users {
+	for _, account := range accounts {
 		var titles []string
 		for _, key := range keys {
-			if slices.Contains(user.Tags, key) {
+			if slices.Contains(account.Tags, key) {
 				titles = append(titles, label(names[key], key))
 			}
 		}
 
 		if len(titles) > 0 {
 			matches = append(matches, match{
-				user: user,
-				keys: titles,
+				member:  members[account.UserID],
+				account: account.Handle,
+				keys:    titles,
 			})
 		}
 	}
@@ -207,10 +215,7 @@ func marketingMatches(keys []string, users []identity.UserDTO, tags []enrollment
 	slices.SortStableFunc(matches, func(left, right match) int { return len(right.keys) - len(left.keys) })
 	var result []string
 	for _, item := range matches {
-		name := marketingMemberName(item.user)
-		if item.user.Douyin != "" {
-			name += "（" + item.user.Douyin + "）"
-		}
+		name := marketingMemberName(item.member) + "（" + item.account + "）"
 
 		result = append(result, name+" · 标签对上 "+strings.Join(item.keys, "、"))
 	}

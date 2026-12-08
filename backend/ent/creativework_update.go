@@ -51,6 +51,26 @@ func (_u *CreativeWorkUpdate) SetNillableTaskID(v *string) *CreativeWorkUpdate {
 	return _u
 }
 
+// SetCreationFen sets the "creation_fen" field.
+func (_u *CreativeWorkUpdate) SetCreationFen(v decimal.Decimal) *CreativeWorkUpdate {
+	_u.mutation.SetCreationFen(v)
+	return _u
+}
+
+// SetNillableCreationFen sets the "creation_fen" field if the given value is not nil.
+func (_u *CreativeWorkUpdate) SetNillableCreationFen(v *decimal.Decimal) *CreativeWorkUpdate {
+	if v != nil {
+		_u.SetCreationFen(*v)
+	}
+	return _u
+}
+
+// ClearCreationFen clears the value of the "creation_fen" field.
+func (_u *CreativeWorkUpdate) ClearCreationFen() *CreativeWorkUpdate {
+	_u.mutation.ClearCreationFen()
+	return _u
+}
+
 // SetPublishFen sets the "publish_fen" field.
 func (_u *CreativeWorkUpdate) SetPublishFen(v decimal.Decimal) *CreativeWorkUpdate {
 	_u.mutation.SetPublishFen(v)
@@ -90,6 +110,50 @@ func (_u *CreativeWorkUpdate) SetNillableBusinessDate(v *string) *CreativeWorkUp
 	if v != nil {
 		_u.SetBusinessDate(*v)
 	}
+	return _u
+}
+
+// SetCancelDate sets the "cancel_date" field.
+func (_u *CreativeWorkUpdate) SetCancelDate(v string) *CreativeWorkUpdate {
+	_u.mutation.SetCancelDate(v)
+	return _u
+}
+
+// SetNillableCancelDate sets the "cancel_date" field if the given value is not nil.
+func (_u *CreativeWorkUpdate) SetNillableCancelDate(v *string) *CreativeWorkUpdate {
+	if v != nil {
+		_u.SetCancelDate(*v)
+	}
+	return _u
+}
+
+// ClearCancelDate clears the value of the "cancel_date" field.
+func (_u *CreativeWorkUpdate) ClearCancelDate() *CreativeWorkUpdate {
+	_u.mutation.ClearCancelDate()
+	return _u
+}
+
+// SetPublishingAccounts sets the "publishing_accounts" field.
+func (_u *CreativeWorkUpdate) SetPublishingAccounts(v map[enum.Platform]string) *CreativeWorkUpdate {
+	_u.mutation.SetPublishingAccounts(v)
+	return _u
+}
+
+// ClearPublishingAccounts clears the value of the "publishing_accounts" field.
+func (_u *CreativeWorkUpdate) ClearPublishingAccounts() *CreativeWorkUpdate {
+	_u.mutation.ClearPublishingAccounts()
+	return _u
+}
+
+// SetPublishingHandles sets the "publishing_handles" field.
+func (_u *CreativeWorkUpdate) SetPublishingHandles(v map[enum.Platform]string) *CreativeWorkUpdate {
+	_u.mutation.SetPublishingHandles(v)
+	return _u
+}
+
+// ClearPublishingHandles clears the value of the "publishing_handles" field.
+func (_u *CreativeWorkUpdate) ClearPublishingHandles() *CreativeWorkUpdate {
+	_u.mutation.ClearPublishingHandles()
 	return _u
 }
 
@@ -271,6 +335,12 @@ func (_u *CreativeWorkUpdate) sqlSave(ctx context.Context) (_node int, err error
 	if value, ok := _u.mutation.TaskID(); ok {
 		_spec.SetField(creativework.FieldTaskID, field.TypeString, value)
 	}
+	if value, ok := _u.mutation.CreationFen(); ok {
+		_spec.SetField(creativework.FieldCreationFen, field.TypeOther, value)
+	}
+	if _u.mutation.CreationFenCleared() {
+		_spec.ClearField(creativework.FieldCreationFen, field.TypeOther)
+	}
 	if value, ok := _u.mutation.PublishFen(); ok {
 		_spec.SetField(creativework.FieldPublishFen, field.TypeOther, value)
 	}
@@ -279,6 +349,24 @@ func (_u *CreativeWorkUpdate) sqlSave(ctx context.Context) (_node int, err error
 	}
 	if value, ok := _u.mutation.BusinessDate(); ok {
 		_spec.SetField(creativework.FieldBusinessDate, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.CancelDate(); ok {
+		_spec.SetField(creativework.FieldCancelDate, field.TypeString, value)
+	}
+	if _u.mutation.CancelDateCleared() {
+		_spec.ClearField(creativework.FieldCancelDate, field.TypeString)
+	}
+	if value, ok := _u.mutation.PublishingAccounts(); ok {
+		_spec.SetField(creativework.FieldPublishingAccounts, field.TypeJSON, value)
+	}
+	if _u.mutation.PublishingAccountsCleared() {
+		_spec.ClearField(creativework.FieldPublishingAccounts, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.PublishingHandles(); ok {
+		_spec.SetField(creativework.FieldPublishingHandles, field.TypeJSON, value)
+	}
+	if _u.mutation.PublishingHandlesCleared() {
+		_spec.ClearField(creativework.FieldPublishingHandles, field.TypeJSON)
 	}
 	if value, ok := _u.mutation.RequestKey(); ok {
 		_spec.SetField(creativework.FieldRequestKey, field.TypeString, value)
@@ -352,6 +440,26 @@ func (_u *CreativeWorkUpdateOne) SetNillableTaskID(v *string) *CreativeWorkUpdat
 	return _u
 }
 
+// SetCreationFen sets the "creation_fen" field.
+func (_u *CreativeWorkUpdateOne) SetCreationFen(v decimal.Decimal) *CreativeWorkUpdateOne {
+	_u.mutation.SetCreationFen(v)
+	return _u
+}
+
+// SetNillableCreationFen sets the "creation_fen" field if the given value is not nil.
+func (_u *CreativeWorkUpdateOne) SetNillableCreationFen(v *decimal.Decimal) *CreativeWorkUpdateOne {
+	if v != nil {
+		_u.SetCreationFen(*v)
+	}
+	return _u
+}
+
+// ClearCreationFen clears the value of the "creation_fen" field.
+func (_u *CreativeWorkUpdateOne) ClearCreationFen() *CreativeWorkUpdateOne {
+	_u.mutation.ClearCreationFen()
+	return _u
+}
+
 // SetPublishFen sets the "publish_fen" field.
 func (_u *CreativeWorkUpdateOne) SetPublishFen(v decimal.Decimal) *CreativeWorkUpdateOne {
 	_u.mutation.SetPublishFen(v)
@@ -391,6 +499,50 @@ func (_u *CreativeWorkUpdateOne) SetNillableBusinessDate(v *string) *CreativeWor
 	if v != nil {
 		_u.SetBusinessDate(*v)
 	}
+	return _u
+}
+
+// SetCancelDate sets the "cancel_date" field.
+func (_u *CreativeWorkUpdateOne) SetCancelDate(v string) *CreativeWorkUpdateOne {
+	_u.mutation.SetCancelDate(v)
+	return _u
+}
+
+// SetNillableCancelDate sets the "cancel_date" field if the given value is not nil.
+func (_u *CreativeWorkUpdateOne) SetNillableCancelDate(v *string) *CreativeWorkUpdateOne {
+	if v != nil {
+		_u.SetCancelDate(*v)
+	}
+	return _u
+}
+
+// ClearCancelDate clears the value of the "cancel_date" field.
+func (_u *CreativeWorkUpdateOne) ClearCancelDate() *CreativeWorkUpdateOne {
+	_u.mutation.ClearCancelDate()
+	return _u
+}
+
+// SetPublishingAccounts sets the "publishing_accounts" field.
+func (_u *CreativeWorkUpdateOne) SetPublishingAccounts(v map[enum.Platform]string) *CreativeWorkUpdateOne {
+	_u.mutation.SetPublishingAccounts(v)
+	return _u
+}
+
+// ClearPublishingAccounts clears the value of the "publishing_accounts" field.
+func (_u *CreativeWorkUpdateOne) ClearPublishingAccounts() *CreativeWorkUpdateOne {
+	_u.mutation.ClearPublishingAccounts()
+	return _u
+}
+
+// SetPublishingHandles sets the "publishing_handles" field.
+func (_u *CreativeWorkUpdateOne) SetPublishingHandles(v map[enum.Platform]string) *CreativeWorkUpdateOne {
+	_u.mutation.SetPublishingHandles(v)
+	return _u
+}
+
+// ClearPublishingHandles clears the value of the "publishing_handles" field.
+func (_u *CreativeWorkUpdateOne) ClearPublishingHandles() *CreativeWorkUpdateOne {
+	_u.mutation.ClearPublishingHandles()
 	return _u
 }
 
@@ -602,6 +754,12 @@ func (_u *CreativeWorkUpdateOne) sqlSave(ctx context.Context) (_node *CreativeWo
 	if value, ok := _u.mutation.TaskID(); ok {
 		_spec.SetField(creativework.FieldTaskID, field.TypeString, value)
 	}
+	if value, ok := _u.mutation.CreationFen(); ok {
+		_spec.SetField(creativework.FieldCreationFen, field.TypeOther, value)
+	}
+	if _u.mutation.CreationFenCleared() {
+		_spec.ClearField(creativework.FieldCreationFen, field.TypeOther)
+	}
 	if value, ok := _u.mutation.PublishFen(); ok {
 		_spec.SetField(creativework.FieldPublishFen, field.TypeOther, value)
 	}
@@ -610,6 +768,24 @@ func (_u *CreativeWorkUpdateOne) sqlSave(ctx context.Context) (_node *CreativeWo
 	}
 	if value, ok := _u.mutation.BusinessDate(); ok {
 		_spec.SetField(creativework.FieldBusinessDate, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.CancelDate(); ok {
+		_spec.SetField(creativework.FieldCancelDate, field.TypeString, value)
+	}
+	if _u.mutation.CancelDateCleared() {
+		_spec.ClearField(creativework.FieldCancelDate, field.TypeString)
+	}
+	if value, ok := _u.mutation.PublishingAccounts(); ok {
+		_spec.SetField(creativework.FieldPublishingAccounts, field.TypeJSON, value)
+	}
+	if _u.mutation.PublishingAccountsCleared() {
+		_spec.ClearField(creativework.FieldPublishingAccounts, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.PublishingHandles(); ok {
+		_spec.SetField(creativework.FieldPublishingHandles, field.TypeJSON, value)
+	}
+	if _u.mutation.PublishingHandlesCleared() {
+		_spec.ClearField(creativework.FieldPublishingHandles, field.TypeJSON)
 	}
 	if value, ok := _u.mutation.RequestKey(); ok {
 		_spec.SetField(creativework.FieldRequestKey, field.TypeString, value)

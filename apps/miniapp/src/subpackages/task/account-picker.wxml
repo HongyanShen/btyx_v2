@@ -1,0 +1,20 @@
+<view wx:if="{{choosing}}" class="account-mask">
+  <view class="account-sheet" aria-role="dialog" aria-label="选择发布账号">
+    <view class="account-title">选择发布账号</view>
+    <scroll-view class="account-scroll" scroll-y="true">
+      <view wx:for="{{accountGroups}}" wx:key="platform" wx:for-item="group" class="account-group">
+        <view class="account-platform">{{group.label}}</view>
+        <button wx:for="{{group.options}}" wx:key="id" class="account-option {{selected[group.platform] === item.id ? 'account-selected' : ''}}"
+          disabled="{{claiming || busy || !item.remaining}}" data-platform="{{group.platform}}" data-id="{{item.id}}" bindtap="selectAccount">
+          <text class="account-name">{{item.handle || item.account_id}}</text><text class="account-quota">{{item.remaining ? '剩余 ' + item.remaining + ' 条' : '今日已满'}}</text>
+          <text class="account-check">{{selected[group.platform] === item.id ? '✓' : ''}}</text>
+        </button>
+        <view wx:if="{{group.empty}}" class="account-quota">没有已审核通过的账号</view>
+      </view>
+    </scroll-view>
+    <view class="account-actions">
+      <button disabled="{{claiming || busy}}" bindtap="closeAccounts">返回</button>
+      <button class="account-confirm" disabled="{{claiming || busy || !accountsReady}}" loading="{{claiming || busy}}" bindtap="claimToday">确认领取</button>
+    </view>
+  </view>
+</view>

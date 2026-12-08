@@ -1,4 +1,4 @@
-const { AssignmentSource, AssignmentStatus, SubmissionStatus } = require("./generated/enums");
+const { AssignmentSource, AssignmentStatus } = require("./generated/enums");
 const { platformLabels } = require("./labels");
 const { taskProgress } = require("./task-progress");
 
@@ -20,21 +20,6 @@ function marketingTaskStatus(assignment) {
     case AssignmentStatus.AssignmentRejected:
       return { message: `${source} · 被驳回，要修改`, button: "去修改" };
     case AssignmentStatus.AssignmentPendingSettlement: {
-      const needsScreenshot = assignment.submissions?.some(
-        (submission) =>
-          !submission.settled &&
-          !submission.screenshot &&
-          (submission.status === SubmissionStatus.SubmissionApproved ||
-            submission.status === SubmissionStatus.SubmissionWaived),
-      );
-      if (needsScreenshot) {
-        return {
-          message: `${source} · 待交播放数据`,
-          button: "去交数据",
-          section: "screenshots",
-        };
-      }
-
       return { message: `${source} · 审核通过，等结算`, button: "查看" };
     }
   }

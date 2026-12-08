@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
-	"baituber.cn/yanxuan/v2/internal/integrations/okdata"
 	"baituber.cn/yanxuan/v2/internal/modules/accounts"
 
 	"baituber.cn/yanxuan/v2/ent"
@@ -37,15 +36,19 @@ func (s *Service) Submit(ctx context.Context, userID, id string, input SubmitInp
 		return err
 	}
 
-	var post okdata.Post
+	var post accounts.SubmissionPost
 	if prior == nil || prior.URL != input.URL || prior.Status == enum.SubmissionRejected {
-		post, err = s.Accounts.Reader.Post(ctx, input.Platform, input.URL)
+		post, err = s.Accounts.SubmissionPost(ctx, userID, input.Platform, input.URL, owned.PublishingAccounts[input.Platform])
 		if err != nil {
 			return err
 		}
 	}
 
 	_, err = app.Transaction(ctx, s.Runtime, func(tx *ent.Tx) (bool, error) {
+		if err := tasks.LockSettlementSchedule(ctx, tx); err != nil {
+			return false, err
+		}
+
 		assignmentRecord, err := tx.Assignment.Query().
 			Where(assignment.IDEQ(id)).
 			ForUpdate().
@@ -68,12 +71,7 @@ func (s *Service) Submit(ctx context.Context, userID, id string, input SubmitInp
 		}
 
 		now := s.Now()
-		var screenshotAt time.Time
-		if input.Screenshot != "" {
-			screenshotAt = now
-		}
-
-		eligibleAt := policy.Schedule.EligibleAt(assignmentRecord.CreatedAt, screenshotAt)
+		eligibleAt := policy.Schedule.EligibleAt(assignmentRecord.CreatedAt, time.Time{})
 		eligibleDate := eligibleAt.Format(time.DateOnly)
 		old, err := tx.Submission.Query().
 			Where(submission.AssignmentIDEQ(id), submission.PlatformEQ(input.Platform)).
@@ -138,15 +136,8 @@ func (s *Service) Submit(ctx context.Context, userID, id string, input SubmitInp
 				return true, tasks.RefreshAssignment(ctx, tx, id)
 			}
 
-			if post.Author.ID == "" {
-				return false, app.Conflict("平台提交已更新，请刷新后重试")
-			}
-
-			if selected := assignmentRecord.PublishingAccounts[input.Platform]; selected != "" && selected != post.Author.ID {
-				return false, app.Invalid("作品作者与领取时选择的发布账号不符")
-			}
-
-			if err := accounts.RequireAuthor(ctx, tx, userID, input.Platform, post); err != nil {
+			selected := assignmentRecord.PublishingAccounts[input.Platform]
+			if err := s.Accounts.RequireAuthor(ctx, tx, userID, input.Platform, selected, post); err != nil {
 				return false, err
 			}
 
@@ -201,11 +192,8 @@ func (s *Service) Submit(ctx context.Context, userID, id string, input SubmitInp
 				return false, app.Conflict("已过当天发布期限，请联系运营")
 			}
 
-			if selected := assignmentRecord.PublishingAccounts[input.Platform]; selected != "" && selected != post.Author.ID {
-				return false, app.Invalid("作品作者与领取时选择的发布账号不符")
-			}
-
-			if err := accounts.RequireAuthor(ctx, tx, userID, input.Platform, post); err != nil {
+			selected := assignmentRecord.PublishingAccounts[input.Platform]
+			if err := s.Accounts.RequireAuthor(ctx, tx, userID, input.Platform, selected, post); err != nil {
 				return false, err
 			}
 

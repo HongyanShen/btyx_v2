@@ -90,9 +90,7 @@ Page({
 
   async cancelTask() {
     if (this.data.saving) return;
-    const remaining = this.data.cancelRemaining;
-    const quota = remaining == null ? "" : "今天还能放弃 " + remaining + " 次。";
-    const answer = await wx.showModal({ title: "放弃这条任务？", content: "这条任务将释放给其他分发员，本次名额归还，已交内容停止审核和结算。" + quota, confirmText: "确认放弃" });
+    const answer = await wx.showModal({ title: "放弃这条任务？", content: "放弃后会释放领取名额，本次任务不予结算", confirmText: "确认放弃" });
     if (!answer.confirm) return;
     this.setData({ saving: true });
     try {

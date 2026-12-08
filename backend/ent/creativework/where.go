@@ -81,6 +81,11 @@ func TaskID(v string) predicate.CreativeWork {
 	return predicate.CreativeWork(sql.FieldEQ(FieldTaskID, v))
 }
 
+// CreationFen applies equality check predicate on the "creation_fen" field. It's identical to CreationFenEQ.
+func CreationFen(v decimal.Decimal) predicate.CreativeWork {
+	return predicate.CreativeWork(sql.FieldEQ(FieldCreationFen, v))
+}
+
 // PublishFen applies equality check predicate on the "publish_fen" field. It's identical to PublishFenEQ.
 func PublishFen(v decimal.Decimal) predicate.CreativeWork {
 	return predicate.CreativeWork(sql.FieldEQ(FieldPublishFen, v))
@@ -94,6 +99,11 @@ func UserID(v string) predicate.CreativeWork {
 // BusinessDate applies equality check predicate on the "business_date" field. It's identical to BusinessDateEQ.
 func BusinessDate(v string) predicate.CreativeWork {
 	return predicate.CreativeWork(sql.FieldEQ(FieldBusinessDate, v))
+}
+
+// CancelDate applies equality check predicate on the "cancel_date" field. It's identical to CancelDateEQ.
+func CancelDate(v string) predicate.CreativeWork {
+	return predicate.CreativeWork(sql.FieldEQ(FieldCancelDate, v))
 }
 
 // RequestKey applies equality check predicate on the "request_key" field. It's identical to RequestKeyEQ.
@@ -266,6 +276,56 @@ func TaskIDContainsFold(v string) predicate.CreativeWork {
 	return predicate.CreativeWork(sql.FieldContainsFold(FieldTaskID, v))
 }
 
+// CreationFenEQ applies the EQ predicate on the "creation_fen" field.
+func CreationFenEQ(v decimal.Decimal) predicate.CreativeWork {
+	return predicate.CreativeWork(sql.FieldEQ(FieldCreationFen, v))
+}
+
+// CreationFenNEQ applies the NEQ predicate on the "creation_fen" field.
+func CreationFenNEQ(v decimal.Decimal) predicate.CreativeWork {
+	return predicate.CreativeWork(sql.FieldNEQ(FieldCreationFen, v))
+}
+
+// CreationFenIn applies the In predicate on the "creation_fen" field.
+func CreationFenIn(vs ...decimal.Decimal) predicate.CreativeWork {
+	return predicate.CreativeWork(sql.FieldIn(FieldCreationFen, vs...))
+}
+
+// CreationFenNotIn applies the NotIn predicate on the "creation_fen" field.
+func CreationFenNotIn(vs ...decimal.Decimal) predicate.CreativeWork {
+	return predicate.CreativeWork(sql.FieldNotIn(FieldCreationFen, vs...))
+}
+
+// CreationFenGT applies the GT predicate on the "creation_fen" field.
+func CreationFenGT(v decimal.Decimal) predicate.CreativeWork {
+	return predicate.CreativeWork(sql.FieldGT(FieldCreationFen, v))
+}
+
+// CreationFenGTE applies the GTE predicate on the "creation_fen" field.
+func CreationFenGTE(v decimal.Decimal) predicate.CreativeWork {
+	return predicate.CreativeWork(sql.FieldGTE(FieldCreationFen, v))
+}
+
+// CreationFenLT applies the LT predicate on the "creation_fen" field.
+func CreationFenLT(v decimal.Decimal) predicate.CreativeWork {
+	return predicate.CreativeWork(sql.FieldLT(FieldCreationFen, v))
+}
+
+// CreationFenLTE applies the LTE predicate on the "creation_fen" field.
+func CreationFenLTE(v decimal.Decimal) predicate.CreativeWork {
+	return predicate.CreativeWork(sql.FieldLTE(FieldCreationFen, v))
+}
+
+// CreationFenIsNil applies the IsNil predicate on the "creation_fen" field.
+func CreationFenIsNil() predicate.CreativeWork {
+	return predicate.CreativeWork(sql.FieldIsNull(FieldCreationFen))
+}
+
+// CreationFenNotNil applies the NotNil predicate on the "creation_fen" field.
+func CreationFenNotNil() predicate.CreativeWork {
+	return predicate.CreativeWork(sql.FieldNotNull(FieldCreationFen))
+}
+
 // PublishFenEQ applies the EQ predicate on the "publish_fen" field.
 func PublishFenEQ(v decimal.Decimal) predicate.CreativeWork {
 	return predicate.CreativeWork(sql.FieldEQ(FieldPublishFen, v))
@@ -434,6 +494,101 @@ func BusinessDateEqualFold(v string) predicate.CreativeWork {
 // BusinessDateContainsFold applies the ContainsFold predicate on the "business_date" field.
 func BusinessDateContainsFold(v string) predicate.CreativeWork {
 	return predicate.CreativeWork(sql.FieldContainsFold(FieldBusinessDate, v))
+}
+
+// CancelDateEQ applies the EQ predicate on the "cancel_date" field.
+func CancelDateEQ(v string) predicate.CreativeWork {
+	return predicate.CreativeWork(sql.FieldEQ(FieldCancelDate, v))
+}
+
+// CancelDateNEQ applies the NEQ predicate on the "cancel_date" field.
+func CancelDateNEQ(v string) predicate.CreativeWork {
+	return predicate.CreativeWork(sql.FieldNEQ(FieldCancelDate, v))
+}
+
+// CancelDateIn applies the In predicate on the "cancel_date" field.
+func CancelDateIn(vs ...string) predicate.CreativeWork {
+	return predicate.CreativeWork(sql.FieldIn(FieldCancelDate, vs...))
+}
+
+// CancelDateNotIn applies the NotIn predicate on the "cancel_date" field.
+func CancelDateNotIn(vs ...string) predicate.CreativeWork {
+	return predicate.CreativeWork(sql.FieldNotIn(FieldCancelDate, vs...))
+}
+
+// CancelDateGT applies the GT predicate on the "cancel_date" field.
+func CancelDateGT(v string) predicate.CreativeWork {
+	return predicate.CreativeWork(sql.FieldGT(FieldCancelDate, v))
+}
+
+// CancelDateGTE applies the GTE predicate on the "cancel_date" field.
+func CancelDateGTE(v string) predicate.CreativeWork {
+	return predicate.CreativeWork(sql.FieldGTE(FieldCancelDate, v))
+}
+
+// CancelDateLT applies the LT predicate on the "cancel_date" field.
+func CancelDateLT(v string) predicate.CreativeWork {
+	return predicate.CreativeWork(sql.FieldLT(FieldCancelDate, v))
+}
+
+// CancelDateLTE applies the LTE predicate on the "cancel_date" field.
+func CancelDateLTE(v string) predicate.CreativeWork {
+	return predicate.CreativeWork(sql.FieldLTE(FieldCancelDate, v))
+}
+
+// CancelDateContains applies the Contains predicate on the "cancel_date" field.
+func CancelDateContains(v string) predicate.CreativeWork {
+	return predicate.CreativeWork(sql.FieldContains(FieldCancelDate, v))
+}
+
+// CancelDateHasPrefix applies the HasPrefix predicate on the "cancel_date" field.
+func CancelDateHasPrefix(v string) predicate.CreativeWork {
+	return predicate.CreativeWork(sql.FieldHasPrefix(FieldCancelDate, v))
+}
+
+// CancelDateHasSuffix applies the HasSuffix predicate on the "cancel_date" field.
+func CancelDateHasSuffix(v string) predicate.CreativeWork {
+	return predicate.CreativeWork(sql.FieldHasSuffix(FieldCancelDate, v))
+}
+
+// CancelDateIsNil applies the IsNil predicate on the "cancel_date" field.
+func CancelDateIsNil() predicate.CreativeWork {
+	return predicate.CreativeWork(sql.FieldIsNull(FieldCancelDate))
+}
+
+// CancelDateNotNil applies the NotNil predicate on the "cancel_date" field.
+func CancelDateNotNil() predicate.CreativeWork {
+	return predicate.CreativeWork(sql.FieldNotNull(FieldCancelDate))
+}
+
+// CancelDateEqualFold applies the EqualFold predicate on the "cancel_date" field.
+func CancelDateEqualFold(v string) predicate.CreativeWork {
+	return predicate.CreativeWork(sql.FieldEqualFold(FieldCancelDate, v))
+}
+
+// CancelDateContainsFold applies the ContainsFold predicate on the "cancel_date" field.
+func CancelDateContainsFold(v string) predicate.CreativeWork {
+	return predicate.CreativeWork(sql.FieldContainsFold(FieldCancelDate, v))
+}
+
+// PublishingAccountsIsNil applies the IsNil predicate on the "publishing_accounts" field.
+func PublishingAccountsIsNil() predicate.CreativeWork {
+	return predicate.CreativeWork(sql.FieldIsNull(FieldPublishingAccounts))
+}
+
+// PublishingAccountsNotNil applies the NotNil predicate on the "publishing_accounts" field.
+func PublishingAccountsNotNil() predicate.CreativeWork {
+	return predicate.CreativeWork(sql.FieldNotNull(FieldPublishingAccounts))
+}
+
+// PublishingHandlesIsNil applies the IsNil predicate on the "publishing_handles" field.
+func PublishingHandlesIsNil() predicate.CreativeWork {
+	return predicate.CreativeWork(sql.FieldIsNull(FieldPublishingHandles))
+}
+
+// PublishingHandlesNotNil applies the NotNil predicate on the "publishing_handles" field.
+func PublishingHandlesNotNil() predicate.CreativeWork {
+	return predicate.CreativeWork(sql.FieldNotNull(FieldPublishingHandles))
 }
 
 // RequestKeyEQ applies the EQ predicate on the "request_key" field.

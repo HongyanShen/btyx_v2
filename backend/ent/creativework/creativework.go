@@ -21,12 +21,20 @@ const (
 	FieldUpdatedAt = "updated_at"
 	// FieldTaskID holds the string denoting the task_id field in the database.
 	FieldTaskID = "task_id"
+	// FieldCreationFen holds the string denoting the creation_fen field in the database.
+	FieldCreationFen = "creation_fen"
 	// FieldPublishFen holds the string denoting the publish_fen field in the database.
 	FieldPublishFen = "publish_fen"
 	// FieldUserID holds the string denoting the user_id field in the database.
 	FieldUserID = "user_id"
 	// FieldBusinessDate holds the string denoting the business_date field in the database.
 	FieldBusinessDate = "business_date"
+	// FieldCancelDate holds the string denoting the cancel_date field in the database.
+	FieldCancelDate = "cancel_date"
+	// FieldPublishingAccounts holds the string denoting the publishing_accounts field in the database.
+	FieldPublishingAccounts = "publishing_accounts"
+	// FieldPublishingHandles holds the string denoting the publishing_handles field in the database.
+	FieldPublishingHandles = "publishing_handles"
 	// FieldRequestKey holds the string denoting the request_key field in the database.
 	FieldRequestKey = "request_key"
 	// FieldStatus holds the string denoting the status field in the database.
@@ -51,9 +59,13 @@ var Columns = []string{
 	FieldCreatedAt,
 	FieldUpdatedAt,
 	FieldTaskID,
+	FieldCreationFen,
 	FieldPublishFen,
 	FieldUserID,
 	FieldBusinessDate,
+	FieldCancelDate,
+	FieldPublishingAccounts,
+	FieldPublishingHandles,
 	FieldRequestKey,
 	FieldStatus,
 	FieldRevision,
@@ -129,6 +141,11 @@ func ByTaskID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldTaskID, opts...).ToFunc()
 }
 
+// ByCreationFen orders the results by the creation_fen field.
+func ByCreationFen(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCreationFen, opts...).ToFunc()
+}
+
 // ByPublishFen orders the results by the publish_fen field.
 func ByPublishFen(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldPublishFen, opts...).ToFunc()
@@ -142,6 +159,11 @@ func ByUserID(opts ...sql.OrderTermOption) OrderOption {
 // ByBusinessDate orders the results by the business_date field.
 func ByBusinessDate(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldBusinessDate, opts...).ToFunc()
+}
+
+// ByCancelDate orders the results by the cancel_date field.
+func ByCancelDate(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCancelDate, opts...).ToFunc()
 }
 
 // ByRequestKey orders the results by the request_key field.

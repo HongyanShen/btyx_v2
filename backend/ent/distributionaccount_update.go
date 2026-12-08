@@ -13,6 +13,7 @@ import (
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"entgo.io/ent/dialect/sql/sqljson"
 	"entgo.io/ent/schema/field"
 )
 
@@ -119,6 +120,18 @@ func (_u *DistributionAccountUpdate) SetNillableNickname(v *string) *Distributio
 	return _u
 }
 
+// SetTags sets the "tags" field.
+func (_u *DistributionAccountUpdate) SetTags(v []string) *DistributionAccountUpdate {
+	_u.mutation.SetTags(v)
+	return _u
+}
+
+// AppendTags appends value to the "tags" field.
+func (_u *DistributionAccountUpdate) AppendTags(v []string) *DistributionAccountUpdate {
+	_u.mutation.AppendTags(v)
+	return _u
+}
+
 // Mutation returns the DistributionAccountMutation object of the builder.
 func (_u *DistributionAccountUpdate) Mutation() *DistributionAccountMutation {
 	return _u.mutation
@@ -208,6 +221,14 @@ func (_u *DistributionAccountUpdate) sqlSave(ctx context.Context) (_node int, er
 	}
 	if value, ok := _u.mutation.Nickname(); ok {
 		_spec.SetField(distributionaccount.FieldNickname, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Tags(); ok {
+		_spec.SetField(distributionaccount.FieldTags, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedTags(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, distributionaccount.FieldTags, value)
+		})
 	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -316,6 +337,18 @@ func (_u *DistributionAccountUpdateOne) SetNillableNickname(v *string) *Distribu
 	if v != nil {
 		_u.SetNickname(*v)
 	}
+	return _u
+}
+
+// SetTags sets the "tags" field.
+func (_u *DistributionAccountUpdateOne) SetTags(v []string) *DistributionAccountUpdateOne {
+	_u.mutation.SetTags(v)
+	return _u
+}
+
+// AppendTags appends value to the "tags" field.
+func (_u *DistributionAccountUpdateOne) AppendTags(v []string) *DistributionAccountUpdateOne {
+	_u.mutation.AppendTags(v)
 	return _u
 }
 
@@ -438,6 +471,14 @@ func (_u *DistributionAccountUpdateOne) sqlSave(ctx context.Context) (_node *Dis
 	}
 	if value, ok := _u.mutation.Nickname(); ok {
 		_spec.SetField(distributionaccount.FieldNickname, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Tags(); ok {
+		_spec.SetField(distributionaccount.FieldTags, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedTags(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, distributionaccount.FieldTags, value)
+		})
 	}
 	_node = &DistributionAccount{config: _u.config}
 	_spec.Assign = _node.assignValues

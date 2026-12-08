@@ -14,7 +14,13 @@ type completeStepInput struct {
 }
 
 func (handler *Handler) todayAvailability(ctx *gin.Context) (task.TodayAvailabilityDTO, error) {
-	return handler.services.UserTodayAvailability(ctx.Request.Context(), httpapi.CurrentUser(ctx))
+	query := task.GroupQuery{
+		Paged:         ctx.Query("group_page") == "1",
+		After:         ctx.Query("after"),
+		ID:            ctx.Query("group_id"),
+		PreviewFileID: ctx.Query("preview_file_id"),
+	}
+	return handler.services.TodayGroupPage(ctx.Request.Context(), httpapi.CurrentUser(ctx), query)
 }
 
 func (handler *Handler) claimTask(ctx *gin.Context, input task.ClaimInput) (task.AssignmentDTO, error) {

@@ -1,6 +1,8 @@
 package operations
 
 import (
+	"baituber.cn/yanxuan/v2/ent/userenrollment"
+	"baituber.cn/yanxuan/v2/internal/domain/enum"
 	"slices"
 	"time"
 
@@ -77,7 +79,26 @@ func (handler *Handler) exportSettlement(ctx *gin.Context) (httpx.DownloadRespon
 			continue
 		}
 
-		data, err := settlement.Workbook(week, report.Distributors)
+		var ids []string
+		for _, line := range week.Lines {
+			if line.CreditedAt != nil {
+				ids = append(ids, line.UserID)
+			}
+		}
+
+		enrollments, err := handler.services.Client.UserEnrollment.Query().Where(
+			userenrollment.UserIDIn(ids...), userenrollment.StatusEQ(enum.EnrollmentApproved), userenrollment.IsCurrentEQ(true),
+		).Select(userenrollment.FieldUserID, userenrollment.FieldContactPhoneCipher).All(ctx)
+		if err != nil {
+			return httpx.DownloadResponse{}, err
+		}
+
+		phones := make(map[string]string, len(enrollments))
+		for _, row := range enrollments {
+			phones[row.UserID] = handler.services.Decrypt(row.ContactPhoneCipher)
+		}
+
+		data, err := settlement.Workbook(week, report.Distributors, phones)
 		if err != nil {
 			return httpx.DownloadResponse{}, err
 		}

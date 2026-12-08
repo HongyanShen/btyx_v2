@@ -76,6 +76,16 @@ func UpdatedAt(v time.Time) predicate.MarketingSettings {
 	return predicate.MarketingSettings(sql.FieldEQ(FieldUpdatedAt, v))
 }
 
+// QuotaPerMember applies equality check predicate on the "quota_per_member" field. It's identical to QuotaPerMemberEQ.
+func QuotaPerMember(v bool) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldEQ(FieldQuotaPerMember, v))
+}
+
+// RepricePending applies equality check predicate on the "reprice_pending" field. It's identical to RepricePendingEQ.
+func RepricePending(v bool) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldEQ(FieldRepricePending, v))
+}
+
 // Scope applies equality check predicate on the "scope" field. It's identical to ScopeEQ.
 func Scope(v string) predicate.MarketingSettings {
 	return predicate.MarketingSettings(sql.FieldEQ(FieldScope, v))
@@ -139,6 +149,16 @@ func SettlementExceptionTip(v string) predicate.MarketingSettings {
 // AppealDays applies equality check predicate on the "appeal_days" field. It's identical to AppealDaysEQ.
 func AppealDays(v int) predicate.MarketingSettings {
 	return predicate.MarketingSettings(sql.FieldEQ(FieldAppealDays, v))
+}
+
+// AccountCancelLimit applies equality check predicate on the "account_cancel_limit" field. It's identical to AccountCancelLimitEQ.
+func AccountCancelLimit(v int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldEQ(FieldAccountCancelLimit, v))
+}
+
+// LinkReminderMinutes applies equality check predicate on the "link_reminder_minutes" field. It's identical to LinkReminderMinutesEQ.
+func LinkReminderMinutes(v int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldEQ(FieldLinkReminderMinutes, v))
 }
 
 // CancelLimit applies equality check predicate on the "cancel_limit" field. It's identical to CancelLimitEQ.
@@ -289,6 +309,26 @@ func UpdatedAtLT(v time.Time) predicate.MarketingSettings {
 // UpdatedAtLTE applies the LTE predicate on the "updated_at" field.
 func UpdatedAtLTE(v time.Time) predicate.MarketingSettings {
 	return predicate.MarketingSettings(sql.FieldLTE(FieldUpdatedAt, v))
+}
+
+// QuotaPerMemberEQ applies the EQ predicate on the "quota_per_member" field.
+func QuotaPerMemberEQ(v bool) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldEQ(FieldQuotaPerMember, v))
+}
+
+// QuotaPerMemberNEQ applies the NEQ predicate on the "quota_per_member" field.
+func QuotaPerMemberNEQ(v bool) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldNEQ(FieldQuotaPerMember, v))
+}
+
+// RepricePendingEQ applies the EQ predicate on the "reprice_pending" field.
+func RepricePendingEQ(v bool) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldEQ(FieldRepricePending, v))
+}
+
+// RepricePendingNEQ applies the NEQ predicate on the "reprice_pending" field.
+func RepricePendingNEQ(v bool) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldNEQ(FieldRepricePending, v))
 }
 
 // ScopeEQ applies the EQ predicate on the "scope" field.
@@ -764,6 +804,86 @@ func AppealDaysLT(v int) predicate.MarketingSettings {
 // AppealDaysLTE applies the LTE predicate on the "appeal_days" field.
 func AppealDaysLTE(v int) predicate.MarketingSettings {
 	return predicate.MarketingSettings(sql.FieldLTE(FieldAppealDays, v))
+}
+
+// AccountCancelLimitEQ applies the EQ predicate on the "account_cancel_limit" field.
+func AccountCancelLimitEQ(v int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldEQ(FieldAccountCancelLimit, v))
+}
+
+// AccountCancelLimitNEQ applies the NEQ predicate on the "account_cancel_limit" field.
+func AccountCancelLimitNEQ(v int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldNEQ(FieldAccountCancelLimit, v))
+}
+
+// AccountCancelLimitIn applies the In predicate on the "account_cancel_limit" field.
+func AccountCancelLimitIn(vs ...int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldIn(FieldAccountCancelLimit, vs...))
+}
+
+// AccountCancelLimitNotIn applies the NotIn predicate on the "account_cancel_limit" field.
+func AccountCancelLimitNotIn(vs ...int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldNotIn(FieldAccountCancelLimit, vs...))
+}
+
+// AccountCancelLimitGT applies the GT predicate on the "account_cancel_limit" field.
+func AccountCancelLimitGT(v int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldGT(FieldAccountCancelLimit, v))
+}
+
+// AccountCancelLimitGTE applies the GTE predicate on the "account_cancel_limit" field.
+func AccountCancelLimitGTE(v int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldGTE(FieldAccountCancelLimit, v))
+}
+
+// AccountCancelLimitLT applies the LT predicate on the "account_cancel_limit" field.
+func AccountCancelLimitLT(v int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldLT(FieldAccountCancelLimit, v))
+}
+
+// AccountCancelLimitLTE applies the LTE predicate on the "account_cancel_limit" field.
+func AccountCancelLimitLTE(v int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldLTE(FieldAccountCancelLimit, v))
+}
+
+// LinkReminderMinutesEQ applies the EQ predicate on the "link_reminder_minutes" field.
+func LinkReminderMinutesEQ(v int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldEQ(FieldLinkReminderMinutes, v))
+}
+
+// LinkReminderMinutesNEQ applies the NEQ predicate on the "link_reminder_minutes" field.
+func LinkReminderMinutesNEQ(v int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldNEQ(FieldLinkReminderMinutes, v))
+}
+
+// LinkReminderMinutesIn applies the In predicate on the "link_reminder_minutes" field.
+func LinkReminderMinutesIn(vs ...int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldIn(FieldLinkReminderMinutes, vs...))
+}
+
+// LinkReminderMinutesNotIn applies the NotIn predicate on the "link_reminder_minutes" field.
+func LinkReminderMinutesNotIn(vs ...int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldNotIn(FieldLinkReminderMinutes, vs...))
+}
+
+// LinkReminderMinutesGT applies the GT predicate on the "link_reminder_minutes" field.
+func LinkReminderMinutesGT(v int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldGT(FieldLinkReminderMinutes, v))
+}
+
+// LinkReminderMinutesGTE applies the GTE predicate on the "link_reminder_minutes" field.
+func LinkReminderMinutesGTE(v int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldGTE(FieldLinkReminderMinutes, v))
+}
+
+// LinkReminderMinutesLT applies the LT predicate on the "link_reminder_minutes" field.
+func LinkReminderMinutesLT(v int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldLT(FieldLinkReminderMinutes, v))
+}
+
+// LinkReminderMinutesLTE applies the LTE predicate on the "link_reminder_minutes" field.
+func LinkReminderMinutesLTE(v int) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldLTE(FieldLinkReminderMinutes, v))
 }
 
 // CancelLimitEQ applies the EQ predicate on the "cancel_limit" field.

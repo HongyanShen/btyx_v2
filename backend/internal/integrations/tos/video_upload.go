@@ -12,7 +12,7 @@ import (
 )
 
 // Completing an upload emits the event consumed by the TOS workflow. The
-// verified file fits in a single server-side part (the app limit is 25 MiB).
+// verified file fits in a single server-side part (the app limit is 500 MiB).
 func (gateway *Gateway) completeVideoUpload(ctx context.Context, request objectstore.CopyRequest) (objectstore.Metadata, error) {
 	target := request.Destination
 	upload, err := gateway.client.CreateMultipartUploadV2(ctx, &sdk.CreateMultipartUploadV2Input{

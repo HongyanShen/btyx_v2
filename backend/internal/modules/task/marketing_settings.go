@@ -18,6 +18,8 @@ import (
 const marketingScope = "marketing"
 
 type MarketingSettingsDTO struct {
+	QuotaPerMember         bool             `json:"quota_per_member"`
+	RepricePending         bool             `json:"reprice_pending"`
 	DistributionCancel     enum.CancelPoint `json:"distribution_cancel"`
 	CreativeCancel         enum.CancelPoint `json:"creative_cancel"`
 	CancelAssigned         bool             `json:"cancel_assigned"`
@@ -27,6 +29,8 @@ type MarketingSettingsDTO struct {
 	Announcement           string           `json:"announcement"`
 	SettlementExceptionTip string           `json:"settlement_exception_tip"`
 	AppealDays             int              `json:"appeal_days"`
+	AccountCancelLimit     int              `json:"account_cancel_limit"`
+	LinkReminderMinutes    int              `json:"link_reminder_minutes"`
 	CancelLimit            int              `json:"cancel_limit"`
 	AccountLimit           int              `json:"account_limit"`
 	WithdrawalStart        int              `json:"withdrawal_start"`
@@ -44,6 +48,8 @@ type MarketingSettingsDTO struct {
 }
 
 type MarketingSettingsInput struct {
+	QuotaPerMember         *bool             `json:"quota_per_member,omitempty"`
+	RepricePending         *bool             `json:"reprice_pending,omitempty"`
 	DistributionCancel     *enum.CancelPoint `json:"distribution_cancel,omitempty"`
 	CreativeCancel         *enum.CancelPoint `json:"creative_cancel,omitempty"`
 	CancelAssigned         *bool             `json:"cancel_assigned,omitempty"`
@@ -53,6 +59,8 @@ type MarketingSettingsInput struct {
 	Announcement           *string           `json:"announcement,omitempty"`
 	SettlementExceptionTip *string           `json:"settlement_exception_tip,omitempty"`
 	AppealDays             *int              `json:"appeal_days,omitempty"`
+	AccountCancelLimit     *int              `json:"account_cancel_limit,omitempty"`
+	LinkReminderMinutes    *int              `json:"link_reminder_minutes,omitempty"`
 	CancelLimit            *int              `json:"cancel_limit,omitempty"`
 	AccountLimit           *int              `json:"account_limit,omitempty"`
 	WithdrawalStart        *int              `json:"withdrawal_start,omitempty"`
@@ -69,6 +77,8 @@ type MarketingSettingsInput struct {
 }
 
 type MarketingPolicy struct {
+	QuotaPerMember         bool
+	RepricePending         bool
 	DistributionCancel     enum.CancelPoint
 	CreativeCancel         enum.CancelPoint
 	CancelAssigned         bool
@@ -78,6 +88,8 @@ type MarketingPolicy struct {
 	Announcement           string
 	SettlementExceptionTip string
 	AppealDays             int
+	AccountCancelLimit     int
+	LinkReminderMinutes    int
 	CancelLimit            int
 	AccountLimit           int
 	WithdrawalStart        int
@@ -109,6 +121,8 @@ func LoadMarketingPolicy(ctx context.Context, client *ent.Client) (MarketingPoli
 			SettlementExceptionTip: marketingsettings.DefaultSettlementExceptionTip,
 			AppealDays:             3,
 			AccountLimit:           3,
+			AccountCancelLimit:     2,
+			LinkReminderMinutes:    30,
 			WithdrawalStart:        1,
 			WithdrawalEnd:          7,
 			AllowMixedClaims:       true,
@@ -128,6 +142,8 @@ func LoadMarketingPolicy(ctx context.Context, client *ent.Client) (MarketingPoli
 	}
 
 	return MarketingPolicy{
+		QuotaPerMember:         false,
+		RepricePending:         record.RepricePending,
 		DistributionCancel:     record.DistributionCancel,
 		CreativeCancel:         record.CreativeCancel,
 		CancelAssigned:         record.CancelAssigned,
@@ -137,6 +153,8 @@ func LoadMarketingPolicy(ctx context.Context, client *ent.Client) (MarketingPoli
 		Announcement:           record.Announcement,
 		SettlementExceptionTip: record.SettlementExceptionTip,
 		AppealDays:             record.AppealDays,
+		AccountCancelLimit:     record.AccountCancelLimit,
+		LinkReminderMinutes:    record.LinkReminderMinutes,
 		CancelLimit:            record.CancelLimit,
 		AccountLimit:           record.AccountLimit,
 		WithdrawalStart:        record.WithdrawalStart,
@@ -192,6 +210,8 @@ func marketingSettingsDTO(ctx context.Context, client *ent.Client, policy Market
 	}
 
 	return MarketingSettingsDTO{
+		QuotaPerMember:         policy.QuotaPerMember,
+		RepricePending:         policy.RepricePending,
 		DistributionCancel:     policy.DistributionCancel,
 		CreativeCancel:         policy.CreativeCancel,
 		CancelAssigned:         policy.CancelAssigned,
@@ -201,6 +221,8 @@ func marketingSettingsDTO(ctx context.Context, client *ent.Client, policy Market
 		Announcement:           policy.Announcement,
 		SettlementExceptionTip: policy.SettlementExceptionTip,
 		AppealDays:             policy.AppealDays,
+		AccountCancelLimit:     policy.AccountCancelLimit,
+		LinkReminderMinutes:    policy.LinkReminderMinutes,
 		CancelLimit:            policy.CancelLimit,
 		AccountLimit:           policy.AccountLimit,
 		WithdrawalStart:        policy.WithdrawalStart,
@@ -236,7 +258,11 @@ func (s *Service) UpdateMarketingSettings(ctx context.Context, actorID string, i
 }
 
 func (s *Service) updateMarketingPolicy(ctx context.Context, actorID string, input MarketingSettingsInput, schedule *MarketingSchedule) (MarketingPolicy, error) {
-	if input.SettlementExceptionTip == nil && input.Announcement == nil && input.AppealDays == nil && input.CancelLimit == nil && input.PriceFen == nil && input.ExpiryMode == nil && input.ExpiryMinutes == nil && input.Online == nil && schedule == nil && input.DailyLimit == nil && input.CreativeLimit == nil && input.CreativeOnline == nil && input.AllowMixedClaims == nil && input.WithdrawalStart == nil && input.WithdrawalEnd == nil && input.AccountLimit == nil && input.DistributionCancel == nil && input.CreativeCancel == nil && input.CancelAssigned == nil && input.ReclaimSame == nil && input.RepeatAppeal == nil && input.PayBoth == nil {
+	if input.QuotaPerMember != nil && *input.QuotaPerMember {
+		return MarketingPolicy{}, app.Invalid("每日名额按发布账号计算")
+	}
+
+	if input.AccountCancelLimit == nil && input.LinkReminderMinutes == nil && input.QuotaPerMember == nil && input.RepricePending == nil && input.SettlementExceptionTip == nil && input.Announcement == nil && input.AppealDays == nil && input.CancelLimit == nil && input.PriceFen == nil && input.ExpiryMode == nil && input.ExpiryMinutes == nil && input.Online == nil && schedule == nil && input.DailyLimit == nil && input.CreativeLimit == nil && input.CreativeOnline == nil && input.AllowMixedClaims == nil && input.WithdrawalStart == nil && input.WithdrawalEnd == nil && input.AccountLimit == nil && input.DistributionCancel == nil && input.CreativeCancel == nil && input.CancelAssigned == nil && input.ReclaimSame == nil && input.RepeatAppeal == nil && input.PayBoth == nil {
 		return MarketingPolicy{}, app.Invalid("请填写要修改的营销设置")
 	}
 
@@ -255,6 +281,10 @@ func (s *Service) updateMarketingPolicy(ctx context.Context, actorID string, inp
 
 	if input.AppealDays != nil && (*input.AppealDays < 1 || *input.AppealDays > 365) {
 		return MarketingPolicy{}, app.Invalid("申诉处理时限须为 1 到 365 天")
+	}
+
+	if input.AccountCancelLimit != nil && *input.AccountCancelLimit < 0 || input.LinkReminderMinutes != nil && (*input.LinkReminderMinutes < 1 || *input.LinkReminderMinutes > maxScheduleMinutes) {
+		return MarketingPolicy{}, app.Invalid("请填写有效的取消次数和提醒分钟数")
 	}
 
 	if input.CancelLimit != nil && *input.CancelLimit < 0 {
@@ -381,6 +411,14 @@ func (s *Service) updateMarketingPolicy(ctx context.Context, actorID string, inp
 			changes = append(changes, fmt.Sprintf("申诉处理时限改为%d天", *input.AppealDays))
 		}
 
+		if input.AccountCancelLimit != nil && *input.AccountCancelLimit != record.AccountCancelLimit {
+			changes = append(changes, fmt.Sprintf("每个发布账号每日可取消 %d 次", *input.AccountCancelLimit))
+		}
+
+		if input.LinkReminderMinutes != nil && *input.LinkReminderMinutes != record.LinkReminderMinutes {
+			changes = append(changes, fmt.Sprintf("分配后 %d 分钟提醒交链接", *input.LinkReminderMinutes))
+		}
+
 		if input.CancelLimit != nil && *input.CancelLimit != record.CancelLimit {
 			changes = append(changes, fmt.Sprintf("每天最多放弃%d次（0为不限）", *input.CancelLimit))
 		}
@@ -417,7 +455,17 @@ func (s *Service) updateMarketingPolicy(ctx context.Context, actorID string, inp
 			changes = append(changes, fmt.Sprintf("允许原任务与重派分别结算：%v", *input.PayBoth))
 		}
 
+		if input.QuotaPerMember != nil && *input.QuotaPerMember != record.QuotaPerMember {
+			changes = append(changes, fmt.Sprintf("按分发员计算名额：%v", *input.QuotaPerMember))
+		}
+
+		if input.RepricePending != nil && *input.RepricePending != record.RepricePending {
+			changes = append(changes, fmt.Sprintf("调价应用于未入账任务：%v", *input.RepricePending))
+		}
+
 		update := tx.MarketingSettings.UpdateOneID(record.ID).
+			SetNillableQuotaPerMember(input.QuotaPerMember).
+			SetNillableRepricePending(input.RepricePending).
 			SetNillableDistributionCancel(input.DistributionCancel).
 			SetNillableCreativeCancel(input.CreativeCancel).
 			SetNillableCancelAssigned(input.CancelAssigned).
@@ -427,6 +475,8 @@ func (s *Service) updateMarketingPolicy(ctx context.Context, actorID string, inp
 			SetNillableAnnouncement(input.Announcement).
 			SetNillableSettlementExceptionTip(input.SettlementExceptionTip).
 			SetNillableAppealDays(input.AppealDays).
+			SetNillableAccountCancelLimit(input.AccountCancelLimit).
+			SetNillableLinkReminderMinutes(input.LinkReminderMinutes).
 			SetNillableCancelLimit(input.CancelLimit).
 			SetNillableAccountLimit(input.AccountLimit).
 			SetNillableWithdrawalStart(input.WithdrawalStart).
@@ -448,6 +498,12 @@ func (s *Service) updateMarketingPolicy(ctx context.Context, actorID string, inp
 				SetPlaybackCutoffMinutes(schedule.PlaybackCutoffMinutes).
 				SetPlaybackDeferralPeriods(schedule.PlaybackDeferralPeriods)
 			changes = append(changes, "时间规则改为"+schedule.auditDetail())
+			count, err := reschedulePending(ctx, tx, *schedule)
+			if err != nil {
+				return MarketingPolicy{}, err
+			}
+
+			changes = append(changes, fmt.Sprintf("重排 %d 条未入账记录", count))
 		}
 
 		if input.PriceFen != nil {
@@ -455,6 +511,17 @@ func (s *Service) updateMarketingPolicy(ctx context.Context, actorID string, inp
 			if !record.PriceFen.Equal(price) {
 				change := fmt.Sprintf("每平台单价 %s → %s 分", record.PriceFen.String(), price.String())
 				changes = append([]string{change}, changes...)
+				reprice := record.RepricePending
+				if input.RepricePending != nil {
+					reprice = *input.RepricePending
+				}
+
+				if reprice {
+					_, err := tx.ExecContext(ctx, `UPDATE assignments a SET price_fen=$1 WHERE a.status IN ('in_progress','pending_review','rejected','pending_settlement') AND NOT EXISTS (SELECT 1 FROM submissions s WHERE s.assignment_id=a.id AND s.settlement_id<>'')`, price.String())
+					if err != nil {
+						return MarketingPolicy{}, err
+					}
+				}
 			}
 		}
 

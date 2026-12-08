@@ -257,38 +257,12 @@
                 >{{stage.state === 'rejected' ? '重新提交' : '提交审核'}}</button>
               </view>
 
-              <view wx:if="{{screenshotsOpen && task.hasPlaybackPlatforms}}" id="screenshots" class="execution-screenshots">
-                <view class="execution-link-label">播放量截图</view>
-                <block wx:for="{{platforms}}" wx:key="key">
-                  <view wx:if="{{item.showPlayback}}" class="execution-screenshot-row">
-                    <text class="execution-link-label">{{item.label}}</text>
-                    <upload-preview wx:if="{{screenshots[item.key]}}" file-id="{{screenshots[item.key]}}" local-media="{{localMedia}}" />
-                    <button
-                      wx:if="{{!item.readOnly}}"
-                      class="execution-outline"
-                      data-platform="{{item.key}}"
-                      bindtap="uploadScreenshot"
-                      disabled="{{loading || !!uploading || saving}}"
-                      loading="{{uploading === item.key || saving === item.key}}"
-                    >{{saving === item.key ? '提交中…' : uploading === item.key ? '上传中…' : screenshots[item.key] ? '更换截图' : '上传截图'}}</button>
-                    <button
-                      wx:if="{{!item.readOnly && !uploading && !saving && screenshots[item.key] && screenshots[item.key] !== item.submittedScreenshot}}"
-                      class="execution-outline"
-                      data-platform="{{item.key}}"
-                      data-retry="{{true}}" bindtap="uploadScreenshot"
-                      disabled="{{loading || !!uploading || saving}}"
-                    >重试提交</button>
-                    <text wx:if="{{item.submittedScreenshot && screenshots[item.key] === item.submittedScreenshot}}" class="execution-note">已提交</text>
-                  </view>
-                </block>
-              </view>
             </block>
 
             <block wx:else>
               <view class="execution-note">{{task.progress.hint}}</view>
               <view class="execution-note">每个平台 ¥{{task.price}}</view>
-              <view class="execution-note"><text wx:if="{{task.playbackDeadline}}">播放量截图请在 {{task.playbackDeadline}} 前提交（北京时间），晚交顺延。</text>结算入账后可在「收益」提现到微信零钱。</view>
-              <button wx:if="{{task.summary.playback}}" class="execution-primary" bindtap="openPlayback">去交数据</button>
+              <view class="execution-note">结算入账后可在「收益」提现到微信零钱。</view>
             </block>
           </block>
         </view>
@@ -356,7 +330,7 @@
 
 
 <view wx:if="{{canCancel && !loading && !error && !galleryOpen}}" class="task-actions-space"><view class="task-actions">
-  <text>{{cancelRemaining === 0 ? '今天的放弃次数已用完' : '今天还能放弃这条任务'}}</text>
-  <button class="task-abandon" disabled="{{saving || cancelRemaining === 0}}" bindtap="cancelTask">放弃这条任务</button>
+  <text>结算前可以整单取消，已交链接也会一并取消。</text>
+  <button class="task-abandon" disabled="{{saving}}" bindtap="cancelTask">放弃这条任务</button>
 </view></view>
 <page-watermark wx:if="{{!galleryOpen}}" id="page-watermark" />

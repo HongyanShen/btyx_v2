@@ -23,6 +23,10 @@ type MarketingSettings struct {
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
+	// QuotaPerMember holds the value of the "quota_per_member" field.
+	QuotaPerMember bool `json:"quota_per_member,omitempty"`
+	// RepricePending holds the value of the "reprice_pending" field.
+	RepricePending bool `json:"reprice_pending,omitempty"`
 	// Scope holds the value of the "scope" field.
 	Scope string `json:"scope,omitempty"`
 	// PriceFen holds the value of the "price_fen" field.
@@ -53,6 +57,10 @@ type MarketingSettings struct {
 	SettlementExceptionTip string `json:"settlement_exception_tip,omitempty"`
 	// AppealDays holds the value of the "appeal_days" field.
 	AppealDays int `json:"appeal_days,omitempty"`
+	// AccountCancelLimit holds the value of the "account_cancel_limit" field.
+	AccountCancelLimit int `json:"account_cancel_limit,omitempty"`
+	// LinkReminderMinutes holds the value of the "link_reminder_minutes" field.
+	LinkReminderMinutes int `json:"link_reminder_minutes,omitempty"`
 	// CancelLimit holds the value of the "cancel_limit" field.
 	CancelLimit int `json:"cancel_limit,omitempty"`
 	// AccountLimit holds the value of the "account_limit" field.
@@ -95,9 +103,9 @@ func (*MarketingSettings) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case marketingsettings.FieldPriceFen:
 			values[i] = new(decimal.Decimal)
-		case marketingsettings.FieldPriceOverridden, marketingsettings.FieldOnline, marketingsettings.FieldCancelAssigned, marketingsettings.FieldReclaimSame, marketingsettings.FieldRepeatAppeal, marketingsettings.FieldPayBoth, marketingsettings.FieldAllowMixedClaims, marketingsettings.FieldCreativeOnline:
+		case marketingsettings.FieldQuotaPerMember, marketingsettings.FieldRepricePending, marketingsettings.FieldPriceOverridden, marketingsettings.FieldOnline, marketingsettings.FieldCancelAssigned, marketingsettings.FieldReclaimSame, marketingsettings.FieldRepeatAppeal, marketingsettings.FieldPayBoth, marketingsettings.FieldAllowMixedClaims, marketingsettings.FieldCreativeOnline:
 			values[i] = new(sql.NullBool)
-		case marketingsettings.FieldDailyLimit, marketingsettings.FieldCreativeLimit, marketingsettings.FieldAppealDays, marketingsettings.FieldCancelLimit, marketingsettings.FieldAccountLimit, marketingsettings.FieldWithdrawalStart, marketingsettings.FieldWithdrawalEnd, marketingsettings.FieldExpiryMinutes, marketingsettings.FieldSettlementWeekday, marketingsettings.FieldSettlementMonthDay, marketingsettings.FieldSettlementDelayMinutes, marketingsettings.FieldPlaybackCutoffMinutes, marketingsettings.FieldPlaybackDeferralPeriods:
+		case marketingsettings.FieldDailyLimit, marketingsettings.FieldCreativeLimit, marketingsettings.FieldAppealDays, marketingsettings.FieldAccountCancelLimit, marketingsettings.FieldLinkReminderMinutes, marketingsettings.FieldCancelLimit, marketingsettings.FieldAccountLimit, marketingsettings.FieldWithdrawalStart, marketingsettings.FieldWithdrawalEnd, marketingsettings.FieldExpiryMinutes, marketingsettings.FieldSettlementWeekday, marketingsettings.FieldSettlementMonthDay, marketingsettings.FieldSettlementDelayMinutes, marketingsettings.FieldPlaybackCutoffMinutes, marketingsettings.FieldPlaybackDeferralPeriods:
 			values[i] = new(sql.NullInt64)
 		case marketingsettings.FieldID, marketingsettings.FieldScope, marketingsettings.FieldDistributionCancel, marketingsettings.FieldCreativeCancel, marketingsettings.FieldAnnouncement, marketingsettings.FieldSettlementExceptionTip, marketingsettings.FieldExpiryMode, marketingsettings.FieldSettlementFrequency, marketingsettings.FieldSettlementClock, marketingsettings.FieldPlaybackCutoffClock:
 			values[i] = new(sql.NullString)
@@ -135,6 +143,18 @@ func (_m *MarketingSettings) assignValues(columns []string, values []any) error 
 				return fmt.Errorf("unexpected type %T for field updated_at", values[i])
 			} else if value.Valid {
 				_m.UpdatedAt = value.Time
+			}
+		case marketingsettings.FieldQuotaPerMember:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field quota_per_member", values[i])
+			} else if value.Valid {
+				_m.QuotaPerMember = value.Bool
+			}
+		case marketingsettings.FieldRepricePending:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field reprice_pending", values[i])
+			} else if value.Valid {
+				_m.RepricePending = value.Bool
 			}
 		case marketingsettings.FieldScope:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -225,6 +245,18 @@ func (_m *MarketingSettings) assignValues(columns []string, values []any) error 
 				return fmt.Errorf("unexpected type %T for field appeal_days", values[i])
 			} else if value.Valid {
 				_m.AppealDays = int(value.Int64)
+			}
+		case marketingsettings.FieldAccountCancelLimit:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field account_cancel_limit", values[i])
+			} else if value.Valid {
+				_m.AccountCancelLimit = int(value.Int64)
+			}
+		case marketingsettings.FieldLinkReminderMinutes:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field link_reminder_minutes", values[i])
+			} else if value.Valid {
+				_m.LinkReminderMinutes = int(value.Int64)
 			}
 		case marketingsettings.FieldCancelLimit:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -364,6 +396,12 @@ func (_m *MarketingSettings) String() string {
 	builder.WriteString("updated_at=")
 	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
 	builder.WriteString(", ")
+	builder.WriteString("quota_per_member=")
+	builder.WriteString(fmt.Sprintf("%v", _m.QuotaPerMember))
+	builder.WriteString(", ")
+	builder.WriteString("reprice_pending=")
+	builder.WriteString(fmt.Sprintf("%v", _m.RepricePending))
+	builder.WriteString(", ")
 	builder.WriteString("scope=")
 	builder.WriteString(_m.Scope)
 	builder.WriteString(", ")
@@ -408,6 +446,12 @@ func (_m *MarketingSettings) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("appeal_days=")
 	builder.WriteString(fmt.Sprintf("%v", _m.AppealDays))
+	builder.WriteString(", ")
+	builder.WriteString("account_cancel_limit=")
+	builder.WriteString(fmt.Sprintf("%v", _m.AccountCancelLimit))
+	builder.WriteString(", ")
+	builder.WriteString("link_reminder_minutes=")
+	builder.WriteString(fmt.Sprintf("%v", _m.LinkReminderMinutes))
 	builder.WriteString(", ")
 	builder.WriteString("cancel_limit=")
 	builder.WriteString(fmt.Sprintf("%v", _m.CancelLimit))

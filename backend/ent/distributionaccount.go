@@ -3,6 +3,7 @@
 package ent
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -39,7 +40,9 @@ type DistributionAccount struct {
 	// Handle holds the value of the "handle" field.
 	Handle string `json:"handle,omitempty"`
 	// Nickname holds the value of the "nickname" field.
-	Nickname     string `json:"nickname,omitempty"`
+	Nickname string `json:"nickname,omitempty"`
+	// Tags holds the value of the "tags" field.
+	Tags         []string `json:"tags,omitempty"`
 	selectValues sql.SelectValues
 }
 
@@ -48,6 +51,8 @@ func (*DistributionAccount) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case distributionaccount.FieldTags:
+			values[i] = new([]byte)
 		case distributionaccount.FieldDeleted:
 			values[i] = new(sql.NullBool)
 		case distributionaccount.FieldID, distributionaccount.FieldUserID, distributionaccount.FieldPlatform, distributionaccount.FieldReviewStatus, distributionaccount.FieldReviewReason, distributionaccount.FieldEnrollmentID, distributionaccount.FieldAccountID, distributionaccount.FieldHandle, distributionaccount.FieldNickname:
@@ -141,6 +146,14 @@ func (_m *DistributionAccount) assignValues(columns []string, values []any) erro
 			} else if value.Valid {
 				_m.Nickname = value.String
 			}
+		case distributionaccount.FieldTags:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field tags", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.Tags); err != nil {
+					return fmt.Errorf("unmarshal field tags: %w", err)
+				}
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -209,6 +222,9 @@ func (_m *DistributionAccount) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("nickname=")
 	builder.WriteString(_m.Nickname)
+	builder.WriteString(", ")
+	builder.WriteString("tags=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Tags))
 	builder.WriteByte(')')
 	return builder.String()
 }

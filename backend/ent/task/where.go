@@ -99,6 +99,16 @@ func CreatorID(v string) predicate.Task {
 	return predicate.Task(sql.FieldEQ(FieldCreatorID, v))
 }
 
+// DistributionGroup applies equality check predicate on the "distribution_group" field. It's identical to DistributionGroupEQ.
+func DistributionGroup(v string) predicate.Task {
+	return predicate.Task(sql.FieldEQ(FieldDistributionGroup, v))
+}
+
+// QueuePosition applies equality check predicate on the "queue_position" field. It's identical to QueuePositionEQ.
+func QueuePosition(v int) predicate.Task {
+	return predicate.Task(sql.FieldEQ(FieldQueuePosition, v))
+}
+
 // Online applies equality check predicate on the "online" field. It's identical to OnlineEQ.
 func Online(v bool) predicate.Task {
 	return predicate.Task(sql.FieldEQ(FieldOnline, v))
@@ -437,6 +447,111 @@ func CreatorIDEqualFold(v string) predicate.Task {
 // CreatorIDContainsFold applies the ContainsFold predicate on the "creator_id" field.
 func CreatorIDContainsFold(v string) predicate.Task {
 	return predicate.Task(sql.FieldContainsFold(FieldCreatorID, v))
+}
+
+// DistributionGroupEQ applies the EQ predicate on the "distribution_group" field.
+func DistributionGroupEQ(v string) predicate.Task {
+	return predicate.Task(sql.FieldEQ(FieldDistributionGroup, v))
+}
+
+// DistributionGroupNEQ applies the NEQ predicate on the "distribution_group" field.
+func DistributionGroupNEQ(v string) predicate.Task {
+	return predicate.Task(sql.FieldNEQ(FieldDistributionGroup, v))
+}
+
+// DistributionGroupIn applies the In predicate on the "distribution_group" field.
+func DistributionGroupIn(vs ...string) predicate.Task {
+	return predicate.Task(sql.FieldIn(FieldDistributionGroup, vs...))
+}
+
+// DistributionGroupNotIn applies the NotIn predicate on the "distribution_group" field.
+func DistributionGroupNotIn(vs ...string) predicate.Task {
+	return predicate.Task(sql.FieldNotIn(FieldDistributionGroup, vs...))
+}
+
+// DistributionGroupGT applies the GT predicate on the "distribution_group" field.
+func DistributionGroupGT(v string) predicate.Task {
+	return predicate.Task(sql.FieldGT(FieldDistributionGroup, v))
+}
+
+// DistributionGroupGTE applies the GTE predicate on the "distribution_group" field.
+func DistributionGroupGTE(v string) predicate.Task {
+	return predicate.Task(sql.FieldGTE(FieldDistributionGroup, v))
+}
+
+// DistributionGroupLT applies the LT predicate on the "distribution_group" field.
+func DistributionGroupLT(v string) predicate.Task {
+	return predicate.Task(sql.FieldLT(FieldDistributionGroup, v))
+}
+
+// DistributionGroupLTE applies the LTE predicate on the "distribution_group" field.
+func DistributionGroupLTE(v string) predicate.Task {
+	return predicate.Task(sql.FieldLTE(FieldDistributionGroup, v))
+}
+
+// DistributionGroupContains applies the Contains predicate on the "distribution_group" field.
+func DistributionGroupContains(v string) predicate.Task {
+	return predicate.Task(sql.FieldContains(FieldDistributionGroup, v))
+}
+
+// DistributionGroupHasPrefix applies the HasPrefix predicate on the "distribution_group" field.
+func DistributionGroupHasPrefix(v string) predicate.Task {
+	return predicate.Task(sql.FieldHasPrefix(FieldDistributionGroup, v))
+}
+
+// DistributionGroupHasSuffix applies the HasSuffix predicate on the "distribution_group" field.
+func DistributionGroupHasSuffix(v string) predicate.Task {
+	return predicate.Task(sql.FieldHasSuffix(FieldDistributionGroup, v))
+}
+
+// DistributionGroupEqualFold applies the EqualFold predicate on the "distribution_group" field.
+func DistributionGroupEqualFold(v string) predicate.Task {
+	return predicate.Task(sql.FieldEqualFold(FieldDistributionGroup, v))
+}
+
+// DistributionGroupContainsFold applies the ContainsFold predicate on the "distribution_group" field.
+func DistributionGroupContainsFold(v string) predicate.Task {
+	return predicate.Task(sql.FieldContainsFold(FieldDistributionGroup, v))
+}
+
+// QueuePositionEQ applies the EQ predicate on the "queue_position" field.
+func QueuePositionEQ(v int) predicate.Task {
+	return predicate.Task(sql.FieldEQ(FieldQueuePosition, v))
+}
+
+// QueuePositionNEQ applies the NEQ predicate on the "queue_position" field.
+func QueuePositionNEQ(v int) predicate.Task {
+	return predicate.Task(sql.FieldNEQ(FieldQueuePosition, v))
+}
+
+// QueuePositionIn applies the In predicate on the "queue_position" field.
+func QueuePositionIn(vs ...int) predicate.Task {
+	return predicate.Task(sql.FieldIn(FieldQueuePosition, vs...))
+}
+
+// QueuePositionNotIn applies the NotIn predicate on the "queue_position" field.
+func QueuePositionNotIn(vs ...int) predicate.Task {
+	return predicate.Task(sql.FieldNotIn(FieldQueuePosition, vs...))
+}
+
+// QueuePositionGT applies the GT predicate on the "queue_position" field.
+func QueuePositionGT(v int) predicate.Task {
+	return predicate.Task(sql.FieldGT(FieldQueuePosition, v))
+}
+
+// QueuePositionGTE applies the GTE predicate on the "queue_position" field.
+func QueuePositionGTE(v int) predicate.Task {
+	return predicate.Task(sql.FieldGTE(FieldQueuePosition, v))
+}
+
+// QueuePositionLT applies the LT predicate on the "queue_position" field.
+func QueuePositionLT(v int) predicate.Task {
+	return predicate.Task(sql.FieldLT(FieldQueuePosition, v))
+}
+
+// QueuePositionLTE applies the LTE predicate on the "queue_position" field.
+func QueuePositionLTE(v int) predicate.Task {
+	return predicate.Task(sql.FieldLTE(FieldQueuePosition, v))
 }
 
 // OnlineEQ applies the EQ predicate on the "online" field.

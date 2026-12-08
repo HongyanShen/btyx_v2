@@ -44,7 +44,6 @@ func settlementPreview(ctx context.Context, client *ent.Client, through string, 
 		Where(
 			submission.StatusIn(enum.SubmissionApproved, enum.SubmissionWaived),
 			submission.SettlementIDEQ(""),
-			submission.ScreenshotNEQ(""),
 			submission.EligibleDateNEQ(""),
 			submission.EligibleDateLTE(through),
 			submission.EligibleDateLTE(app.BusinessDay(now)),

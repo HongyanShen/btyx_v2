@@ -25,6 +25,7 @@ func (DistributionAccount) Fields() []ent.Field {
 		field.String("account_id").NotEmpty().Immutable(),
 		field.String("handle").Default(""),
 		field.String("nickname").Default(""),
+		field.Strings("tags").Default([]string{}),
 	}
 }
 

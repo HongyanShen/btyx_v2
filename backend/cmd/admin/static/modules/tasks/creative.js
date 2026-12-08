@@ -34,7 +34,7 @@ async function createTask(data) {
     end = data.get("end");
   const reward = data.get("reward"),
     rewardEnd = data.get("reward_end");
-  if (start >= end || reward < end || rewardEnd <= reward)
+  if (start >= end || (tiers.length && (reward < end || rewardEnd <= reward)))
     throw new Error("请检查投稿和兑奖时间，兑奖须在投稿截止后，截止须晚于开始");
   const fee = fen(data.get("fee"));
   const platforms = data.getAll("platforms");
@@ -52,15 +52,18 @@ async function createTask(data) {
     platforms,
     creation_fen: fee,
     tiers,
-    reward_mode: platforms.length > 1 ? data.get("like_mode") : platforms[0],
+    reward_mode:
+      tiers.length && platforms.length > 1
+        ? data.get("like_mode")
+        : platforms[0],
     claim_limit: Number(data.get("claim_limit")),
     material_url: data.get("material_url").trim(),
     material_password: data.get("material_password").trim(),
     publish_days: Number(data.get("days")),
     starts_at: start + ":00+08:00",
     ends_at: end + ":00+08:00",
-    reward_at: reward + ":00+08:00",
-    reward_until: rewardEnd + ":00+08:00",
+    reward_at: (tiers.length ? reward : end) + ":00+08:00",
+    reward_until: tiers.length ? rewardEnd + ":00+08:00" : null,
   });
 }
 
@@ -101,7 +104,10 @@ document.addEventListener("submit", async (event) => {
     form.querySelector("[data-project-toggle]").focus();
     return;
   }
-  if (!validateFields(form, form.elements)) return;
+  const likesInput = button.hasAttribute("data-save-likes")
+    ? button.closest(".creative-platform").querySelector("input[data-platform]")
+    : null;
+  if (!validateFields(form, likesInput ? [likesInput] : form.elements)) return;
   if (button.dataset.confirm) {
     const id = form.dataset.id;
     if (form.dataset.creativeAction === "visibility") {
@@ -135,9 +141,30 @@ document.addEventListener("submit", async (event) => {
   output.textContent = "正在提交";
   const id = form.dataset.id;
   try {
-    if (form.dataset.creativeAction === "create") {
+    if (likesInput) {
+      likesInput.readOnly = true;
+      await post("/creative/works/" + id + "/likes", {
+        platform: likesInput.dataset.platform,
+        likes: likesInput.valueAsNumber,
+      });
+      output.textContent = button.dataset.saveLikes + "点赞数已保存";
+    } else if (form.dataset.creativeAction === "create") {
       await createTask(data);
       finishCreativeAction("创作任务已新建并上架");
+    } else if (form.dataset.creativeAction === "edit") {
+      await post("/creative/tasks/" + id + "/edit", {
+        title: data.get("title"),
+        requirements: data.get("requirements"),
+        copy: data.get("copy"),
+        topics: data.get("topics"),
+        claim_limit: Number(data.get("claim_limit")),
+        material_url: data.get("material_url"),
+        material_password: data.get("material_password"),
+        clear_tiers: data.has("clear_tiers"),
+        creation_fen: fen(data.get("fee")),
+        files: data.getAll("files"),
+      });
+      finishCreativeAction("创作任务已更新");
     } else if (form.dataset.creativeAction === "review") {
       await post("/creative/works/" + id + "/review", {
         revision: Number(form.dataset.revision),
@@ -149,10 +176,22 @@ document.addEventListener("submit", async (event) => {
   } catch (error) {
     output.textContent = error.message;
   } finally {
+    if (likesInput) likesInput.readOnly = false;
     if (widget) widget.inert = false;
     delete form.dataset.busy;
     button.disabled = false;
     if (reject) reject.disabled = false;
+  }
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Enter" || !event.target.matches("input[data-platform]"))
+    return;
+  const save = event.target
+    .closest(".creative-platform")
+    ?.querySelector("[data-save-likes]");
+  if (save) {
+    event.preventDefault();
+    save.form.requestSubmit(save);
   }
 });
 document.addEventListener("click", (event) => {
@@ -196,6 +235,17 @@ function appendTier(group, values) {
     field.value = values[index];
   });
   group.querySelector("tbody").append(row);
+  syncRewards(group);
+}
+
+function syncRewards(group) {
+  const enabled = !!group.querySelector("tbody tr");
+  const form = group.closest("form");
+  for (const node of form.querySelectorAll("[data-reward-settings]")) {
+    node.hidden = !enabled;
+    for (const field of node.querySelectorAll("input, select"))
+      field.disabled = !enabled;
+  }
 }
 
 function showRewardPlatforms(form) {
@@ -248,7 +298,7 @@ document.addEventListener("click", async (event) => {
     return;
   }
   if (target.closest("[data-creative-create]")) {
-    openEditor(document.querySelector(".creative-editor"));
+    openEditor(document.getElementById("creative-create-editor"));
     return;
   }
   const editor = target.closest(".creative-editor");
@@ -259,6 +309,11 @@ document.addEventListener("click", async (event) => {
   const rows = group.querySelectorAll("tbody tr");
   const last = rows[rows.length - 1];
   if (target.closest("[data-add-tier]")) {
+    if (!last) {
+      appendTier(group, defaultTiers[0]);
+      group.querySelector("tbody input").focus();
+      return;
+    }
     if (!validateFields(form, last.querySelectorAll("input"))) return;
     try {
       const upper = last.querySelector("[name=tier_upper]").valueAsNumber;
@@ -275,16 +330,13 @@ document.addEventListener("click", async (event) => {
       form.querySelector("output").textContent = error.message;
     }
   } else if (target.closest("[data-remove-tier]")) {
-    if (rows.length === 1) {
-      form.querySelector("output").textContent = "至少留 1 档";
-      return;
-    }
     const row = target.closest("tr");
     if (row.previousElementSibling && row.nextElementSibling) {
       row.previousElementSibling.querySelector("[name=tier_upper]").value =
         row.nextElementSibling.querySelector("[name=tier_likes]").value;
     }
     row.remove();
+    syncRewards(group);
     form.querySelector("output").textContent = "";
   }
 });
@@ -313,4 +365,29 @@ document.addEventListener("input", (event) => {
   if (form && event.target.validity?.valid)
     event.target.removeAttribute("aria-invalid");
   if (form && !form.dataset.busy) form.querySelector("output").textContent = "";
+});
+
+document.addEventListener("click", (event) => {
+  const button = event.target.closest?.("[data-creative-edit]");
+  if (button)
+    document
+      .getElementById("creative-edit-" + button.dataset.creativeEdit)
+      ?.showModal();
+});
+
+document.addEventListener("click", async (event) => {
+  const button = event.target.closest?.("[data-creative-remind]");
+  if (!button || button.disabled) return;
+  button.disabled = true;
+  const result = button.parentElement.querySelector("output");
+  try {
+    await post(
+      "/creative/works/" + button.dataset.creativeRemind + "/remind",
+      {},
+    );
+    result.textContent = "已催办";
+  } catch (error) {
+    result.textContent = error.message;
+    button.disabled = false;
+  }
 });

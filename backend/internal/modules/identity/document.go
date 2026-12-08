@@ -63,14 +63,7 @@ func MaskIdentityNumber(number string) string {
 }
 
 func IsVerified(member *ent.User) bool {
-	verification := member.Edges.Verification
-	if verification != nil && verification.VerifiedAt != nil {
-		return true
-	}
-
-	// Existing approved enrollments predate the verification timestamp.
-	enrollment := enrollmentstate.Current(member)
-	return enrollment != nil && enrollment.Status == enum.EnrollmentApproved
+	return enrollmentstate.IsVerified(member)
 }
 
 func PrepareDocument(ctx context.Context, client *ent.Client, runtime *app.Runtime, userID string, input DocumentInput) (Document, error) {

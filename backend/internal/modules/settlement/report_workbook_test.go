@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/shopspring/decimal"
 	"github.com/xuri/excelize/v2"
@@ -179,5 +180,77 @@ func TestLaborWorkbookUsesNumericAmountsAndTextIdentifiers(t *testing.T) {
 
 	if strings.Count(string(raw), "<v>7.50</v>") != 2 || !strings.Contains(string(raw), "<v>1</v>") || !strings.Contains(string(raw), ">001234567890123456</t>") {
 		t.Fatal("请保留证件文本，金额和笔数应能在 Excel 中直接求和")
+	}
+}
+
+func TestArtistWorkbookGroupsPlatformsAndUsesNickname(t *testing.T) {
+	report := WeeklyReport{
+		Title:   "数据统计",
+		Headers: []string{"项目", "编号", "任务", "类型", "发布人", "平台", "形式", "日期", "链接"},
+		Rows:    [][]string{{"测试", "A", "标题", "分发", "内部姓名", "抖音", "视频", "周一", "第一条"}, {"测试", "A", "标题", "分发", "内部姓名", "小红书", "视频", "周二", "第二条"}},
+		Publications: []Publication{{
+			RowSpan:  2,
+			nickname: "公开昵称",
+		}, {nickname: "公开昵称"}},
+	}
+	data, err := ReportWorkbook(report)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	book, err := excelize.OpenReader(bytes.NewReader(data))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	defer book.Close()
+	sheet := book.GetSheetName(0)
+	ranges, err := book.GetMergeCells(sheet)
+	if err != nil || len(ranges) != 6 {
+		t.Fatalf("unexpected merged columns: %v %v", ranges, err)
+	}
+
+	for cell, want := range map[string]string{
+		"E2": "公开昵称",
+		"I2": "第一条",
+		"I3": "第二条",
+	} {
+		got, err := book.GetCellValue(sheet, cell)
+		if err != nil || got != want {
+			t.Errorf("%s=%q, want %q (%v)", cell, got, want, err)
+		}
+	}
+}
+
+func TestPostedWorkbookWritesFullPhoneAsText(t *testing.T) {
+	now := time.Now()
+	week := WeekDTO{
+		Through: "2026-12-07",
+		Lines: []WeekLineDTO{{
+			UserID:       "internal-member-id",
+			AssignmentID: "work",
+			AmountFen:    "375",
+			CreditedAt:   &now,
+		}},
+	}
+	data, err := Workbook(week, nil, map[string]string{"internal-member-id": "013800000001"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	file, err := excelize.OpenReader(bytes.NewReader(data))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	defer file.Close()
+	header, err := file.GetCellValue("入账明细", "B1")
+	if err != nil || header != "手机号" {
+		t.Fatalf("手机号列：%q, %v", header, err)
+	}
+
+	phone, err := file.GetCellValue("入账明细", "B2")
+	if err != nil || phone != "013800000001" {
+		t.Fatalf("文本手机号：%q, %v", phone, err)
 	}
 }

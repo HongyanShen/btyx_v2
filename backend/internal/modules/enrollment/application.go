@@ -28,8 +28,6 @@ import (
 
 var contactPhonePattern = regexp.MustCompile(`^1[0-9]{10}$`)
 
-var xiaohongshuNumberPattern = regexp.MustCompile(`^[^\p{Z}\p{Cc}:/\\<>?#：／]+$`)
-
 func (s *Service) Apply(ctx context.Context, userID string, input ApplyInput) error {
 	if input.AgreementID == "" {
 		return app.Invalid("请先阅读并同意营销分发任务协议")
@@ -81,7 +79,11 @@ func (s *Service) Apply(ctx context.Context, userID string, input ApplyInput) er
 		return err
 	}
 
-	if !xiaohongshuNumberPattern.MatchString(input.XHS) {
+	if input.PlatformAccounts == nil && !okdata.ValidHandle(input.Douyin) {
+		return app.Invalid("请填写有效的抖音号")
+	}
+
+	if input.PlatformAccounts == nil && !okdata.ValidHandle(input.XHS) {
 		return app.Invalid("请填写小红书号，可在小红书「我」页面查看")
 	}
 
@@ -427,12 +429,12 @@ func (s *Service) lookupPlatformAccounts(ctx context.Context, platform enum.Plat
 			break
 		}
 
-		if !xiaohongshuNumberPattern.MatchString(value) || len(value) > 512 {
-			results[index].err = app.Invalid("报名请填写平台账号，不要粘贴分享链接")
+		if !okdata.ValidHandle(value) {
+			results[index].err = app.Invalid("请输入有效的平台账号，可使用字母、数字、点、下划线或短横线")
 			continue
 		}
 
-		results[index].account, results[index].err = s.Accounts.Reader.Account(ctx, platform, value)
+		results[index].account, results[index].err = s.Accounts.ResolveAccount(ctx, platform, value)
 	}
 
 	return results

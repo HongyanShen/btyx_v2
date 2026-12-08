@@ -53,6 +53,34 @@ func (_c *MarketingSettingsCreate) SetNillableUpdatedAt(v *time.Time) *Marketing
 	return _c
 }
 
+// SetQuotaPerMember sets the "quota_per_member" field.
+func (_c *MarketingSettingsCreate) SetQuotaPerMember(v bool) *MarketingSettingsCreate {
+	_c.mutation.SetQuotaPerMember(v)
+	return _c
+}
+
+// SetNillableQuotaPerMember sets the "quota_per_member" field if the given value is not nil.
+func (_c *MarketingSettingsCreate) SetNillableQuotaPerMember(v *bool) *MarketingSettingsCreate {
+	if v != nil {
+		_c.SetQuotaPerMember(*v)
+	}
+	return _c
+}
+
+// SetRepricePending sets the "reprice_pending" field.
+func (_c *MarketingSettingsCreate) SetRepricePending(v bool) *MarketingSettingsCreate {
+	_c.mutation.SetRepricePending(v)
+	return _c
+}
+
+// SetNillableRepricePending sets the "reprice_pending" field if the given value is not nil.
+func (_c *MarketingSettingsCreate) SetNillableRepricePending(v *bool) *MarketingSettingsCreate {
+	if v != nil {
+		_c.SetRepricePending(*v)
+	}
+	return _c
+}
+
 // SetScope sets the "scope" field.
 func (_c *MarketingSettingsCreate) SetScope(v string) *MarketingSettingsCreate {
 	_c.mutation.SetScope(v)
@@ -243,6 +271,34 @@ func (_c *MarketingSettingsCreate) SetAppealDays(v int) *MarketingSettingsCreate
 func (_c *MarketingSettingsCreate) SetNillableAppealDays(v *int) *MarketingSettingsCreate {
 	if v != nil {
 		_c.SetAppealDays(*v)
+	}
+	return _c
+}
+
+// SetAccountCancelLimit sets the "account_cancel_limit" field.
+func (_c *MarketingSettingsCreate) SetAccountCancelLimit(v int) *MarketingSettingsCreate {
+	_c.mutation.SetAccountCancelLimit(v)
+	return _c
+}
+
+// SetNillableAccountCancelLimit sets the "account_cancel_limit" field if the given value is not nil.
+func (_c *MarketingSettingsCreate) SetNillableAccountCancelLimit(v *int) *MarketingSettingsCreate {
+	if v != nil {
+		_c.SetAccountCancelLimit(*v)
+	}
+	return _c
+}
+
+// SetLinkReminderMinutes sets the "link_reminder_minutes" field.
+func (_c *MarketingSettingsCreate) SetLinkReminderMinutes(v int) *MarketingSettingsCreate {
+	_c.mutation.SetLinkReminderMinutes(v)
+	return _c
+}
+
+// SetNillableLinkReminderMinutes sets the "link_reminder_minutes" field if the given value is not nil.
+func (_c *MarketingSettingsCreate) SetNillableLinkReminderMinutes(v *int) *MarketingSettingsCreate {
+	if v != nil {
+		_c.SetLinkReminderMinutes(*v)
 	}
 	return _c
 }
@@ -528,6 +584,14 @@ func (_c *MarketingSettingsCreate) defaults() {
 		v := marketingsettings.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
+	if _, ok := _c.mutation.QuotaPerMember(); !ok {
+		v := marketingsettings.DefaultQuotaPerMember
+		_c.mutation.SetQuotaPerMember(v)
+	}
+	if _, ok := _c.mutation.RepricePending(); !ok {
+		v := marketingsettings.DefaultRepricePending
+		_c.mutation.SetRepricePending(v)
+	}
 	if _, ok := _c.mutation.PriceOverridden(); !ok {
 		v := marketingsettings.DefaultPriceOverridden
 		_c.mutation.SetPriceOverridden(v)
@@ -579,6 +643,14 @@ func (_c *MarketingSettingsCreate) defaults() {
 	if _, ok := _c.mutation.AppealDays(); !ok {
 		v := marketingsettings.DefaultAppealDays
 		_c.mutation.SetAppealDays(v)
+	}
+	if _, ok := _c.mutation.AccountCancelLimit(); !ok {
+		v := marketingsettings.DefaultAccountCancelLimit
+		_c.mutation.SetAccountCancelLimit(v)
+	}
+	if _, ok := _c.mutation.LinkReminderMinutes(); !ok {
+		v := marketingsettings.DefaultLinkReminderMinutes
+		_c.mutation.SetLinkReminderMinutes(v)
 	}
 	if _, ok := _c.mutation.CancelLimit(); !ok {
 		v := marketingsettings.DefaultCancelLimit
@@ -658,6 +730,12 @@ func (_c *MarketingSettingsCreate) check() error {
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		return &ValidationError{Name: "updated_at", err: errors.New(`ent: missing required field "MarketingSettings.updated_at"`)}
 	}
+	if _, ok := _c.mutation.QuotaPerMember(); !ok {
+		return &ValidationError{Name: "quota_per_member", err: errors.New(`ent: missing required field "MarketingSettings.quota_per_member"`)}
+	}
+	if _, ok := _c.mutation.RepricePending(); !ok {
+		return &ValidationError{Name: "reprice_pending", err: errors.New(`ent: missing required field "MarketingSettings.reprice_pending"`)}
+	}
 	if _, ok := _c.mutation.Scope(); !ok {
 		return &ValidationError{Name: "scope", err: errors.New(`ent: missing required field "MarketingSettings.scope"`)}
 	}
@@ -726,6 +804,22 @@ func (_c *MarketingSettingsCreate) check() error {
 	if v, ok := _c.mutation.AppealDays(); ok {
 		if err := marketingsettings.AppealDaysValidator(v); err != nil {
 			return &ValidationError{Name: "appeal_days", err: fmt.Errorf(`ent: validator failed for field "MarketingSettings.appeal_days": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.AccountCancelLimit(); !ok {
+		return &ValidationError{Name: "account_cancel_limit", err: errors.New(`ent: missing required field "MarketingSettings.account_cancel_limit"`)}
+	}
+	if v, ok := _c.mutation.AccountCancelLimit(); ok {
+		if err := marketingsettings.AccountCancelLimitValidator(v); err != nil {
+			return &ValidationError{Name: "account_cancel_limit", err: fmt.Errorf(`ent: validator failed for field "MarketingSettings.account_cancel_limit": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.LinkReminderMinutes(); !ok {
+		return &ValidationError{Name: "link_reminder_minutes", err: errors.New(`ent: missing required field "MarketingSettings.link_reminder_minutes"`)}
+	}
+	if v, ok := _c.mutation.LinkReminderMinutes(); ok {
+		if err := marketingsettings.LinkReminderMinutesValidator(v); err != nil {
+			return &ValidationError{Name: "link_reminder_minutes", err: fmt.Errorf(`ent: validator failed for field "MarketingSettings.link_reminder_minutes": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.CancelLimit(); !ok {
@@ -855,6 +949,14 @@ func (_c *MarketingSettingsCreate) createSpec() (*MarketingSettings, *sqlgraph.C
 		_spec.SetField(marketingsettings.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
 	}
+	if value, ok := _c.mutation.QuotaPerMember(); ok {
+		_spec.SetField(marketingsettings.FieldQuotaPerMember, field.TypeBool, value)
+		_node.QuotaPerMember = value
+	}
+	if value, ok := _c.mutation.RepricePending(); ok {
+		_spec.SetField(marketingsettings.FieldRepricePending, field.TypeBool, value)
+		_node.RepricePending = value
+	}
 	if value, ok := _c.mutation.Scope(); ok {
 		_spec.SetField(marketingsettings.FieldScope, field.TypeString, value)
 		_node.Scope = value
@@ -914,6 +1016,14 @@ func (_c *MarketingSettingsCreate) createSpec() (*MarketingSettings, *sqlgraph.C
 	if value, ok := _c.mutation.AppealDays(); ok {
 		_spec.SetField(marketingsettings.FieldAppealDays, field.TypeInt, value)
 		_node.AppealDays = value
+	}
+	if value, ok := _c.mutation.AccountCancelLimit(); ok {
+		_spec.SetField(marketingsettings.FieldAccountCancelLimit, field.TypeInt, value)
+		_node.AccountCancelLimit = value
+	}
+	if value, ok := _c.mutation.LinkReminderMinutes(); ok {
+		_spec.SetField(marketingsettings.FieldLinkReminderMinutes, field.TypeInt, value)
+		_node.LinkReminderMinutes = value
 	}
 	if value, ok := _c.mutation.CancelLimit(); ok {
 		_spec.SetField(marketingsettings.FieldCancelLimit, field.TypeInt, value)
@@ -1040,6 +1150,30 @@ func (u *MarketingSettingsUpsert) SetUpdatedAt(v time.Time) *MarketingSettingsUp
 // UpdateUpdatedAt sets the "updated_at" field to the value that was provided on create.
 func (u *MarketingSettingsUpsert) UpdateUpdatedAt() *MarketingSettingsUpsert {
 	u.SetExcluded(marketingsettings.FieldUpdatedAt)
+	return u
+}
+
+// SetQuotaPerMember sets the "quota_per_member" field.
+func (u *MarketingSettingsUpsert) SetQuotaPerMember(v bool) *MarketingSettingsUpsert {
+	u.Set(marketingsettings.FieldQuotaPerMember, v)
+	return u
+}
+
+// UpdateQuotaPerMember sets the "quota_per_member" field to the value that was provided on create.
+func (u *MarketingSettingsUpsert) UpdateQuotaPerMember() *MarketingSettingsUpsert {
+	u.SetExcluded(marketingsettings.FieldQuotaPerMember)
+	return u
+}
+
+// SetRepricePending sets the "reprice_pending" field.
+func (u *MarketingSettingsUpsert) SetRepricePending(v bool) *MarketingSettingsUpsert {
+	u.Set(marketingsettings.FieldRepricePending, v)
+	return u
+}
+
+// UpdateRepricePending sets the "reprice_pending" field to the value that was provided on create.
+func (u *MarketingSettingsUpsert) UpdateRepricePending() *MarketingSettingsUpsert {
+	u.SetExcluded(marketingsettings.FieldRepricePending)
 	return u
 }
 
@@ -1226,6 +1360,42 @@ func (u *MarketingSettingsUpsert) UpdateAppealDays() *MarketingSettingsUpsert {
 // AddAppealDays adds v to the "appeal_days" field.
 func (u *MarketingSettingsUpsert) AddAppealDays(v int) *MarketingSettingsUpsert {
 	u.Add(marketingsettings.FieldAppealDays, v)
+	return u
+}
+
+// SetAccountCancelLimit sets the "account_cancel_limit" field.
+func (u *MarketingSettingsUpsert) SetAccountCancelLimit(v int) *MarketingSettingsUpsert {
+	u.Set(marketingsettings.FieldAccountCancelLimit, v)
+	return u
+}
+
+// UpdateAccountCancelLimit sets the "account_cancel_limit" field to the value that was provided on create.
+func (u *MarketingSettingsUpsert) UpdateAccountCancelLimit() *MarketingSettingsUpsert {
+	u.SetExcluded(marketingsettings.FieldAccountCancelLimit)
+	return u
+}
+
+// AddAccountCancelLimit adds v to the "account_cancel_limit" field.
+func (u *MarketingSettingsUpsert) AddAccountCancelLimit(v int) *MarketingSettingsUpsert {
+	u.Add(marketingsettings.FieldAccountCancelLimit, v)
+	return u
+}
+
+// SetLinkReminderMinutes sets the "link_reminder_minutes" field.
+func (u *MarketingSettingsUpsert) SetLinkReminderMinutes(v int) *MarketingSettingsUpsert {
+	u.Set(marketingsettings.FieldLinkReminderMinutes, v)
+	return u
+}
+
+// UpdateLinkReminderMinutes sets the "link_reminder_minutes" field to the value that was provided on create.
+func (u *MarketingSettingsUpsert) UpdateLinkReminderMinutes() *MarketingSettingsUpsert {
+	u.SetExcluded(marketingsettings.FieldLinkReminderMinutes)
+	return u
+}
+
+// AddLinkReminderMinutes adds v to the "link_reminder_minutes" field.
+func (u *MarketingSettingsUpsert) AddLinkReminderMinutes(v int) *MarketingSettingsUpsert {
+	u.Add(marketingsettings.FieldLinkReminderMinutes, v)
 	return u
 }
 
@@ -1549,6 +1719,34 @@ func (u *MarketingSettingsUpsertOne) UpdateUpdatedAt() *MarketingSettingsUpsertO
 	})
 }
 
+// SetQuotaPerMember sets the "quota_per_member" field.
+func (u *MarketingSettingsUpsertOne) SetQuotaPerMember(v bool) *MarketingSettingsUpsertOne {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.SetQuotaPerMember(v)
+	})
+}
+
+// UpdateQuotaPerMember sets the "quota_per_member" field to the value that was provided on create.
+func (u *MarketingSettingsUpsertOne) UpdateQuotaPerMember() *MarketingSettingsUpsertOne {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.UpdateQuotaPerMember()
+	})
+}
+
+// SetRepricePending sets the "reprice_pending" field.
+func (u *MarketingSettingsUpsertOne) SetRepricePending(v bool) *MarketingSettingsUpsertOne {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.SetRepricePending(v)
+	})
+}
+
+// UpdateRepricePending sets the "reprice_pending" field to the value that was provided on create.
+func (u *MarketingSettingsUpsertOne) UpdateRepricePending() *MarketingSettingsUpsertOne {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.UpdateRepricePending()
+	})
+}
+
 // SetPriceFen sets the "price_fen" field.
 func (u *MarketingSettingsUpsertOne) SetPriceFen(v decimal.Decimal) *MarketingSettingsUpsertOne {
 	return u.Update(func(s *MarketingSettingsUpsert) {
@@ -1763,6 +1961,48 @@ func (u *MarketingSettingsUpsertOne) AddAppealDays(v int) *MarketingSettingsUpse
 func (u *MarketingSettingsUpsertOne) UpdateAppealDays() *MarketingSettingsUpsertOne {
 	return u.Update(func(s *MarketingSettingsUpsert) {
 		s.UpdateAppealDays()
+	})
+}
+
+// SetAccountCancelLimit sets the "account_cancel_limit" field.
+func (u *MarketingSettingsUpsertOne) SetAccountCancelLimit(v int) *MarketingSettingsUpsertOne {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.SetAccountCancelLimit(v)
+	})
+}
+
+// AddAccountCancelLimit adds v to the "account_cancel_limit" field.
+func (u *MarketingSettingsUpsertOne) AddAccountCancelLimit(v int) *MarketingSettingsUpsertOne {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.AddAccountCancelLimit(v)
+	})
+}
+
+// UpdateAccountCancelLimit sets the "account_cancel_limit" field to the value that was provided on create.
+func (u *MarketingSettingsUpsertOne) UpdateAccountCancelLimit() *MarketingSettingsUpsertOne {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.UpdateAccountCancelLimit()
+	})
+}
+
+// SetLinkReminderMinutes sets the "link_reminder_minutes" field.
+func (u *MarketingSettingsUpsertOne) SetLinkReminderMinutes(v int) *MarketingSettingsUpsertOne {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.SetLinkReminderMinutes(v)
+	})
+}
+
+// AddLinkReminderMinutes adds v to the "link_reminder_minutes" field.
+func (u *MarketingSettingsUpsertOne) AddLinkReminderMinutes(v int) *MarketingSettingsUpsertOne {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.AddLinkReminderMinutes(v)
+	})
+}
+
+// UpdateLinkReminderMinutes sets the "link_reminder_minutes" field to the value that was provided on create.
+func (u *MarketingSettingsUpsertOne) UpdateLinkReminderMinutes() *MarketingSettingsUpsertOne {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.UpdateLinkReminderMinutes()
 	})
 }
 
@@ -2295,6 +2535,34 @@ func (u *MarketingSettingsUpsertBulk) UpdateUpdatedAt() *MarketingSettingsUpsert
 	})
 }
 
+// SetQuotaPerMember sets the "quota_per_member" field.
+func (u *MarketingSettingsUpsertBulk) SetQuotaPerMember(v bool) *MarketingSettingsUpsertBulk {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.SetQuotaPerMember(v)
+	})
+}
+
+// UpdateQuotaPerMember sets the "quota_per_member" field to the value that was provided on create.
+func (u *MarketingSettingsUpsertBulk) UpdateQuotaPerMember() *MarketingSettingsUpsertBulk {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.UpdateQuotaPerMember()
+	})
+}
+
+// SetRepricePending sets the "reprice_pending" field.
+func (u *MarketingSettingsUpsertBulk) SetRepricePending(v bool) *MarketingSettingsUpsertBulk {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.SetRepricePending(v)
+	})
+}
+
+// UpdateRepricePending sets the "reprice_pending" field to the value that was provided on create.
+func (u *MarketingSettingsUpsertBulk) UpdateRepricePending() *MarketingSettingsUpsertBulk {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.UpdateRepricePending()
+	})
+}
+
 // SetPriceFen sets the "price_fen" field.
 func (u *MarketingSettingsUpsertBulk) SetPriceFen(v decimal.Decimal) *MarketingSettingsUpsertBulk {
 	return u.Update(func(s *MarketingSettingsUpsert) {
@@ -2509,6 +2777,48 @@ func (u *MarketingSettingsUpsertBulk) AddAppealDays(v int) *MarketingSettingsUps
 func (u *MarketingSettingsUpsertBulk) UpdateAppealDays() *MarketingSettingsUpsertBulk {
 	return u.Update(func(s *MarketingSettingsUpsert) {
 		s.UpdateAppealDays()
+	})
+}
+
+// SetAccountCancelLimit sets the "account_cancel_limit" field.
+func (u *MarketingSettingsUpsertBulk) SetAccountCancelLimit(v int) *MarketingSettingsUpsertBulk {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.SetAccountCancelLimit(v)
+	})
+}
+
+// AddAccountCancelLimit adds v to the "account_cancel_limit" field.
+func (u *MarketingSettingsUpsertBulk) AddAccountCancelLimit(v int) *MarketingSettingsUpsertBulk {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.AddAccountCancelLimit(v)
+	})
+}
+
+// UpdateAccountCancelLimit sets the "account_cancel_limit" field to the value that was provided on create.
+func (u *MarketingSettingsUpsertBulk) UpdateAccountCancelLimit() *MarketingSettingsUpsertBulk {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.UpdateAccountCancelLimit()
+	})
+}
+
+// SetLinkReminderMinutes sets the "link_reminder_minutes" field.
+func (u *MarketingSettingsUpsertBulk) SetLinkReminderMinutes(v int) *MarketingSettingsUpsertBulk {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.SetLinkReminderMinutes(v)
+	})
+}
+
+// AddLinkReminderMinutes adds v to the "link_reminder_minutes" field.
+func (u *MarketingSettingsUpsertBulk) AddLinkReminderMinutes(v int) *MarketingSettingsUpsertBulk {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.AddLinkReminderMinutes(v)
+	})
+}
+
+// UpdateLinkReminderMinutes sets the "link_reminder_minutes" field to the value that was provided on create.
+func (u *MarketingSettingsUpsertBulk) UpdateLinkReminderMinutes() *MarketingSettingsUpsertBulk {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.UpdateLinkReminderMinutes()
 	})
 }
 

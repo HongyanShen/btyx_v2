@@ -1,16 +1,16 @@
 {{define "statistics-report"}}
 <section class="workspace-page statistics-page">
   <h2>营销分发 · 数据统计</h2>
-  <p class="statistics-note">按周查看每条发布的数据，一个平台一行，项目按艺人分。点赞、评论、收藏取自发布链接。播放量由分发员提交截图，运营核对后录入。</p>
-  <nav class="statistics-weeks" aria-label="统计周">{{range .Weeks}}<a href="{{.URL}}" {{if .Selected}}aria-current="date"{{end}}>{{.Label}}</a>{{end}}</nav>
+  <p class="statistics-note">按发布日期统计，每次领取或指派计为一条任务，各发布账号的链接和数据分行展示。未结算作品的公开数据每天 03:17 更新。</p>
   <form class="statistics-filter" method="get" action="{{.Path}}">
-    <label>周内日期 <input type="date" name="date" value="{{.Start}}" required></label>
-    <label>项目或任务编号 <input type="search" name="q" value="{{.Filter}}"></label>
+    <label>发布日期 <span class="statistics-range"><input aria-label="开始日期" type="date" name="date" value="{{.Start}}" required><span>至</span><input aria-label="结束日期" type="date" name="end" value="{{.End}}" required></span></label>
+    <label>项目 <select name="project" data-statistics-project><option value="">全部项目</option>{{range .Projects}}{{if .}}<option {{if eq $.Selected.Project .}}selected{{end}}>{{.}}</option>{{end}}{{end}}</select></label>
+    <label>任务 <select name="task" {{if not .Selected.Project}}disabled{{end}}><option value="">全部任务</option>{{range .Options}}{{if .Value}}<option data-project="{{.Project}}" value="{{.Value}}" {{if ne $.Selected.Project .Project}}hidden disabled{{end}} {{if and (eq $.Selected.Project .Project) (eq $.Selected.Task .Value)}}selected{{end}}>{{.Title}} · {{.Code}}</option>{{end}}{{end}}</select></label>
     <button class="server-button">查询</button>
   </form>
-  <div class="statistics-metrics" aria-label="本周汇总">{{with .Metrics}}
-    <div>发布<b>{{.Works}} 条</b><small>{{.Platforms}} 个平台记录</small></div><div>抖音播放<b>{{.Douyin}}</b></div>
-    <div>小红书浏览<b>{{.Xiaohongshu}}</b>{{if .AwaitingScreenshot}}<small>有 {{.AwaitingScreenshot}} 条在等截图</small>{{end}}</div>
+  <div class="statistics-metrics" aria-label="所选日期段汇总">{{with .Metrics}}
+    <div>已发布任务<b>{{.Works}} 条</b><small>{{.Platforms}} 条平台明细</small></div><div>抖音播放<b>{{.Douyin}}</b></div>
+    <div>小红书浏览<b>—</b></div>
     <div>点赞<b>{{.Likes}}</b></div><div>评论<b>{{.Comments}}</b></div><div>收藏<b>{{.Favorites}}</b></div>{{end}}
   </div>
   {{if .Export}}<a class="server-button server-primary statistics-export" href="{{.Export}}">导出给艺人（Excel）</a>{{end}}
@@ -18,21 +18,16 @@
     <table class="server-table statistics-table">
       <thead><tr>{{range .StatisticsHeaders}}<th scope="col">{{.}}</th>{{end}}</tr></thead>
       <tbody>{{range .Publications}}<tr>
-        <td>{{.Date}}</td><td>{{.Project}}</td><td>{{.Publisher}}</td><td>{{.Platform}}</td><td>{{.Format}}</td><td>外部分发</td>
-        <td class="statistics-content">{{.Title}}<small>{{.Code}} · {{.Kind}}</small></td>
-        <td><a href="{{.URL}}" target="_blank" rel="noopener noreferrer" title="{{.URL}}">{{.URL}}</a></td>
-        <td>{{if ne .Plays "—"}}{{.Plays}}{{else if .Evidence.Screenshot}}<span class="statistics-badge">待录入</span>{{else}}<span class="statistics-badge">等截图</span>{{end}}</td>
+        {{if .RowSpan}}<td rowspan="{{.RowSpan}}" class="statistics-dates">{{range .Dates}}<time datetime="{{.}}">{{.}}</time>{{end}}</td>
+        <td rowspan="{{.RowSpan}}">{{.Project}}</td><td rowspan="{{.RowSpan}}">{{.Publisher}}</td><td rowspan="{{.RowSpan}}">{{.Format}}</td>
+        <td rowspan="{{.RowSpan}}" class="statistics-content">{{.Title}}<small>{{.Code}} · {{.Kind}}</small></td>{{end}}
+        <td>{{.Platform}}</td><td>{{.Account}}</td>
+        <td>{{template "business-link" (businessLink .URL .URL "复制发布链接")}}</td>
+        <td>{{.Plays}}</td>
         <td>{{.Likes}}</td><td>{{.Comments}}</td><td>{{.Favorites}}</td>
-        <td class="statistics-source">{{.Source}}
-          {{if and .Evidence.Screenshot $.CanFiles}}<button type="button" class="statistics-link" data-gallery-cover><span data-gallery-id="{{.Evidence.Screenshot}}" hidden></span>预览截图</button>
-          {{if and .Evidence.ID $.CanRecord}}<form method="post" action="/reports/statistics/{{.Evidence.ID}}/playback">
-            <input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="shot" value="{{.Evidence.Screenshot}}">
-            <input type="hidden" name="date" value="{{$.Start}}"><input type="hidden" name="q" value="{{$.Filter}}">
-            <input type="number" name="plays" min="0" max="2147483647" aria-label="播放量" placeholder="播放量" {{if ne .Plays "—"}}value="{{.Plays}}"{{end}} required>
-            <button type="submit" class="server-button">保存</button></form>{{end}}{{end}}
-        </td></tr>{{else}}<tr><td colspan="13" class="server-empty">这周还没有符合条件的发布</td></tr>{{end}}
+        <td class="statistics-source">{{.Source}}</td></tr>{{else}}<tr><td colspan="13" class="server-empty">所选日期段没有符合条件的发布</td></tr>{{end}}
       </tbody>
-      {{if .Publications}}<tfoot><tr><th colspan="8" scope="row">合计</th><td>抖音 {{.Metrics.Douyin}}<br>小红书 {{.Metrics.Xiaohongshu}}</td><td>{{.Metrics.Likes}}</td><td>{{.Metrics.Comments}}</td><td>{{.Metrics.Favorites}}</td><td></td></tr></tfoot>{{end}}
+      {{if .Publications}}<tfoot><tr><th colspan="8" scope="row">合计</th><td>抖音 {{.Metrics.Douyin}}<br>小红书 —</td><td>{{.Metrics.Likes}}</td><td>{{.Metrics.Comments}}</td><td>{{.Metrics.Favorites}}</td><td></td></tr></tfoot>{{end}}
     </table>
   </div>
   {{if and .Publications .CanFiles}}{{template "marketing-gallery-dialog" .}}{{end}}

@@ -9,6 +9,9 @@ import (
 
 var ErrNotFound = errors.New("original merchant transfer bill not found")
 
+// ErrInsufficientFunds is a definitive rejection of a transfer submission.
+var ErrInsufficientFunds = errors.New("merchant transfer funds insufficient")
+
 type Request struct {
 	ID        string
 	OpenID    string

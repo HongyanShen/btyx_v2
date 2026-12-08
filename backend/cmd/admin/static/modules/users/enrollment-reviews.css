@@ -32,6 +32,49 @@
   flex-wrap: nowrap;
 }
 
+.enrollment-account + .enrollment-account {
+  margin-top: 6px;
+  border-top: 1px solid #e5e1ea;
+  padding-top: 6px;
+}
+
+.enrollment-row-tags {
+  grid-column: 1 / -1;
+  gap: 3px;
+  margin-top: 2px;
+  font-size: 12px;
+}
+
+.enrollment-row-tags .server-tag {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.account-tag-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.account-tag-line > *,
+.account-tag-line .server-tag {
+  flex: none;
+}
+
+.account-tag-line > .enrollment-row-tags {
+  flex-wrap: nowrap;
+  margin: 0;
+}
+
+.account-tag-line .server-tag {
+  white-space: nowrap;
+}
+
 .enrollment-tag-add .ant-input {
   width: 152px;
 }
@@ -383,12 +426,12 @@
   background: #fffbf2;
 }
 
-.applicant-account[data-status="approved"] .server-tag {
+.applicant-account[data-status="approved"] > .server-tag {
   color: #176d3f;
   background: #e3f5e9;
 }
 
-.applicant-account[data-status="rejected"] .server-tag {
+.applicant-account[data-status="rejected"] > .server-tag {
   color: #a42834;
   background: #fbe9eb;
 }

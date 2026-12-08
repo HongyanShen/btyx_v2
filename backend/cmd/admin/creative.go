@@ -6,7 +6,6 @@ import (
 
 	"baituber.cn/yanxuan/v2/ent"
 	"baituber.cn/yanxuan/v2/ent/creativework"
-	"baituber.cn/yanxuan/v2/ent/user"
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
 	"baituber.cn/yanxuan/v2/internal/modules/creative"
 
@@ -36,6 +35,7 @@ type creativePage struct {
 	Projects      []string
 	CSRF          string
 	ByTask        bool
+	CanEdit       bool
 	CanViewWorks  bool
 	Names         map[string]string
 	Tasks         []creativeTaskRow
@@ -56,6 +56,7 @@ type creativePage struct {
 	CanVisibility bool
 	CanReview     bool
 	CanAward      bool
+	CanSaveLikes  bool
 	CanFiles      bool
 	CanReadLocal  bool
 	Username      string
@@ -76,7 +77,9 @@ func (admin *admin) loadCreative(ctx *gin.Context, path string) (*creativePage, 
 		CanCreate:     canCall(account, "POST /creative/tasks"),
 		CanVisibility: canCall(account, "POST /creative/tasks/:id/visibility"),
 		CanReview:     canCall(account, "POST /creative/works/:id/review"),
+		CanEdit:       canCall(account, "POST /creative/tasks/:id/edit"),
 		CanAward:      canCall(account, "POST /creative/works/:id/award"),
+		CanSaveLikes:  canCall(account, "POST /creative/works/:id/likes"),
 	}
 	if page.CanCreate && path == creativeTasksRoute.Path {
 		names, err := admin.services.ProjectNames(ctx.Request.Context())
@@ -112,14 +115,14 @@ func (admin *admin) loadTaskParticipants(ctx context.Context, page *creativePage
 		ids = append(ids, work.UserID)
 	}
 
-	members, err := admin.services.Client.User.Query().Where(user.IDIn(ids...)).Select(user.FieldID, user.FieldNickname).All(ctx)
+	members, err := admin.services.UsersByIDs(ctx, ids)
 	if err != nil {
 		return err
 	}
 
 	page.Names = make(map[string]string, len(members))
 	for _, member := range members {
-		page.Names[member.ID] = member.Nickname
+		page.Names[member.ID] = member.Name
 	}
 
 	return nil

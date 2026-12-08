@@ -11,7 +11,7 @@
       <header><strong>{{.PlatformName}}</strong>{{if .ID}}{{template "review-submission-badge" .}}{{end}}</header>
       <div class="ant-card-body">
         {{if .ID}}
-          <p>{{if .Link}}<a class="server-link" href="{{.Link}}" target="_blank" rel="noreferrer">打开发布作品</a>{{else}}打开发布作品{{end}} <span class="review-note">· 第 {{.Revision}} 次提交</span></p>
+          <p>{{if .Link}}{{template "business-link" (businessLink .Link "打开发布作品" "复制发布链接")}}{{else}}打开发布作品{{end}} <span class="review-note">· 第 {{.Revision}} 次提交</span></p>
           {{if and .Screenshot $drawer.CanScreenshot}}<button type="button" class="server-button" data-playback-id="{{.Screenshot}}" data-playback-title="{{.PlatformName}}播放量截图" data-playback-note="{{$row.Title}}">查看播放量截图</button>
           {{else if not .Screenshot}}<span class="server-tag server-tag-gold">待补播放数据</span>{{end}}
           {{if .Reason}}<p class="server-alert server-alert-warning">{{.Reason}}</p>{{end}}

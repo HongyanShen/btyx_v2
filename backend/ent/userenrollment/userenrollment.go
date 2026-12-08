@@ -58,6 +58,8 @@ const (
 	FieldRecentPost = "recent_post"
 	// FieldNewAccount holds the string denoting the new_account field in the database.
 	FieldNewAccount = "new_account"
+	// FieldGender holds the string denoting the gender field in the database.
+	FieldGender = "gender"
 	// FieldAgeGroup holds the string denoting the age_group field in the database.
 	FieldAgeGroup = "age_group"
 	// EdgeUser holds the string denoting the user edge name in mutations.
@@ -97,6 +99,7 @@ var Columns = []string{
 	FieldSubmittedAt,
 	FieldRecentPost,
 	FieldNewAccount,
+	FieldGender,
 	FieldAgeGroup,
 }
 
@@ -152,6 +155,16 @@ func StatusValidator(s enum.EnrollmentStatus) error {
 		return nil
 	default:
 		return fmt.Errorf("userenrollment: invalid enum value for status field: %q", s)
+	}
+}
+
+// GenderValidator is a validator for the "gender" field enum values. It is called by the builders before save.
+func GenderValidator(ge enum.EnrollmentGender) error {
+	switch ge {
+	case "male", "female":
+		return nil
+	default:
+		return fmt.Errorf("userenrollment: invalid enum value for gender field: %q", ge)
 	}
 }
 
@@ -266,6 +279,11 @@ func ByRecentPost(opts ...sql.OrderTermOption) OrderOption {
 // ByNewAccount orders the results by the new_account field.
 func ByNewAccount(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldNewAccount, opts...).ToFunc()
+}
+
+// ByGender orders the results by the gender field.
+func ByGender(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldGender, opts...).ToFunc()
 }
 
 // ByAgeGroup orders the results by the age_group field.

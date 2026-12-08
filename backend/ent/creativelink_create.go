@@ -52,6 +52,20 @@ func (_c *CreativeLinkCreate) SetNillableUpdatedAt(v *time.Time) *CreativeLinkCr
 	return _c
 }
 
+// SetPlaybackCount sets the "playback_count" field.
+func (_c *CreativeLinkCreate) SetPlaybackCount(v int) *CreativeLinkCreate {
+	_c.mutation.SetPlaybackCount(v)
+	return _c
+}
+
+// SetNillablePlaybackCount sets the "playback_count" field if the given value is not nil.
+func (_c *CreativeLinkCreate) SetNillablePlaybackCount(v *int) *CreativeLinkCreate {
+	if v != nil {
+		_c.SetPlaybackCount(*v)
+	}
+	return _c
+}
+
 // SetWorkID sets the "work_id" field.
 func (_c *CreativeLinkCreate) SetWorkID(v string) *CreativeLinkCreate {
 	_c.mutation.SetWorkID(v)
@@ -389,6 +403,10 @@ func (_c *CreativeLinkCreate) createSpec() (*CreativeLink, *sqlgraph.CreateSpec)
 		_spec.SetField(creativelink.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
 	}
+	if value, ok := _c.mutation.PlaybackCount(); ok {
+		_spec.SetField(creativelink.FieldPlaybackCount, field.TypeInt, value)
+		_node.PlaybackCount = &value
+	}
 	if value, ok := _c.mutation.WorkID(); ok {
 		_spec.SetField(creativelink.FieldWorkID, field.TypeString, value)
 		_node.WorkID = value
@@ -506,6 +524,30 @@ func (u *CreativeLinkUpsert) SetUpdatedAt(v time.Time) *CreativeLinkUpsert {
 // UpdateUpdatedAt sets the "updated_at" field to the value that was provided on create.
 func (u *CreativeLinkUpsert) UpdateUpdatedAt() *CreativeLinkUpsert {
 	u.SetExcluded(creativelink.FieldUpdatedAt)
+	return u
+}
+
+// SetPlaybackCount sets the "playback_count" field.
+func (u *CreativeLinkUpsert) SetPlaybackCount(v int) *CreativeLinkUpsert {
+	u.Set(creativelink.FieldPlaybackCount, v)
+	return u
+}
+
+// UpdatePlaybackCount sets the "playback_count" field to the value that was provided on create.
+func (u *CreativeLinkUpsert) UpdatePlaybackCount() *CreativeLinkUpsert {
+	u.SetExcluded(creativelink.FieldPlaybackCount)
+	return u
+}
+
+// AddPlaybackCount adds v to the "playback_count" field.
+func (u *CreativeLinkUpsert) AddPlaybackCount(v int) *CreativeLinkUpsert {
+	u.Add(creativelink.FieldPlaybackCount, v)
+	return u
+}
+
+// ClearPlaybackCount clears the value of the "playback_count" field.
+func (u *CreativeLinkUpsert) ClearPlaybackCount() *CreativeLinkUpsert {
+	u.SetNull(creativelink.FieldPlaybackCount)
 	return u
 }
 
@@ -811,6 +853,34 @@ func (u *CreativeLinkUpsertOne) SetUpdatedAt(v time.Time) *CreativeLinkUpsertOne
 func (u *CreativeLinkUpsertOne) UpdateUpdatedAt() *CreativeLinkUpsertOne {
 	return u.Update(func(s *CreativeLinkUpsert) {
 		s.UpdateUpdatedAt()
+	})
+}
+
+// SetPlaybackCount sets the "playback_count" field.
+func (u *CreativeLinkUpsertOne) SetPlaybackCount(v int) *CreativeLinkUpsertOne {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.SetPlaybackCount(v)
+	})
+}
+
+// AddPlaybackCount adds v to the "playback_count" field.
+func (u *CreativeLinkUpsertOne) AddPlaybackCount(v int) *CreativeLinkUpsertOne {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.AddPlaybackCount(v)
+	})
+}
+
+// UpdatePlaybackCount sets the "playback_count" field to the value that was provided on create.
+func (u *CreativeLinkUpsertOne) UpdatePlaybackCount() *CreativeLinkUpsertOne {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.UpdatePlaybackCount()
+	})
+}
+
+// ClearPlaybackCount clears the value of the "playback_count" field.
+func (u *CreativeLinkUpsertOne) ClearPlaybackCount() *CreativeLinkUpsertOne {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.ClearPlaybackCount()
 	})
 }
 
@@ -1323,6 +1393,34 @@ func (u *CreativeLinkUpsertBulk) SetUpdatedAt(v time.Time) *CreativeLinkUpsertBu
 func (u *CreativeLinkUpsertBulk) UpdateUpdatedAt() *CreativeLinkUpsertBulk {
 	return u.Update(func(s *CreativeLinkUpsert) {
 		s.UpdateUpdatedAt()
+	})
+}
+
+// SetPlaybackCount sets the "playback_count" field.
+func (u *CreativeLinkUpsertBulk) SetPlaybackCount(v int) *CreativeLinkUpsertBulk {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.SetPlaybackCount(v)
+	})
+}
+
+// AddPlaybackCount adds v to the "playback_count" field.
+func (u *CreativeLinkUpsertBulk) AddPlaybackCount(v int) *CreativeLinkUpsertBulk {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.AddPlaybackCount(v)
+	})
+}
+
+// UpdatePlaybackCount sets the "playback_count" field to the value that was provided on create.
+func (u *CreativeLinkUpsertBulk) UpdatePlaybackCount() *CreativeLinkUpsertBulk {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.UpdatePlaybackCount()
+	})
+}
+
+// ClearPlaybackCount clears the value of the "playback_count" field.
+func (u *CreativeLinkUpsertBulk) ClearPlaybackCount() *CreativeLinkUpsertBulk {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.ClearPlaybackCount()
 	})
 }
 

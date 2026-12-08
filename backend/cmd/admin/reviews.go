@@ -284,7 +284,7 @@ func (admin *admin) loadReviewOverlay(ctx *gin.Context, page *reviewsPage, accou
 			return err
 		}
 
-		page.Person = distributorDialogView(ctx, distributorRow(profiles[0], nil), &distributorsPage{}, "details", tasks)
+		page.Person = distributorDialogView(ctx, distributorRow(profiles[0]), &distributorsPage{}, "details", tasks)
 		return nil
 	}
 

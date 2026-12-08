@@ -9,7 +9,8 @@ export async function uploadContentFile(picker, files) {
   if (!widget || !list || !status || !submit || picker.disabled) return;
   const media = widget.dataset.media;
   const images = ["image/jpeg", "image/png", "image/gif", "image/webp"];
-  const limit = media === "images" ? 9 : 1;
+  const batch = media === "video" && widget.hasAttribute("data-video-batch");
+  const limit = media === "images" ? 9 : batch ? Infinity : 1;
   if (
     (media === "images" || media === "video") &&
     (files.length + list.children.length > limit ||
@@ -23,64 +24,141 @@ export async function uploadContentFile(picker, files) {
     status.textContent =
       media === "images"
         ? "请选择 JPG、PNG、GIF 或 WebP 图片，最多 9 张"
-        : "仅可上传 1 个 MP4 视频";
+        : batch
+          ? "请选择 MP4 视频"
+          : "仅可上传 1 个 MP4 视频";
     picker.value = "";
     return;
   }
-  picker.disabled = true;
-  submit.disabled = true;
-  widget.setAttribute("aria-busy", "true");
-  syncMarketingFilePicker(widget);
-  status.hidden = false;
-  status.textContent = "正在上传并确认…";
-  try {
-    const results = await Promise.allSettled(
-      files.map((file) =>
-        upload(file, widget.hasAttribute("data-creative-material")),
-      ),
-    );
-    if (widget.isConnected) {
-      let count = 0;
-      let failure = "";
-      for (const [index, result] of results.entries()) {
-        if (result.status === "fulfilled") {
-          list.append(
-            attachmentItem(
-              result.value,
-              list.children.length + 1,
-              widget.dataset.canDownload === "true",
-              !!media,
-              media === "mixed" ? files[index].name : "",
-            ),
-          );
-          count++;
-        } else {
-          failure ||=
-            result.reason instanceof Error
-              ? result.reason.message
-              : "上传失败，请重试";
-        }
-      }
-      if (media) observeMarketingCovers(list);
-      const unit = media === "images" ? "张" : "个";
-      status.textContent = failure
-        ? files.length === 1
-          ? failure
-          : `已上传 ${count} ${unit}，${files.length - count} ${unit}失败。${failure}`
-        : count === 1
-          ? "文件已上传"
-          : `已上传 ${count} ${unit}${media === "images" ? "图片" : "文件"}`;
-      if (media === "mixed" && !failure) status.hidden = true;
+  let completed = 0;
+  let cancelled = 0;
+  const slots = files.map((file) => {
+    const slot = document.createElement("div");
+    slot.className = "upload-slot";
+    slot.dataset.uploadSlot = "";
+    const ring = document.createElement("div");
+    ring.className = "upload-ring";
+    ring.setAttribute("role", "progressbar");
+    ring.setAttribute("aria-label", file.name);
+    ring.setAttribute("aria-valuemin", "0");
+    ring.setAttribute("aria-valuemax", "100");
+    const percent = document.createElement("span");
+    ring.append(percent);
+    const name = document.createElement("span");
+    name.className = "upload-filename";
+    name.textContent = file.name;
+    name.title = file.name;
+    const note = document.createElement("span");
+    note.className = "upload-note";
+    note.textContent = "等待上传";
+    slot.append(ring, name, note);
+    const controller = new AbortController();
+    const cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.textContent = "取消上传";
+    cancel.setAttribute("aria-label", "取消上传 " + file.name);
+    cancel.onclick = () => {
+      controller.abort();
+      slot.remove();
+      cancelled++;
+      sync();
+    };
+    slot.append(cancel);
+    list.append(slot);
+    function progress(value) {
+      const amount = Math.min(100, Math.round(value * 100));
+      ring.style.setProperty("--progress", amount + "%");
+      ring.setAttribute("aria-valuenow", String(amount));
+      percent.textContent = amount + "%";
+      if (amount === 100) note.textContent = "确认中";
     }
-  } catch (error) {
-    status.textContent =
-      error instanceof Error ? error.message : "上传失败，请重试";
-  } finally {
-    widget.removeAttribute("aria-busy");
-    picker.value = "";
-    picker.disabled = false;
-    submit.disabled = false;
+    progress(0);
+    async function send() {
+      if (controller.signal.aborted || !slot.isConnected) return;
+      cancel.hidden = false;
+      delete slot.dataset.uploadFailed;
+      slot.querySelector(".upload-actions")?.remove();
+      ring.hidden = false;
+      note.textContent = "上传中";
+      progress(0);
+      try {
+        const id = await upload(
+          file,
+          widget.hasAttribute("data-creative-material"),
+          progress,
+          controller.signal,
+        );
+        if (!slot.isConnected) return;
+        const index = Array.from(list.children).indexOf(slot) + 1;
+        const item = attachmentItem(
+          id,
+          index,
+          widget.dataset.canDownload === "true",
+          !!media,
+          media === "mixed" || batch ? file.name : "",
+        );
+        slot.replaceWith(item);
+        completed++;
+        if (media) observeMarketingCovers(list);
+      } catch (error) {
+        if (!slot.isConnected) return;
+        cancel.hidden = true;
+        ring.hidden = true;
+        slot.dataset.uploadFailed = "";
+        note.textContent = error.message || "上传失败，请重试";
+        const actions = document.createElement("div");
+        actions.className = "upload-actions";
+        const retry = document.createElement("button");
+        retry.type = "button";
+        retry.textContent = "重试";
+        retry.onclick = async () => {
+          const pending = send();
+          sync();
+          await pending;
+          sync();
+        };
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.textContent = "移除";
+        remove.onclick = () => {
+          slot.remove();
+          sync();
+        };
+        actions.append(retry, remove);
+        slot.append(actions);
+      }
+      sync();
+    }
+    return send;
+  });
+  function sync() {
+    const pending = list.querySelector(
+      "[data-upload-slot]:not([data-upload-failed])",
+    );
+    if (pending) widget.setAttribute("aria-busy", "true");
+    else widget.removeAttribute("aria-busy");
+    picker.disabled = !!pending;
+    submit.disabled = !!picker.form.querySelector(
+      "[data-upload-slot]:not([data-upload-failed]), [data-video-batch] [data-upload-failed]",
+    );
     syncMarketingFilePicker(widget);
+    const failed = list.querySelectorAll("[data-upload-failed]");
+    const unit = media === "images" ? "张" : "个";
+    status.hidden = !pending && !failed.length && media === "mixed";
+    status.textContent = pending
+      ? "正在上传并确认…"
+      : failed.length
+        ? `已上传 ${completed} ${unit}，${failed.length} ${unit}失败。`
+        : `已上传 ${completed} ${unit}`;
+    if (cancelled && !pending) {
+      status.hidden = false;
+      status.textContent += "，已取消 " + cancelled + " " + unit;
+    }
+  }
+  sync();
+  picker.value = "";
+  for (let offset = 0; offset < slots.length; offset += 4) {
+    await Promise.all(slots.slice(offset, offset + 4).map((send) => send()));
   }
 }
 function attachmentItem(id, number, canDownload, gallery, filename) {

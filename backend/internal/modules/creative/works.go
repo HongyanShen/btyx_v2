@@ -6,9 +6,9 @@ import (
 	"baituber.cn/yanxuan/v2/ent/creativework"
 	"baituber.cn/yanxuan/v2/ent/fileobject"
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
-	"baituber.cn/yanxuan/v2/internal/integrations/okdata"
 	"baituber.cn/yanxuan/v2/internal/modules/accounts"
 	"baituber.cn/yanxuan/v2/internal/modules/submission"
+	"baituber.cn/yanxuan/v2/internal/modules/task"
 	"baituber.cn/yanxuan/v2/internal/platform/app"
 	"baituber.cn/yanxuan/v2/internal/platform/wxnotice"
 	"context"
@@ -23,6 +23,10 @@ type workChange func(*ent.Tx, *ent.CreativeWork, *ent.CreativeTask) error
 
 func (s *Service) change(ctx context.Context, id, owner string, fn workChange) error {
 	_, err := app.Transaction(ctx, s.Runtime, func(tx *ent.Tx) (bool, error) {
+		if err := task.LockSettlementSchedule(ctx, tx); err != nil {
+			return false, err
+		}
+
 		query := tx.CreativeWork.Query().Where(creativework.IDEQ(id))
 		if owner != "" {
 			query.Where(creativework.UserIDEQ(owner))
@@ -149,7 +153,7 @@ func (s *Service) Links(ctx context.Context, uid, id string, in LinksInput) erro
 		return app.WrapMissing(err)
 	}
 
-	posts := make(map[enum.Platform]okdata.Post)
+	posts := make(map[enum.Platform]accounts.SubmissionPost)
 	if work.Status == enum.CreativeApproved {
 		task, err := s.Client.CreativeTask.Get(ctx, work.TaskID)
 		if err != nil {
@@ -169,7 +173,7 @@ func (s *Service) Links(ctx context.Context, uid, id string, in LinksInput) erro
 				return app.Invalid("请按任务指定的平台提交")
 			}
 
-			post, err := s.Accounts.Reader.Post(ctx, link.Platform, link.URL)
+			post, err := s.Accounts.SubmissionPost(ctx, uid, link.Platform, link.URL, work.PublishingAccounts[link.Platform])
 			if err != nil {
 				return err
 			}
@@ -218,7 +222,7 @@ func (s *Service) Links(ctx context.Context, uid, id string, in LinksInput) erro
 			}
 
 			post := posts[link.Platform]
-			if err := accounts.RequireAuthor(ctx, tx, uid, link.Platform, post); err != nil {
+			if err := s.Accounts.RequireAuthor(ctx, tx, uid, link.Platform, w.PublishingAccounts[link.Platform], post); err != nil {
 				return err
 			}
 
@@ -258,6 +262,10 @@ func (s *Service) Links(ctx context.Context, uid, id string, in LinksInput) erro
 // Historical works keep the original per-platform component in their claim snapshot.
 func workCreationFee(task *ent.CreativeTask, work *ent.CreativeWork) decimal.Decimal {
 	amount := task.CreationFen
+	if work.CreationFen != nil {
+		amount = *work.CreationFen
+	}
+
 	for range task.Platforms {
 		amount = amount.Add(work.PublishFen)
 	}
@@ -266,18 +274,32 @@ func workCreationFee(task *ent.CreativeTask, work *ent.CreativeWork) decimal.Dec
 }
 
 func addEarning(ctx context.Context, tx *ent.Tx, w *ent.CreativeWork, amount decimal.Decimal, likes bool, now time.Time) error {
-	local := app.BeijingTime(now)
-	weekday := (8 - int(local.Weekday())) % 7
-	if weekday == 0 {
-		weekday = 7
+	policy, err := task.LoadMarketingPolicy(ctx, tx.Client())
+	if err != nil {
+		return err
 	}
 
-	monday := time.Date(local.Year(), local.Month(), local.Day()+weekday, 0, 0, 0, 0, local.Location())
 	return tx.CreativeEarning.Create().
+		SetCreatedAt(now).
 		SetWorkID(w.ID).
 		SetUserID(w.UserID).
 		SetLikesReward(likes).
 		SetAmountFen(amount).
-		SetEligibleAt(monday).
+		SetEligibleAt(policy.Schedule.CreativeEligibleAt(w.CreatedAt, now)).
 		Exec(ctx)
+}
+
+func (s *Service) Remind(ctx context.Context, actor, id string) error {
+	return s.change(ctx, id, "", func(tx *ent.Tx, work *ent.CreativeWork, brief *ent.CreativeTask) error {
+		if work.Status != enum.CreativeApproved || !s.Now().Before(brief.EndsAt) {
+			return app.Conflict("当前任务无需催交发布链接，请刷新领取明细")
+		}
+
+		card := wxnotice.TaskStatus(brief.Title, "待交发布链接", "请及时提交发布链接", "subpackages/task/creative/index?work="+id)
+		if err := s.Notify(ctx, tx, work.UserID, "创作任务催办", brief.Title+"：请及时提交发布链接。", id, card); err != nil {
+			return err
+		}
+
+		return app.Audit(ctx, tx, actor, enum.AuditCreativeRemind, id, "催交创作任务发布链接")
+	})
 }

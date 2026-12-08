@@ -1,3 +1,4 @@
+@import "../account-picker.wxss";
 @import "../actions.wxss";
 @import "./brief.wxss";
 @import "./list.wxss";

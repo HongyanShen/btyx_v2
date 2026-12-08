@@ -31,6 +31,10 @@ type Task struct {
 	CurrentVersionID string `json:"current_version_id,omitempty"`
 	// CreatorID holds the value of the "creator_id" field.
 	CreatorID string `json:"creator_id,omitempty"`
+	// DistributionGroup holds the value of the "distribution_group" field.
+	DistributionGroup string `json:"distribution_group,omitempty"`
+	// QueuePosition holds the value of the "queue_position" field.
+	QueuePosition int `json:"queue_position,omitempty"`
 	// Online holds the value of the "online" field.
 	Online       bool `json:"online,omitempty"`
 	selectValues sql.SelectValues
@@ -43,9 +47,9 @@ func (*Task) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case task.FieldDeleted, task.FieldOnline:
 			values[i] = new(sql.NullBool)
-		case task.FieldDisplayNumber:
+		case task.FieldDisplayNumber, task.FieldQueuePosition:
 			values[i] = new(sql.NullInt64)
-		case task.FieldID, task.FieldProjectCode, task.FieldCurrentVersionID, task.FieldCreatorID:
+		case task.FieldID, task.FieldProjectCode, task.FieldCurrentVersionID, task.FieldCreatorID, task.FieldDistributionGroup:
 			values[i] = new(sql.NullString)
 		case task.FieldCreatedAt, task.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -112,6 +116,18 @@ func (_m *Task) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.CreatorID = value.String
 			}
+		case task.FieldDistributionGroup:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field distribution_group", values[i])
+			} else if value.Valid {
+				_m.DistributionGroup = value.String
+			}
+		case task.FieldQueuePosition:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field queue_position", values[i])
+			} else if value.Valid {
+				_m.QueuePosition = int(value.Int64)
+			}
 		case task.FieldOnline:
 			if value, ok := values[i].(*sql.NullBool); !ok {
 				return fmt.Errorf("unexpected type %T for field online", values[i])
@@ -174,6 +190,12 @@ func (_m *Task) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("creator_id=")
 	builder.WriteString(_m.CreatorID)
+	builder.WriteString(", ")
+	builder.WriteString("distribution_group=")
+	builder.WriteString(_m.DistributionGroup)
+	builder.WriteString(", ")
+	builder.WriteString("queue_position=")
+	builder.WriteString(fmt.Sprintf("%v", _m.QueuePosition))
 	builder.WriteString(", ")
 	builder.WriteString("online=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Online))

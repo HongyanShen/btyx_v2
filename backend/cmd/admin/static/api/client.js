@@ -49,8 +49,9 @@ export async function getPage(path) {
     total,
   };
 }
-export async function post(path, body, idempotencyKey) {
+export async function post(path, body, idempotencyKey, signal) {
   const response = await client.post(path, body, {
+    signal,
     headers: idempotencyKey ? { "Idempotency-Key": idempotencyKey } : undefined,
   });
   return response.data.data;

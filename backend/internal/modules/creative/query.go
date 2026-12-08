@@ -6,6 +6,7 @@ import (
 	"baituber.cn/yanxuan/v2/ent/creativelink"
 	"baituber.cn/yanxuan/v2/ent/creativetask"
 	"baituber.cn/yanxuan/v2/ent/creativework"
+	"baituber.cn/yanxuan/v2/internal/domain/enrollmentstate"
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
 	"baituber.cn/yanxuan/v2/internal/modules/task"
 	"context"
@@ -55,11 +56,6 @@ func (s *Service) WorksByStatus(ctx context.Context, status enum.CreativeWorkSta
 }
 
 func (s *Service) listWorks(ctx context.Context, query *ent.CreativeWorkQuery) ([]WorkDTO, error) {
-	policy, err := task.LoadMarketingPolicy(ctx, s.Client)
-	if err != nil {
-		return nil, err
-	}
-
 	rows, err := query.Order(ent.Desc(creativework.FieldCreatedAt)).All(ctx)
 	if err != nil {
 		return nil, err
@@ -79,24 +75,18 @@ func (s *Service) listWorks(ctx context.Context, query *ent.CreativeWorkQuery) (
 
 		td.CreationFen = workCreationFee(t, r).String()
 		w := WorkDTO{
-			CanCancel:    creativeCancellable(r, policy, s.Day()),
-			ID:           r.ID,
-			UserID:       r.UserID,
-			Task:         td,
-			BusinessDate: r.BusinessDate,
-			Status:       r.Status,
-			Revision:     r.Revision,
-			CopyText:     r.CopyText,
-			Files:        r.Files,
-			Reason:       r.Reason,
+			PublishingHandles: r.PublishingHandles,
+			CanCancel:         r.Status != enum.CreativeCancelled,
+			ID:                r.ID,
+			UserID:            r.UserID,
+			Task:              td,
+			BusinessDate:      r.BusinessDate,
+			Status:            r.Status,
+			Revision:          r.Revision,
+			CopyText:          r.CopyText,
+			Files:             r.Files,
+			Reason:            r.Reason,
 		}
-		if w.CanCancel && policy.CancelLimit > 0 {
-			w.CancelRemaining, err = task.RemainingCancellations(ctx, s.Client, r.UserID, r.BusinessDate, policy.CancelLimit)
-			if err != nil {
-				return nil, err
-			}
-		}
-
 		links, err := s.Client.CreativeLink.Query().
 			Where(creativelink.WorkIDEQ(r.ID)).
 			Order(ent.Asc(creativelink.FieldPlatform)).
@@ -128,6 +118,10 @@ func (s *Service) listWorks(ctx context.Context, query *ent.CreativeWorkQuery) (
 		}
 
 		for _, e := range earnings {
+			if e.BatchID != "" {
+				w.CanCancel = false
+			}
+
 			w.Earnings = append(w.Earnings, Earning{
 				AmountFen:   e.AmountFen.String(),
 				LikesReward: e.LikesReward,
@@ -156,12 +150,19 @@ func (s *Service) Catalog(ctx context.Context, uid string) (Catalog, error) {
 		Limit:                  policy.CreativeLimit,
 		Tasks:                  []TaskDTO{},
 	}
-	out.Mine, err = s.Works(ctx, uid)
+	if uid != "" {
+		out.Mine, err = s.Works(ctx, uid)
+		if err != nil {
+			return Catalog{}, err
+		}
+	}
+
+	usage, err := task.LoadDailyUsage(ctx, s.Client, uid, s.Day())
 	if err != nil {
 		return Catalog{}, err
 	}
 
-	usage, err := task.LoadDailyUsage(ctx, s.Client, uid, s.Day())
+	out.AccountOptions, err = task.CreativePublishingOptions(ctx, s.Client, uid, s.Day(), policy.CreativeLimit)
 	if err != nil {
 		return Catalog{}, err
 	}
@@ -183,5 +184,54 @@ func (s *Service) Catalog(ctx context.Context, uid string) (Catalog, error) {
 		}
 	}
 
+	if err != nil {
+		return Catalog{}, err
+	}
+
+	canViewDetails, err := enrollmentstate.CanViewTaskDetails(ctx, s.Client, uid)
+	if err != nil {
+		return Catalog{}, err
+	}
+
+	if !canViewDetails {
+		for i, t := range out.Tasks {
+			out.Tasks[i] = privateTask(t)
+		}
+
+		for i, work := range out.Mine {
+			out.Mine[i] = WorkDTO{
+				ID:     work.ID,
+				Status: work.Status,
+				Task:   privateTask(work.Task),
+			}
+		}
+	}
+
 	return out, err
+}
+
+func privateTask(t TaskDTO) TaskDTO {
+	return TaskDTO{
+		Redacted:   true,
+		Claimed:    t.Claimed,
+		ID:         t.ID,
+		Online:     t.Online,
+		PublishFen: t.PublishFen,
+		TaskInput: TaskInput{
+			Title:         task.MaskTaskTitle(t.Title),
+			CreationFen:   t.CreationFen,
+			Tiers:         t.Tiers,
+			Platforms:     t.Platforms,
+			MediaType:     t.MediaType,
+			ClaimLimit:    t.ClaimLimit,
+			Difficulty:    t.Difficulty,
+			CombinedLikes: t.CombinedLikes,
+			PublishDays:   t.PublishDays,
+			StartsAt:      t.StartsAt,
+			EndsAt:        t.EndsAt,
+			RewardAt:      t.RewardAt,
+			RewardUntil:   t.RewardUntil,
+			RewardMode:    t.RewardMode,
+		},
+	}
 }

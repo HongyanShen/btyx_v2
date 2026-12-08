@@ -2,6 +2,7 @@ package settlement
 
 import (
 	"baituber.cn/yanxuan/v2/internal/modules/identity"
+	"baituber.cn/yanxuan/v2/internal/modules/task"
 	"baituber.cn/yanxuan/v2/internal/platform/app"
 	"context"
 	"database/sql"
@@ -19,7 +20,10 @@ type PlaybackEvidence struct {
 }
 
 type Publication struct {
-	Date      string
+	RowSpan   int
+	nickname  string
+	Dates     []string
+	Account   string
 	Project   string
 	Code      string
 	Title     string
@@ -230,20 +234,23 @@ func laborTable(entries []laborEntry) WeeklyReport {
 
 const statisticsQuery = `
 WITH posts AS (
- SELECT v.project,t.project_code,v.title,'分发任务' AS kind, s.platform,s.url,s.observed_likes,s.observed_comments,s.observed_favorites,
- s.playback_count,COALESCE(s.published_at,s.created_at) AS published,s.author_account_id,s.screenshot,s.id,a.id AS work, u.nickname, fo.media_type
+ SELECT COALESCE(NULLIF(v.project,''),'未填写项目') AS project,t.project_code,t.display_number,a.task_id,v.title,'分发任务' AS kind, s.platform,s.url,s.observed_likes,s.observed_comments,s.observed_favorites,
+ s.playback_count,COALESCE(s.published_at,s.created_at) AS published,s.author_account_id,s.screenshot,s.id,a.id AS work, u.nickname, a.user_id, fo.media_type, a.publishing_handles->>s.platform AS account_handle
  FROM submissions s JOIN assignments a ON a.id=s.assignment_id JOIN task_versions v ON v.id=a.version_id
  JOIN users u ON u.id=a.user_id LEFT JOIN file_objects fo ON fo.id=(v.files->>0)
  LEFT JOIN tasks t ON t.id=a.task_id AND NOT t.deleted WHERE NOT a.member_cancelled
  UNION ALL
- SELECT t.project,t.project_code,t.title,'创作任务',l.platform,l.url,l.observed_likes,l.observed_comments,l.observed_favorites,
- NULL::integer,COALESCE(l.published_at,l.created_at),l.author_account_id,l.screenshot,l.id,w.id,u.nickname,t.media_type
- FROM creative_links l JOIN creative_works w ON w.id=l.work_id JOIN creative_tasks t ON t.id=w.task_id JOIN users u ON u.id=w.user_id
+ SELECT COALESCE(NULLIF(t.project,''),'未填写项目'),t.project_code,t.display_number,t.id,t.title,'创作任务',l.platform,l.url,l.observed_likes,l.observed_comments,l.observed_favorites,
+ l.playback_count,COALESCE(l.published_at,l.created_at),l.author_account_id,l.screenshot,l.id,w.id,u.nickname,w.user_id,t.media_type,w.publishing_handles->>l.platform
+ FROM creative_links l JOIN creative_works w ON w.id=l.work_id JOIN creative_tasks t ON t.id=w.task_id JOIN users u ON u.id=w.user_id WHERE w.status<>'cancelled'
 )
-SELECT project,COALESCE(project_code,''),title,kind,platform,url,observed_likes,observed_comments,observed_favorites,playback_count,published,
- COALESCE(author_account_id,'')<>'',screenshot,id,work,nickname,COALESCE(media_type,'')
-FROM posts WHERE published >= $1 AND published < $2 AND ($3='' OR project ILIKE '%'||$3||'%' OR title ILIKE '%'||$3||'%' OR project_code ILIKE '%'||$3||'%')
-ORDER BY project,published,platform,id`
+SELECT project,COALESCE(project_code,''),COALESCE(display_number,0),title,kind,platform,url,observed_likes,observed_comments,observed_favorites,playback_count,published,
+ COALESCE(author_account_id,'')<>'',screenshot,posts.id,work,nickname,COALESCE(media_type,''),COALESCE(v.name_cipher,''),COALESCE(NULLIF(account_handle,''),'—')
+FROM posts LEFT JOIN user_verifications v ON v.user_id=posts.user_id
+ AND (v.verified_at IS NOT NULL OR EXISTS (SELECT 1 FROM user_enrollments e WHERE e.user_id=posts.user_id AND e.is_current AND e.status='approved'))
+WHERE published >= $1 AND published < $2 AND ($3='' OR project=$3 OR project_code=$3)
+AND ($4='' OR project=$4) AND ($5='' OR COALESCE(NULLIF(project_code,''),task_id)=$5)
+ORDER BY project, min(published) OVER (PARTITION BY kind,work), kind,work,published,platform,posts.id`
 
 func (s *Service) StatisticsReport(ctx context.Context, date, filter string) (WeeklyReport, error) {
 	start, end, err := reportWeek(date, s.Now())
@@ -251,7 +258,83 @@ func (s *Service) StatisticsReport(ctx context.Context, date, filter string) (We
 		return WeeklyReport{}, err
 	}
 
-	rows, err := s.DB.QueryContext(ctx, statisticsQuery, start, end, strings.TrimSpace(filter))
+	return s.statisticsBetween(ctx, start, end, StatisticsFilter{Legacy: filter})
+}
+
+type StatisticsFilter struct {
+	Project string
+	Task    string
+	Legacy  string
+}
+
+func (s *Service) StatisticsRange(ctx context.Context, startDate, endDate string, filter StatisticsFilter) (WeeklyReport, error) {
+	if endDate == "" {
+		start, end, err := reportWeek(startDate, s.Now())
+		if err != nil {
+			return WeeklyReport{}, err
+		}
+
+		return s.statisticsBetween(ctx, start, end, filter)
+	}
+
+	location := app.BeijingTime(s.Now()).Location()
+	start, err := time.ParseInLocation(time.DateOnly, startDate, location)
+	if err != nil {
+		return WeeklyReport{}, app.Invalid("请选择有效的开始日期")
+	}
+
+	end, err := time.ParseInLocation(time.DateOnly, endDate, location)
+	if err != nil || end.Before(start) {
+		return WeeklyReport{}, app.Invalid("结束日期须等于或晚于开始日期")
+	}
+
+	return s.statisticsBetween(ctx, start, end.AddDate(0, 0, 1), filter)
+}
+
+type StatisticsOption struct {
+	Project string
+	Code    string
+	Value   string
+	Title   string
+}
+
+func (s *Service) StatisticsOptions(ctx context.Context) ([]StatisticsOption, error) {
+	rows, err := s.DB.QueryContext(ctx, `SELECT DISTINCT ON (project, task_id) project, task_id, code, display_number, title FROM (
+        SELECT COALESCE(NULLIF(v.project,''),'未填写项目') AS project, t.id AS task_id,
+               COALESCE(t.project_code,'') AS code, t.display_number, v.title, v.number AS version
+        FROM task_versions v JOIN tasks t ON t.id=v.task_id WHERE NOT t.deleted
+        UNION ALL SELECT COALESCE(NULLIF(project,''),'未填写项目'), id, COALESCE(project_code,''), display_number, title, 1 FROM creative_tasks
+    ) options ORDER BY project, task_id, version DESC`)
+	if err != nil {
+		return nil, err
+	}
+
+	defer rows.Close()
+	var options []StatisticsOption
+	for rows.Next() {
+		var option StatisticsOption
+		var number int64
+		if err := rows.Scan(&option.Project, &option.Value, &option.Code, &number, &option.Title); err != nil {
+			return nil, err
+		}
+
+		if option.Code != "" {
+			option.Value = option.Code
+		} else {
+			option.Code, err = task.DisplayCode(number, "")
+			if err != nil {
+				return nil, err
+			}
+		}
+
+		options = append(options, option)
+	}
+
+	return options, rows.Err()
+}
+
+func (s *Service) statisticsBetween(ctx context.Context, start, end time.Time, filter StatisticsFilter) (WeeklyReport, error) {
+	rows, err := s.DB.QueryContext(ctx, statisticsQuery, start, end, filter.Legacy, filter.Project, filter.Task)
 	if err != nil {
 		return WeeklyReport{}, err
 	}
@@ -261,19 +344,28 @@ func (s *Service) StatisticsReport(ctx context.Context, date, filter string) (We
 		Title:   "数据统计",
 		Start:   start.Format(time.DateOnly),
 		End:     end.AddDate(0, 0, -1).Format(time.DateOnly),
-		Headers: []string{"项目 / 艺人", "任务编号", "任务", "任务类型", "发布人", "发布平台", "发布形式", "发布渠道", "发布日期", "作品链接", "点赞", "评论", "收藏", "播放量", "公开数据来源", "播放量来源"},
+		Headers: []string{"项目 / 艺人", "任务编号", "任务", "任务类型", "发布人", "发布平台", "发布形式", "发布日期", "作品链接", "点赞", "评论", "收藏", "播放量", "公开数据来源", "播放量来源"},
 		Rows:    [][]string{},
 	}
-	works := map[string]bool{}
+	var previousWork, previousKind string
+	groupStart := 0
 	totals := &report.Metrics
 	for rows.Next() {
 		var project, code, title, kind, platform, link string
+		var number int64
 		var likes, comments, favorites, plays sql.NullInt64
 		var published time.Time
 		var verified bool
-		var shot, id, work, nickname, media string
-		if err := rows.Scan(&project, &code, &title, &kind, &platform, &link, &likes, &comments, &favorites, &plays, &published, &verified, &shot, &id, &work, &nickname, &media); err != nil {
+		var shot, id, work, nickname, media, nameCipher, account string
+		if err := rows.Scan(&project, &code, &number, &title, &kind, &platform, &link, &likes, &comments, &favorites, &plays, &published, &verified, &shot, &id, &work, &nickname, &media, &nameCipher, &account); err != nil {
 			return WeeklyReport{}, err
+		}
+
+		if code == "" && number > 0 {
+			code, err = task.DisplayCode(number, "")
+			if err != nil {
+				return WeeklyReport{}, err
+			}
 		}
 
 		name := map[string]string{
@@ -281,16 +373,13 @@ func (s *Service) StatisticsReport(ctx context.Context, date, filter string) (We
 			"xhs": "小红书",
 		}[platform]
 		source := "历史提交"
-		if verified {
+		if verified || likes.Valid || comments.Valid || favorites.Valid {
 			source = "OKData"
 		}
 
-		playSource := "待交截图"
-		if shot != "" {
-			playSource = "截图待录入"
-			if plays.Valid {
-				playSource = "分发员截图，运营录入"
-			}
+		playSource := "—"
+		if plays.Valid {
+			playSource = "OKData"
 		}
 
 		form := "—"
@@ -300,10 +389,26 @@ func (s *Service) StatisticsReport(ctx context.Context, date, filter string) (We
 			form = "视频"
 		}
 
-		works[work] = true
+		if work != previousWork || kind != previousKind {
+			groupStart = len(report.Publications)
+			previousWork = work
+			previousKind = kind
+			totals.Works++
+		}
+
+		publisher := s.Decrypt(nameCipher)
+		if publisher == "" {
+			publisher = "—"
+		}
+
 		totals.Likes += likes.Int64
 		totals.Comments += comments.Int64
 		totals.Favorites += favorites.Int64
+
+		if platform == "xhs" {
+			plays = sql.NullInt64{}
+		}
+
 		if platform == "dy" {
 			totals.Douyin += plays.Int64
 		} else {
@@ -320,12 +425,13 @@ func (s *Service) StatisticsReport(ctx context.Context, date, filter string) (We
 		}
 
 		report.Publications = append(report.Publications, Publication{
-			Date:      app.BusinessDay(published),
+			Account:   account,
 			Project:   project,
 			Code:      code,
 			Title:     title,
 			Kind:      kind,
-			Publisher: nickname,
+			Publisher: publisher,
+			nickname:  nickname,
 			Platform:  name,
 			Format:    form,
 			URL:       link,
@@ -336,12 +442,18 @@ func (s *Service) StatisticsReport(ctx context.Context, date, filter string) (We
 			Source:    playSource,
 			Evidence:  evidence,
 		})
-		report.Rows = append(report.Rows, []string{project, code, title, kind, nickname, name, form, "外部分发", app.BusinessDay(published), link, countText(likes), countText(comments), countText(favorites), countText(plays), source, playSource})
+		group := &report.Publications[groupStart]
+		group.RowSpan++
+		date := app.BusinessDay(published)
+		if len(group.Dates) == 0 || group.Dates[len(group.Dates)-1] != date {
+			group.Dates = append(group.Dates, date)
+		}
+
+		report.Rows = append(report.Rows, []string{project, code, title, kind, publisher, name, form, date, link, countText(likes), countText(comments), countText(favorites), countText(plays), source, playSource})
 	}
 
-	totals.Works = len(works)
 	totals.Platforms = len(report.Rows)
-	report.Overview = fmt.Sprintf("发布 %d 条 · 平台记录 %d 条 · 抖音播放 %d · 小红书浏览 %d · 点赞 %d · 评论 %d · 收藏 %d", len(works), len(report.Rows), totals.Douyin, totals.Xiaohongshu, totals.Likes, totals.Comments, totals.Favorites)
+	report.Overview = fmt.Sprintf("发布 %d 条 · 平台记录 %d 条 · 抖音播放 %d · 小红书浏览 — · 点赞 %d · 评论 %d · 收藏 %d", totals.Works, len(report.Rows), totals.Douyin, totals.Likes, totals.Comments, totals.Favorites)
 	return report, rows.Err()
 }
 

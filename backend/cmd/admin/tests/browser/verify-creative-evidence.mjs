@@ -35,6 +35,7 @@ try {
   const roster = page.getByRole("dialog", {
     name: /双平台创作 · 点赞核实验收 · 已领 1 人/,
   });
+  await roster.getByText("实名：名单测试", { exact: true }).waitFor();
   await roster.getByText("抖音：qc-douyin-1").waitFor();
   await roster.getByText("小红书：qc-xhs-1").waitFor();
   await roster.getByRole("cell", { name: "待兑奖", exact: true }).waitFor();
@@ -61,11 +62,58 @@ try {
   await page.setViewportSize({ width: 1280, height: 900 });
   assert.match(code, /^[A-Z0-9]+-C-[0-9]{3,}$/);
   await page.goto(base + "/creative/works");
-  await page.getByRole("link", { name: "已通过 1", exact: true }).click();
+  await page.getByRole("link", { name: "已通过 2", exact: true }).click();
   const reviewed = page
     .getByRole("row")
     .filter({ hasText: "双平台创作 · 点赞核实验收" });
   await reviewed.getByRole("link", { name: "待核点赞" }).click();
+  const feeOnly = page
+    .locator("article")
+    .filter({ hasText: "双平台创作 · 仅创作费" });
+  await feeOnly.waitFor();
+  assert.equal(
+    await feeOnly.getByRole("link", { name: "发布链接" }).count(),
+    2,
+  );
+  for (const [platform, url] of [
+    ["抖音", "https://v.douyin.com/creativeQC/"],
+    ["小红书", "https://xhslink.cn/a/creativeQC"],
+  ]) {
+    const panel = feeOnly
+      .locator(".creative-platform")
+      .filter({ hasText: platform });
+    assert.equal(await panel.getByRole("link").getAttribute("href"), url);
+  }
+  const unavailable = feeOnly.getByRole("button", { name: "核定点赞奖励" });
+  assert.equal(await unavailable.isDisabled(), true);
+  await unavailable.locator("..").hover();
+  await feeOnly
+    .getByRole("tooltip")
+    .filter({ hasText: "此任务未设置点赞奖励档位" })
+    .waitFor();
+  const dy = feeOnly.locator(".creative-platform").filter({ hasText: "抖音" });
+  const xhs = feeOnly
+    .locator(".creative-platform")
+    .filter({ hasText: "小红书" });
+  await dy.getByLabel("点赞数").fill("0");
+  await dy.getByRole("button", { name: "保存点赞数" }).click();
+  await feeOnly
+    .getByRole("status")
+    .filter({ hasText: "抖音点赞数已保存" })
+    .waitFor();
+  await page.reload();
+  assert.equal(await dy.getByLabel("点赞数").inputValue(), "0");
+  assert.equal(await xhs.getByLabel("点赞数").inputValue(), "");
+  await xhs.getByLabel("点赞数").fill("156");
+  await xhs.getByRole("button", { name: "保存点赞数" }).click();
+  await feeOnly
+    .getByRole("status")
+    .filter({ hasText: "小红书点赞数已保存" })
+    .waitFor();
+  await page.reload();
+  assert.equal(await dy.getByLabel("点赞数").inputValue(), "0");
+  assert.equal(await xhs.getByLabel("点赞数").inputValue(), "156");
+  assert.equal(await unavailable.isDisabled(), true);
   const row = page
     .locator("article")
     .filter({ hasText: "双平台创作 · 点赞核实验收" });
@@ -115,7 +163,7 @@ try {
   });
   await page.goto(base + "/settlements?month=2026-11&category=creative");
   await page
-    .locator('.settlement-detail-trigger[href*="through=2026-11-30"]')
+    .locator('.settlement-detail-trigger[href*="through=2026-11-23"]')
     .click();
   const earning = page.locator(".settlement-detail-table tbody tr").filter({
     hasText: "双平台创作 · 点赞核实验收",

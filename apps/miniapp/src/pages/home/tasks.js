@@ -28,16 +28,17 @@ function distributionRow(task) {
 }
 
 function homeTasks(assignments = [], catalog) {
-  const works = (catalog?.mine || []).map((work) => {
+  const history = catalog?.mine || [];
+  const works = history.filter((work) => work.status !== "cancelled").map((work) => {
     const state = creativeWorkStatus(work);
     const card = catalogCard(taskView(work.task), work, state);
     card.url += "&focus=action";
     return { ...state, id: work.id, title: card.title, message: state.label, url: card.url, card };
   }).sort(priority);
   const claimed = works.map((work) => work.card);
-  const owned = new Set(claimed.map((card) => card.id));
+  const owned = new Set(history.map((work) => work.task.id));
   const available = catalog?.online
-    ? catalog.tasks.filter((task) => !owned.has(task.id)).map((task) => catalogCard(taskView(task)))
+    ? catalog.tasks.filter((task) => !owned.has(task.id)).map((task) => catalogCard(taskView(task), null, null, catalog.account_options))
     : [];
   const groups = [
     { kind: "creative", label: "创作任务", rows: works.filter((work) => !work.paid).map(({ card, ...row }) => row) },

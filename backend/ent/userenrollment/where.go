@@ -1116,6 +1116,46 @@ func NewAccountNotNil() predicate.UserEnrollment {
 	return predicate.UserEnrollment(sql.FieldNotNull(FieldNewAccount))
 }
 
+// GenderEQ applies the EQ predicate on the "gender" field.
+func GenderEQ(v enum.EnrollmentGender) predicate.UserEnrollment {
+	vc := v
+	return predicate.UserEnrollment(sql.FieldEQ(FieldGender, vc))
+}
+
+// GenderNEQ applies the NEQ predicate on the "gender" field.
+func GenderNEQ(v enum.EnrollmentGender) predicate.UserEnrollment {
+	vc := v
+	return predicate.UserEnrollment(sql.FieldNEQ(FieldGender, vc))
+}
+
+// GenderIn applies the In predicate on the "gender" field.
+func GenderIn(vs ...enum.EnrollmentGender) predicate.UserEnrollment {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.UserEnrollment(sql.FieldIn(FieldGender, v...))
+}
+
+// GenderNotIn applies the NotIn predicate on the "gender" field.
+func GenderNotIn(vs ...enum.EnrollmentGender) predicate.UserEnrollment {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.UserEnrollment(sql.FieldNotIn(FieldGender, v...))
+}
+
+// GenderIsNil applies the IsNil predicate on the "gender" field.
+func GenderIsNil() predicate.UserEnrollment {
+	return predicate.UserEnrollment(sql.FieldIsNull(FieldGender))
+}
+
+// GenderNotNil applies the NotNil predicate on the "gender" field.
+func GenderNotNil() predicate.UserEnrollment {
+	return predicate.UserEnrollment(sql.FieldNotNull(FieldGender))
+}
+
 // AgeGroupEQ applies the EQ predicate on the "age_group" field.
 func AgeGroupEQ(v enum.EnrollmentAge) predicate.UserEnrollment {
 	vc := v

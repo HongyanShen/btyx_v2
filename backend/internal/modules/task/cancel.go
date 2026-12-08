@@ -9,27 +9,53 @@ import (
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
 	"baituber.cn/yanxuan/v2/internal/platform/app"
 	"context"
-	"time"
+	"strings"
 )
 
-// RemainingCancellations returns nil for unlimited and counts both task types for the same Beijing business day.
-func RemainingCancellations(ctx context.Context, client *ent.Client, uid, day string, limit int) (*int, error) {
-	if limit == 0 {
-		return nil, nil
-	}
-
-	distribution, err := client.Assignment.Query().Where(assignment.UserIDEQ(uid), assignment.BusinessDateEQ(day), assignment.MemberCancelledEQ(true)).Count(ctx)
+// The recipient row is locked by both cancellation paths before checking the shared allowance.
+func CheckAccountCancellation(ctx context.Context, tx *ent.Tx, day string, accounts, handles map[enum.Platform]string) error {
+	policy, err := LoadMarketingPolicy(ctx, tx.Client())
 	if err != nil {
-		return nil, err
+		return err
 	}
 
-	creative, err := client.CreativeWork.Query().Where(creativework.UserIDEQ(uid), creativework.BusinessDateEQ(day), creativework.StatusEQ(enum.CreativeCancelled)).Count(ctx)
+	if policy.AccountCancelLimit == 0 {
+		return app.Conflict("今日不可取消任务")
+	}
+
+	distribution, err := tx.Assignment.Query().Where(assignment.CancelDateEQ(day)).Select(assignment.FieldPublishingAccounts, assignment.FieldPublishingHandles).All(ctx)
 	if err != nil {
-		return nil, err
+		return err
 	}
 
-	remaining := max(0, limit-distribution-creative)
-	return &remaining, nil
+	creative, err := tx.CreativeWork.Query().Where(creativework.CancelDateEQ(day)).Select(creativework.FieldPublishingAccounts, creativework.FieldPublishingHandles).All(ctx)
+	if err != nil {
+		return err
+	}
+
+	var prior []publishingUse
+	for _, row := range distribution {
+		prior = append(prior, publishingUse{row.PublishingAccounts, row.PublishingHandles})
+	}
+
+	for _, row := range creative {
+		prior = append(prior, publishingUse{row.PublishingAccounts, row.PublishingHandles})
+	}
+
+	for _, platform := range []enum.Platform{enum.PlatformDouyin, enum.PlatformXiaohongshu} {
+		count := 0
+		for _, use := range prior {
+			if accounts[platform] != "" && accounts[platform] == use.ids[platform] || handles[platform] != "" && strings.EqualFold(handles[platform], use.handles[platform]) {
+				count++
+			}
+		}
+
+		if count >= policy.AccountCancelLimit {
+			return app.Conflict("该发布账号今日取消次数已用完")
+		}
+	}
+
+	return nil
 }
 
 func AllowCancellation(point enum.CancelPoint, draft, link, screenshot bool) bool {
@@ -45,28 +71,20 @@ func AllowCancellation(point enum.CancelPoint, draft, link, screenshot bool) boo
 	}
 }
 
-func (detail AssignmentDTO) mayCancel(policy MarketingPolicy, now time.Time) bool {
-	if detail.Date != app.BusinessDay(now) || detail.Source == enum.SourceReissued || detail.Source == enum.SourceAssigned && !policy.CancelAssigned {
-		return false
-	}
-
+func (detail AssignmentDTO) mayCancel() bool {
 	switch detail.Status {
 	case enum.AssignmentInProgress, enum.AssignmentPendingReview, enum.AssignmentRejected, enum.AssignmentPendingSettlement:
 	default:
 		return false
 	}
 
-	if len(detail.Submissions) == 0 && detail.ExpiresAt != nil && !detail.ExpiresAt.After(now) {
-		return false
-	}
-
 	for _, link := range detail.Submissions {
-		if link.Settled || link.Screenshot != "" || link.Status != enum.SubmissionPending && link.Status != enum.SubmissionRejected && link.Status != enum.SubmissionApproved {
+		if link.Settled {
 			return false
 		}
 	}
 
-	return AllowCancellation(policy.DistributionCancel, false, len(detail.Submissions) > 0, false)
+	return true
 }
 
 func (s *Service) CancelAssignment(ctx context.Context, uid, id string) error {
@@ -82,11 +100,6 @@ func (s *Service) CancelAssignment(ctx context.Context, uid, id string) error {
 
 		if row.MemberCancelled {
 			return true, nil
-		}
-
-		policy, err := LoadMarketingPolicy(ctx, tx.Client())
-		if err != nil {
-			return false, err
 		}
 
 		links, err := tx.Submission.Query().Where(submission.AssignmentIDEQ(id)).ForUpdate().All(ctx)
@@ -108,28 +121,30 @@ func (s *Service) CancelAssignment(ctx context.Context, uid, id string) error {
 			})
 		}
 
-		if !detail.mayCancel(policy, s.Now()) {
-			return false, app.Conflict("当前任务已超过可取消节点或未开放取消")
+		if !detail.mayCancel() {
+			return false, app.Conflict("任务已有入账或已结束，请刷新")
 		}
 
-		remaining, err := RemainingCancellations(ctx, tx.Client(), uid, row.BusinessDate, policy.CancelLimit)
-		if err != nil {
+		day := s.Day()
+		if err := CheckAccountCancellation(ctx, tx, day, row.PublishingAccounts, row.PublishingHandles); err != nil {
 			return false, err
 		}
 
-		if remaining != nil && *remaining == 0 {
-			return false, app.Conflict("今天的放弃次数已用完")
-		}
-
-		if err := tx.Assignment.UpdateOne(row).SetMemberCancelled(true).SetStatus(enum.AssignmentRevoked).ClearAllocationKey().ClearQuotaKey().Exec(ctx); err != nil {
+		if err := tx.Assignment.UpdateOne(row).
+			SetMemberCancelled(true).
+			SetCancelDate(day).
+			ClearQuotaKey().
+			SetStatus(enum.AssignmentRevoked).
+			ClearAllocationKey().
+			Exec(ctx); err != nil {
 			return false, err
 		}
 
-		if _, err := tx.Submission.Update().Where(submission.AssignmentIDEQ(id)).SetStatus(enum.SubmissionInvalid).SetViolationFlagged(false).SetTrafficLimited(false).SetReason("分发员取消当天任务").Save(ctx); err != nil {
+		if _, err := tx.Submission.Update().Where(submission.AssignmentIDEQ(id)).SetStatus(enum.SubmissionInvalid).SetViolationFlagged(false).SetTrafficLimited(false).SetReason("分发员取消任务").Save(ctx); err != nil {
 			return false, err
 		}
 
-		return true, app.Audit(ctx, tx, uid, enum.AuditMemberCancel, id, "分发员取消当天任务")
+		return true, app.Audit(ctx, tx, uid, enum.AuditMemberCancel, id, "分发员取消任务")
 	})
 	return err
 }

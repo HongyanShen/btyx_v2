@@ -295,3 +295,81 @@ textarea.input {
   grid-template-columns: 1fr 1fr;
   gap: 18rpx;
 }
+
+.preview-lock {
+  position: relative;
+  margin-top: 16rpx;
+  overflow: hidden;
+  border-radius: 16rpx;
+  background: #f4f2f8;
+}
+.preview-lock-lines {
+  padding: 16rpx 24rpx;
+}
+.preview-lock-lines view {
+  width: 75%;
+  height: 8rpx;
+  border-radius: 8rpx;
+  background: #e4e0ed;
+}
+.preview-lock-lines view + view {
+  width: 56%;
+  margin-top: 12rpx;
+}
+.preview-lock-cover {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12rpx;
+  background: rgba(246, 245, 250, .78);
+  color: #635c7c;
+  font-size: 23rpx;
+  font-weight: 600;
+}
+.preview-lock-icon {
+  position: relative;
+  width: 18rpx;
+  height: 14rpx;
+  margin-top: 6rpx;
+  border: 2rpx solid currentColor;
+  border-radius: 3rpx;
+}
+.preview-lock-icon::before {
+  content: "";
+  position: absolute;
+  left: 2rpx;
+  right: 2rpx;
+  bottom: 100%;
+  height: 8rpx;
+  border: 2rpx solid currentColor;
+  border-bottom: 0;
+  border-radius: 8rpx 8rpx 0 0;
+}
+
+.distribution-copy-lock {
+  background: linear-gradient(110deg, #eeebf6, #f7f6fb);
+}
+.distribution-copy-lock .preview-lock-lines {
+  position: absolute;
+  inset: 0;
+  padding: 24rpx;
+  filter: blur(3rpx);
+}
+.distribution-copy-lock .preview-lock-lines view {
+  background: #c8c1d9;
+}
+.distribution-copy-lock .preview-lock-cover {
+  position: relative;
+  min-height: 76rpx;
+  box-sizing: border-box;
+  padding: 12rpx 16rpx;
+  text-align: center;
+  background: rgba(250, 249, 253, .55);
+  -webkit-backdrop-filter: blur(5rpx);
+  backdrop-filter: blur(5rpx);
+}
+.distribution-copy-lock .preview-lock-icon {
+  flex: none;
+}

@@ -2,6 +2,7 @@ package business
 
 import (
 	"baituber.cn/yanxuan/v2/internal/integrations/okdata"
+	"baituber.cn/yanxuan/v2/internal/modules/accounts"
 	"baituber.cn/yanxuan/v2/internal/testkit/okdatafixture"
 	"context"
 	"strings"
@@ -26,6 +27,8 @@ func OpenTest(ctx context.Context, path string) (*Service, func(), error) {
 	c.Schema = strings.ToLower(c.Schema)
 	c.Demo = true
 	c.OKDataAPIKey = ""
+	c.VerifyPlatformAccounts = true
+	c.VerifySubmissionLinks = true
 	if e = database.Migrate(ctx, c); e != nil {
 		return nil, nil, e
 	}
@@ -53,6 +56,23 @@ func OpenTest(ctx context.Context, path string) (*Service, func(), error) {
 }
 
 func (s *Service) PrepareTestUser(ctx context.Context, uid string) error {
+	if err := s.prepareEnrollment(ctx, uid); err != nil {
+		return err
+	}
+
+	for _, platform := range []enum.Platform{enum.PlatformDouyin, enum.PlatformXiaohongshu} {
+		if err := s.Accounts.Bind(ctx, "fixture-operator", uid, accounts.BindInput{
+			Platform: platform,
+			Value:    uid,
+		}); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func (s *Service) prepareEnrollment(ctx context.Context, uid string) error {
 	current, err := s.Client.UserEnrollment.Query().
 		Where(userenrollment.UserIDEQ(uid), userenrollment.IsCurrentEQ(true)).
 		Only(ctx)

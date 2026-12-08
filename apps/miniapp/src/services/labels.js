@@ -1,5 +1,6 @@
 const {
   AssignmentStatus,
+  FileMediaType,
   AssignmentSource,
   EnrollmentStatus,
   Platform,
@@ -55,7 +56,13 @@ const withdrawalLabels = {
   [WithdrawalStatus.WithdrawalBlockedConfig]: "等待开通转账通道",
 };
 
+function mediaTypeLabel(mediaType) {
+  if (mediaType === FileMediaType.FileMP4) return "视频";
+  return mediaType?.startsWith("image/") ? "图文" : "";
+}
+
 module.exports = {
+  mediaTypeLabel,
   platformLabels,
   assignmentLabels,
   sourceLabels,

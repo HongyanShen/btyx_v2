@@ -45,7 +45,7 @@ func TestMarketingScheduleDailyMonthlyAndAllocationDelay(t *testing.T) {
 	allocated := time.Date(2027, 1, 31, 1, 0, 0, 0, time.UTC)
 
 	schedule.SettlementFrequency = enum.SettlementDaily
-	if got := schedule.EligibleAt(allocated, allocated).Format(time.RFC3339); got != "2027-02-01T15:20:00+08:00" {
+	if got := schedule.EligibleAt(allocated, allocated).Format(time.RFC3339); got != "2027-01-31T15:20:00+08:00" {
 		t.Fatalf("daily settlement at %s", got)
 	}
 

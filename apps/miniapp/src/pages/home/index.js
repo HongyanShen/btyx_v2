@@ -6,6 +6,7 @@ const {
   tokenKey,
 } = require("../../services/session");
 const {
+  distributionPreviews,
   loadMarketingTasks,
   marketingBusinessDate,
   taskSnapshotMaxAgeMs,
@@ -13,9 +14,14 @@ const {
 const { formatFen } = require("../../services/money");
 const { homeGuide, marketingTaskStatus } = require("./guide");
 const { homeTasks } = require("./tasks");
+const { EnrollmentStatus } = require("../../services/generated/enums");
 const config = require("../../services/config");
 
+const { openTaskCard, promptTaskEnrollment } = require("../../services/task-preview");
+
 Page({
+  openTaskCard,
+  promptTaskEnrollment,
   data: {
     loading: true,
     guidePending: false,
@@ -24,6 +30,10 @@ Page({
     user: null,
     guide: homeGuide(null),
     distributionGuide: homeGuide(null),
+    previewGroups: [],
+    morePreviews: false,
+    previewMode: false,
+    showPreviewEmpty: false,
     groups: [],
     claimed: [],
     available: [],
@@ -42,6 +52,7 @@ Page({
   },
 
   onShow() {
+    require("../../services/notification-badge").refreshBadge();
     if (this.wasHidden && this.overview && !this.overview.completedAt) this.overview = null;
     this.wasHidden = false;
     this.setData({ confirmingGuide: true });
@@ -86,6 +97,7 @@ Page({
         today: null,
         guide: homeGuide(null),
         distributionGuide: homeGuide(null),
+        previewGroups: [], morePreviews: false, previewMode: false, showPreviewEmpty: false,
         groups: [], claimed: [], available: [], expanded: "", creativeError: "",
       });
     }
@@ -99,16 +111,22 @@ Page({
 
     try {
       const { user, hasContent, today, priceFen, dailyLimit = 1, used = today ? 1 : 0,
-        creativeOnline, distributionBlocked = false, assignments, creativeCatalog, creativeError } = await overview.pending;
+        groups: distributionGroups, nextCursor, creativeOnline, distributionBlocked = false, assignments, creativeCatalog, creativeError } = await overview.pending;
       if (this.overview !== overview) return;
 
       overview.token = wx.getStorageSync(tokenKey) || "";
       overview.completedAt = Date.now();
       const { groups, claimed, available } = homeTasks(assignments, creativeCatalog);
+      const previewMode = !!user && user.status !== EnrollmentStatus.EnrollmentApproved;
+      const previewGroups = previewMode ? distributionPreviews(distributionGroups) : [];
       this.setData({
         loading: false,
         confirmingGuide: false,
         user,
+        previewGroups,
+        previewMode,
+        morePreviews: previewMode && !!nextCursor,
+        showPreviewEmpty: previewMode && !previewGroups.length && !available.length && !claimed.length && !creativeError,
         dailyLimit, used, creativeOnline,
         distributionBlocked,
         distributionGuide: homeGuide(user, today, distributionBlocked),
@@ -141,6 +159,7 @@ Page({
         user: null,
         guide: homeGuide(null),
         distributionGuide: homeGuide(null),
+        previewGroups: [], morePreviews: false, previewMode: false, showPreviewEmpty: false,
         groups: [], claimed: [], available: [], expanded: "", creativeError: "",
         today: null,
         hasContent: false,
@@ -227,6 +246,7 @@ Page({
   },
 
   selectStep(event) {
+    if (event.currentTarget.dataset.step === 2 && this.data.previewMode) return this.openTodayTask();
     if (event.currentTarget.dataset.step === 3 && this.data.guide.action === "resume") this.followGuide();
   },
 

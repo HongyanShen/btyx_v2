@@ -1,0 +1,12 @@
+static/app/**/*.js text eol=lf
+static/app/**/*.css text eol=lf
+static/api/**/*.js text eol=lf
+static/api/**/*.css text eol=lf
+static/components/**/*.js text eol=lf
+static/components/**/*.css text eol=lf
+static/modules/**/*.js text eol=lf
+static/modules/**/*.css text eol=lf
+static/styles/**/*.css text eol=lf
+static/styles/**/*.js text eol=lf
+tests/browser/**/*.mjs text eol=lf
+tests/*.ts text eol=lf

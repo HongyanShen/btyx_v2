@@ -1,6 +1,7 @@
 <view class="work-panel work-overview" bindtap="showBrief" aria-role="link">
   <view class="work-row"><text class="work-title">{{task.title}}</text><text class="work-more">看要求 ›</text></view>
   <view class="brief-copy">{{task.kind}} · 发 {{task.platformNames}} · 领取于 {{work.business_date}}</view>
+  <view wx:if="{{work.publishing_handles.dy || work.publishing_handles.xhs}}" class="brief-copy"><text wx:if="{{work.publishing_handles.dy}}">抖音 · {{work.publishing_handles.dy}}　</text><text wx:if="{{work.publishing_handles.xhs}}">小红书 · {{work.publishing_handles.xhs}}</text></view>
   <text wx:if="{{stage < 4}}" class="work-deadline">投稿截止 {{task.endsAt}}，截止前要交作品并发布、交链接</text>
 </view>
 <view class="work-steps">
@@ -41,8 +42,8 @@
   <view class="work-title">已交链接</view>
   <view class="work-row work-field"><text>创作费</text><text>¥{{work.base.amount}}</text></view>
   <view class="brief-copy">{{work.base.batch_id ? '已入账' : settlementException ? '结算异常，暂缓入账' : work.base.date + '（周一）结算'}}</view>
-  <view class="work-row work-field"><text>点赞奖励</text><text>待兑奖</text></view>
-  <view class="brief-copy">{{task.rewardAt}} 起兑奖。作品发布满 {{task.publish_days}} 天后，运营按各平台发布链接核实点赞数。</view>
+  <view wx:if="{{task.tiers.length}}" class="work-row work-field"><text>点赞奖励</text><text>待兑奖</text></view>
+  <view wx:if="{{task.tiers.length}}" class="brief-copy">{{task.rewardAt}} 起兑奖。作品发布满 {{task.publish_days}} 天后，运营按各平台发布链接核实点赞数。</view>
 </view>
 <view wx:elif="{{work.status === 'rewarded'}}" id="work-current" class="work-panel">
   <view class="work-title">{{work.paid ? '已结算' : '兑奖结果'}}</view>
@@ -65,6 +66,6 @@
 <view wx:if="{{actionError && work.status !== 'approved'}}" class="brief-error" aria-role="alert">{{actionError}}</view>
 
 <view wx:if="{{work.can_cancel || work.status === 'draft' || work.status === 'rejected'}}" class="task-actions-space {{work.can_cancel && (work.status === 'draft' || work.status === 'rejected') ? 'work-review-actions' : ''}}"><view class="task-actions">
-  <button wx:if="{{work.can_cancel}}" class="task-abandon" disabled="{{busy || work.cancel_remaining === 0}}" bindtap="cancelTask">{{work.cancel_remaining === 0 ? '今日放弃次数已用完' : '放弃这个任务'}}</button>
+  <button wx:if="{{work.can_cancel}}" class="task-abandon" disabled="{{busy}}" bindtap="cancelTask">放弃这个任务</button>
   <button wx:if="{{work.status === 'draft' || work.status === 'rejected'}}" class="work-primary submit-work" disabled="{{busy}}" bindtap="submit">{{work.status === 'rejected' ? '重新提交审核' : '提交审核'}}</button>
 </view></view>

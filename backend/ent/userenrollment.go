@@ -62,6 +62,8 @@ type UserEnrollment struct {
 	RecentPost *bool `json:"recent_post,omitempty"`
 	// NewAccount holds the value of the "new_account" field.
 	NewAccount *bool `json:"new_account,omitempty"`
+	// Gender holds the value of the "gender" field.
+	Gender *enum.EnrollmentGender `json:"gender,omitempty"`
 	// AgeGroup holds the value of the "age_group" field.
 	AgeGroup *enum.EnrollmentAge `json:"age_group,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
@@ -99,7 +101,7 @@ func (*UserEnrollment) scanValues(columns []string) ([]any, error) {
 			values[i] = new([]byte)
 		case userenrollment.FieldAccountSelectionRequired, userenrollment.FieldIsCurrent, userenrollment.FieldRecentPost, userenrollment.FieldNewAccount:
 			values[i] = new(sql.NullBool)
-		case userenrollment.FieldID, userenrollment.FieldUserID, userenrollment.FieldApplicantNickname, userenrollment.FieldDouyin, userenrollment.FieldXhs, userenrollment.FieldStatus, userenrollment.FieldContactPhoneCipher, userenrollment.FieldNameCipher, userenrollment.FieldIdentityCipher, userenrollment.FieldFrontFileID, userenrollment.FieldBackFileID, userenrollment.FieldReason, userenrollment.FieldAgeGroup:
+		case userenrollment.FieldID, userenrollment.FieldUserID, userenrollment.FieldApplicantNickname, userenrollment.FieldDouyin, userenrollment.FieldXhs, userenrollment.FieldStatus, userenrollment.FieldContactPhoneCipher, userenrollment.FieldNameCipher, userenrollment.FieldIdentityCipher, userenrollment.FieldFrontFileID, userenrollment.FieldBackFileID, userenrollment.FieldReason, userenrollment.FieldGender, userenrollment.FieldAgeGroup:
 			values[i] = new(sql.NullString)
 		case userenrollment.FieldCreatedAt, userenrollment.FieldUpdatedAt, userenrollment.FieldIdentityCheckedAt, userenrollment.FieldSubmittedAt:
 			values[i] = new(sql.NullTime)
@@ -260,6 +262,13 @@ func (_m *UserEnrollment) assignValues(columns []string, values []any) error {
 				_m.NewAccount = new(bool)
 				*_m.NewAccount = value.Bool
 			}
+		case userenrollment.FieldGender:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field gender", values[i])
+			} else if value.Valid {
+				_m.Gender = new(enum.EnrollmentGender)
+				*_m.Gender = enum.EnrollmentGender(value.String)
+			}
 		case userenrollment.FieldAgeGroup:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field age_group", values[i])
@@ -380,6 +389,11 @@ func (_m *UserEnrollment) String() string {
 	builder.WriteString(", ")
 	if v := _m.NewAccount; v != nil {
 		builder.WriteString("new_account=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.Gender; v != nil {
+		builder.WriteString("gender=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")

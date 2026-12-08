@@ -19,17 +19,24 @@ type ApplyInput struct {
 	Tags                 []string `json:"-"`
 }
 
+type AccountTagInput struct {
+	ID   string   `json:"id"`
+	Tags []string `json:"tags"`
+}
+
 type ReviewInput struct {
-	EnrollmentID string             `json:"enrollment_id,omitempty"`
-	Approved     bool               `json:"approved"`
-	Reason       string             `json:"reason"`
-	Tags         []string           `json:"tags"`
-	UpdatedAt    *time.Time         `json:"enrollment_updated_at"`
-	RecentPost   *bool              `json:"recent_post"`
-	NewAccount   *bool              `json:"new_account"`
-	AgeGroup     enum.EnrollmentAge `json:"age_group"`
-	PortraitOnly bool               `json:"portrait_only"`
-	TagsOnly     bool               `json:"tags_only"`
+	AccountTags  []AccountTagInput     `json:"account_tags,omitempty"`
+	EnrollmentID string                `json:"enrollment_id,omitempty"`
+	Approved     bool                  `json:"approved"`
+	Reason       string                `json:"reason"`
+	Tags         []string              `json:"tags"`
+	UpdatedAt    *time.Time            `json:"enrollment_updated_at"`
+	RecentPost   *bool                 `json:"recent_post"`
+	NewAccount   *bool                 `json:"new_account"`
+	Gender       enum.EnrollmentGender `json:"gender,omitempty"`
+	AgeGroup     enum.EnrollmentAge    `json:"age_group"`
+	PortraitOnly bool                  `json:"portrait_only"`
+	TagsOnly     bool                  `json:"tags_only"`
 }
 
 type MarketingTagDTO struct {

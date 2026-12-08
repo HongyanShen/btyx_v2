@@ -1,8 +1,8 @@
 {{define "creative-editor"}}
-<dialog class="server-dialog creative-editor" aria-labelledby="creative-editor-title" data-close-guard>
+<dialog class="server-dialog creative-editor" id="creative-create-editor" aria-labelledby="creative-editor-title" data-close-guard>
   <header>
     <div><h3 id="creative-editor-title">新建创作任务</h3>
-      <p class="creative-note">上架后所有分发员都能在小程序「创作任务」里看到、自己领（每人每天 {{.DailyLimit}} 个）</p>
+      <p class="creative-note">上架后所有分发员都能在小程序「创作任务」里看到、自己领（每个发布账号每天 {{.DailyLimit}} 个）</p>
     </div>
     <button type="button" class="creative-close" aria-label="关闭" data-close-dialog>×</button>
   </header>
@@ -17,8 +17,8 @@
         <label><input type="checkbox" name="platforms" value="xhs"> 小红书</label>
         <small>每个任务自己定，可以只发抖音</small>
       </div>
-      <span id="creative-reward-platform">点赞奖励按哪个平台算</span>
-      <div role="group" aria-labelledby="creative-reward-platform">
+      <span data-reward-settings id="creative-reward-platform">点赞奖励按哪个平台算</span>
+      <div data-reward-settings role="group" aria-labelledby="creative-reward-platform">
         <div data-single-reward><span data-reward-platform-name>按抖音点赞数核算</span><small>同时勾选抖音和小红书后，可选择核算规则。</small></div>
         <div class="creative-inline" data-dual-reward hidden>
           <label><input type="radio" name="like_mode" value="dy"> 仅抖音核算奖励</label>
@@ -56,12 +56,12 @@
         <button type="button" class="server-button creative-secondary" data-add-tier>＋ 加一档</button>
         <small>最高一档的“到”只是显示用，超过也按这一档发</small>
       </div>
-      <label for="creative-days">发布满几天</label><div class="creative-inline"><input type="number" min="1" max="3660" id="creative-days" name="days" value="3" required> 天以上才算</div>
+      <label data-reward-settings for="creative-days">发布满几天</label><div data-reward-settings class="creative-inline"><input type="number" min="1" max="3660" id="creative-days" name="days" value="3" required> 天以上才算</div>
       <span>投稿时间</span><div class="creative-dates">
         <label><span class="creative-sr">投稿开始（北京时间）</span><admin-datetime><input name="start" type="datetime-local" value="{{.Start}}" required></admin-datetime></label> 至
         <label><span class="creative-sr">投稿截止（北京时间）</span><admin-datetime><input name="end" type="datetime-local" value="{{.End}}" required></admin-datetime></label>
       </div>
-      <span>兑奖时间</span><div><div class="creative-dates">
+      <span data-reward-settings>兑奖时间</span><div data-reward-settings><div class="creative-dates">
         <label><span class="creative-sr">兑奖时间（北京时间）</span><admin-datetime><input name="reward" type="datetime-local" value="{{.RewardStart}}" required></admin-datetime></label> 至
         <label><span class="creative-sr">兑奖截止（北京时间）</span><admin-datetime><input name="reward_end" type="datetime-local" value="{{.RewardEnd}}" required></admin-datetime></label>
       </div><small>按北京时间对档，奖励按营销结算设置入账</small></div>
@@ -69,3 +69,51 @@
     <footer><output role="status"></output><button type="button" class="server-button creative-secondary" data-close-dialog>取消</button><button type="submit" class="server-button server-primary">新建并上架</button></footer>
   </form>
 </dialog>{{end}}
+
+{{define "creative-edit-dialogs"}}
+{{range .Tasks}}
+<dialog class="server-dialog creative-editor creative-edit-dialog" id="creative-edit-{{.ID}}" aria-labelledby="creative-edit-title-{{.ID}}" data-close-guard>
+  <header>
+    <h3 id="creative-edit-title-{{.ID}}">修改创作任务</h3>
+    <button type="button" class="creative-close" aria-label="关闭" data-close-dialog>×</button>
+  </header>
+  <form data-creative-action="edit" data-id="{{.ID}}" novalidate>
+    <div class="creative-fields">
+      <label for="edit-title-{{.ID}}">任务标题</label>
+      <input id="edit-title-{{.ID}}" name="title" value="{{.Title}}" required>
+      <label for="edit-requirements-{{.ID}}">创作要求</label>
+      <textarea id="edit-requirements-{{.ID}}" name="requirements" required>{{.Requirements}}</textarea>
+      <label for="edit-copy-{{.ID}}">文案</label>
+      <textarea id="edit-copy-{{.ID}}" name="copy">{{.CopyText}}</textarea>
+      <label for="edit-topics-{{.ID}}">必带话题</label>
+      <input id="edit-topics-{{.ID}}" name="topics" value="{{.Topics}}">
+      <label for="edit-fee-{{.ID}}">创作费（元）</label>
+      <input id="edit-fee-{{.ID}}" name="fee" inputmode="decimal" value="{{creativeFen .CreationFen}}" required>
+      {{if .Tiers}}<span>点赞奖励</span>
+      <div class="creative-inline"><label><input type="checkbox" name="clear_tiers">移除全部点赞奖励档位，保留已核定的奖励</label></div>{{end}}
+      <label for="edit-limit-{{.ID}}">总领取人数</label><input id="edit-limit-{{.ID}}" type="number" min="1" name="claim_limit" value="{{.ClaimLimit}}" required>
+      <label for="edit-url-{{.ID}}">网盘链接</label><input id="edit-url-{{.ID}}" name="material_url" type="url" value="{{.MaterialURL}}">
+      <label for="edit-code-{{.ID}}">提取码</label><input id="edit-code-{{.ID}}" name="material_password" value="{{.MaterialPassword}}">
+      {{if or $.CanUpload .Files}}<span id="edit-material-{{.ID}}">可用素材</span>
+      <div class="creative-material" role="group" aria-labelledby="edit-material-{{.ID}}" data-file-widget data-creative-material data-media="mixed" data-can-download="{{$.CanFiles}}">
+        {{if $.CanUpload}}<label class="server-button creative-attach">上传素材<input type="file" data-file-picker multiple accept="image/jpeg,image/png,image/gif,image/webp,video/mp4" aria-label="上传素材"></label>{{end}}
+        <small data-file-status role="status" hidden></small>
+        <div class="attachment-previews" data-file-list>
+          {{range $i, $file := .Files}}<div data-file-item>
+            <input name="files" value="{{$file}}" type="hidden">
+            {{if $.CanFiles}}<button type="button" class="attachment-thumbnail" data-gallery-single="{{$file}}" aria-label="预览附件 {{nextPage $i}}"><span data-gallery-placeholder>预览</span></button>{{end}}
+            <span>附件 {{nextPage $i}}</span>
+            <button type="button" class="server-plain-button" data-file-remove aria-label="移除附件 {{nextPage $i}}">移除</button>
+          </div>{{end}}
+        </div>
+      </div>{{end}}
+    </div>
+    <footer>
+      <output role="status"></output>
+      <button type="button" class="server-button creative-secondary" data-close-dialog>取消</button>
+      <button type="submit" class="server-button server-primary">保存并通知</button>
+    </footer>
+  </form>
+</dialog>
+{{end}}
+{{end}}

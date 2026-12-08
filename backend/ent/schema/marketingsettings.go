@@ -18,6 +18,8 @@ func (MarketingSettings) Mixin() []ent.Mixin {
 
 func (MarketingSettings) Fields() []ent.Field {
 	return []ent.Field{
+		field.Bool("quota_per_member").Default(false),
+		field.Bool("reprice_pending").Default(false),
 		field.String("scope").Unique().Immutable(),
 
 		field.Other("price_fen", decimal.Decimal{}).
@@ -49,6 +51,8 @@ func (MarketingSettings) Fields() []ent.Field {
 
 		field.Int("appeal_days").Positive().Default(3),
 
+		field.Int("account_cancel_limit").NonNegative().Default(2),
+		field.Int("link_reminder_minutes").Positive().Default(30),
 		field.Int("cancel_limit").NonNegative().Default(0),
 
 		field.Int("account_limit").Positive().Default(3),

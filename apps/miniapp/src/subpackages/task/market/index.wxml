@@ -1,3 +1,4 @@
+<import src="/templates/distribution-preview.wxml" />
 <import src="../catalog-header.wxml" />
 <import src="/templates/creative-card.wxml" />
 <view class="catalog">
@@ -8,24 +9,34 @@
     <view wx:if="{{creativeLoading}}" class="loading-card">正在加载…</view>
     <view wx:elif="{{creativeError}}" class="card" aria-role="alert">{{creativeError}}<button class="secondary-button spaced" bindtap="load">重试</button></view>
     <block wx:else>
-      <view wx:if="{{online}}" class="catalog-hint">自己创作内容，发到自己的号。<text class="catalog-quota">创作任务每天可领 {{limit}} 个</text>{{used ? '（今天已领 ' + used + ' 个）' : ''}}，{{allowMixedClaims ? '和分发任务分开算' : '分发和创作当天只能选一类'}}。</view>
-      <view wx:if="{{mine.length}}" class="heading">我在做的</view>
+      <view wx:if="{{online}}" class="catalog-hint">自己创作内容，发到自己的号。<text class="catalog-quota">每个发布账号每天可领创作任务 {{limit}} 个</text>{{used ? '（今天已领 ' + used + ' 个）' : ''}}，{{allowMixedClaims ? '和分发任务分开算' : '分发和创作当天只能选一类'}}。</view>
+      <view wx:if="{{hasMine}}" class="heading">我在做的</view>
       <navigator wx:for="{{mine}}" wx:key="workId" class="catalog-work" url="{{item.url}}">
         <text class="catalog-work-title">{{item.title}}</text><text class="catalog-work-status">{{item.workLabel}} ›</text>
       </navigator>
       <block wx:if="{{online}}">
         <template wx:for="{{tasks}}" wx:key="id" is="creative-card" data="{{item, creativeBlocked, used, limit}}" />
-        <view wx:if="{{!tasks.length && (!keyword || !mine.length)}}" class="catalog-empty">{{keyword ? '没有找到匹配的创作任务' : '暂无可领取的创作任务'}}</view>
+        <view wx:if="{{showCreativeEmpty}}" class="catalog-empty">{{keyword ? '没有找到匹配的创作任务' : '暂无可领取的创作任务'}}</view>
       </block>
       <view wx:else class="catalog-empty">创作任务暂未开放</view>
     </block>
   </block>
-  <view wx:elif="{{gate}}" class="card market-gate">
-    <image class="gate-icon" src="/assets/marketing.png" mode="aspectFit" />
-    <view class="card-title">{{gate.title}}</view>
-    <view class="muted">{{gate.reason ? '原因：' + gate.reason : '抖音 + 小红书都要有号 · 粉丝数不限 · 每天 ' + dailyLimit + ' 条'}}</view>
-    <navigator class="market-pill" url="{{gate.url}}">{{gate.button}}</navigator>
-  </view>
+  <block wx:elif="{{previewMode || gate}}">
+    <block wx:if="{{previewMode}}">
+      <block wx:if="{{matches}}">
+        <template wx:for="{{previewGroups}}" wx:key="id" is="distribution-preview" data="{{item}}" />
+        <view wx:if="{{!hasPreviews}}" class="catalog-empty">暂无上架的分发任务</view>
+        <navigator wx:if="{{morePreviews}}" class="market-pill" url="/subpackages/task/today/index">查看全部分发任务</navigator>
+      </block>
+      <view wx:else class="catalog-empty">没有找到匹配的分发任务</view>
+    </block>
+    <view wx:if="{{gate}}" class="card market-gate">
+      <image class="gate-icon" src="/assets/marketing.png" mode="aspectFit" />
+      <view class="card-title">{{gate.title}}</view>
+      <view wx:if="{{gate.reason}}" class="muted">原因：{{gate.reason}}</view>
+      <navigator class="market-pill" url="{{gate.url}}">{{gate.button}}</navigator>
+    </view>
+  </block>
   <block wx:else>
     <view class="market-sorts">
       <view wx:for="{{sorts}}" wx:key="*this" class="market-sort {{sort === item ? 'selected' : ''}}"

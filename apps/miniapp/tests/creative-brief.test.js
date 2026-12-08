@@ -15,6 +15,8 @@ test("创作要求按任务快照展示总价、原话题、阶梯和北京时�
   const brief = taskBrief(view);
   assert.equal(view.baseAmount, "20.00");
   assert.equal(view.maxReward, "100.00");
+  assert.equal(view.hasRewardTiers, true);
+  assert.equal(taskView({ ...task, tiers: [] }).hasRewardTiers, false);
   assert.equal(view.hasMaterials, false);
   assert.equal(taskView({ ...task, files: ["video"] }).hasMaterials, true);
   assert.deepEqual(brief.topics, ["#冬日", "#BGM"]);

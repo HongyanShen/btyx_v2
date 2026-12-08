@@ -46,8 +46,10 @@ func TestMemberCancelOwnerCheckAppealAndWeeklyReports(t *testing.T) {
 	}
 
 	limit := 1
+	dailyLimit := 2
 	mode := enum.CancelBeforeScreenshot
 	_, err = s.UpdateMarketingSettings(ctx, "operator", task.MarketingSettingsInput{
+		DailyLimit:         &dailyLimit,
 		DistributionCancel: &mode,
 		CancelLimit:        &limit,
 	})
@@ -64,10 +66,6 @@ func TestMemberCancelOwnerCheckAppealAndWeeklyReports(t *testing.T) {
 	must(err)
 	if work.TaskID != second.TaskID {
 		t.Fatal("分发队列仍选择不可重领的任务")
-	}
-
-	if err := s.CancelAssignment(ctx, uid, work.ID); err == nil || !strings.Contains(err.Error(), "次数") {
-		t.Fatal("已用完的放弃次数仍然可用", err)
 	}
 
 	inputPost := SubmitInput{
@@ -94,10 +92,6 @@ func TestMemberCancelOwnerCheckAppealAndWeeklyReports(t *testing.T) {
 	inputPost.URL = "https://v.douyin.com/feedback-own/"
 	must(okdatafixture.Register(ctx, s.Accounts, uid, inputPost.Platform, inputPost.URL))
 	must(s.Submit(ctx, uid, work.ID, inputPost))
-	if err := s.CancelAssignment(ctx, uid, work.ID); err == nil {
-		t.Fatal("交截图后仍可取消")
-	}
-
 	must(s.ReviewAtRevision(ctx, "operator", work.ID, submission.ReviewInput{
 		Platform: enum.PlatformDouyin,
 		Revision: 1,
@@ -110,9 +104,9 @@ func TestMemberCancelOwnerCheckAppealAndWeeklyReports(t *testing.T) {
 		Screenshot: "screenshot",
 		Plays:      &plays,
 	}))
-	stats, err := s.StatisticsReport(ctx, original.CreatedAt.In(time.FixedZone("Beijing", 8*3600)).Format(time.DateOnly), "花海")
+	stats, err := s.StatisticsReport(ctx, original.CreatedAt.In(time.FixedZone("Beijing", 8*3600)).Format(time.DateOnly), "花海远去")
 	must(err)
-	if len(stats.Rows) != 1 || stats.Rows[0][13] != "12" {
+	if len(stats.Rows) != 1 || stats.Rows[0][12] != "12" {
 		t.Fatal("按截图录入的播放量没有进入周报", stats.Rows)
 	}
 
@@ -170,6 +164,13 @@ func TestMemberCancelOwnerCheckAppealAndWeeklyReports(t *testing.T) {
 
 	data, err := settlement.ReportWorkbook(after)
 	must(err)
+	must(s.CancelAssignment(ctx, uid, work.ID))
+	cleared, err := s.Assignment(ctx, uid, work.ID)
+	must(err)
+	if cleared.Status != enum.AssignmentRevoked {
+		t.Fatal("第二次取消已审核未结算任务未生效")
+	}
+
 	if len(data) < 1000 {
 		t.Fatal("导出未包含有效工作簿")
 	}
@@ -231,7 +232,7 @@ func TestPublishingAccountQuotaAndProjectPrefix(t *testing.T) {
 	member, err := s.DemoLogin(ctx, "multi-account")
 	must(err)
 	uid := member.UserID
-	must(s.PrepareTestUser(ctx, uid))
+	must(s.prepareEnrollment(ctx, uid))
 	for _, handle := range []string{"first", "second"} {
 		must(s.Accounts.Bind(ctx, "operator", uid, accounts.BindInput{
 			Platform: enum.PlatformDouyin,
@@ -314,14 +315,41 @@ func TestPublishingAccountQuotaAndProjectPrefix(t *testing.T) {
 		t.Fatal("待审核账号可领取")
 	}
 
-	work, err := claim("first-choice", map[enum.Platform]string{enum.PlatformDouyin: ids["first"]})
+	if _, err := claim("first-choice", map[enum.Platform]string{enum.PlatformDouyin: ids["first"]}); err == nil {
+		t.Fatal("双平台任务不能只用抖音号领取")
+	}
+
+	single := input
+	single.Platforms = []enum.Platform{enum.PlatformDouyin}
+	dy, err := s.CreateTask(ctx, "operator", single)
+	must(err)
+	work, err := s.AssignAccounts(ctx, "operator", uid, dy.TaskID, "dy-only", map[enum.Platform]string{enum.PlatformDouyin: ids["first"]})
 	must(err)
 	if len(work.Platforms) != 1 || work.PublishingHandles[enum.PlatformDouyin] != "first" {
-		t.Fatal(work.Platforms, work.PublishingHandles)
+		t.Fatal(work)
 	}
 
 	if _, err := claim("over-first-quota", map[enum.Platform]string{enum.PlatformDouyin: ids["first"]}); err == nil {
 		t.Fatal("已用完的号可重复领取")
+	}
+
+	// A completed allocation still consumes its publishing account's daily allowance.
+	must(s.Client.Assignment.UpdateOneID(work.ID).SetStatus(enum.AssignmentSettled).Exec(ctx))
+	must(s.Accounts.Remove(ctx, "operator", uid, ids["first"]))
+	must(s.Accounts.Bind(ctx, "operator", uid, accounts.BindInput{
+		Platform: enum.PlatformDouyin,
+		Value:    "first",
+	}))
+	rebound, err := s.Accounts.List(ctx, uid)
+	must(err)
+	for _, row := range rebound.Accounts {
+		if row.Handle == "first" {
+			if row.ID == ids["first"] || row.Remaining != 0 {
+				t.Fatal("rebound publishing account regained quota", row)
+			}
+
+			ids["first"] = row.ID
+		}
 	}
 
 	must(s.Accounts.Review(ctx, "operator", uid, ids["third"], true, ""))

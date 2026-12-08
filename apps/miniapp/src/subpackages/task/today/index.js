@@ -1,7 +1,11 @@
+const { accountGroups, openAccounts, selectAccount, closeAccounts } = require("../account-picker");
+const { mediaTypeLabel } = require("../../../services/labels");
+const { promptTaskEnrollment } = require("../../../services/task-preview");
 const config = require("../../../services/config");
-const { EnrollmentStatus } = require("../../../services/generated/enums");
+const { EnrollmentStatus, VideoPreviewState } = require("../../../services/generated/enums");
 const {
   loadMarketingTasks,
+  loadGroupPage,
   marketingBusinessDate,
   rememberClaimedAssignment,
 } = require("../../../services/marketing-tasks");
@@ -38,16 +42,10 @@ function claimAction(user, ready, today, hasContent, dailyLimit, used, distribut
   }
 
   if (!ready) {
-    switch (user.status) {
-      case EnrollmentStatus.EnrollmentApproved:
-        return { action: "agreement", actionLabel: "去确认协议" };
-      case EnrollmentStatus.EnrollmentPending:
-        return { action: "enrollment", actionLabel: "查看报名审核" };
-      case EnrollmentStatus.EnrollmentRejected:
-        return { action: "enrollment", actionLabel: "重新报名" };
-      default:
-        return { action: "enrollment", actionLabel: "报名营销分发员" };
+    if (user.status === EnrollmentStatus.EnrollmentApproved) {
+      return { action: "agreement", actionLabel: "去确认协议" };
     }
+    return { action: "enrollment", actionLabel: "领取任务" };
   }
 
   return hasContent
@@ -64,12 +62,40 @@ function displayPrices(priceFen) {
 
 const { subscribe } = require("../../../services/subscriptions");
 
+function groupCards(groups) {
+  return groups.map(group => ({
+    ...group,
+    price: formatFen(group.price_fen || "0"),
+    hasMedia: !!group.thumbnails?.length,
+    kind: mediaTypeLabel(group.media_type),
+    thumbnails: (group.thumbnails || []).map((item, index) => ({
+      index,
+      ...item,
+      video: item.media_type === "video/mp4",
+    })),
+    platformLabels: (group.platforms || []).map(platform => platform === "dy" ? "抖音" : "小红书"),
+  }));
+}
+
 Page({
+  promptTaskEnrollment,
   data: {
     ...displayPrices(config.marketingReferencePriceFen),
     stages: ["拿内容和要求", "按要求发布", "交链接", "奖励记账"],
     loading: true,
     claiming: false,
+    listMode: true,
+    detailMode: false,
+    group: null,
+    rulesOpen: false,
+    bodyOpen: false,
+    videoOpen: false,
+    playingVideo: "",
+    groups: [],
+    hasGroups: false,
+    nextCursor: "",
+    moreError: "",
+    loadingMore: false,
     error: "",
     signedIn: false,
     ready: false,
@@ -79,10 +105,13 @@ Page({
     actionLabel: "",
   },
 
-  onLoad() {
+  onLoad(options = {}) {
+    this.groupID = options.group || "";
+    this.setData({ listMode: !this.groupID, detailMode: !!this.groupID });
+    if (this.groupID) wx.setNavigationBarTitle({ title: "任务详情" });
     const pages = getCurrentPages();
     const previous = pages[pages.length - 2];
-    if (previous?.route === "pages/home/index") {
+    if (!this.groupID && previous?.route === "pages/home/index") {
       this.initialOverview = previous.recentOverview();
     }
   },
@@ -97,16 +126,21 @@ Page({
     this.unloaded = true;
   },
 
+  onHide() {
+    if (this.data.videoOpen) this.closeVideo();
+  },
+
   async load() {
     if (this.refreshing) {
       return;
     }
 
     this.refreshing = true;
-    this.setData({ loading: true, error: "" });
+    this.listRevision = (this.listRevision || 0) + 1;
+    this.setData({ loading: true, error: "", moreError: "", loadingMore: false });
 
     try {
-      const overview = this.initialOverview || loadMarketingTasks();
+      const overview = this.initialOverview || loadMarketingTasks({ groupID: this.groupID });
       this.initialOverview = null;
       const {
         user,
@@ -114,11 +148,9 @@ Page({
         hasContent,
         priceFen,
         settlementLabel,
-        accountOptions = [], nextPlatforms = [],
+        accountOptions = [], nextPlatforms = [], groups = [], nextCursor = "",
         dailyLimit = 1,
         used = today ? 1 : 0,
-        creativeOnline,
-        creativeLimit,
         allowMixedClaims = true,
         distributionBlocked = false,
       } = await overview;
@@ -129,26 +161,52 @@ Page({
       const ready =
         user?.status === EnrollmentStatus.EnrollmentApproved &&
         !!user.consented;
-      const offerPrice =
+      let rows = groupCards(groups);
+      const detailGroupIndex = rows.findIndex(item => item.id === this.groupID);
+      const group = rows[detailGroupIndex] || null;
+      const offerPrice = group?.price_fen ||
         ((used >= dailyLimit || distributionBlocked) && today?.price_fen) ||
         priceFen ||
         config.marketingReferencePriceFen;
 
+      const platforms = group?.platforms || nextPlatforms;
+      const publishingGroups = accountGroups(platforms, accountOptions);
+      const action = claimAction(user, ready, today, hasContent, dailyLimit, used, distributionBlocked);
+      if (this.groupID && user && !group) Object.assign(action, {action: "", actionLabel: "任务已下架"});
+      else if (group && !group.redacted && !group.remaining) Object.assign(action, {action: "", actionLabel: "任务已领满"});
+      else if (group && ready && publishingGroups.some(item => item.empty)) {
+        Object.assign(action, { action: "", actionLabel: "所需平台缺少可用账号" });
+      } else if (group && ready && publishingGroups.some(item => item.options.every(option => option.remaining <= 0))) {
+        Object.assign(action, { action: "", actionLabel: "所需发布账号今日名额已满" });
+      }
+      let cursor = nextCursor;
+      let pagesLoaded = 1;
+      const previousPages = !this.groupID && user ? this.pagesLoaded || 1 : 1;
+      while (cursor && pagesLoaded < previousPages) {
+        const next = await loadGroupPage({ after: cursor });
+        if (this.unloaded) return;
+        rows = rows.concat(groupCards(next.groups || []));
+        cursor = next.next_group_cursor || "";
+        pagesLoaded++;
+      }
+      this.pagesLoaded = pagesLoaded;
       this.setData({
-        accountGroups: nextPlatforms.map((platform) => ({
-          platform, label: platform === "dy" ? "抖音" : "小红书",
-          options: accountOptions.filter((option) => option.platform === platform),
-        })),
+        groups: rows,
+        hasGroups: rows.length > 0,
+        nextCursor: cursor,
+        group,
+        detailGroupIndex,
+        hasMoreBody: !!group?.body && group.body.trim() !== (group.excerpt || "").trim(),
+        listMode: !this.groupID && !!user && (ready || user.status !== EnrollmentStatus.EnrollmentApproved),
+        accountGroups: publishingGroups,
         choosing: false,
         selected: {},
         ...displayPrices(offerPrice),
-        ...claimAction(user, ready, today, hasContent, dailyLimit, used, distributionBlocked),
+        ...action,
         allowMixedClaims,
         distributionBlocked,
         dailyLimit,
         used,
-        creativeOnline,
-        creativeLimit,
         signedIn: !!user,
         ready,
         today,
@@ -167,6 +225,101 @@ Page({
     }
   },
 
+  onReachBottom() {
+    if (!this.data.moreError) return this.loadMore();
+  },
+
+  async loadMore() {
+    const { nextCursor, listMode, loading, loadingMore, error } = this.data;
+    if (!listMode || loading || loadingMore || error || !nextCursor) return;
+    const revision = this.listRevision;
+    const token = wx.getStorageSync(tokenKey);
+    this.setData({ loadingMore: true, moreError: "" });
+    try {
+      const next = await loadGroupPage({ after: nextCursor });
+      if (this.unloaded || revision !== this.listRevision || !isCurrentSession(token)) return;
+      const seen = new Set(this.data.groups.map(group => group.id));
+      const rows = groupCards(next.groups || []).filter(group => !seen.has(group.id));
+      this.pagesLoaded = (this.pagesLoaded || 1) + 1;
+      const groups = this.data.groups.concat(rows);
+      this.setData({ groups, hasGroups: groups.length > 0, nextCursor: next.next_group_cursor || "" });
+    } catch (error) {
+      if (!this.unloaded && revision === this.listRevision) this.setData({ moreError: error.message });
+    } finally {
+      if (!this.unloaded && revision === this.listRevision) this.setData({ loadingMore: false });
+    }
+  },
+
+  async previewGroupMedia(event) {
+    const { group, media } = event.currentTarget.dataset;
+    const card = this.data.groups[group];
+    const item = card?.thumbnails?.[media];
+    if (!item || this.data.videoOpen) return;
+    if (!item.video) {
+      if (item.url && !item.failed) {
+        wx.previewImage({ current: item.url, urls: card.thumbnails.filter(row => !row.video && row.url && !row.failed).map(row => row.url) });
+      }
+      return;
+    }
+
+    const attempt = {};
+    this.videoAttempt = attempt;
+    this.setData({ videoOpen: true, playingVideo: "" });
+    try {
+      if (!item.file_id) throw new Error("请刷新任务列表再播放");
+      const token = wx.getStorageSync(tokenKey);
+      const result = await loadGroupPage({ groupID: card.id, previewFileID: item.file_id });
+      if (this.unloaded || this.videoAttempt !== attempt) return;
+      if (!isCurrentSession(token)) throw new Error("登录状态已变化，请重新打开");
+      const video = result.groups?.find(row => row.id === card.id)?.thumbnails?.find(row => row.file_id === item.file_id);
+      if (!video) throw new Error("素材已更新，请刷新任务列表");
+      if ([VideoPreviewState.PreviewRunning, VideoPreviewState.PreviewDelayed].includes(video.preview_state)) {
+        throw new Error("视频转码中，请稍后再试");
+      }
+      if (video.preview_state !== VideoPreviewState.PreviewReady || !video.playback_url) {
+        throw new Error("视频暂时无法播放");
+      }
+      this.setData({ playingVideo: video.playback_url });
+    } catch (error) {
+      if (this.unloaded || this.videoAttempt !== attempt) return;
+      this.closeVideo();
+      wx.showToast({ title: error.message, icon: "none" });
+    }
+  },
+
+  closeVideo() {
+    this.videoAttempt = null;
+    this.setData({ videoOpen: false, playingVideo: "" });
+  },
+
+  videoFailed() {
+    this.closeVideo();
+    wx.showToast({ title: "视频播放失败，请重新打开", icon: "none" });
+  },
+
+  thumbnailFailed(event) {
+    const { group, media, url } = event.currentTarget.dataset;
+    if (this.data.groups[group]?.thumbnails?.[media]?.url === url) {
+      const changes = { [`groups[${group}].thumbnails[${media}].failed`]: true };
+      if (this.data.detailMode && Number(group) === this.data.detailGroupIndex && Number(media) === 0) {
+        changes["group.thumbnails[0].failed"] = true;
+      }
+      this.setData(changes);
+    }
+  },
+
+  toggleRules() {
+    this.setData({ rulesOpen: !this.data.rulesOpen });
+  },
+
+  toggleBody() {
+    this.setData({ bodyOpen: !this.data.bodyOpen });
+  },
+
+  openGroup(event) {
+    wx.navigateTo({url: "/subpackages/task/today/index?group=" + encodeURIComponent(event.currentTarget.dataset.id)});
+  },
+
   followAction() {
     if (this.data.loading || this.data.claiming) {
       return;
@@ -178,16 +331,7 @@ Page({
 
     switch (this.data.action) {
       case "claim":
-        if (this.data.accountGroups?.some((group) => group.options.length > 1)) {
-          const selected = {};
-          for (const group of this.data.accountGroups) {
-            const available = group.options.filter((option) => option.remaining > 0);
-            if (available.length === 1) selected[group.platform] = available[0].id;
-          }
-          this.setData({ choosing: true, selected });
-          return;
-        }
-        return this.claimToday();
+        return this.openAccounts();
       case "open":
         return this.openAssignment(this.data.today.id);
       case "login":
@@ -195,21 +339,16 @@ Page({
       case "agreement":
         return wx.navigateTo({ url: "/subpackages/member/agreement/index" });
       case "enrollment":
-        return wx.navigateTo({ url: "/subpackages/member/enrollment/index" });
+        return promptTaskEnrollment();
     }
   },
 
-  selectAccount(event) {
-    const { platform, id } = event.currentTarget.dataset;
-    this.setData({ selected: { ...this.data.selected, [platform]: id } });
-  },
-  closeAccounts() { this.setData({ choosing: false }); },
+  openAccounts,
+  selectAccount,
+  closeAccounts,
   async claimToday() {
-    if (this.data.choosing && this.data.accountGroups.some((group) => group.options.some((row) => row.remaining > 0) && !this.data.selected[group.platform])) {
-      wx.showToast({ title: "请为各平台选择发布账号", icon: "none" });
-      return;
-    }
-    const choices = this.data.choosing ? this.data.selected : {};
+    if (this.data.claiming || !this.data.choosing || !this.data.accountsReady) return;
+    const choices = this.data.selected;
 
     const date = marketingBusinessDate();
     if (this.claimAttempt?.date !== date) {
@@ -221,7 +360,7 @@ Page({
     try {
       const token = wx.getStorageSync(tokenKey);
       if (wx.requestSubscribeMessage) await subscribe("claim");
-      const assignment = await post("/tasks/claim", Object.keys(choices).length ? {accounts: choices} : {}, this.claimAttempt.key);
+      const assignment = await post("/tasks/claim", { ...(Object.keys(choices).length ? {accounts: choices} : {}), ...(this.groupID ? {group_id: this.groupID} : {}) }, this.claimAttempt.key);
       if (this.unloaded) {
         return;
       }
@@ -236,6 +375,7 @@ Page({
       this.setData({
         ...displayPrices(assignment.price_fen),
         today: assignment,
+        choosing: false,
         action: "open",
         actionLabel: "查看今日任务",
       });

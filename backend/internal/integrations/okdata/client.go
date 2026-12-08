@@ -23,6 +23,7 @@ type Account struct {
 }
 
 type Metrics struct {
+	Views     *int `json:"views"`
 	Likes     *int `json:"likes"`
 	Comments  *int `json:"comments"`
 	Favorites *int `json:"favorites"`
@@ -41,15 +42,19 @@ type Reader interface {
 }
 
 type Client struct {
-	Key string
+	Key         string
+	noteTimeout time.Duration
 }
 
 var transport = &http.Client{
-	Timeout:       20 * time.Second,
 	CheckRedirect: func(req *http.Request, via []*http.Request) error { return http.ErrUseLastResponse },
 }
 var shareURL = regexp.MustCompile(`https://[^\s<>"，。；]+`)
 var handle = regexp.MustCompile(`^[\p{L}\p{N}._-]{1,128}$`)
+var dyProfile = regexp.MustCompile(`^/user/[a-zA-Z0-9_-]+/?$`)
+var xhsProfile = regexp.MustCompile(`^/user/profile/[a-zA-Z0-9_-]+/?$`)
+var dyShort = regexp.MustCompile(`^/[a-zA-Z0-9_-]+/?$`)
+var xhsShort = regexp.MustCompile(`^/([a-zA-Z]/)?[a-zA-Z0-9_-]+/?$`)
 
 func platformName(platform enum.Platform) string {
 	switch platform {
@@ -69,7 +74,7 @@ func accountInput(platform enum.Platform, raw string) (string, string, error) {
 		return "", "", invalid
 	}
 
-	if handle.MatchString(raw) {
+	if ValidHandle(raw) {
 		return "id", raw, nil
 	}
 
@@ -83,9 +88,10 @@ func accountInput(platform enum.Platform, raw string) (string, string, error) {
 		return "", "", invalid
 	}
 
-	host := strings.ToLower(u.Hostname())
-	valid := platform == enum.PlatformDouyin && (host == "v.douyin.com" || host == "www.douyin.com" && strings.HasPrefix(u.Path, "/user/")) ||
-		platform == enum.PlatformXiaohongshu && (host == "xhslink.cn" || host == "xhslink.com" || host == "www.xiaohongshu.com" && strings.HasPrefix(u.Path, "/user/profile/"))
+	host := strings.ToLower(u.Host)
+	path := u.EscapedPath()
+	valid := platform == enum.PlatformDouyin && (host == "v.douyin.com" && dyShort.MatchString(path) || host == "www.douyin.com" && dyProfile.MatchString(path)) ||
+		platform == enum.PlatformXiaohongshu && ((host == "xhslink.cn" || host == "xhslink.com") && xhsShort.MatchString(path) || host == "www.xiaohongshu.com" && xhsProfile.MatchString(path))
 	if !valid {
 		return "", "", invalid
 	}
@@ -98,6 +104,8 @@ var unavailable = &app.Error{
 	Code:    enum.ErrorUnavailable,
 	Message: "平台数据暂时无法核实，请稍后重试",
 }
+var ErrUncharged = errors.New("平台查询未扣费")
+
 var notFound = errors.New("platform object not found")
 var confirmedNotFound = fmt.Errorf("provider confirmed missing object: %w", notFound)
 
@@ -120,6 +128,10 @@ func fetchWithKey[T any](ctx context.Context, client Client, path, param, value,
 	}
 
 	query := url.Values{param: {value}}
+	// Keep the regular per-request limit while allowing settlement note checks
+	// to spend their remaining overall budget on a slow provider response.
+	ctx, cancel := context.WithTimeout(ctx, max(20*time.Second, client.noteTimeout))
+	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://api.okdata.online/v1/"+path+"?"+query.Encode(), nil)
 	if err != nil {
 		return empty, unavailable
@@ -139,6 +151,7 @@ func fetchWithKey[T any](ctx context.Context, client Client, path, param, value,
 	var envelope struct {
 		Code              string          `json:"code"`
 		Data              T               `json:"data"`
+		Charged           *bool           `json:"charged"`
 		Retry             json.RawMessage `json:"retry"`
 		RetryAfterSeconds int             `json:"retry_after_seconds"`
 	}
@@ -147,9 +160,14 @@ func fetchWithKey[T any](ctx context.Context, client Client, path, param, value,
 		return empty, unavailable
 	}
 
+	if strings.HasPrefix(key, "stats-") && envelope.Charged != nil && !*envelope.Charged && (response.StatusCode != 200 || envelope.Code != "ok") {
+		return empty, ErrUncharged
+	}
+
 	if envelope.Code == "not_found" && (response.StatusCode == http.StatusOK || response.StatusCode == http.StatusNotFound) {
 		return empty, confirmedNotFound
 	}
+
 	if response.StatusCode == 404 || envelope.Code == "not_found" || envelope.Code == "invalid_params" {
 		return empty, notFound
 	}
@@ -273,15 +291,24 @@ func (client Client) douyinProfileByHandle(ctx context.Context, handle string, c
 }
 
 func (client Client) Post(ctx context.Context, platform enum.Platform, link string) (Post, error) {
-	post, err := client.FindPost(ctx, platform, link)
+	post, err := client.findPost(ctx, platform, link)
 	if err == nil && post.Author.ID == "" {
 		return Post{}, unavailable
 	}
+
 	return post, err
 }
 
 // FindPost verifies the work itself, including when author details are omitted.
 func (client Client) FindPost(ctx context.Context, platform enum.Platform, link string) (Post, error) {
+	if platform == enum.PlatformXiaohongshu {
+		client.noteTimeout = 45 * time.Second
+	}
+
+	return client.findPost(ctx, platform, link)
+}
+
+func (client Client) findPost(ctx context.Context, platform enum.Platform, link string) (Post, error) {
 	switch platform {
 	case enum.PlatformXiaohongshu:
 		return client.note(ctx, link)
@@ -299,6 +326,7 @@ func (client Client) lookupPost(ctx context.Context, path, param, value, key, ex
 	if errors.Is(err, confirmedNotFound) {
 		return Post{}, ErrPostNotFound
 	}
+
 	if errors.Is(err, notFound) {
 		return Post{}, app.Invalid("未查到该作品，请确认链接有效并公开")
 	}
@@ -312,4 +340,36 @@ func (client Client) lookupPost(ctx context.Context, path, param, value, key, ex
 	}
 
 	return result.Item, nil
+}
+
+// PublicationMetrics makes exactly one provider call per scheduled metric job.
+func (client Client) PublicationMetrics(ctx context.Context, platform enum.Platform, link, key string, views bool) (Metrics, error) {
+	switch platform {
+	case enum.PlatformXiaohongshu:
+		const path = "xiaohongshu/notes/get"
+		if client.Key != "" {
+			id, _, err := noteLookup(ctx, link)
+			if err != nil {
+				return Metrics{}, err
+			}
+
+			if id != "" {
+				post, err := client.lookupPost(ctx, path, "id", id, key+"-note-"+id, id)
+				return post.Metrics, err
+			}
+		}
+
+		post, err := client.lookupPost(ctx, path, "url", link, key, "")
+		return post.Metrics, err
+	case enum.PlatformDouyin:
+		path := "douyin/videos/get"
+		if views {
+			path = "douyin/videos/metrics"
+		}
+
+		post, err := client.lookupPost(ctx, path, "url", link, key, "")
+		return post.Metrics, err
+	default:
+		return Metrics{}, app.Invalid("请选择发布平台")
+	}
 }

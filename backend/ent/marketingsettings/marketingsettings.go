@@ -19,6 +19,10 @@ const (
 	FieldCreatedAt = "created_at"
 	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
 	FieldUpdatedAt = "updated_at"
+	// FieldQuotaPerMember holds the string denoting the quota_per_member field in the database.
+	FieldQuotaPerMember = "quota_per_member"
+	// FieldRepricePending holds the string denoting the reprice_pending field in the database.
+	FieldRepricePending = "reprice_pending"
 	// FieldScope holds the string denoting the scope field in the database.
 	FieldScope = "scope"
 	// FieldPriceFen holds the string denoting the price_fen field in the database.
@@ -49,6 +53,10 @@ const (
 	FieldSettlementExceptionTip = "settlement_exception_tip"
 	// FieldAppealDays holds the string denoting the appeal_days field in the database.
 	FieldAppealDays = "appeal_days"
+	// FieldAccountCancelLimit holds the string denoting the account_cancel_limit field in the database.
+	FieldAccountCancelLimit = "account_cancel_limit"
+	// FieldLinkReminderMinutes holds the string denoting the link_reminder_minutes field in the database.
+	FieldLinkReminderMinutes = "link_reminder_minutes"
 	// FieldCancelLimit holds the string denoting the cancel_limit field in the database.
 	FieldCancelLimit = "cancel_limit"
 	// FieldAccountLimit holds the string denoting the account_limit field in the database.
@@ -90,6 +98,8 @@ var Columns = []string{
 	FieldID,
 	FieldCreatedAt,
 	FieldUpdatedAt,
+	FieldQuotaPerMember,
+	FieldRepricePending,
 	FieldScope,
 	FieldPriceFen,
 	FieldPriceOverridden,
@@ -105,6 +115,8 @@ var Columns = []string{
 	FieldAnnouncement,
 	FieldSettlementExceptionTip,
 	FieldAppealDays,
+	FieldAccountCancelLimit,
+	FieldLinkReminderMinutes,
 	FieldCancelLimit,
 	FieldAccountLimit,
 	FieldWithdrawalStart,
@@ -140,6 +152,10 @@ var (
 	DefaultUpdatedAt func() time.Time
 	// UpdateDefaultUpdatedAt holds the default value on update for the "updated_at" field.
 	UpdateDefaultUpdatedAt func() time.Time
+	// DefaultQuotaPerMember holds the default value on creation for the "quota_per_member" field.
+	DefaultQuotaPerMember bool
+	// DefaultRepricePending holds the default value on creation for the "reprice_pending" field.
+	DefaultRepricePending bool
 	// DefaultPriceOverridden holds the default value on creation for the "price_overridden" field.
 	DefaultPriceOverridden bool
 	// DefaultOnline holds the default value on creation for the "online" field.
@@ -168,6 +184,14 @@ var (
 	DefaultAppealDays int
 	// AppealDaysValidator is a validator for the "appeal_days" field. It is called by the builders before save.
 	AppealDaysValidator func(int) error
+	// DefaultAccountCancelLimit holds the default value on creation for the "account_cancel_limit" field.
+	DefaultAccountCancelLimit int
+	// AccountCancelLimitValidator is a validator for the "account_cancel_limit" field. It is called by the builders before save.
+	AccountCancelLimitValidator func(int) error
+	// DefaultLinkReminderMinutes holds the default value on creation for the "link_reminder_minutes" field.
+	DefaultLinkReminderMinutes int
+	// LinkReminderMinutesValidator is a validator for the "link_reminder_minutes" field. It is called by the builders before save.
+	LinkReminderMinutesValidator func(int) error
 	// DefaultCancelLimit holds the default value on creation for the "cancel_limit" field.
 	DefaultCancelLimit int
 	// CancelLimitValidator is a validator for the "cancel_limit" field. It is called by the builders before save.
@@ -276,6 +300,16 @@ func ByUpdatedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUpdatedAt, opts...).ToFunc()
 }
 
+// ByQuotaPerMember orders the results by the quota_per_member field.
+func ByQuotaPerMember(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldQuotaPerMember, opts...).ToFunc()
+}
+
+// ByRepricePending orders the results by the reprice_pending field.
+func ByRepricePending(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRepricePending, opts...).ToFunc()
+}
+
 // ByScope orders the results by the scope field.
 func ByScope(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldScope, opts...).ToFunc()
@@ -349,6 +383,16 @@ func BySettlementExceptionTip(opts ...sql.OrderTermOption) OrderOption {
 // ByAppealDays orders the results by the appeal_days field.
 func ByAppealDays(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldAppealDays, opts...).ToFunc()
+}
+
+// ByAccountCancelLimit orders the results by the account_cancel_limit field.
+func ByAccountCancelLimit(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAccountCancelLimit, opts...).ToFunc()
+}
+
+// ByLinkReminderMinutes orders the results by the link_reminder_minutes field.
+func ByLinkReminderMinutes(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldLinkReminderMinutes, opts...).ToFunc()
 }
 
 // ByCancelLimit orders the results by the cancel_limit field.

@@ -49,6 +49,7 @@ try {
     .first()
     .innerText();
   assert.match(code, /^[A-Z0-9]+-F-[0-9]{3,}$/);
+  await page.waitForLoadState("load");
   const search = page.getByRole("searchbox", { name: "任务编号" });
   for (const value of [code, code.toLowerCase(), "RW-????", ""]) {
     const filtered = page.waitForResponse((response) => {
@@ -59,7 +60,13 @@ try {
     });
     await search.fill(value);
     await search.press("Tab");
-    assert.equal((await filtered).status(), 200);
+    const response = await filtered.catch((error) => {
+      throw new Error(
+        `任务编号筛选 ${JSON.stringify(value)}，当前地址 ${page.url()}，页面错误 ${errors.join(", ")}`,
+        { cause: error },
+      );
+    });
+    assert.equal(response.status(), 200);
     await page.waitForFunction(
       (expected) =>
         document.querySelector("#marketing-task-code")?.defaultValue ===

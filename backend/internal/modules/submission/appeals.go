@@ -172,6 +172,10 @@ func (s *Service) ReviewAppeal(ctx context.Context, actor, id string, in AppealD
 	in.Reason = strings.TrimSpace(in.Reason)
 
 	_, err := app.Transaction(ctx, s.Runtime, func(tx *ent.Tx) (bool, error) {
+		if err := task.LockSettlementSchedule(ctx, tx); err != nil {
+			return false, err
+		}
+
 		appeal, err := tx.TrafficAppeal.Query().Where(trafficappeal.IDEQ(id), trafficappeal.CreativeWorkIDEQ("")).ForUpdate().Only(ctx)
 		if err != nil {
 			return false, app.WrapMissing(err)
@@ -242,7 +246,7 @@ func (s *Service) ReviewAppeal(ctx context.Context, actor, id string, in AppealD
 			}
 		}
 
-		if err := tx.TrafficAppeal.UpdateOne(appeal).SetReviewerID(actor).SetStatus(status).SetReason(in.Reason).Exec(ctx); err != nil {
+		if err := tx.TrafficAppeal.UpdateOne(appeal).SetUpdatedAt(s.Now()).SetReviewerID(actor).SetStatus(status).SetReason(in.Reason).Exec(ctx); err != nil {
 			return false, err
 		}
 

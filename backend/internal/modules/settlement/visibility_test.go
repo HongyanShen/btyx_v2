@@ -24,11 +24,13 @@ func TestSettlementVisibilityUsesFreshPostEvidence(t *testing.T) {
 			if platform != enum.PlatformDouyin || link != "https://v.douyin.com/work/" {
 				t.Fatal("unexpected lookup")
 			}
+
 			return okdata.Post{ID: sample.id}, sample.err
 		}}
 		if got := service.linkVisibility(t.Context(), enum.PlatformDouyin, "https://v.douyin.com/work/"); got != sample.want {
 			t.Errorf("visibility = %s, want %s", got, sample.want)
 		}
+
 		if got := service.linkVisibility(t.Context(), enum.PlatformDouyin, "https://example.com/work/"); got != enum.VisibilityUnknown {
 			t.Errorf("invalid link: %s", got)
 		}

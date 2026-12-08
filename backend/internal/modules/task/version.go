@@ -6,12 +6,14 @@ import (
 	"slices"
 	"strings"
 
+	"baituber.cn/yanxuan/v2/ent/assignment"
 	"baituber.cn/yanxuan/v2/ent/content"
 	"baituber.cn/yanxuan/v2/ent/fileobject"
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
 	contents "baituber.cn/yanxuan/v2/internal/modules/content"
 	"baituber.cn/yanxuan/v2/internal/modules/files"
 	"baituber.cn/yanxuan/v2/internal/modules/marketingtags"
+	"baituber.cn/yanxuan/v2/internal/platform/wxnotice"
 
 	"baituber.cn/yanxuan/v2/ent"
 	"baituber.cn/yanxuan/v2/ent/task"
@@ -172,94 +174,100 @@ func ReissueVersion(ctx context.Context, tx *ent.Tx, actorID string, base *ent.T
 }
 
 func (s *Service) CreateTask(ctx context.Context, actorID string, input TaskInput) (VersionDTO, error) {
-	number, err := displaynumber.Task.Next(ctx, s.Client)
+	return app.Transaction(ctx, s.Runtime, func(tx *ent.Tx) (VersionDTO, error) {
+		return s.createTask(ctx, tx, actorID, input, "", 0)
+	})
+}
+
+func (s *Service) createTask(ctx context.Context, tx *ent.Tx, actorID string, input TaskInput, group string, position int) (VersionDTO, error) {
+	number, err := displaynumber.Task.Next(ctx, tx.Client())
 	if err != nil {
 		return VersionDTO{}, err
 	}
 
-	return app.Transaction(ctx, s.Runtime, func(tx *ent.Tx) (VersionDTO, error) {
-		if input.PriceFen == "" {
-			policy, err := LoadMarketingPolicy(ctx, tx.Client())
-			if err != nil {
-				return VersionDTO{}, err
-			}
-
-			input.PriceFen = policy.PriceFen.String()
-		}
-
-		if err := validateTask(input); err != nil {
-			return VersionDTO{}, err
-		}
-
-		if input.ContentID == "" {
-			if err := marketingtags.CheckBindings(ctx, tx, input.Tags); err != nil {
-				return VersionDTO{}, err
-			}
-
-			material, err := contents.CreateInTransaction(ctx, tx, actorID, contents.Input{
-				Title:   input.Title,
-				Body:    input.Body,
-				Project: input.Project,
-				Files:   input.Files,
-			})
-			if err != nil {
-				return VersionDTO{}, err
-			}
-
-			input.ContentID = material.ID
-		} else {
-			exists, err := tx.Content.Query().
-				Where(content.IDEQ(input.ContentID)).
-				Exist(ctx)
-			if err != nil {
-				return VersionDTO{}, err
-			}
-
-			if !exists {
-				return VersionDTO{}, app.Invalid("内容池素材不存在")
-			}
-
-			if err := validateVersionReferences(ctx, tx, actorID, input); err != nil {
-				return VersionDTO{}, err
-			}
-		}
-
-		projectCode, err := displaynumber.NextProjectCode(ctx, tx, input.Project, "F")
+	if input.PriceFen == "" {
+		policy, err := LoadMarketingPolicy(ctx, tx.Client())
 		if err != nil {
 			return VersionDTO{}, err
 		}
 
-		taskRecord, err := tx.Task.Create().
-			SetProjectCode(projectCode).
-			SetDisplayNumber(number).
-			SetCreatorID(actorID).
-			Save(ctx)
+		input.PriceFen = policy.PriceFen.String()
+	}
+
+	if err := validateTask(input); err != nil {
+		return VersionDTO{}, err
+	}
+
+	if input.ContentID == "" {
+		if err := marketingtags.CheckBindings(ctx, tx, input.Tags); err != nil {
+			return VersionDTO{}, err
+		}
+
+		material, err := contents.CreateInTransaction(ctx, tx, actorID, contents.Input{
+			Title:   input.Title,
+			Body:    input.Body,
+			Project: input.Project,
+			Files:   input.Files,
+		})
 		if err != nil {
 			return VersionDTO{}, err
 		}
 
-		version, err := writeVersion(ctx, tx, actorID, taskRecord.ID, 1, input)
+		input.ContentID = material.ID
+	} else {
+		exists, err := tx.Content.Query().
+			Where(content.IDEQ(input.ContentID)).
+			Exist(ctx)
 		if err != nil {
 			return VersionDTO{}, err
 		}
 
-		err = tx.Task.UpdateOneID(taskRecord.ID).
-			SetCurrentVersionID(version.ID).
-			Exec(ctx)
-		if err != nil {
-			return VersionDTO{}, err
+		if !exists {
+			return VersionDTO{}, app.Invalid("内容池素材不存在")
 		}
 
-		code, err := DisplayCode(taskRecord.DisplayNumber, taskRecord.ProjectCode)
-		if err != nil {
+		if err := validateVersionReferences(ctx, tx, actorID, input); err != nil {
 			return VersionDTO{}, err
 		}
+	}
 
-		result := versionDTO(version, code)
-		result.Online = taskRecord.Online
-		return result, app.Audit(ctx, tx, actorID, enum.AuditTaskCreate, taskRecord.ID, "",
-			fmt.Sprintf("版本：%d；平台：%v；单价：%s 分", version.Number, version.Platforms, version.PriceFen.String()))
-	})
+	projectCode, err := displaynumber.NextProjectCode(ctx, tx, input.Project, "F")
+	if err != nil {
+		return VersionDTO{}, err
+	}
+
+	taskRecord, err := tx.Task.Create().
+		SetProjectCode(projectCode).
+		SetDisplayNumber(number).
+		SetDistributionGroup(group).
+		SetQueuePosition(position).
+		SetCreatorID(actorID).
+		Save(ctx)
+	if err != nil {
+		return VersionDTO{}, err
+	}
+
+	version, err := writeVersion(ctx, tx, actorID, taskRecord.ID, 1, input)
+	if err != nil {
+		return VersionDTO{}, err
+	}
+
+	err = tx.Task.UpdateOneID(taskRecord.ID).
+		SetCurrentVersionID(version.ID).
+		Exec(ctx)
+	if err != nil {
+		return VersionDTO{}, err
+	}
+
+	code, err := DisplayCode(taskRecord.DisplayNumber, taskRecord.ProjectCode)
+	if err != nil {
+		return VersionDTO{}, err
+	}
+
+	result := versionDTO(version, code)
+	result.Online = taskRecord.Online
+	return result, app.Audit(ctx, tx, actorID, enum.AuditTaskCreate, taskRecord.ID, "",
+		fmt.Sprintf("版本：%d；平台：%v；单价：%s 分", version.Number, version.Platforms, version.PriceFen.String()))
 }
 
 func (s *Service) PublishVersion(ctx context.Context, actorID, taskID string, input TaskInput) (VersionDTO, error) {
@@ -307,6 +315,32 @@ func (s *Service) PublishVersion(ctx context.Context, actorID, taskID string, in
 			SetCurrentVersionID(version.ID).
 			Save(ctx); err != nil {
 			return VersionDTO{}, err
+		}
+
+		policy, err := LoadMarketingPolicy(ctx, tx.Client())
+		if err != nil {
+			return VersionDTO{}, err
+		}
+
+		if policy.RepricePending && !version.PriceFen.Equal(old.PriceFen) {
+			_, err := tx.ExecContext(ctx, `UPDATE assignments a SET price_fen=$1
+				WHERE a.task_id=$2 AND a.status IN ('in_progress','pending_review','rejected','pending_settlement')
+				AND NOT EXISTS (SELECT 1 FROM submissions s WHERE s.assignment_id=a.id AND s.settlement_id<>'')`, policy.AllocationPrice(version.PriceFen).String(), taskID)
+			if err != nil {
+				return VersionDTO{}, err
+			}
+		}
+
+		active, err := tx.Assignment.Query().Where(assignment.TaskIDEQ(taskID), assignment.StatusIn(enum.AssignmentInProgress, enum.AssignmentPendingReview, enum.AssignmentRejected, enum.AssignmentPendingSettlement)).All(ctx)
+		if err != nil {
+			return VersionDTO{}, err
+		}
+
+		for _, row := range active {
+			card := wxnotice.TaskStatus(version.Title, "任务内容已更新", "请打开任务查看最新素材和要求", wxnotice.Detail(row.ID))
+			if err := s.Notify(ctx, tx, row.UserID, "任务内容已更新", version.Title, row.ID, card); err != nil {
+				return VersionDTO{}, err
+			}
 		}
 
 		code, err := DisplayCode(taskRecord.DisplayNumber, taskRecord.ProjectCode)

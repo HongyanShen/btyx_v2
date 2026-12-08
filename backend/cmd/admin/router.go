@@ -39,24 +39,26 @@ func newAdminRouter(services *business.Service, secureCookies bool) (*gin.Engine
 	}
 
 	templates, err := template.New("admin").Funcs(template.FuncMap{
-		"previousPage":       func(page int) int { return page - 1 },
-		"nextPage":           func(page int) int { return page + 1 },
-		"creativeDay":        func(t time.Time) string { return t.In(beijing).Format("01-02") },
-		"creativeReviewTime": func(t time.Time) string { return t.In(beijing).Format("01-02 15:04") },
-		"creativeTime":       func(t time.Time) string { return t.In(beijing).Format("2006-01-02 15:04") },
-		"creativeStatus":     creativeStatus,
-		"creativePlatform":   func(p enum.Platform) string { return platformNames[p] },
-		"creativeFen":        func(fen string) string { v, _ := decimal.NewFromString(fen); return v.Shift(-2).StringFixed(2) },
-		"distributorLink":    distributorLink,
-		"enrollmentLink":     enrollmentLink,
-		"reviewLink":         reviewLink,
-		"laborLinks": laborLinks,
-        "queryEscape":        url.QueryEscape,
-		"pageWatermark":      pageWatermark,
-		"settlementLink":     settlementLink,
-		"marketingLink":      marketingLink,
-		"textBoundary":       func() template.HTML { return "<!---->" },
-		"shortUploadDate":    func(date string) string { return strings.ReplaceAll(date[5:], "-", "/") },
+		"previousPage":         func(page int) int { return page - 1 },
+		"nextPage":             func(page int) int { return page + 1 },
+		"creativeDay":          func(t time.Time) string { return t.In(beijing).Format("01-02") },
+		"creativeReviewTime":   func(t time.Time) string { return t.In(beijing).Format("01-02 15:04") },
+		"creativeTime":         func(t time.Time) string { return t.In(beijing).Format("2006-01-02 15:04") },
+		"creativeStatus":       creativeStatus,
+		"creativePlatform":     func(p enum.Platform) string { return platformNames[p] },
+		"creativeFen":          func(fen string) string { v, _ := decimal.NewFromString(fen); return v.Shift(-2).StringFixed(2) },
+		"distributorLink":      distributorLink,
+		"enrollmentLink":       enrollmentLink,
+		"reviewLink":           reviewLink,
+		"businessLink":         businessLink,
+		"laborLinks":           laborLinks,
+		"queryEscape":          url.QueryEscape,
+		"pageWatermark":        pageWatermark,
+		"settlementLink":       settlementLink,
+		"marketingOfflineLink": marketingOfflineLink,
+		"marketingLink":        marketingLink,
+		"textBoundary":         func() template.HTML { return "<!---->" },
+		"shortUploadDate":      func(date string) string { return strings.ReplaceAll(date[5:], "-", "/") },
 	}).ParseFS(pagesFS, "templates/*/*.html")
 	if err != nil {
 		return nil, err
@@ -93,6 +95,7 @@ func newAdminRouter(services *business.Service, secureCookies bool) (*gin.Engine
 	protected.POST("/users/manage/:id/block", admin.saveDistributorBlock)
 	protected.POST("/users/manage/:id/accounts", admin.saveDistributorAccount)
 	protected.POST("/users/:id/review", admin.saveEnrollment)
+	protected.GET("/platform-accounts/:platform/home", admin.accountHome)
 	protected.POST("/users/tags", admin.updateEnrollmentTag)
 	protected.POST("/users/tags/:id/:action", admin.updateEnrollmentTag)
 	protected.POST("/reports/statistics/:id/playback", admin.recordPlayback)

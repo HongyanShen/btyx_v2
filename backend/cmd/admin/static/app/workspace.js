@@ -1,11 +1,14 @@
 import "../components/project-picker.js";
+import "../modules/tasks/recipient-picker.js";
 import "../modules/tasks/creative.js";
 import "../components/date-time-picker.js";
 import { initOperatorPermissions } from "../modules/operators/permissions.js";
-import "../vendor/htmx.js";
+import htmx from "../vendor/htmx.js";
 import "./navigation-pending.js";
 import "../modules/settlement/month-selection.js";
 import "../modules/settlement/settings.js";
+import "../modules/settlement/statistics-filter.js";
+import "../modules/tasks/video-groups.js";
 import { syncMarketingFilePicker } from "../modules/tasks/marketing-file-state.js";
 import { uploadContentFile } from "../modules/content/content-files.js";
 import "../modules/reviews/flag-material.js";
@@ -60,6 +63,11 @@ function initializePage(focusWorkspace = false, openDialogs = true) {
     if (toast) window.setTimeout(() => toast.remove(), 3500);
   }
   if (workspace) observeMarketingCovers(workspace);
+  for (const link of document.querySelectorAll(
+    '.business-link > a[title^="/"]',
+  )) {
+    link.title = link.href;
+  }
   if (!openDialogs) return;
   for (const group of document.querySelectorAll(".operator-choices")) {
     initOperatorPermissions(group);
@@ -91,6 +99,36 @@ function initializePage(focusWorkspace = false, openDialogs = true) {
     );
   }
 }
+async function copyPublishedLink(button) {
+  const dialog = button.closest("dialog");
+  let message;
+  try {
+    const value = button.dataset.copyText;
+    const url = value.startsWith("/")
+      ? new URL(value, document.baseURI).href
+      : value;
+    await navigator.clipboard.writeText(url);
+    message = "已复制链接";
+  } catch {
+    message = "复制失败，请右键点击链接并复制链接地址";
+  }
+  const feedback = dialog?.querySelector("[data-copy-status]");
+  if (feedback) {
+    feedback.textContent = message;
+    feedback.hidden = false;
+    return;
+  }
+
+  document.querySelector("[data-copy-toast]")?.remove();
+  const toast = document.createElement("span");
+  toast.dataset.copyToast = "";
+  toast.className = "server-toast";
+  toast.setAttribute("role", "status");
+  toast.textContent = message;
+  (dialog || document.body).append(toast);
+  window.setTimeout(() => toast.remove(), 3500);
+}
+
 function showRequestError(message) {
   const banner =
     document.querySelector("dialog[open] [data-request-error]") ??
@@ -140,6 +178,36 @@ document.addEventListener("htmx:beforeSwap", (event) => {
   const detail = event.detail;
   const { xhr } = detail;
   if (
+    xhr === tableRefreshRequest &&
+    (!canRefreshTables() || tableRefreshURL !== location.href)
+  ) {
+    detail.shouldSwap = false;
+    return;
+  }
+  const imageBatch = document.querySelector(
+    "dialog[open] form [data-extra-images]",
+  );
+  if (
+    imageBatch &&
+    xhr.status >= 400 &&
+    xhr.getResponseHeader("X-Admin-Form") === "marketing"
+  ) {
+    const response = new DOMParser().parseFromString(
+      xhr.responseText,
+      "text/html",
+    );
+    const notice = imageBatch
+      .closest("form")
+      .querySelector("[data-request-error]");
+    notice.textContent =
+      response.querySelector(".server-alert:not([hidden])")?.textContent ||
+      "保存失败，请重试";
+    notice.hidden = false;
+    detail.shouldSwap = false;
+    detail.isError = false;
+    return;
+  }
+  if (
     xhr.status >= 400 &&
     (xhr.getResponseHeader("HX-Retarget") === "#admin-workspace" ||
       xhr.getResponseHeader("X-Admin-Form") !== null)
@@ -154,8 +222,9 @@ document.addEventListener("htmx:historyRestore", () => initializePage(true));
 document.addEventListener("htmx:beforeRequest", (event) => {
   const source = event.detail.elt;
   if (
-    source.matches("[data-marketing-poll]") &&
-    (document.querySelector("dialog[open]") ||
+    source.matches("[data-marketing-poll], #withdrawal-results") &&
+    (document.hidden ||
+      document.querySelector("dialog[open]") ||
       source.contains(document.activeElement))
   ) {
     event.preventDefault();
@@ -238,23 +307,7 @@ document.addEventListener("click", (event) => {
     }
   }
   const copy = target.closest("[data-copy-text]");
-  if (copy?.dataset.copyText) {
-    const status = copy.closest("dialog")?.querySelector("[data-copy-status]");
-    void navigator.clipboard.writeText(copy.dataset.copyText).then(
-      () => {
-        if (status) {
-          status.textContent = "已复制链接";
-          status.hidden = false;
-        }
-      },
-      () => {
-        if (status) {
-          status.textContent = "复制失败，请选中链接后复制";
-          status.hidden = false;
-        }
-      },
-    );
-  }
+  if (copy?.dataset.copyText) void copyPublishedLink(copy);
   const addEnrollmentTag = target.closest("[data-enrollment-tag-add]");
   if (addEnrollmentTag) {
     void import("../modules/users/enrollment-form.js")
@@ -489,3 +542,62 @@ window.addEventListener("pageshow", ({ persisted }) => {
 });
 window.addEventListener("hashchange", followPrototypeLink);
 if (!followPrototypeLink()) initializePage();
+
+let tableRefreshRequest;
+let tableRefreshURL;
+let pollingTables = false;
+const dirtyForms = new WeakSet();
+document.addEventListener("input", (event) => {
+  if (event.target.form) dirtyForms.add(event.target.form);
+});
+function canRefreshTables() {
+  const content = document.getElementById("workspace-content");
+  if (!content || document.hidden || document.querySelector("dialog[open]"))
+    return false;
+  if (
+    !Array.from(content.querySelectorAll("table")).some(
+      (table) => table.getClientRects().length,
+    )
+  )
+    return false;
+  if (
+    content.querySelector(
+      '[aria-busy="true"], [data-upload-slot], [data-expand-row][aria-expanded="true"], details[open]',
+    )
+  )
+    return false;
+  if (
+    content.contains(document.activeElement) &&
+    document.activeElement.matches("input, textarea, select, button, a")
+  )
+    return false;
+  return !Array.from(content.querySelectorAll("form")).some(
+    (form) => dirtyForms.has(form) && form.getClientRects().length,
+  );
+}
+document.addEventListener("htmx:beforeSend", (event) => {
+  if (event.detail.elt?.id === "workspace-content" && pollingTables)
+    tableRefreshRequest = event.detail.xhr;
+});
+window.setInterval(async () => {
+  if (
+    document.querySelector("#marketing-pool-results, #withdrawal-results") ||
+    pollingTables ||
+    !canRefreshTables() ||
+    document.querySelector(".htmx-request")
+  )
+    return;
+  pollingTables = true;
+  tableRefreshURL = location.href;
+  try {
+    await htmx.ajax("GET", location.pathname + location.search, {
+      source: "#workspace-content",
+      target: "#workspace-content",
+      select: "#workspace-content",
+      swap: "outerHTML",
+    });
+  } finally {
+    pollingTables = false;
+    tableRefreshRequest = null;
+  }
+}, 5000);

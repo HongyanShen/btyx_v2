@@ -55,8 +55,11 @@ test("水印展示当前微信昵称和手机号末四位，切换会话后清�
     session.setWatermarkProfile({ id: "example-12345678", nickname: "小兔", verified_phone: "138****1234" }, "fixture");
     assert.equal(instance.data.nickname, "小兔");
     assert.equal(instance.data.suffix, "1234");
+    session.setWatermarkProfile({ id: "example-12345678", status: "approved", name: "张三", enrollment_contact_phone: "13900005678", contact_phone: "13900004321", verified_phone: "13800001234", nickname: "小兔" }, "fixture");
+    assert.equal(instance.data.nickname, "张三");
+    assert.equal(instance.data.suffix, "5678");
     session.setWatermarkProfile({ id: "other", nickname: "其他账号", verified_phone: "9999" }, "stale");
-    assert.equal(instance.data.nickname, "小兔");
+    assert.equal(instance.data.nickname, "张三");
     session.clearSession("fixture");
     assert.equal(instance.data.suffix, "");
   } finally {

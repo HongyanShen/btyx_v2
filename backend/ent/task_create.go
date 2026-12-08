@@ -105,6 +105,34 @@ func (_c *TaskCreate) SetCreatorID(v string) *TaskCreate {
 	return _c
 }
 
+// SetDistributionGroup sets the "distribution_group" field.
+func (_c *TaskCreate) SetDistributionGroup(v string) *TaskCreate {
+	_c.mutation.SetDistributionGroup(v)
+	return _c
+}
+
+// SetNillableDistributionGroup sets the "distribution_group" field if the given value is not nil.
+func (_c *TaskCreate) SetNillableDistributionGroup(v *string) *TaskCreate {
+	if v != nil {
+		_c.SetDistributionGroup(*v)
+	}
+	return _c
+}
+
+// SetQueuePosition sets the "queue_position" field.
+func (_c *TaskCreate) SetQueuePosition(v int) *TaskCreate {
+	_c.mutation.SetQueuePosition(v)
+	return _c
+}
+
+// SetNillableQueuePosition sets the "queue_position" field if the given value is not nil.
+func (_c *TaskCreate) SetNillableQueuePosition(v *int) *TaskCreate {
+	if v != nil {
+		_c.SetQueuePosition(*v)
+	}
+	return _c
+}
+
 // SetOnline sets the "online" field.
 func (_c *TaskCreate) SetOnline(v bool) *TaskCreate {
 	_c.mutation.SetOnline(v)
@@ -192,6 +220,14 @@ func (_c *TaskCreate) defaults() error {
 		v := task.DefaultCurrentVersionID
 		_c.mutation.SetCurrentVersionID(v)
 	}
+	if _, ok := _c.mutation.DistributionGroup(); !ok {
+		v := task.DefaultDistributionGroup
+		_c.mutation.SetDistributionGroup(v)
+	}
+	if _, ok := _c.mutation.QueuePosition(); !ok {
+		v := task.DefaultQueuePosition
+		_c.mutation.SetQueuePosition(v)
+	}
 	if _, ok := _c.mutation.Online(); !ok {
 		v := task.DefaultOnline
 		_c.mutation.SetOnline(v)
@@ -230,6 +266,12 @@ func (_c *TaskCreate) check() error {
 	}
 	if _, ok := _c.mutation.CreatorID(); !ok {
 		return &ValidationError{Name: "creator_id", err: errors.New(`ent: missing required field "Task.creator_id"`)}
+	}
+	if _, ok := _c.mutation.DistributionGroup(); !ok {
+		return &ValidationError{Name: "distribution_group", err: errors.New(`ent: missing required field "Task.distribution_group"`)}
+	}
+	if _, ok := _c.mutation.QueuePosition(); !ok {
+		return &ValidationError{Name: "queue_position", err: errors.New(`ent: missing required field "Task.queue_position"`)}
 	}
 	if _, ok := _c.mutation.Online(); !ok {
 		return &ValidationError{Name: "online", err: errors.New(`ent: missing required field "Task.online"`)}
@@ -302,6 +344,14 @@ func (_c *TaskCreate) createSpec() (*Task, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.CreatorID(); ok {
 		_spec.SetField(task.FieldCreatorID, field.TypeString, value)
 		_node.CreatorID = value
+	}
+	if value, ok := _c.mutation.DistributionGroup(); ok {
+		_spec.SetField(task.FieldDistributionGroup, field.TypeString, value)
+		_node.DistributionGroup = value
+	}
+	if value, ok := _c.mutation.QueuePosition(); ok {
+		_spec.SetField(task.FieldQueuePosition, field.TypeInt, value)
+		_node.QueuePosition = value
 	}
 	if value, ok := _c.mutation.Online(); ok {
 		_spec.SetField(task.FieldOnline, field.TypeBool, value)
@@ -404,6 +454,36 @@ func (u *TaskUpsert) SetCreatorID(v string) *TaskUpsert {
 // UpdateCreatorID sets the "creator_id" field to the value that was provided on create.
 func (u *TaskUpsert) UpdateCreatorID() *TaskUpsert {
 	u.SetExcluded(task.FieldCreatorID)
+	return u
+}
+
+// SetDistributionGroup sets the "distribution_group" field.
+func (u *TaskUpsert) SetDistributionGroup(v string) *TaskUpsert {
+	u.Set(task.FieldDistributionGroup, v)
+	return u
+}
+
+// UpdateDistributionGroup sets the "distribution_group" field to the value that was provided on create.
+func (u *TaskUpsert) UpdateDistributionGroup() *TaskUpsert {
+	u.SetExcluded(task.FieldDistributionGroup)
+	return u
+}
+
+// SetQueuePosition sets the "queue_position" field.
+func (u *TaskUpsert) SetQueuePosition(v int) *TaskUpsert {
+	u.Set(task.FieldQueuePosition, v)
+	return u
+}
+
+// UpdateQueuePosition sets the "queue_position" field to the value that was provided on create.
+func (u *TaskUpsert) UpdateQueuePosition() *TaskUpsert {
+	u.SetExcluded(task.FieldQueuePosition)
+	return u
+}
+
+// AddQueuePosition adds v to the "queue_position" field.
+func (u *TaskUpsert) AddQueuePosition(v int) *TaskUpsert {
+	u.Add(task.FieldQueuePosition, v)
 	return u
 }
 
@@ -529,6 +609,41 @@ func (u *TaskUpsertOne) SetCreatorID(v string) *TaskUpsertOne {
 func (u *TaskUpsertOne) UpdateCreatorID() *TaskUpsertOne {
 	return u.Update(func(s *TaskUpsert) {
 		s.UpdateCreatorID()
+	})
+}
+
+// SetDistributionGroup sets the "distribution_group" field.
+func (u *TaskUpsertOne) SetDistributionGroup(v string) *TaskUpsertOne {
+	return u.Update(func(s *TaskUpsert) {
+		s.SetDistributionGroup(v)
+	})
+}
+
+// UpdateDistributionGroup sets the "distribution_group" field to the value that was provided on create.
+func (u *TaskUpsertOne) UpdateDistributionGroup() *TaskUpsertOne {
+	return u.Update(func(s *TaskUpsert) {
+		s.UpdateDistributionGroup()
+	})
+}
+
+// SetQueuePosition sets the "queue_position" field.
+func (u *TaskUpsertOne) SetQueuePosition(v int) *TaskUpsertOne {
+	return u.Update(func(s *TaskUpsert) {
+		s.SetQueuePosition(v)
+	})
+}
+
+// AddQueuePosition adds v to the "queue_position" field.
+func (u *TaskUpsertOne) AddQueuePosition(v int) *TaskUpsertOne {
+	return u.Update(func(s *TaskUpsert) {
+		s.AddQueuePosition(v)
+	})
+}
+
+// UpdateQueuePosition sets the "queue_position" field to the value that was provided on create.
+func (u *TaskUpsertOne) UpdateQueuePosition() *TaskUpsertOne {
+	return u.Update(func(s *TaskUpsert) {
+		s.UpdateQueuePosition()
 	})
 }
 
@@ -823,6 +938,41 @@ func (u *TaskUpsertBulk) SetCreatorID(v string) *TaskUpsertBulk {
 func (u *TaskUpsertBulk) UpdateCreatorID() *TaskUpsertBulk {
 	return u.Update(func(s *TaskUpsert) {
 		s.UpdateCreatorID()
+	})
+}
+
+// SetDistributionGroup sets the "distribution_group" field.
+func (u *TaskUpsertBulk) SetDistributionGroup(v string) *TaskUpsertBulk {
+	return u.Update(func(s *TaskUpsert) {
+		s.SetDistributionGroup(v)
+	})
+}
+
+// UpdateDistributionGroup sets the "distribution_group" field to the value that was provided on create.
+func (u *TaskUpsertBulk) UpdateDistributionGroup() *TaskUpsertBulk {
+	return u.Update(func(s *TaskUpsert) {
+		s.UpdateDistributionGroup()
+	})
+}
+
+// SetQueuePosition sets the "queue_position" field.
+func (u *TaskUpsertBulk) SetQueuePosition(v int) *TaskUpsertBulk {
+	return u.Update(func(s *TaskUpsert) {
+		s.SetQueuePosition(v)
+	})
+}
+
+// AddQueuePosition adds v to the "queue_position" field.
+func (u *TaskUpsertBulk) AddQueuePosition(v int) *TaskUpsertBulk {
+	return u.Update(func(s *TaskUpsert) {
+		s.AddQueuePosition(v)
+	})
+}
+
+// UpdateQueuePosition sets the "queue_position" field to the value that was provided on create.
+func (u *TaskUpsertBulk) UpdateQueuePosition() *TaskUpsertBulk {
+	return u.Update(func(s *TaskUpsert) {
+		s.UpdateQueuePosition()
 	})
 }
 

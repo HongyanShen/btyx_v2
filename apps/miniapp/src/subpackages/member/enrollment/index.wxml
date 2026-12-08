@@ -143,7 +143,7 @@
           >
         </view>
         <view class="identity-hint"
-          >粉丝数不限。两个平台的号都要有。请确保抖音、小红书号已实名，未实名或被封的账号不结算。</view
+          >粉丝数不限。两个平台的号都要有。被封的账号不结算。</view
         >
       </block>
       <block wx:else>

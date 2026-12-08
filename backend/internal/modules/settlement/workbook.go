@@ -14,7 +14,7 @@ import (
 )
 
 // Workbook exports only posted lines. Inline text keeps amounts and IDs exact in Excel.
-func Workbook(week WeekDTO, profiles []identity.UserDTO) ([]byte, error) {
+func Workbook(week WeekDTO, profiles []identity.UserDTO, phones map[string]string) ([]byte, error) {
 	names := make(map[string]string, len(profiles))
 	for _, profile := range profiles {
 		name := profile.Name
@@ -59,7 +59,7 @@ func Workbook(week WeekDTO, profiles []identity.UserDTO) ([]byte, error) {
 
 	var sheet bytes.Buffer
 	sheet.WriteString(`<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>`)
-	if err := writeSheetRow(&sheet, "分发员", "分发员编号", "条数", "金额（元）", "结算日期"); err != nil {
+	if err := writeSheetRow(&sheet, "分发员", "手机号", "条数", "金额（元）", "结算日期"); err != nil {
 		return nil, err
 	}
 
@@ -69,7 +69,7 @@ func Workbook(week WeekDTO, profiles []identity.UserDTO) ([]byte, error) {
 			name = "分发员"
 		}
 
-		if err := writeSheetRow(&sheet, name, total.id, strconv.Itoa(len(total.assignments)), total.amount.Shift(-2).StringFixed(2), week.Through); err != nil {
+		if err := writeSheetRow(&sheet, name, phones[total.id], strconv.Itoa(len(total.assignments)), total.amount.Shift(-2).StringFixed(2), week.Through); err != nil {
 			return nil, err
 		}
 	}
@@ -90,7 +90,12 @@ func ReportWorkbook(report WeeklyReport) ([]byte, error) {
 		return nil, err
 	}
 
-	for _, row := range report.Rows {
+	for index, row := range report.Rows {
+		if len(report.Publications) > 0 {
+			row = append([]string(nil), row...)
+			row[4] = report.Publications[index].nickname
+		}
+
 		if err := writeTypedRow(&sheet, report.Headers, row...); err != nil {
 			return nil, err
 		}
@@ -102,7 +107,23 @@ func ReportWorkbook(report WeeklyReport) ([]byte, error) {
 		}
 	}
 
-	sheet.WriteString("</sheetData></worksheet>")
+	sheet.WriteString("</sheetData>")
+	var merges strings.Builder
+	for index, publication := range report.Publications {
+		if publication.RowSpan < 2 {
+			continue
+		}
+
+		for _, column := range []string{"A", "B", "C", "D", "E", "G"} {
+			fmt.Fprintf(&merges, `<mergeCell ref="%s%d:%s%d"/>`, column, index+2, column, index+1+publication.RowSpan)
+		}
+	}
+
+	if merges.Len() > 0 {
+		sheet.WriteString("<mergeCells>" + merges.String() + "</mergeCells>")
+	}
+
+	sheet.WriteString("</worksheet>")
 	return packageSheet(report.Title, sheet.String())
 }
 

@@ -38,6 +38,10 @@ func (s *Service) Settle(ctx context.Context, actorID string, input SettlementIn
 	}
 
 	return app.Transaction(ctx, s.Runtime, func(tx *ent.Tx) (BatchDTO, error) {
+		if err := tasks.LockSettlementSchedule(ctx, tx); err != nil {
+			return BatchDTO{}, err
+		}
+
 		old, err := existingBatch(ctx, tx, input)
 		if err == nil {
 			return batchDTO(old), nil
@@ -65,7 +69,7 @@ func (s *Service) Settle(ctx context.Context, actorID string, input SettlementIn
 				return BatchDTO{}, err
 			}
 
-			return BatchDTO{}, app.Conflict("没有符合条件的待结算记录（需审核通过、播放数据齐全且到期）")
+			return BatchDTO{}, app.Conflict("没有符合条件的待结算记录（需审核通过、链接可见且到期）")
 		}
 
 		assignmentIDs := make([]string, 0, len(preview.Lines))
@@ -88,29 +92,23 @@ func (s *Service) Settle(ctx context.Context, actorID string, input SettlementIn
 			return BatchDTO{}, err
 		}
 
-		if exactPeriod {
-			current, err := settlementPreview(ctx, tx.Client(), input.Through, s.Now(), true)
-			if err != nil {
+		current, err := settlementPreview(ctx, tx.Client(), input.Through, s.Now(), exactPeriod)
+		if err != nil {
+			return BatchDTO{}, err
+		}
+
+		lockedToken := previewToken(preview)
+		if previewToken(current) != lockedToken || exactPeriod && lockedToken != input.ReviewToken {
+			old, err := existingBatch(ctx, tx, input)
+			if err == nil {
+				return batchDTO(old), nil
+			}
+
+			if !ent.IsNotFound(err) {
 				return BatchDTO{}, err
 			}
 
-			if previewToken(current) != input.ReviewToken {
-				old, err := existingBatch(ctx, tx, input)
-				if err == nil {
-					return batchDTO(old), nil
-				}
-
-				if !ent.IsNotFound(err) {
-					return BatchDTO{}, err
-				}
-
-				return BatchDTO{}, app.Conflict("核对期间记录已变化，请重新核对")
-			}
-
-			// The records being credited must also be the records we locked above.
-			if previewToken(preview) != input.ReviewToken {
-				return BatchDTO{}, app.Conflict("核对期间记录已变化，请重新核对")
-			}
+			return BatchDTO{}, app.Conflict("核对期间结算明细或金额已变化，请刷新")
 		}
 
 		if _, err := tx.Wallet.Query().
@@ -167,7 +165,7 @@ func (s *Service) Settle(ctx context.Context, actorID string, input SettlementIn
 				return BatchDTO{}, app.Conflict("核对期间记录已变化，请重新核对")
 			}
 
-			if platformSubmission.Status == enum.SubmissionApproved && (platformSubmission.GuestCheckedAt == nil || app.BusinessDay(*platformSubmission.GuestCheckedAt) != app.BusinessDay(now)) || platformSubmission.Screenshot == "" || platformSubmission.EligibleDate == "" || platformSubmission.EligibleDate > input.Through ||
+			if platformSubmission.Status == enum.SubmissionApproved && (platformSubmission.GuestCheckedAt == nil || app.BusinessDay(*platformSubmission.GuestCheckedAt) != app.BusinessDay(now)) || platformSubmission.EligibleDate == "" || platformSubmission.EligibleDate > input.Through ||
 				(exactPeriod && platformSubmission.EligibleDate != input.Through) ||
 				(platformSubmission.SettlementEligibleAt != nil && platformSubmission.SettlementEligibleAt.After(now)) ||
 				platformSubmission.Visibility != enum.VisibilityVisible && platformSubmission.Visibility != enum.VisibilityManualVerified {

@@ -91,6 +91,10 @@ func TestWorkflowPriceSnapshotPlatformReviewSettlementAndWithdrawal(t *testing.T
 		t.Fatal(err)
 	}
 
+	if err := okdatafixture.BindPlatforms(ctx, s.Accounts, uid, enum.PlatformDouyin, enum.PlatformXiaohongshu); err != nil {
+		t.Fatal(err)
+	}
+
 	v1, err := s.CreateTask(ctx, "admin", TaskInput{
 		Title:     "首个营销任务",
 		Body:      "发布指定内容",
@@ -181,7 +185,7 @@ func TestWorkflowPriceSnapshotPlatformReviewSettlementAndWithdrawal(t *testing.T
 		t.Fatal(err)
 	}
 
-	if d.PriceFen != "750" || d.VersionID != v1.ID {
+	if d.PriceFen != "750" || d.VersionID != v1.ID || d.Body != "新要求" {
 		t.Fatalf("snapshot changed: %+v", d)
 	}
 

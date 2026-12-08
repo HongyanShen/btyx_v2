@@ -149,6 +149,10 @@ func (handler *Handler) enrollmentDocuments(ctx *gin.Context) (audit.EnrollmentD
 }
 
 func (handler *Handler) reviewEnrollment(ctx *gin.Context, input enrollment.ReviewInput) (*httpx.NoData, error) {
+	if (input.Approved || input.PortraitOnly) && !input.TagsOnly && (!input.Gender.Valid() || !input.AgeGroup.Valid() || input.AgeGroup == enum.EnrollmentAgeUnknown) {
+		return nil, app.Invalid("请填写性别和年龄层")
+	}
+
 	return nil, handler.services.SaveEnrollmentReview(ctx.Request.Context(), httpapi.CurrentUser(ctx), ctx.Param("id"), input)
 }
 

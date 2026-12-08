@@ -1,6 +1,7 @@
 package tos
 
 import (
+	"baituber.cn/yanxuan/v2/internal/domain/enum"
 	"context"
 	"net/url"
 	"time"
@@ -64,6 +65,17 @@ func (gateway *Gateway) SignUpload(ctx context.Context, request objectstore.Uplo
 			ForbidOverwrite: "true",
 		},
 	}, nil
+}
+
+func (gateway *Gateway) SignThumbnail(reference objectstore.Reference, media enum.FileMediaType, lifetime time.Duration) (string, error) {
+	process := "image/resize,w_360"
+	if media == enum.FileMP4 {
+		process = "video/snapshot,t_0,w_360,f_jpg,m_fast"
+	}
+
+	return gateway.signRead(reference, lifetime, map[string]string{
+		"x-tos-process": process,
+	})
 }
 
 func (gateway *Gateway) SignDownload(ctx context.Context, reference objectstore.Reference, lifetime time.Duration) (string, error) {

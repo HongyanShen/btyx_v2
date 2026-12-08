@@ -312,6 +312,26 @@ func (_u *UserEnrollmentUpdate) ClearNewAccount() *UserEnrollmentUpdate {
 	return _u
 }
 
+// SetGender sets the "gender" field.
+func (_u *UserEnrollmentUpdate) SetGender(v enum.EnrollmentGender) *UserEnrollmentUpdate {
+	_u.mutation.SetGender(v)
+	return _u
+}
+
+// SetNillableGender sets the "gender" field if the given value is not nil.
+func (_u *UserEnrollmentUpdate) SetNillableGender(v *enum.EnrollmentGender) *UserEnrollmentUpdate {
+	if v != nil {
+		_u.SetGender(*v)
+	}
+	return _u
+}
+
+// ClearGender clears the value of the "gender" field.
+func (_u *UserEnrollmentUpdate) ClearGender() *UserEnrollmentUpdate {
+	_u.mutation.ClearGender()
+	return _u
+}
+
 // SetAgeGroup sets the "age_group" field.
 func (_u *UserEnrollmentUpdate) SetAgeGroup(v enum.EnrollmentAge) *UserEnrollmentUpdate {
 	_u.mutation.SetAgeGroup(v)
@@ -378,6 +398,11 @@ func (_u *UserEnrollmentUpdate) check() error {
 	if v, ok := _u.mutation.Status(); ok {
 		if err := userenrollment.StatusValidator(v); err != nil {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "UserEnrollment.status": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Gender(); ok {
+		if err := userenrollment.GenderValidator(v); err != nil {
+			return &ValidationError{Name: "gender", err: fmt.Errorf(`ent: validator failed for field "UserEnrollment.gender": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.AgeGroup(); ok {
@@ -485,6 +510,12 @@ func (_u *UserEnrollmentUpdate) sqlSave(ctx context.Context) (_node int, err err
 	}
 	if _u.mutation.NewAccountCleared() {
 		_spec.ClearField(userenrollment.FieldNewAccount, field.TypeBool)
+	}
+	if value, ok := _u.mutation.Gender(); ok {
+		_spec.SetField(userenrollment.FieldGender, field.TypeEnum, value)
+	}
+	if _u.mutation.GenderCleared() {
+		_spec.ClearField(userenrollment.FieldGender, field.TypeEnum)
 	}
 	if value, ok := _u.mutation.AgeGroup(); ok {
 		_spec.SetField(userenrollment.FieldAgeGroup, field.TypeEnum, value)
@@ -794,6 +825,26 @@ func (_u *UserEnrollmentUpdateOne) ClearNewAccount() *UserEnrollmentUpdateOne {
 	return _u
 }
 
+// SetGender sets the "gender" field.
+func (_u *UserEnrollmentUpdateOne) SetGender(v enum.EnrollmentGender) *UserEnrollmentUpdateOne {
+	_u.mutation.SetGender(v)
+	return _u
+}
+
+// SetNillableGender sets the "gender" field if the given value is not nil.
+func (_u *UserEnrollmentUpdateOne) SetNillableGender(v *enum.EnrollmentGender) *UserEnrollmentUpdateOne {
+	if v != nil {
+		_u.SetGender(*v)
+	}
+	return _u
+}
+
+// ClearGender clears the value of the "gender" field.
+func (_u *UserEnrollmentUpdateOne) ClearGender() *UserEnrollmentUpdateOne {
+	_u.mutation.ClearGender()
+	return _u
+}
+
 // SetAgeGroup sets the "age_group" field.
 func (_u *UserEnrollmentUpdateOne) SetAgeGroup(v enum.EnrollmentAge) *UserEnrollmentUpdateOne {
 	_u.mutation.SetAgeGroup(v)
@@ -873,6 +924,11 @@ func (_u *UserEnrollmentUpdateOne) check() error {
 	if v, ok := _u.mutation.Status(); ok {
 		if err := userenrollment.StatusValidator(v); err != nil {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "UserEnrollment.status": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Gender(); ok {
+		if err := userenrollment.GenderValidator(v); err != nil {
+			return &ValidationError{Name: "gender", err: fmt.Errorf(`ent: validator failed for field "UserEnrollment.gender": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.AgeGroup(); ok {
@@ -997,6 +1053,12 @@ func (_u *UserEnrollmentUpdateOne) sqlSave(ctx context.Context) (_node *UserEnro
 	}
 	if _u.mutation.NewAccountCleared() {
 		_spec.ClearField(userenrollment.FieldNewAccount, field.TypeBool)
+	}
+	if value, ok := _u.mutation.Gender(); ok {
+		_spec.SetField(userenrollment.FieldGender, field.TypeEnum, value)
+	}
+	if _u.mutation.GenderCleared() {
+		_spec.ClearField(userenrollment.FieldGender, field.TypeEnum)
 	}
 	if value, ok := _u.mutation.AgeGroup(); ok {
 		_spec.SetField(userenrollment.FieldAgeGroup, field.TypeEnum, value)

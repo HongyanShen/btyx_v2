@@ -85,14 +85,6 @@
 .labor-table :is(td, th):nth-child(5n + 12) {
   border-left: 1px solid #e2dff0;
 }
-.labor-work-link {
-  display: block;
-  max-width: 30ch;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: #695aa5;
-  text-decoration: underline;
-}
 .server-dialog.labor-dialog {
   width: min(1120px, 96vw);
   max-height: 86dvh;
@@ -104,8 +96,5 @@
   }
   .labor-filters input[type="search"] {
     width: 12em;
-  }
-  .labor-work-link {
-    max-width: 23ch;
   }
 }

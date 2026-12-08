@@ -29,6 +29,7 @@ export enum AuditAction {
   AuditCreativeVisibility = "creative.visibility",
   AuditCreativeClaim = "creative.claim",
   AuditCreativeSubmit = "creative.submit",
+  AuditCreativeRemind = "creative.remind",
   AuditCreativeReview = "creative.review",
   AuditCreativeLink = "creative.link",
   AuditCreativeEvidence = "creative.evidence",
@@ -128,6 +129,11 @@ export enum EnrollmentAge {
   EnrollmentAge31To40 = "31_40",
   EnrollmentAgeOver40 = "over_40",
   EnrollmentAgeUnknown = "unknown",
+}
+
+export enum EnrollmentGender {
+  GenderMale = "male",
+  GenderFemale = "female",
 }
 
 export enum EnrollmentStatus {

@@ -147,6 +147,12 @@
 .creative-preview::backdrop {
   background: #0006;
 }
+.creative-edit-dialog {
+  max-width: 680px;
+}
+.creative-edit-dialog .creative-fields textarea {
+  min-height: 72px;
+}
 .creative-editor > header,
 .creative-preview > header {
   align-items: flex-start;

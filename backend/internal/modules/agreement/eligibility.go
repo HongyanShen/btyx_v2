@@ -17,7 +17,11 @@ func CheckEligibility(ctx context.Context, tx *ent.Tx, userID string) error {
 }
 
 func EligibleEnrollment(ctx context.Context, tx *ent.Tx, userID string) (*ent.UserEnrollment, error) {
-	currentUser, err := tx.User.Query().
+	return ReadEligibleEnrollment(ctx, tx.Client(), userID)
+}
+
+func ReadEligibleEnrollment(ctx context.Context, client *ent.Client, userID string) (*ent.UserEnrollment, error) {
+	currentUser, err := client.User.Query().
 		Where(user.IDEQ(userID)).
 		WithEnrollment(enrollmentstate.LoadCurrent).
 		Only(ctx)
@@ -30,12 +34,12 @@ func EligibleEnrollment(ctx context.Context, tx *ent.Tx, userID string) (*ent.Us
 		return nil, app.Forbidden("需报名审核通过且账号正常")
 	}
 
-	currentAgreement, err := Current(ctx, tx.Client())
+	currentAgreement, err := Current(ctx, client)
 	if err != nil {
 		return nil, app.Conflict("当前协议尚未配置")
 	}
 
-	ok, err := HasConsent(ctx, tx.Client(), userID, currentAgreement.ID)
+	ok, err := HasConsent(ctx, client, userID, currentAgreement.ID)
 	if err != nil {
 		return nil, err
 	}

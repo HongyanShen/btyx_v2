@@ -1,6 +1,7 @@
 package main
 
 import (
+	"baituber.cn/yanxuan/v2/internal/integrations/okdata"
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
@@ -188,6 +189,12 @@ func nextPage(raw string) string {
 	if err == nil && strings.HasPrefix(raw, "/") && !path.IsAbs() && path.Host == "" {
 		if path.EscapedPath() == "/profile" {
 			return "/profile"
+		}
+
+		if path.EscapedPath() == "/platform-accounts/dy/home" || path.EscapedPath() == "/platform-accounts/xhs/home" {
+			if handle := path.Query().Get("handle"); okdata.ValidHandle(handle) {
+				return path.EscapedPath() + "?handle=" + url.QueryEscape(handle)
+			}
 		}
 
 		for _, page := range workspacePages {

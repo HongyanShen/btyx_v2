@@ -38,6 +38,19 @@ func (r *Reader) Post(_ context.Context, platform enum.Platform, link string) (o
 	}, nil
 }
 
+func BindPlatforms(ctx context.Context, service *accounts.Service, uid string, platforms ...enum.Platform) error {
+	for _, platform := range platforms {
+		if err := service.Bind(ctx, "fixture-operator", uid, accounts.BindInput{
+			Platform: platform,
+			Value:    uid,
+		}); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
 func Register(ctx context.Context, service *accounts.Service, uid string, platform enum.Platform, link string) error {
 	reader := service.Reader.(*Reader)
 	input := accounts.BindInput{

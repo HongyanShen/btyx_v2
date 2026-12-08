@@ -1,5 +1,6 @@
 {
-  "navigationBarTitleText": "任务详情",
+  "navigationBarTitleText": "任务列表",
+  "onReachBottomDistance": 120,
   "navigationBarBackgroundColor": "#ffffff",
   "navigationBarTextStyle": "black"
 }

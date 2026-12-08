@@ -181,9 +181,8 @@ test("marketing card distinguishes review, resubmission and payout", () => {
   record.status = "pending_settlement";
   record.submissions[0].status = "approved";
   assert.deepEqual(marketingTaskStatus(record), {
-    message: "被重新派发 · 待交播放数据",
-    button: "去交数据",
-    section: "screenshots",
+    message: "被重新派发 · 审核通过，等结算",
+    button: "查看",
   });
   record.submissions[0].screenshot = "file-id";
   assert.equal(

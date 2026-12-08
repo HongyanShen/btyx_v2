@@ -10,8 +10,9 @@ let watermarkProfile;
 
 function setWatermarkProfile(member, token) {
   if (!member?.id || !token || wx.getStorageSync(tokenKey) !== token) return;
-  const nickname = member.nickname || "";
-  const suffix = (member.verified_phone || member.contact_phone || "").match(/[0-9]{4}$/)?.[0] || "";
+  const enrolled = member.status === "approved" || member.status === "pending";
+  const nickname = (enrolled ? member.name : member.nickname) || "";
+  const suffix = ((enrolled ? member.enrollment_contact_phone : member.verified_phone || member.contact_phone) || "").match(/[0-9]{4}$/)?.[0] || "";
   if (watermarkProfile?.token === token && watermarkProfile.nickname === nickname && watermarkProfile.suffix === suffix) return;
   watermarkProfile = { token, nickname, suffix };
   notifyMemberChange();

@@ -3,6 +3,7 @@ package handler
 import (
 	"baituber.cn/yanxuan/v2/internal/modules/creative"
 	"baituber.cn/yanxuan/v2/internal/modules/submission"
+	"baituber.cn/yanxuan/v2/internal/modules/task"
 	"baituber.cn/yanxuan/v2/internal/platform/httpx"
 	"baituber.cn/yanxuan/v2/internal/transport/httpapi"
 	"github.com/gin-gonic/gin"
@@ -13,8 +14,8 @@ func (handler *Handler) creativeCatalog(ctx *gin.Context) (creative.Catalog, err
 	return handler.services.Creative.Catalog(ctx.Request.Context(), httpapi.CurrentUser(ctx))
 }
 
-func (handler *Handler) creativeClaim(ctx *gin.Context) (string, error) {
-	return handler.services.Creative.Claim(ctx.Request.Context(), httpapi.CurrentUser(ctx), ctx.Param("id"), ctx.GetHeader("Idempotency-Key"))
+func (handler *Handler) creativeClaim(ctx *gin.Context, input task.PublishingSelection) (string, error) {
+	return handler.services.Creative.ClaimAccounts(ctx.Request.Context(), httpapi.CurrentUser(ctx), ctx.Param("id"), ctx.GetHeader("Idempotency-Key"), input.Accounts)
 }
 
 func (handler *Handler) creativeSubmit(ctx *gin.Context, input creative.SubmitInput) (*httpx.NoData, error) {
@@ -55,7 +56,7 @@ func (handler *Handler) creativeRoutes() []httpx.Route {
 			Method:  http.MethodPost,
 			Path:    "/creative/tasks/:id/claim",
 			Label:   "",
-			Handler: httpx.Adapt(handler.creativeClaim),
+			Handler: httpx.JSON(handler.creativeClaim),
 		},
 		{
 			Method:  http.MethodPost,

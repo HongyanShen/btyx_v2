@@ -26,12 +26,20 @@ type CreativeWork struct {
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
 	// TaskID holds the value of the "task_id" field.
 	TaskID string `json:"task_id,omitempty"`
+	// CreationFen holds the value of the "creation_fen" field.
+	CreationFen *decimal.Decimal `json:"creation_fen,omitempty"`
 	// PublishFen holds the value of the "publish_fen" field.
 	PublishFen decimal.Decimal `json:"publish_fen,omitempty"`
 	// UserID holds the value of the "user_id" field.
 	UserID string `json:"user_id,omitempty"`
 	// BusinessDate holds the value of the "business_date" field.
 	BusinessDate string `json:"business_date,omitempty"`
+	// CancelDate holds the value of the "cancel_date" field.
+	CancelDate string `json:"cancel_date,omitempty"`
+	// PublishingAccounts holds the value of the "publishing_accounts" field.
+	PublishingAccounts map[enum.Platform]string `json:"publishing_accounts,omitempty"`
+	// PublishingHandles holds the value of the "publishing_handles" field.
+	PublishingHandles map[enum.Platform]string `json:"publishing_handles,omitempty"`
 	// RequestKey holds the value of the "request_key" field.
 	RequestKey string `json:"request_key,omitempty"`
 	// Status holds the value of the "status" field.
@@ -54,13 +62,15 @@ func (*CreativeWork) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case creativework.FieldFiles:
+		case creativework.FieldCreationFen:
+			values[i] = &sql.NullScanner{S: new(decimal.Decimal)}
+		case creativework.FieldPublishingAccounts, creativework.FieldPublishingHandles, creativework.FieldFiles:
 			values[i] = new([]byte)
 		case creativework.FieldPublishFen:
 			values[i] = new(decimal.Decimal)
 		case creativework.FieldRevision:
 			values[i] = new(sql.NullInt64)
-		case creativework.FieldID, creativework.FieldTaskID, creativework.FieldUserID, creativework.FieldBusinessDate, creativework.FieldRequestKey, creativework.FieldStatus, creativework.FieldCopyText, creativework.FieldReason, creativework.FieldReviewerID:
+		case creativework.FieldID, creativework.FieldTaskID, creativework.FieldUserID, creativework.FieldBusinessDate, creativework.FieldCancelDate, creativework.FieldRequestKey, creativework.FieldStatus, creativework.FieldCopyText, creativework.FieldReason, creativework.FieldReviewerID:
 			values[i] = new(sql.NullString)
 		case creativework.FieldCreatedAt, creativework.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -103,6 +113,13 @@ func (_m *CreativeWork) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.TaskID = value.String
 			}
+		case creativework.FieldCreationFen:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field creation_fen", values[i])
+			} else if value.Valid {
+				_m.CreationFen = new(decimal.Decimal)
+				*_m.CreationFen = *value.S.(*decimal.Decimal)
+			}
 		case creativework.FieldPublishFen:
 			if value, ok := values[i].(*decimal.Decimal); !ok {
 				return fmt.Errorf("unexpected type %T for field publish_fen", values[i])
@@ -120,6 +137,28 @@ func (_m *CreativeWork) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field business_date", values[i])
 			} else if value.Valid {
 				_m.BusinessDate = value.String
+			}
+		case creativework.FieldCancelDate:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field cancel_date", values[i])
+			} else if value.Valid {
+				_m.CancelDate = value.String
+			}
+		case creativework.FieldPublishingAccounts:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field publishing_accounts", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.PublishingAccounts); err != nil {
+					return fmt.Errorf("unmarshal field publishing_accounts: %w", err)
+				}
+			}
+		case creativework.FieldPublishingHandles:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field publishing_handles", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.PublishingHandles); err != nil {
+					return fmt.Errorf("unmarshal field publishing_handles: %w", err)
+				}
 			}
 		case creativework.FieldRequestKey:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -210,6 +249,11 @@ func (_m *CreativeWork) String() string {
 	builder.WriteString("task_id=")
 	builder.WriteString(_m.TaskID)
 	builder.WriteString(", ")
+	if v := _m.CreationFen; v != nil {
+		builder.WriteString("creation_fen=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
 	builder.WriteString("publish_fen=")
 	builder.WriteString(fmt.Sprintf("%v", _m.PublishFen))
 	builder.WriteString(", ")
@@ -218,6 +262,15 @@ func (_m *CreativeWork) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("business_date=")
 	builder.WriteString(_m.BusinessDate)
+	builder.WriteString(", ")
+	builder.WriteString("cancel_date=")
+	builder.WriteString(_m.CancelDate)
+	builder.WriteString(", ")
+	builder.WriteString("publishing_accounts=")
+	builder.WriteString(fmt.Sprintf("%v", _m.PublishingAccounts))
+	builder.WriteString(", ")
+	builder.WriteString("publishing_handles=")
+	builder.WriteString(fmt.Sprintf("%v", _m.PublishingHandles))
 	builder.WriteString(", ")
 	builder.WriteString("request_key=")
 	builder.WriteString(_m.RequestKey)

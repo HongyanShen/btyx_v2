@@ -153,6 +153,10 @@ func (schedule MarketingSchedule) EligibleAt(allocatedAt, screenshotAt time.Time
 	}
 
 	period := schedule.firstCalendarPeriod(allocatedAt)
+	if schedule.SettlementFrequency == enum.SettlementDaily {
+		period = app.BeijingTime(allocatedAt)
+	}
+
 	if late {
 		period = schedule.shiftPeriod(schedule.currentPeriod(screenshotAt), schedule.PlaybackDeferralPeriods)
 	}
@@ -169,7 +173,7 @@ func (schedule MarketingSchedule) CalendarPeriod(day time.Time) (start, end, ope
 	opensAt = scheduleTime(day, schedule.SettlementClock)
 	switch schedule.SettlementFrequency {
 	case enum.SettlementDaily:
-		start = day.AddDate(0, 0, -1)
+		start = day
 		end = start
 	case enum.SettlementMonthly:
 		month := time.Date(day.Year(), day.Month(), 1, 0, 0, 0, 0, day.Location())

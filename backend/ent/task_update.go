@@ -76,6 +76,41 @@ func (_u *TaskUpdate) SetNillableCreatorID(v *string) *TaskUpdate {
 	return _u
 }
 
+// SetDistributionGroup sets the "distribution_group" field.
+func (_u *TaskUpdate) SetDistributionGroup(v string) *TaskUpdate {
+	_u.mutation.SetDistributionGroup(v)
+	return _u
+}
+
+// SetNillableDistributionGroup sets the "distribution_group" field if the given value is not nil.
+func (_u *TaskUpdate) SetNillableDistributionGroup(v *string) *TaskUpdate {
+	if v != nil {
+		_u.SetDistributionGroup(*v)
+	}
+	return _u
+}
+
+// SetQueuePosition sets the "queue_position" field.
+func (_u *TaskUpdate) SetQueuePosition(v int) *TaskUpdate {
+	_u.mutation.ResetQueuePosition()
+	_u.mutation.SetQueuePosition(v)
+	return _u
+}
+
+// SetNillableQueuePosition sets the "queue_position" field if the given value is not nil.
+func (_u *TaskUpdate) SetNillableQueuePosition(v *int) *TaskUpdate {
+	if v != nil {
+		_u.SetQueuePosition(*v)
+	}
+	return _u
+}
+
+// AddQueuePosition adds value to the "queue_position" field.
+func (_u *TaskUpdate) AddQueuePosition(v int) *TaskUpdate {
+	_u.mutation.AddQueuePosition(v)
+	return _u
+}
+
 // SetOnline sets the "online" field.
 func (_u *TaskUpdate) SetOnline(v bool) *TaskUpdate {
 	_u.mutation.SetOnline(v)
@@ -161,6 +196,15 @@ func (_u *TaskUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.CreatorID(); ok {
 		_spec.SetField(task.FieldCreatorID, field.TypeString, value)
 	}
+	if value, ok := _u.mutation.DistributionGroup(); ok {
+		_spec.SetField(task.FieldDistributionGroup, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.QueuePosition(); ok {
+		_spec.SetField(task.FieldQueuePosition, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedQueuePosition(); ok {
+		_spec.AddField(task.FieldQueuePosition, field.TypeInt, value)
+	}
 	if value, ok := _u.mutation.Online(); ok {
 		_spec.SetField(task.FieldOnline, field.TypeBool, value)
 	}
@@ -229,6 +273,41 @@ func (_u *TaskUpdateOne) SetNillableCreatorID(v *string) *TaskUpdateOne {
 	if v != nil {
 		_u.SetCreatorID(*v)
 	}
+	return _u
+}
+
+// SetDistributionGroup sets the "distribution_group" field.
+func (_u *TaskUpdateOne) SetDistributionGroup(v string) *TaskUpdateOne {
+	_u.mutation.SetDistributionGroup(v)
+	return _u
+}
+
+// SetNillableDistributionGroup sets the "distribution_group" field if the given value is not nil.
+func (_u *TaskUpdateOne) SetNillableDistributionGroup(v *string) *TaskUpdateOne {
+	if v != nil {
+		_u.SetDistributionGroup(*v)
+	}
+	return _u
+}
+
+// SetQueuePosition sets the "queue_position" field.
+func (_u *TaskUpdateOne) SetQueuePosition(v int) *TaskUpdateOne {
+	_u.mutation.ResetQueuePosition()
+	_u.mutation.SetQueuePosition(v)
+	return _u
+}
+
+// SetNillableQueuePosition sets the "queue_position" field if the given value is not nil.
+func (_u *TaskUpdateOne) SetNillableQueuePosition(v *int) *TaskUpdateOne {
+	if v != nil {
+		_u.SetQueuePosition(*v)
+	}
+	return _u
+}
+
+// AddQueuePosition adds value to the "queue_position" field.
+func (_u *TaskUpdateOne) AddQueuePosition(v int) *TaskUpdateOne {
+	_u.mutation.AddQueuePosition(v)
 	return _u
 }
 
@@ -346,6 +425,15 @@ func (_u *TaskUpdateOne) sqlSave(ctx context.Context) (_node *Task, err error) {
 	}
 	if value, ok := _u.mutation.CreatorID(); ok {
 		_spec.SetField(task.FieldCreatorID, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.DistributionGroup(); ok {
+		_spec.SetField(task.FieldDistributionGroup, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.QueuePosition(); ok {
+		_spec.SetField(task.FieldQueuePosition, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedQueuePosition(); ok {
+		_spec.AddField(task.FieldQueuePosition, field.TypeInt, value)
 	}
 	if value, ok := _u.mutation.Online(); ok {
 		_spec.SetField(task.FieldOnline, field.TypeBool, value)

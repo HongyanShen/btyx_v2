@@ -91,11 +91,6 @@ func TestConfiguredSettlementOpensPerPlatformAtExactTime(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	settings.Schedule.SettlementFrequency = enum.SettlementMonthly
-	if _, err := services.UpdateDistributionSettings(ctx, "operator", settings); err != nil {
-		t.Fatal(err)
-	}
-
 	period := "2026-11-26"
 	credit := settlement.SettlementInput{
 		Through: period,
@@ -114,15 +109,20 @@ func TestConfiguredSettlementOpensPerPlatformAtExactTime(t *testing.T) {
 
 	credit.ReviewToken = report.Weeks[0].ReviewToken
 	batch, err := services.Settle(ctx, "operator", credit)
-	if err != nil || batch.Count != 1 || batch.AmountFen != "750" {
-		t.Fatalf("first opening should credit only on-time platform: %+v, %v", batch, err)
+	if err != nil || batch.Count != 2 || batch.AmountFen != "1500" {
+		t.Fatalf("both approved platforms must be credited regardless of screenshot timing: %+v, %v", batch, err)
+	}
+
+	settings.Schedule.SettlementFrequency = enum.SettlementMonthly
+	if _, err := services.UpdateDistributionSettings(ctx, "operator", settings); err != nil {
+		t.Fatal(err)
 	}
 
 	now = allocatedAt.Add(5 * time.Hour)
 	credit.Key = "credit-deferred-platform"
 	credit.ReviewToken = ""
 	batch, err = services.Settle(ctx, "operator", credit)
-	if err != nil || batch.Count != 1 || batch.AmountFen != "750" {
-		t.Fatalf("deferred platform should mature after two waiting periods: %+v, %v", batch, err)
+	if err == nil && (batch.Count != 0 || batch.AmountFen != "0") {
+		t.Fatalf("later periods must not credit either platform again: %+v, %v", batch, err)
 	}
 }

@@ -25,6 +25,8 @@ func Service(t testing.TB, root string) *business.Service {
 	cfg.Schema = "btyx_test_" + strings.ToLower(business.NewID())
 	cfg.Demo = true
 	cfg.OKDataAPIKey = ""
+	cfg.VerifyPlatformAccounts = true
+	cfg.VerifySubmissionLinks = true
 
 	ctx := context.Background()
 	if err := database.Migrate(ctx, cfg); err != nil {

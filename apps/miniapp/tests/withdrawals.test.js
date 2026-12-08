@@ -1,6 +1,20 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
 
+test("商户资金不足导致提现失败时显示联系客服", () => {
+  const { presentWithdrawal } = require("../src/services/withdrawals");
+  const reason = "提现失败，金额已退回，请联系客服";
+  const shown = presentWithdrawal({
+    status: "failed",
+    reason,
+    amount_fen: "2000",
+    created_at: "2026-12-07T10:44:45Z",
+  });
+  assert.equal(shown.reason, reason);
+  assert.equal(shown.frozen, false);
+  assert.equal(shown.canConfirm, false);
+});
+
 test("待确认收款缺少凭证或微信拉起失败时，会给出安全提示", async (t) => {
   const {
     presentWithdrawal,

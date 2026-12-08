@@ -60,10 +60,10 @@ test("work filters count visible tasks by the displayed status", () => {
   const cards = records.map((record) => workCard(record)).filter(Boolean);
   assert.deepEqual(
     cards.map(({ statusLabel }) => statusLabel),
-    ["进行中", "进行中", "待交数据"],
+    ["进行中", "进行中", "已通过"],
   );
   assert.equal(
-    workTabs(cards).find(({ label }) => label === "待交数据").count,
+    workTabs(cards).find(({ label }) => label === "待结算").count,
     1,
   );
   assert.equal(workTabs(cards)[0].count, 3);
@@ -194,8 +194,8 @@ test("workbench shows the playback entry only after a platform has been reviewed
     platformSubmission.status = SubmissionStatus.SubmissionApproved;
     task.status = AssignmentStatus.AssignmentPendingSettlement;
     await page.load();
-    assert.equal(page.data.showPlayback, true);
-    assert.equal(page.data.tasks[0].statusLabel, "待交数据");
+    assert.equal(page.data.showPlayback, false);
+    assert.equal(page.data.tasks[0].statusLabel, "已通过");
   } finally {
     Object.assign(global, previous);
   }

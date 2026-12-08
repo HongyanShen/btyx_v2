@@ -18,6 +18,7 @@ type DTO struct {
 	ID             string             `json:"id"`
 	Title          string             `json:"title"`
 	Body           string             `json:"body"`
+	TaskPath       string             `json:"task_path,omitempty"`
 	ReferenceID    string             `json:"reference_id"`
 	DeliveryState  enum.DeliveryState `json:"delivery_state"`
 	DeliveryReason string             `json:"delivery_reason"`
@@ -40,7 +41,8 @@ func (s *Service) Notifications(ctx context.Context, userID string) ([]DTO, erro
 		result = append(result, DTO{
 			ID:             record.ID,
 			Title:          record.Title,
-			Body:           record.Body,
+			Body:           noticeBody(record),
+			TaskPath:       noticeTaskPath(record),
 			ReferenceID:    record.ReferenceID,
 			DeliveryState:  record.DeliveryState,
 			DeliveryReason: record.DeliveryReason,
@@ -66,4 +68,13 @@ func (s *Service) ReadNotification(ctx context.Context, userID, id string) error
 	}
 
 	return nil
+}
+
+type UnreadCount struct {
+	Count int `json:"count"`
+}
+
+func (s *Service) UnreadNotifications(ctx context.Context, uid string) (UnreadCount, error) {
+	count, err := s.Client.Notification.Query().Where(notification.UserIDEQ(uid), notification.ReadEQ(false)).Count(ctx)
+	return UnreadCount{Count: count}, err
 }

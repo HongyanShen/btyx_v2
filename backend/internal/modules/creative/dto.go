@@ -2,6 +2,7 @@ package creative
 
 import (
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
+	"baituber.cn/yanxuan/v2/internal/modules/task"
 	"time"
 )
 
@@ -39,7 +40,8 @@ type TaskInput struct {
 }
 
 type TaskDTO struct {
-	Claimed int `json:"claimed"`
+	Redacted bool `json:"redacted,omitempty"`
+	Claimed  int  `json:"claimed"`
 	TaskInput
 	TaskCode   string `json:"task_code"`
 	ID         string `json:"id"`
@@ -78,19 +80,20 @@ type Earning struct {
 }
 
 type WorkDTO struct {
-	CancelRemaining *int                    `json:"cancel_remaining,omitempty"`
-	CanCancel       bool                    `json:"can_cancel"`
-	ID              string                  `json:"id"`
-	UserID          string                  `json:"user_id"`
-	Task            TaskDTO                 `json:"task"`
-	Status          enum.CreativeWorkStatus `json:"status"`
-	Revision        int                     `json:"revision"`
-	CopyText        string                  `json:"copy_text"`
-	Files           []string                `json:"files"`
-	Reason          string                  `json:"reason"`
-	Links           []Link                  `json:"links"`
-	Earnings        []Earning               `json:"earnings"`
-	BusinessDate    string                  `json:"business_date"`
+	PublishingHandles map[enum.Platform]string `json:"publishing_handles,omitempty"`
+	CancelRemaining   *int                     `json:"cancel_remaining,omitempty"`
+	CanCancel         bool                     `json:"can_cancel"`
+	ID                string                   `json:"id"`
+	UserID            string                   `json:"user_id"`
+	Task              TaskDTO                  `json:"task"`
+	Status            enum.CreativeWorkStatus  `json:"status"`
+	Revision          int                      `json:"revision"`
+	CopyText          string                   `json:"copy_text"`
+	Files             []string                 `json:"files"`
+	Reason            string                   `json:"reason"`
+	Links             []Link                   `json:"links"`
+	Earnings          []Earning                `json:"earnings"`
+	BusinessDate      string                   `json:"business_date"`
 }
 
 type SubmitInput struct {
@@ -110,13 +113,14 @@ type LinksInput struct {
 }
 
 type Catalog struct {
-	AppealDays               int       `json:"appeal_days"`
-	SettlementExceptionTip   string    `json:"settlement_exception_tip"`
-	AllowMixedClaims         bool      `json:"allow_mixed_claims"`
-	ClaimedDistributionToday bool      `json:"claimed_distribution_today"`
-	Tasks                    []TaskDTO `json:"tasks"`
-	Mine                     []WorkDTO `json:"mine"`
-	Online                   bool      `json:"online"`
-	Limit                    int       `json:"limit"`
-	Used                     int       `json:"used"`
+	AccountOptions           []task.PublishingOption `json:"account_options"`
+	AppealDays               int                     `json:"appeal_days"`
+	SettlementExceptionTip   string                  `json:"settlement_exception_tip"`
+	AllowMixedClaims         bool                    `json:"allow_mixed_claims"`
+	ClaimedDistributionToday bool                    `json:"claimed_distribution_today"`
+	Tasks                    []TaskDTO               `json:"tasks"`
+	Mine                     []WorkDTO               `json:"mine"`
+	Online                   bool                    `json:"online"`
+	Limit                    int                     `json:"limit"`
+	Used                     int                     `json:"used"`
 }

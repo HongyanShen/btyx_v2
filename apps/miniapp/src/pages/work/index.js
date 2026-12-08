@@ -32,6 +32,7 @@ Page({
   },
 
   onShow() {
+    require("../../services/notification-badge").refreshBadge();
     this.visible = true;
     this.checkSubscription();
     return this.load();
@@ -86,25 +87,9 @@ Page({
       if (distribution.status === "rejected") failed.push("分发任务");
       if (creative.status === "rejected") failed.push("创作任务");
       if (member.status === "rejected") failed.push("账号信息");
-      const weeks = playbackWeeks(this.records);
-      const next = activePlaybackRows(weeks)
-        .filter(({ pending, deadline, late }) => pending && deadline && !late)
-        .sort((a, b) => Date.parse(a.deadline) - Date.parse(b.deadline))[0];
-      const playbackMessage = next
-        ? "最近截止 " + next.deadlineLabel
-        : weeks.pendingTasks
-          ? "还有 " + weeks.pendingTasks + " 条待交播放数据"
-          : "查看各任务的截图截止时间";
-
       this.setData({
         error: failed.length ? failed.join("、") + "加载失败，请重试" : "",
-        showPlayback:
-          member.value?.status === EnrollmentStatus.EnrollmentApproved &&
-          (weeks.last.rows.length > 0 ||
-            weeks.current.rows.length > 0 ||
-            weeks.older.length > 0),
-        pendingTasks: weeks.pendingTasks,
-        playbackMessage,
+        showPlayback: false,
       });
       this.updateCards();
       if (this.visible) {

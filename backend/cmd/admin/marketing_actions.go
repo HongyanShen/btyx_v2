@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"net/http"
 	"regexp"
 	"slices"
@@ -20,6 +21,8 @@ func (admin *admin) saveMarketingTask(ctx *gin.Context) {
 	action := ctx.Param("action")
 	id := ctx.Param("id")
 	switch action {
+	case "offline", "offline-group":
+		mode, permission = action, "POST /tasks/:id/visibility"
 	case "versions":
 		mode, permission = "edit", "POST /tasks/:id/versions"
 	case "assign":
@@ -39,25 +42,59 @@ func (admin *admin) saveMarketingTask(ctx *gin.Context) {
 	var err error
 	var success string
 	switch mode {
+	case "offline", "offline-group":
+		count, offlineErr := admin.services.OfflineUnclaimed(request, actor.ID, id, mode == "offline-group")
+		if offlineErr != nil {
+			status, message := adminErrorMessage(ctx, offlineErr)
+			admin.failure(ctx, status, message)
+			return
+		}
+
+		success = fmt.Sprintf("已下架 %d 条未领取内容", count)
 	case "assign":
 		if !admin.allowPageAction(ctx, tasksRoute, "GET /users") {
 			return
 		}
 		key := ctx.PostForm("key")
-		choices := make(map[enum.Platform]string)
-		for _, platform := range []enum.Platform{enum.PlatformDouyin, enum.PlatformXiaohongshu} {
-			if value := ctx.PostForm("account_" + string(platform)); value != "" {
-				choices[platform] = value
-			}
-		}
-		_, err = admin.services.AssignAccounts(request, actor.ID, ctx.PostForm("user_id"), id, key, choices)
-		success = "已指派，占用分发员当天的一条名额"
+		err = admin.services.AssignDistributionMembers(request, actor.ID, id, distributionRecipients(ctx), key)
+		success = "已指派，已计入所选发布账号的今日名额"
 	case "new", "edit":
 		input, inputErr := marketingFormInput(ctx)
 		err = inputErr
 		success = "已加入营销内容池"
 		if err == nil && mode == "new" {
-			_, err = admin.services.CreateTask(request, actor.ID, input)
+			members := distributionRecipients(ctx)
+			if len(members) > 0 && (!admin.allowPageAction(ctx, tasksRoute, "POST /tasks/:id/assign") || !admin.allowPageAction(ctx, tasksRoute, "GET /users")) {
+				return
+			}
+
+			inputs := []task.TaskInput{input}
+			if ctx.PostForm("kind") == "images" {
+				inputs, err = marketingImageItems(ctx, input)
+			} else if ctx.PostForm("kind") == "video" && len(input.Files) > 0 {
+				inputs = nil
+				captions := ctx.PostFormArray("video_caption")
+				for i, file := range input.Files {
+					item := input
+					item.Files = []string{file}
+					if ctx.PostForm("caption_mode") == "each" {
+						if len(captions) != len(input.Files) || strings.TrimSpace(captions[i]) == "" {
+							err = app.Invalid("请填写每条视频的文案")
+							break
+						}
+
+						body := splitMarketingBody(item.Body)
+						body.Text = captions[i]
+						item.Body = joinMarketingBody(body)
+					}
+
+					inputs = append(inputs, item)
+				}
+			}
+
+			if err == nil {
+				_, err = admin.services.CreateDistributionForMembers(request, actor.ID, inputs, members, ctx.PostForm("key"))
+			}
 		} else if err == nil {
 			original, versionErr := admin.services.CurrentVersion(request, id)
 			err = versionErr
@@ -87,6 +124,68 @@ func (admin *admin) saveMarketingTask(ctx *gin.Context) {
 	admin.finishMarketing(ctx, success)
 }
 
+func marketingImageItems(ctx *gin.Context, input task.TaskInput) ([]task.TaskInput, error) {
+	counts := ctx.PostFormArray("image_count")
+	if len(counts) == 0 {
+		counts = []string{strconv.Itoa(len(input.Files))}
+	}
+
+	captions := ctx.PostFormArray("image_caption")
+	separate := ctx.PostForm("caption_mode") == "each"
+	if separate && len(captions) != len(counts) {
+		return nil, app.Invalid("请填写每条图文的发布文案")
+	}
+
+	offset := 0
+	var items []task.TaskInput
+	for i, raw := range counts {
+		n, err := strconv.Atoi(raw)
+		if err != nil || n < 1 || n > 9 || offset+n > len(input.Files) {
+			return nil, app.Invalid("每条图文须上传 1 至 9 张图片")
+		}
+
+		item := input
+		item.Files = input.Files[offset : offset+n]
+		if separate {
+			body := splitMarketingBody(input.Body)
+			body.Text = strings.TrimSpace(captions[i])
+			if body.Text == "" {
+				return nil, app.Invalid("请填写每条图文的发布文案")
+			}
+
+			item.Body = joinMarketingBody(body)
+		}
+
+		items = append(items, item)
+		offset += n
+	}
+
+	if offset != len(input.Files) {
+		return nil, app.Invalid("图文图片数量已变化，请重试")
+	}
+
+	return items, nil
+}
+
+func distributionRecipients(ctx *gin.Context) []task.DistributionRecipient {
+	var recipients []task.DistributionRecipient
+	for _, uid := range ctx.PostFormArray("user_id") {
+		choices := make(map[enum.Platform]string)
+		for _, platform := range []enum.Platform{enum.PlatformDouyin, enum.PlatformXiaohongshu} {
+			if account := ctx.PostForm("account_" + uid + "_" + string(platform)); account != "" {
+				choices[platform] = account
+			}
+		}
+
+		recipients = append(recipients, task.DistributionRecipient{
+			UserID:   uid,
+			Accounts: choices,
+		})
+	}
+
+	return recipients
+}
+
 func marketingFormInput(ctx *gin.Context) (task.TaskInput, error) {
 	platforms := []enum.Platform{enum.PlatformDouyin, enum.PlatformXiaohongshu}
 	choice := ctx.PostForm("platform")
@@ -100,7 +199,7 @@ func marketingFormInput(ctx *gin.Context) (task.TaskInput, error) {
 
 	copy := ctx.PostForm("body")
 	minimum := ctx.PostForm("minimum_topics")
-	if strings.TrimSpace(copy) == "" {
+	if strings.TrimSpace(copy) == "" && ctx.PostForm("caption_mode") != "each" {
 		return task.TaskInput{}, app.Invalid("请填写分发语")
 	}
 
@@ -248,10 +347,18 @@ func (admin *admin) marketingActionError(ctx *gin.Context, mode, id string, acti
 		}
 	}
 
-	if mode == "assign" {
+	if mode == "assign" || mode == "new" {
 		form.Key = ctx.PostForm("key")
-		for i := range form.Editors {
-			form.Editors[i].Selected = form.Editors[i].Key == ctx.PostForm("user_id")
+		form.CaptionMode = ctx.PostForm("caption_mode")
+		form.Captions = ctx.PostFormArray("video_caption")
+		for _, member := range distributionRecipients(ctx) {
+			uid := member.UserID
+			index := slices.IndexFunc(form.Editors, func(person recipientChoice) bool { return person.Key == uid })
+			if index >= 0 {
+				form.Editors[index].Selected = true
+				form.Editors[index].SelectedAccounts = member.Accounts
+				form.Recipients = append(form.Recipients, form.Editors[index])
+			}
 		}
 	}
 

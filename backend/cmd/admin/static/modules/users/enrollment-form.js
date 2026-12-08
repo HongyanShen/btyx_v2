@@ -1,8 +1,9 @@
 import { post } from "../../api/client.js";
 export async function selectEnrollmentTag(button) {
   const form = button.form;
-  const input = form?.querySelector("[data-enrollment-tag-input]");
-  const tags = form?.querySelector("[data-enrollment-tag-options]");
+  const group = button.closest("fieldset") || form;
+  const input = group?.querySelector("[data-enrollment-tag-input]");
+  const tags = group?.querySelector("[data-enrollment-tag-options]");
   const name = input?.value
     .trim()
     .replace(/^[#＃]+/, "")
@@ -28,7 +29,8 @@ export async function selectEnrollmentTag(button) {
     label.dataset.tagName = tag.name;
     const choice = document.createElement("input");
     choice.type = "checkbox";
-    choice.name = "tags";
+    const account = group.querySelector("[name=tag_account]");
+    choice.name = account ? "tags_" + account.value : "tags";
     choice.value = tag.key;
     choice.checked = true;
     label.append(choice, ` #${tag.name}`);

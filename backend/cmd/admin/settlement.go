@@ -256,7 +256,7 @@ func (admin *admin) loadSettlement(ctx *gin.Context) (*settlementPage, error) {
 			return nil, err
 		}
 
-		profile := distributorRow(profiles[0], nil)
+		profile := distributorRow(profiles[0])
 		tasks, err := admin.services.TodayDistributorTasks(request, id)
 		if err != nil {
 			return nil, err
@@ -315,11 +315,6 @@ func settlementKPIs(month string, report settlement.MonthDTO, access settlement.
 			Value: "—",
 			Note:  "无权查看",
 		},
-		{
-			Label: "等截图",
-			Value: "—",
-			Note:  "无权查看",
-		},
 	}
 	if access.History {
 		result[0].Value = settlementYuan(settlementAmount(paid))
@@ -329,8 +324,6 @@ func settlementKPIs(month string, report settlement.MonthDTO, access settlement.
 	if access.Pending {
 		result[1].Value = settlementYuan(settlementAmount(pending))
 		result[1].Note = fmt.Sprintf("%d 人", settlementPeople(pending))
-		result[3].Value = fmt.Sprintf("%d 条", settlementTaskCount(waiting))
-		result[3].Note = "晚交顺延到下一期"
 	}
 
 	if access.Withdrawals {

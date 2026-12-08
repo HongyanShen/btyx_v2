@@ -154,6 +154,10 @@ func (runner *Runner) process(ctx context.Context, record *ent.Job) error {
 	}
 
 	result, err := runner.callGateway(ctx, record, withdrawal)
+	if errors.Is(err, transfer.ErrInsufficientFunds) {
+		return runner.services.RejectUnfundedTransfer(ctx, withdrawal.ID, record.ID, record.Attempts)
+	}
+
 	if err != nil {
 		logging.Error(ctx, err).
 			Str("job_id", record.ID).

@@ -21,8 +21,13 @@ func (client Client) note(ctx context.Context, link string) (Post, error) {
 		return client.lookupPost(ctx, path, "url", link, "", "")
 	}
 
-	// Leave time for the submission transaction within the miniapp's 20-second request.
-	ctx, cancel := context.WithTimeout(ctx, 17*time.Second)
+	timeout := client.noteTimeout
+	if timeout == 0 {
+		// Leave time for the submission transaction within the miniapp request.
+		timeout = 17 * time.Second
+	}
+
+	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	noteID, pageURL, err := noteLookup(ctx, link)
 	if err != nil {

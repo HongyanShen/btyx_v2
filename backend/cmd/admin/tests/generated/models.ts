@@ -86,6 +86,7 @@ export interface CreativeAwardInput {
 }
 
 export interface CreativeCatalog {
+  "account_options": PublishingOption[];
   "appeal_days": number;
   "settlement_exception_tip": string;
   "allow_mixed_claims": boolean;
@@ -141,6 +142,7 @@ export interface CreativeSubmitInput {
 }
 
 export interface CreativeTaskDTO {
+  "redacted"?: boolean;
   "claimed": number;
   "project": string;
   "claim_limit": number;
@@ -206,6 +208,7 @@ export interface CreativeTier {
 }
 
 export interface CreativeWorkDTO {
+  "publishing_handles"?: Partial<Record<Enums.Platform, string>>;
   "cancel_remaining"?: number | null;
   "can_cancel": boolean;
   "id": string;
@@ -394,6 +397,8 @@ export interface MarketingSchedule {
 }
 
 export interface MarketingSettings {
+  "quota_per_member": boolean;
+  "reprice_pending": boolean;
   "distribution_cancel": Enums.CancelPoint;
   "creative_cancel": Enums.CancelPoint;
   "cancel_assigned": boolean;
@@ -403,6 +408,8 @@ export interface MarketingSettings {
   "announcement": string;
   "settlement_exception_tip": string;
   "appeal_days": number;
+  "account_cancel_limit": number;
+  "link_reminder_minutes": number;
   "cancel_limit": number;
   "account_limit": number;
   "withdrawal_start": number;
@@ -419,6 +426,8 @@ export interface MarketingSettings {
 }
 
 export interface MarketingSettingsInput {
+  "quota_per_member"?: boolean | null;
+  "reprice_pending"?: boolean | null;
   "distribution_cancel"?: Enums.CancelPoint | null;
   "creative_cancel"?: Enums.CancelPoint | null;
   "cancel_assigned"?: boolean | null;
@@ -428,6 +437,8 @@ export interface MarketingSettingsInput {
   "announcement"?: string | null;
   "settlement_exception_tip"?: string | null;
   "appeal_days"?: number | null;
+  "account_cancel_limit"?: number | null;
+  "link_reminder_minutes"?: number | null;
   "cancel_limit"?: number | null;
   "account_limit"?: number | null;
   "withdrawal_start"?: number | null;
@@ -453,6 +464,7 @@ export interface Notification {
   "id": string;
   "title": string;
   "body": string;
+  "task_path"?: string;
   "reference_id": string;
   "delivery_state": Enums.DeliveryState;
   "delivery_reason": string;
@@ -510,6 +522,7 @@ export interface PoolExpiry {
 }
 
 export interface PublishingOption {
+  "tags"?: string[];
   "id": string;
   "platform": Enums.Platform;
   "handle": string;
@@ -638,6 +651,8 @@ export interface TaskInput {
 }
 
 export interface TaskVersion {
+  "distribution_group"?: string;
+  "queue_position": number;
   "task_code": string;
   "id": string;
   "task_id": string;
@@ -649,7 +664,6 @@ export interface TaskVersion {
   "online": boolean;
   "allocation"?: PoolAllocation | null;
   "last_expiry"?: PoolExpiry | null;
-  "next_in_queue"?: boolean;
   "title": string;
   "body": string;
   "project": string;
@@ -691,6 +705,7 @@ export interface User {
   "identity_document": VerifiedIdentity | null;
   "identity_resubmission_required": boolean;
   "platform_accounts"?: Partial<Record<Enums.Platform, string[]>>;
+  "enrollment_contact_phone"?: string;
   "enrollment_id"?: string;
   "enrollment_document"?: VerifiedIdentity | null;
   "enrollment_updated_at": string | null;
@@ -699,6 +714,7 @@ export interface User {
   "enrollment_photo_previews"?: EnrollmentPhotoPreview | null;
   "enrollment_recent_post"?: boolean | null;
   "enrollment_new_account"?: boolean | null;
+  "enrollment_gender"?: Enums.EnrollmentGender | null;
   "enrollment_age_group"?: Enums.EnrollmentAge | null;
   "douyin": string;
   "xhs": string;

@@ -111,6 +111,11 @@ func BusinessDate(v string) predicate.Assignment {
 	return predicate.Assignment(sql.FieldEQ(FieldBusinessDate, v))
 }
 
+// CancelDate applies equality check predicate on the "cancel_date" field. It's identical to CancelDateEQ.
+func CancelDate(v string) predicate.Assignment {
+	return predicate.Assignment(sql.FieldEQ(FieldCancelDate, v))
+}
+
 // DueDate applies equality check predicate on the "due_date" field. It's identical to DueDateEQ.
 func DueDate(v string) predicate.Assignment {
 	return predicate.Assignment(sql.FieldEQ(FieldDueDate, v))
@@ -684,6 +689,81 @@ func BusinessDateEqualFold(v string) predicate.Assignment {
 // BusinessDateContainsFold applies the ContainsFold predicate on the "business_date" field.
 func BusinessDateContainsFold(v string) predicate.Assignment {
 	return predicate.Assignment(sql.FieldContainsFold(FieldBusinessDate, v))
+}
+
+// CancelDateEQ applies the EQ predicate on the "cancel_date" field.
+func CancelDateEQ(v string) predicate.Assignment {
+	return predicate.Assignment(sql.FieldEQ(FieldCancelDate, v))
+}
+
+// CancelDateNEQ applies the NEQ predicate on the "cancel_date" field.
+func CancelDateNEQ(v string) predicate.Assignment {
+	return predicate.Assignment(sql.FieldNEQ(FieldCancelDate, v))
+}
+
+// CancelDateIn applies the In predicate on the "cancel_date" field.
+func CancelDateIn(vs ...string) predicate.Assignment {
+	return predicate.Assignment(sql.FieldIn(FieldCancelDate, vs...))
+}
+
+// CancelDateNotIn applies the NotIn predicate on the "cancel_date" field.
+func CancelDateNotIn(vs ...string) predicate.Assignment {
+	return predicate.Assignment(sql.FieldNotIn(FieldCancelDate, vs...))
+}
+
+// CancelDateGT applies the GT predicate on the "cancel_date" field.
+func CancelDateGT(v string) predicate.Assignment {
+	return predicate.Assignment(sql.FieldGT(FieldCancelDate, v))
+}
+
+// CancelDateGTE applies the GTE predicate on the "cancel_date" field.
+func CancelDateGTE(v string) predicate.Assignment {
+	return predicate.Assignment(sql.FieldGTE(FieldCancelDate, v))
+}
+
+// CancelDateLT applies the LT predicate on the "cancel_date" field.
+func CancelDateLT(v string) predicate.Assignment {
+	return predicate.Assignment(sql.FieldLT(FieldCancelDate, v))
+}
+
+// CancelDateLTE applies the LTE predicate on the "cancel_date" field.
+func CancelDateLTE(v string) predicate.Assignment {
+	return predicate.Assignment(sql.FieldLTE(FieldCancelDate, v))
+}
+
+// CancelDateContains applies the Contains predicate on the "cancel_date" field.
+func CancelDateContains(v string) predicate.Assignment {
+	return predicate.Assignment(sql.FieldContains(FieldCancelDate, v))
+}
+
+// CancelDateHasPrefix applies the HasPrefix predicate on the "cancel_date" field.
+func CancelDateHasPrefix(v string) predicate.Assignment {
+	return predicate.Assignment(sql.FieldHasPrefix(FieldCancelDate, v))
+}
+
+// CancelDateHasSuffix applies the HasSuffix predicate on the "cancel_date" field.
+func CancelDateHasSuffix(v string) predicate.Assignment {
+	return predicate.Assignment(sql.FieldHasSuffix(FieldCancelDate, v))
+}
+
+// CancelDateIsNil applies the IsNil predicate on the "cancel_date" field.
+func CancelDateIsNil() predicate.Assignment {
+	return predicate.Assignment(sql.FieldIsNull(FieldCancelDate))
+}
+
+// CancelDateNotNil applies the NotNil predicate on the "cancel_date" field.
+func CancelDateNotNil() predicate.Assignment {
+	return predicate.Assignment(sql.FieldNotNull(FieldCancelDate))
+}
+
+// CancelDateEqualFold applies the EqualFold predicate on the "cancel_date" field.
+func CancelDateEqualFold(v string) predicate.Assignment {
+	return predicate.Assignment(sql.FieldEqualFold(FieldCancelDate, v))
+}
+
+// CancelDateContainsFold applies the ContainsFold predicate on the "cancel_date" field.
+func CancelDateContainsFold(v string) predicate.Assignment {
+	return predicate.Assignment(sql.FieldContainsFold(FieldCancelDate, v))
 }
 
 // DueDateEQ applies the EQ predicate on the "due_date" field.

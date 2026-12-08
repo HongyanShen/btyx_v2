@@ -59,6 +59,20 @@ func (_c *CreativeWorkCreate) SetTaskID(v string) *CreativeWorkCreate {
 	return _c
 }
 
+// SetCreationFen sets the "creation_fen" field.
+func (_c *CreativeWorkCreate) SetCreationFen(v decimal.Decimal) *CreativeWorkCreate {
+	_c.mutation.SetCreationFen(v)
+	return _c
+}
+
+// SetNillableCreationFen sets the "creation_fen" field if the given value is not nil.
+func (_c *CreativeWorkCreate) SetNillableCreationFen(v *decimal.Decimal) *CreativeWorkCreate {
+	if v != nil {
+		_c.SetCreationFen(*v)
+	}
+	return _c
+}
+
 // SetPublishFen sets the "publish_fen" field.
 func (_c *CreativeWorkCreate) SetPublishFen(v decimal.Decimal) *CreativeWorkCreate {
 	_c.mutation.SetPublishFen(v)
@@ -74,6 +88,32 @@ func (_c *CreativeWorkCreate) SetUserID(v string) *CreativeWorkCreate {
 // SetBusinessDate sets the "business_date" field.
 func (_c *CreativeWorkCreate) SetBusinessDate(v string) *CreativeWorkCreate {
 	_c.mutation.SetBusinessDate(v)
+	return _c
+}
+
+// SetCancelDate sets the "cancel_date" field.
+func (_c *CreativeWorkCreate) SetCancelDate(v string) *CreativeWorkCreate {
+	_c.mutation.SetCancelDate(v)
+	return _c
+}
+
+// SetNillableCancelDate sets the "cancel_date" field if the given value is not nil.
+func (_c *CreativeWorkCreate) SetNillableCancelDate(v *string) *CreativeWorkCreate {
+	if v != nil {
+		_c.SetCancelDate(*v)
+	}
+	return _c
+}
+
+// SetPublishingAccounts sets the "publishing_accounts" field.
+func (_c *CreativeWorkCreate) SetPublishingAccounts(v map[enum.Platform]string) *CreativeWorkCreate {
+	_c.mutation.SetPublishingAccounts(v)
+	return _c
+}
+
+// SetPublishingHandles sets the "publishing_handles" field.
+func (_c *CreativeWorkCreate) SetPublishingHandles(v map[enum.Platform]string) *CreativeWorkCreate {
+	_c.mutation.SetPublishingHandles(v)
 	return _c
 }
 
@@ -338,6 +378,10 @@ func (_c *CreativeWorkCreate) createSpec() (*CreativeWork, *sqlgraph.CreateSpec)
 		_spec.SetField(creativework.FieldTaskID, field.TypeString, value)
 		_node.TaskID = value
 	}
+	if value, ok := _c.mutation.CreationFen(); ok {
+		_spec.SetField(creativework.FieldCreationFen, field.TypeOther, value)
+		_node.CreationFen = &value
+	}
 	if value, ok := _c.mutation.PublishFen(); ok {
 		_spec.SetField(creativework.FieldPublishFen, field.TypeOther, value)
 		_node.PublishFen = value
@@ -349,6 +393,18 @@ func (_c *CreativeWorkCreate) createSpec() (*CreativeWork, *sqlgraph.CreateSpec)
 	if value, ok := _c.mutation.BusinessDate(); ok {
 		_spec.SetField(creativework.FieldBusinessDate, field.TypeString, value)
 		_node.BusinessDate = value
+	}
+	if value, ok := _c.mutation.CancelDate(); ok {
+		_spec.SetField(creativework.FieldCancelDate, field.TypeString, value)
+		_node.CancelDate = value
+	}
+	if value, ok := _c.mutation.PublishingAccounts(); ok {
+		_spec.SetField(creativework.FieldPublishingAccounts, field.TypeJSON, value)
+		_node.PublishingAccounts = value
+	}
+	if value, ok := _c.mutation.PublishingHandles(); ok {
+		_spec.SetField(creativework.FieldPublishingHandles, field.TypeJSON, value)
+		_node.PublishingHandles = value
 	}
 	if value, ok := _c.mutation.RequestKey(); ok {
 		_spec.SetField(creativework.FieldRequestKey, field.TypeString, value)
@@ -454,6 +510,24 @@ func (u *CreativeWorkUpsert) UpdateTaskID() *CreativeWorkUpsert {
 	return u
 }
 
+// SetCreationFen sets the "creation_fen" field.
+func (u *CreativeWorkUpsert) SetCreationFen(v decimal.Decimal) *CreativeWorkUpsert {
+	u.Set(creativework.FieldCreationFen, v)
+	return u
+}
+
+// UpdateCreationFen sets the "creation_fen" field to the value that was provided on create.
+func (u *CreativeWorkUpsert) UpdateCreationFen() *CreativeWorkUpsert {
+	u.SetExcluded(creativework.FieldCreationFen)
+	return u
+}
+
+// ClearCreationFen clears the value of the "creation_fen" field.
+func (u *CreativeWorkUpsert) ClearCreationFen() *CreativeWorkUpsert {
+	u.SetNull(creativework.FieldCreationFen)
+	return u
+}
+
 // SetPublishFen sets the "publish_fen" field.
 func (u *CreativeWorkUpsert) SetPublishFen(v decimal.Decimal) *CreativeWorkUpsert {
 	u.Set(creativework.FieldPublishFen, v)
@@ -487,6 +561,60 @@ func (u *CreativeWorkUpsert) SetBusinessDate(v string) *CreativeWorkUpsert {
 // UpdateBusinessDate sets the "business_date" field to the value that was provided on create.
 func (u *CreativeWorkUpsert) UpdateBusinessDate() *CreativeWorkUpsert {
 	u.SetExcluded(creativework.FieldBusinessDate)
+	return u
+}
+
+// SetCancelDate sets the "cancel_date" field.
+func (u *CreativeWorkUpsert) SetCancelDate(v string) *CreativeWorkUpsert {
+	u.Set(creativework.FieldCancelDate, v)
+	return u
+}
+
+// UpdateCancelDate sets the "cancel_date" field to the value that was provided on create.
+func (u *CreativeWorkUpsert) UpdateCancelDate() *CreativeWorkUpsert {
+	u.SetExcluded(creativework.FieldCancelDate)
+	return u
+}
+
+// ClearCancelDate clears the value of the "cancel_date" field.
+func (u *CreativeWorkUpsert) ClearCancelDate() *CreativeWorkUpsert {
+	u.SetNull(creativework.FieldCancelDate)
+	return u
+}
+
+// SetPublishingAccounts sets the "publishing_accounts" field.
+func (u *CreativeWorkUpsert) SetPublishingAccounts(v map[enum.Platform]string) *CreativeWorkUpsert {
+	u.Set(creativework.FieldPublishingAccounts, v)
+	return u
+}
+
+// UpdatePublishingAccounts sets the "publishing_accounts" field to the value that was provided on create.
+func (u *CreativeWorkUpsert) UpdatePublishingAccounts() *CreativeWorkUpsert {
+	u.SetExcluded(creativework.FieldPublishingAccounts)
+	return u
+}
+
+// ClearPublishingAccounts clears the value of the "publishing_accounts" field.
+func (u *CreativeWorkUpsert) ClearPublishingAccounts() *CreativeWorkUpsert {
+	u.SetNull(creativework.FieldPublishingAccounts)
+	return u
+}
+
+// SetPublishingHandles sets the "publishing_handles" field.
+func (u *CreativeWorkUpsert) SetPublishingHandles(v map[enum.Platform]string) *CreativeWorkUpsert {
+	u.Set(creativework.FieldPublishingHandles, v)
+	return u
+}
+
+// UpdatePublishingHandles sets the "publishing_handles" field to the value that was provided on create.
+func (u *CreativeWorkUpsert) UpdatePublishingHandles() *CreativeWorkUpsert {
+	u.SetExcluded(creativework.FieldPublishingHandles)
+	return u
+}
+
+// ClearPublishingHandles clears the value of the "publishing_handles" field.
+func (u *CreativeWorkUpsert) ClearPublishingHandles() *CreativeWorkUpsert {
+	u.SetNull(creativework.FieldPublishingHandles)
 	return u
 }
 
@@ -665,6 +793,27 @@ func (u *CreativeWorkUpsertOne) UpdateTaskID() *CreativeWorkUpsertOne {
 	})
 }
 
+// SetCreationFen sets the "creation_fen" field.
+func (u *CreativeWorkUpsertOne) SetCreationFen(v decimal.Decimal) *CreativeWorkUpsertOne {
+	return u.Update(func(s *CreativeWorkUpsert) {
+		s.SetCreationFen(v)
+	})
+}
+
+// UpdateCreationFen sets the "creation_fen" field to the value that was provided on create.
+func (u *CreativeWorkUpsertOne) UpdateCreationFen() *CreativeWorkUpsertOne {
+	return u.Update(func(s *CreativeWorkUpsert) {
+		s.UpdateCreationFen()
+	})
+}
+
+// ClearCreationFen clears the value of the "creation_fen" field.
+func (u *CreativeWorkUpsertOne) ClearCreationFen() *CreativeWorkUpsertOne {
+	return u.Update(func(s *CreativeWorkUpsert) {
+		s.ClearCreationFen()
+	})
+}
+
 // SetPublishFen sets the "publish_fen" field.
 func (u *CreativeWorkUpsertOne) SetPublishFen(v decimal.Decimal) *CreativeWorkUpsertOne {
 	return u.Update(func(s *CreativeWorkUpsert) {
@@ -704,6 +853,69 @@ func (u *CreativeWorkUpsertOne) SetBusinessDate(v string) *CreativeWorkUpsertOne
 func (u *CreativeWorkUpsertOne) UpdateBusinessDate() *CreativeWorkUpsertOne {
 	return u.Update(func(s *CreativeWorkUpsert) {
 		s.UpdateBusinessDate()
+	})
+}
+
+// SetCancelDate sets the "cancel_date" field.
+func (u *CreativeWorkUpsertOne) SetCancelDate(v string) *CreativeWorkUpsertOne {
+	return u.Update(func(s *CreativeWorkUpsert) {
+		s.SetCancelDate(v)
+	})
+}
+
+// UpdateCancelDate sets the "cancel_date" field to the value that was provided on create.
+func (u *CreativeWorkUpsertOne) UpdateCancelDate() *CreativeWorkUpsertOne {
+	return u.Update(func(s *CreativeWorkUpsert) {
+		s.UpdateCancelDate()
+	})
+}
+
+// ClearCancelDate clears the value of the "cancel_date" field.
+func (u *CreativeWorkUpsertOne) ClearCancelDate() *CreativeWorkUpsertOne {
+	return u.Update(func(s *CreativeWorkUpsert) {
+		s.ClearCancelDate()
+	})
+}
+
+// SetPublishingAccounts sets the "publishing_accounts" field.
+func (u *CreativeWorkUpsertOne) SetPublishingAccounts(v map[enum.Platform]string) *CreativeWorkUpsertOne {
+	return u.Update(func(s *CreativeWorkUpsert) {
+		s.SetPublishingAccounts(v)
+	})
+}
+
+// UpdatePublishingAccounts sets the "publishing_accounts" field to the value that was provided on create.
+func (u *CreativeWorkUpsertOne) UpdatePublishingAccounts() *CreativeWorkUpsertOne {
+	return u.Update(func(s *CreativeWorkUpsert) {
+		s.UpdatePublishingAccounts()
+	})
+}
+
+// ClearPublishingAccounts clears the value of the "publishing_accounts" field.
+func (u *CreativeWorkUpsertOne) ClearPublishingAccounts() *CreativeWorkUpsertOne {
+	return u.Update(func(s *CreativeWorkUpsert) {
+		s.ClearPublishingAccounts()
+	})
+}
+
+// SetPublishingHandles sets the "publishing_handles" field.
+func (u *CreativeWorkUpsertOne) SetPublishingHandles(v map[enum.Platform]string) *CreativeWorkUpsertOne {
+	return u.Update(func(s *CreativeWorkUpsert) {
+		s.SetPublishingHandles(v)
+	})
+}
+
+// UpdatePublishingHandles sets the "publishing_handles" field to the value that was provided on create.
+func (u *CreativeWorkUpsertOne) UpdatePublishingHandles() *CreativeWorkUpsertOne {
+	return u.Update(func(s *CreativeWorkUpsert) {
+		s.UpdatePublishingHandles()
+	})
+}
+
+// ClearPublishingHandles clears the value of the "publishing_handles" field.
+func (u *CreativeWorkUpsertOne) ClearPublishingHandles() *CreativeWorkUpsertOne {
+	return u.Update(func(s *CreativeWorkUpsert) {
+		s.ClearPublishingHandles()
 	})
 }
 
@@ -1065,6 +1277,27 @@ func (u *CreativeWorkUpsertBulk) UpdateTaskID() *CreativeWorkUpsertBulk {
 	})
 }
 
+// SetCreationFen sets the "creation_fen" field.
+func (u *CreativeWorkUpsertBulk) SetCreationFen(v decimal.Decimal) *CreativeWorkUpsertBulk {
+	return u.Update(func(s *CreativeWorkUpsert) {
+		s.SetCreationFen(v)
+	})
+}
+
+// UpdateCreationFen sets the "creation_fen" field to the value that was provided on create.
+func (u *CreativeWorkUpsertBulk) UpdateCreationFen() *CreativeWorkUpsertBulk {
+	return u.Update(func(s *CreativeWorkUpsert) {
+		s.UpdateCreationFen()
+	})
+}
+
+// ClearCreationFen clears the value of the "creation_fen" field.
+func (u *CreativeWorkUpsertBulk) ClearCreationFen() *CreativeWorkUpsertBulk {
+	return u.Update(func(s *CreativeWorkUpsert) {
+		s.ClearCreationFen()
+	})
+}
+
 // SetPublishFen sets the "publish_fen" field.
 func (u *CreativeWorkUpsertBulk) SetPublishFen(v decimal.Decimal) *CreativeWorkUpsertBulk {
 	return u.Update(func(s *CreativeWorkUpsert) {
@@ -1104,6 +1337,69 @@ func (u *CreativeWorkUpsertBulk) SetBusinessDate(v string) *CreativeWorkUpsertBu
 func (u *CreativeWorkUpsertBulk) UpdateBusinessDate() *CreativeWorkUpsertBulk {
 	return u.Update(func(s *CreativeWorkUpsert) {
 		s.UpdateBusinessDate()
+	})
+}
+
+// SetCancelDate sets the "cancel_date" field.
+func (u *CreativeWorkUpsertBulk) SetCancelDate(v string) *CreativeWorkUpsertBulk {
+	return u.Update(func(s *CreativeWorkUpsert) {
+		s.SetCancelDate(v)
+	})
+}
+
+// UpdateCancelDate sets the "cancel_date" field to the value that was provided on create.
+func (u *CreativeWorkUpsertBulk) UpdateCancelDate() *CreativeWorkUpsertBulk {
+	return u.Update(func(s *CreativeWorkUpsert) {
+		s.UpdateCancelDate()
+	})
+}
+
+// ClearCancelDate clears the value of the "cancel_date" field.
+func (u *CreativeWorkUpsertBulk) ClearCancelDate() *CreativeWorkUpsertBulk {
+	return u.Update(func(s *CreativeWorkUpsert) {
+		s.ClearCancelDate()
+	})
+}
+
+// SetPublishingAccounts sets the "publishing_accounts" field.
+func (u *CreativeWorkUpsertBulk) SetPublishingAccounts(v map[enum.Platform]string) *CreativeWorkUpsertBulk {
+	return u.Update(func(s *CreativeWorkUpsert) {
+		s.SetPublishingAccounts(v)
+	})
+}
+
+// UpdatePublishingAccounts sets the "publishing_accounts" field to the value that was provided on create.
+func (u *CreativeWorkUpsertBulk) UpdatePublishingAccounts() *CreativeWorkUpsertBulk {
+	return u.Update(func(s *CreativeWorkUpsert) {
+		s.UpdatePublishingAccounts()
+	})
+}
+
+// ClearPublishingAccounts clears the value of the "publishing_accounts" field.
+func (u *CreativeWorkUpsertBulk) ClearPublishingAccounts() *CreativeWorkUpsertBulk {
+	return u.Update(func(s *CreativeWorkUpsert) {
+		s.ClearPublishingAccounts()
+	})
+}
+
+// SetPublishingHandles sets the "publishing_handles" field.
+func (u *CreativeWorkUpsertBulk) SetPublishingHandles(v map[enum.Platform]string) *CreativeWorkUpsertBulk {
+	return u.Update(func(s *CreativeWorkUpsert) {
+		s.SetPublishingHandles(v)
+	})
+}
+
+// UpdatePublishingHandles sets the "publishing_handles" field to the value that was provided on create.
+func (u *CreativeWorkUpsertBulk) UpdatePublishingHandles() *CreativeWorkUpsertBulk {
+	return u.Update(func(s *CreativeWorkUpsert) {
+		s.UpdatePublishingHandles()
+	})
+}
+
+// ClearPublishingHandles clears the value of the "publishing_handles" field.
+func (u *CreativeWorkUpsertBulk) ClearPublishingHandles() *CreativeWorkUpsertBulk {
+	return u.Update(func(s *CreativeWorkUpsert) {
+		s.ClearPublishingHandles()
 	})
 }
 

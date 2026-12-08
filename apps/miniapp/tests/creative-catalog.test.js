@@ -20,7 +20,7 @@ test("创作列表使用单项创作费，展示奖励、已领状态，并在�
     platforms: ["dy", "xhs"], creation_fen: "9007199254740993",
   };
   const catalog = {
-    online: true, limit: 1, used: 1, tasks: [video, photo],
+    online: true, limit: 1, used: 1, account_options: null, tasks: [video, photo],
     mine: [{ id: "work", status: "draft", revision: 1, task: video }],
   };
   let page, redirected;

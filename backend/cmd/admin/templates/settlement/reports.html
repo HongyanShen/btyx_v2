@@ -1,5 +1,5 @@
 {{define "weekly-report"}}
-{{if .Weeks}}{{template "statistics-report" .}}{{else}}
+{{if eq .Path "/reports/statistics"}}{{template "statistics-report" .}}{{else}}
 <section class="workspace-page labor-report-page">
   <h2>{{.Title}}</h2><p class="labor-period">{{.Start}} 至 {{.End}}（北京时间）</p>
   <form class="labor-filters" method="get" action="{{.Path}}">
@@ -13,7 +13,7 @@
 {{define "labor-report-table"}}
   <div class="weekly-report-preview"><div class="labor-summary">{{if .Total}}<span>本周应付劳务费合计 <strong>¥{{.Total}}</strong></span>{{end}}{{if .Export}}<a class="server-button" href="{{.Export}}">下载 Excel</a>{{end}}</div>
   <div class="server-table-scroll labor-scroll" role="region" aria-label="劳务报表明细" tabindex="0"><table class="server-table labor-table"><thead><tr>{{range .Headers}}<th scope="col">{{.}}</th>{{end}}</tr></thead>
-  <tbody>{{range $row := .Rows}}<tr>{{range $i,$header := $.Headers}}<td>{{if lt $i (len $row)}}{{$cell := index $row $i}}{{with laborLinks $i $cell}}{{range .}}<a class="labor-work-link" href="{{.}}" target="_blank" rel="noopener noreferrer" title="{{.}}">{{.}}</a>{{end}}{{else}}{{if $cell}}{{$cell}}{{else}}—{{end}}{{end}}{{else}}—{{end}}</td>{{end}}</tr>{{else}}<tr><td colspan="{{len .Headers}}" class="server-empty">本周暂无符合条件的记录</td></tr>{{end}}</tbody></table></div></div>
+  <tbody>{{range $row := .Rows}}<tr>{{range $i,$header := $.Headers}}<td>{{if lt $i (len $row)}}{{$cell := index $row $i}}{{with laborLinks $i $cell}}{{range .}}<div>{{template "business-link" (businessLink . . "复制发布链接")}}</div>{{end}}{{else}}{{if $cell}}{{$cell}}{{else}}—{{end}}{{end}}{{else}}—{{end}}</td>{{end}}</tr>{{else}}<tr><td colspan="{{len .Headers}}" class="server-empty">本周暂无符合条件的记录</td></tr>{{end}}</tbody></table></div></div>
 {{end}}
 {{define "labor-report-dialog"}}
 <dialog class="server-dialog labor-dialog" data-server-dialog aria-label="导出劳务报表"><header><h3>劳务报表 · {{.Start}} 至 {{.End}}</h3><button class="server-button" type="button" data-close-dialog>关闭</button></header>{{template "labor-report-table" .}}</dialog>

@@ -21,12 +21,16 @@ func (CreativeWork) Mixin() []ent.Mixin {
 func (CreativeWork) Fields() []ent.Field {
 	return []ent.Field{
 		field.String("task_id"),
+		field.Other("creation_fen", decimal.Decimal{}).SchemaType(map[string]string{dialect.Postgres: "numeric(24,0)"}).Optional().Nillable(),
 
 		field.Other("publish_fen", decimal.Decimal{}).SchemaType(map[string]string{dialect.Postgres: "numeric(24,0)"}),
 
 		field.String("user_id"),
 
 		field.String("business_date"),
+		field.String("cancel_date").Optional(),
+		field.JSON("publishing_accounts", map[enum.Platform]string{}).Optional(),
+		field.JSON("publishing_handles", map[enum.Platform]string{}).Optional(),
 
 		field.String("request_key").Unique(),
 
@@ -49,5 +53,10 @@ func (CreativeWork) Indexes() []ent.Index {
 }
 
 func (CreativeWork) Annotations() []schema.Annotation {
-	return []schema.Annotation{mixin.EnumChecks((CreativeWork{}).Fields())}
+	checks := mixin.EnumChecks((CreativeWork{}).Fields())
+	// A new name makes Ent replace the legacy check that excluded cancelled.
+	checks.Checks["creative_work_status_enum_v2"] = checks.Checks["status_enum"]
+	delete(checks.Checks, "status_enum")
+
+	return []schema.Annotation{checks}
 }

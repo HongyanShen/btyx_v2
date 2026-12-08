@@ -41,6 +41,17 @@ Pop-Location
 
 JavaScript、CSS 和第三方浏览器库位于 `backend/cmd/admin/static/`，通过 `/assets/` 由 `admin` 同源提供。独立部署时静态资源随二进制发布。设置 `ADMIN_WEB_ADDR` 可以修改监听地址。正式站点使用 HTTPS，并设置 `ADMIN_WEB_SECURE_COOKIE=true`。请求、业务操作、SQL 和外部调用均写入 `artifacts/logs/admin.log`。
 
+## 平台账号和作品链接核验
+
+根目录 `.env` 中的两个开关均默认关闭，修改后重启本地服务生效。
+
+| 开关 | 设为 `true` 时执行 |
+| --- | --- |
+| `OKDATA_VERIFY_ACCOUNTS` | 报名预检、正式报名和绑定分发账号时，向 OKData 查询平台账号。 |
+| `OKDATA_VERIFY_SUBMISSION_LINKS` | 分发和创作任务交链接时，向 OKData 查询作品，并核对作者与已审核的发布账号。 |
+
+关闭期间仍校验账号格式、重复绑定、链接的 HTTPS 域名及作品路径。短链仅能按链接本身查重。提交记录中的作者和平台指标留空。结算前的作品可见性检查独立运行，仍使用 `OKDATA_API_KEY`。
+
 ## 目录
 
 ```text

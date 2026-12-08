@@ -8,9 +8,20 @@
   <view wx:elif="{{!visible.length}}" class="message-empty">暂无消息</view>
   <view wx:for="{{visible}}" wx:key="id" class="message-item" data-id="{{item.id}}" bindtap="read">
     <view class="message-title">{{item.title}}<text wx:if="{{!item.read}}" class="unread-dot" aria-label="未读" /></view>
-    <view class="message-copy">{{item.body}}</view>
+    <view class="message-copy message-preview">{{item.body}}</view>
     <view class="message-meta">{{item.time}}</view>
-    <view wx:if="{{item.delivery}}" class="message-meta">{{item.delivery}}</view>
+  </view>
+</view>
+<view wx:if="{{detail}}" class="message-overlay">
+  <view class="message-dialog" aria-role="dialog" aria-label="消息详情">
+    <view class="message-title">{{detail.title}}</view>
+    <view class="message-meta">{{detail.time}}</view>
+    <scroll-view scroll-y class="message-detail-body"><view class="message-copy">{{detail.body}}</view></scroll-view>
+    <view wx:if="{{detail.delivery}}" class="message-meta">{{detail.delivery}}</view>
+    <view class="message-actions">
+      <button bindtap="closeDetail">关闭</button>
+      <button wx:if="{{detail.task_path}}" type="primary" bindtap="viewTask">查看任务</button>
+    </view>
   </view>
 </view>
 <page-watermark id="page-watermark" />

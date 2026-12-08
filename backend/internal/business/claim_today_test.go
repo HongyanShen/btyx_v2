@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"baituber.cn/yanxuan/v2/ent/userenrollment"
+	"baituber.cn/yanxuan/v2/ent/distributionaccount"
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
 	"baituber.cn/yanxuan/v2/internal/modules/task"
 )
@@ -129,8 +129,8 @@ func TestClaimTodaySelectsAvailableContentAndSharesManualQuota(t *testing.T) {
 	}
 
 	for _, userID := range userIDs {
-		err := service.Client.UserEnrollment.Update().
-			Where(userenrollment.UserIDEQ(userID), userenrollment.IsCurrentEQ(true)).
+		err := service.Client.DistributionAccount.Update().
+			Where(distributionaccount.UserIDEQ(userID), distributionaccount.PlatformEQ(enum.PlatformDouyin)).
 			SetTags([]string{tag.Key}).
 			Exec(ctx)
 		if err != nil {

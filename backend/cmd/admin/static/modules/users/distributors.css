@@ -1,10 +1,5 @@
-.distributor-table .account-search-link {
-  display: inline-block;
-  max-width: 125px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  vertical-align: middle;
+.distributor-table .business-link {
+  max-width: min(157px, 100%);
 }
 
 .distributor-table .distributor-name {
@@ -49,7 +44,7 @@
   color: #16834e;
 }
 
-.distributor-profile-tags .server-tag {
+.distributor-profile .enrollment-row-tags .server-tag {
   background: #f0edf8;
   color: #484074;
 }
@@ -60,11 +55,8 @@
   gap: 6px;
 }
 
-.distributor-profile .applicant-account .account-search-link {
+.distributor-profile .applicant-account .business-link {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .distributor-profile .applicant-account .server-tag {
@@ -81,26 +73,6 @@
 .distributor-account-review input:not([type="hidden"]) {
   flex: 1 1 140px;
   min-width: 0;
-}
-
-.distributor-account-management {
-  margin-top: 8px;
-  color: #6b6487;
-  font-size: 12px;
-}
-
-.distributor-account-management summary {
-  cursor: pointer;
-}
-
-.distributor-account-management form {
-  display: grid;
-  gap: 6px;
-  margin: 8px 0;
-}
-
-.distributor-account-management .server-button {
-  justify-self: start;
 }
 
 .distributor-profile footer .server-button {
