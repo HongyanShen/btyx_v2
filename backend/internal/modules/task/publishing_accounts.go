@@ -14,13 +14,14 @@ import (
 )
 
 type PublishingOption struct {
-	Tags      []string      `json:"tags,omitempty"`
-	ID        string        `json:"id"`
-	Platform  enum.Platform `json:"platform"`
-	Handle    string        `json:"handle"`
-	AccountID string        `json:"account_id"`
-	Used      int           `json:"used"`
-	Remaining int           `json:"remaining"`
+	DisabledReason string        `json:"disabled_reason,omitempty"`
+	Tags           []string      `json:"tags,omitempty"`
+	ID             string        `json:"id"`
+	Platform       enum.Platform `json:"platform"`
+	Handle         string        `json:"handle"`
+	AccountID      string        `json:"account_id"`
+	Used           int           `json:"used"`
+	Remaining      int           `json:"remaining"`
 }
 
 type PublishingSelection struct {

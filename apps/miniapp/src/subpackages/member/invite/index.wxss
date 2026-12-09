@@ -1,0 +1,2 @@
+@import "../rewards.wxss";
+.invite-canvas{position:fixed;left:-9999px;top:0;width:320px;height:452px;pointer-events:none}

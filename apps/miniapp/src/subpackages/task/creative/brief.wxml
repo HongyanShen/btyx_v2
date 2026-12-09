@@ -72,6 +72,6 @@
   <view class="brief-bar">
     <view class="brief-total">创作费<text>¥{{task.baseAmount}}</text></view>
     <button class="brief-claim" wx:if="{{task.redacted}}" bindtap="promptTaskEnrollment">领取任务</button>
-    <button wx:else class="brief-claim" loading="{{busy}}" bindtap="claim" disabled="{{busy || (!work && (!online || (task.claim_limit && task.claimed >= task.claim_limit) || creativeBlocked || noAccount))}}">{{work ? '去做（' + work.label + '）' : !online ? '暂停领取' : task.claim_limit && task.claimed >= task.claim_limit ? '已领满（' + task.claim_limit + ' 人）' : creativeBlocked ? '今天已领分发任务' : noAccount ? '所需平台没有可用名额' : '领取任务'}}</button>
+    <button wx:else class="brief-claim" loading="{{busy}}" bindtap="claim" disabled="{{busy || (!work && (!online || (task.claim_limit && task.claimed >= task.claim_limit) || creativeBlocked))}}">{{work ? '去做（' + work.label + '）' : !online ? '暂停领取' : task.claim_limit && task.claimed >= task.claim_limit ? '已领满（' + task.claim_limit + ' 人）' : creativeBlocked ? '今天已领分发任务' : noAccount ? '查看发布账号' : '领取任务'}}</button>
   </view>
 </view>

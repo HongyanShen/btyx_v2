@@ -40,7 +40,8 @@ func (LedgerEntry) Fields() []ent.Field {
 }
 
 func (LedgerEntry) Annotations() []schema.Annotation {
-	return []schema.Annotation{
-		mixin.EnumChecks((LedgerEntry{}).Fields()),
-	}
+	checks := mixin.EnumChecks((LedgerEntry{}).Fields())
+	checks.Checks["ledger_kind_enum_v2"] = checks.Checks["kind_enum"]
+	delete(checks.Checks, "kind_enum")
+	return []schema.Annotation{checks}
 }

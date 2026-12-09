@@ -16,10 +16,12 @@ import (
 	"baituber.cn/yanxuan/v2/ent/creativetask"
 	"baituber.cn/yanxuan/v2/ent/creativetier"
 	"baituber.cn/yanxuan/v2/ent/creativework"
+	"baituber.cn/yanxuan/v2/ent/creatormonth"
 	"baituber.cn/yanxuan/v2/ent/distributionaccount"
 	"baituber.cn/yanxuan/v2/ent/feedback"
 	"baituber.cn/yanxuan/v2/ent/fileobject"
 	"baituber.cn/yanxuan/v2/ent/identityreservation"
+	"baituber.cn/yanxuan/v2/ent/invitation"
 	"baituber.cn/yanxuan/v2/ent/job"
 	"baituber.cn/yanxuan/v2/ent/ledgerentry"
 	"baituber.cn/yanxuan/v2/ent/marketingsettings"
@@ -27,6 +29,7 @@ import (
 	"baituber.cn/yanxuan/v2/ent/marketingtagdeletion"
 	"baituber.cn/yanxuan/v2/ent/notification"
 	"baituber.cn/yanxuan/v2/ent/operator"
+	"baituber.cn/yanxuan/v2/ent/rewardpolicy"
 	"baituber.cn/yanxuan/v2/ent/schema"
 	"baituber.cn/yanxuan/v2/ent/session"
 	"baituber.cn/yanxuan/v2/ent/settlementbatch"
@@ -409,6 +412,21 @@ func init() {
 	creativework.DefaultID = creativeworkDescID.Default.(func() string)
 	// creativework.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	creativework.IDValidator = creativeworkDescID.Validators[0].(func(string) error)
+	creatormonthMixin := schema.CreatorMonth{}.Mixin()
+	creatormonthMixinFields0 := creatormonthMixin[0].Fields()
+	_ = creatormonthMixinFields0
+	creatormonthFields := schema.CreatorMonth{}.Fields()
+	_ = creatormonthFields
+	// creatormonthDescCreatedAt is the schema descriptor for created_at field.
+	creatormonthDescCreatedAt := creatormonthMixinFields0[1].Descriptor()
+	// creatormonth.DefaultCreatedAt holds the default value on creation for the created_at field.
+	creatormonth.DefaultCreatedAt = creatormonthDescCreatedAt.Default.(func() time.Time)
+	// creatormonthDescID is the schema descriptor for id field.
+	creatormonthDescID := creatormonthMixinFields0[0].Descriptor()
+	// creatormonth.DefaultID holds the default value on creation for the id field.
+	creatormonth.DefaultID = creatormonthDescID.Default.(func() string)
+	// creatormonth.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	creatormonth.IDValidator = creatormonthDescID.Validators[0].(func(string) error)
 	distributionaccountMixin := schema.DistributionAccount{}.Mixin()
 	distributionaccountMixinHooks2 := distributionaccountMixin[2].Hooks()
 	distributionaccount.Hooks[0] = distributionaccountMixinHooks2[0]
@@ -575,6 +593,25 @@ func init() {
 	identityreservation.DefaultID = identityreservationDescID.Default.(func() string)
 	// identityreservation.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	identityreservation.IDValidator = identityreservationDescID.Validators[0].(func(string) error)
+	invitationMixin := schema.Invitation{}.Mixin()
+	invitationMixinFields0 := invitationMixin[0].Fields()
+	_ = invitationMixinFields0
+	invitationFields := schema.Invitation{}.Fields()
+	_ = invitationFields
+	// invitationDescCreatedAt is the schema descriptor for created_at field.
+	invitationDescCreatedAt := invitationMixinFields0[1].Descriptor()
+	// invitation.DefaultCreatedAt holds the default value on creation for the created_at field.
+	invitation.DefaultCreatedAt = invitationDescCreatedAt.Default.(func() time.Time)
+	// invitationDescEnrolled is the schema descriptor for enrolled field.
+	invitationDescEnrolled := invitationFields[2].Descriptor()
+	// invitation.DefaultEnrolled holds the default value on creation for the enrolled field.
+	invitation.DefaultEnrolled = invitationDescEnrolled.Default.(bool)
+	// invitationDescID is the schema descriptor for id field.
+	invitationDescID := invitationMixinFields0[0].Descriptor()
+	// invitation.DefaultID holds the default value on creation for the id field.
+	invitation.DefaultID = invitationDescID.Default.(func() string)
+	// invitation.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	invitation.IDValidator = invitationDescID.Validators[0].(func(string) error)
 	jobMixin := schema.Job{}.Mixin()
 	jobMixinFields0 := jobMixin[0].Fields()
 	_ = jobMixinFields0
@@ -974,6 +1011,29 @@ func init() {
 	operator.DefaultID = operatorDescID.Default.(func() string)
 	// operator.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	operator.IDValidator = operatorDescID.Validators[0].(func(string) error)
+	rewardpolicyMixin := schema.RewardPolicy{}.Mixin()
+	rewardpolicyMixinFields0 := rewardpolicyMixin[0].Fields()
+	_ = rewardpolicyMixinFields0
+	rewardpolicyMixinFields1 := rewardpolicyMixin[1].Fields()
+	_ = rewardpolicyMixinFields1
+	rewardpolicyFields := schema.RewardPolicy{}.Fields()
+	_ = rewardpolicyFields
+	// rewardpolicyDescCreatedAt is the schema descriptor for created_at field.
+	rewardpolicyDescCreatedAt := rewardpolicyMixinFields0[1].Descriptor()
+	// rewardpolicy.DefaultCreatedAt holds the default value on creation for the created_at field.
+	rewardpolicy.DefaultCreatedAt = rewardpolicyDescCreatedAt.Default.(func() time.Time)
+	// rewardpolicyDescUpdatedAt is the schema descriptor for updated_at field.
+	rewardpolicyDescUpdatedAt := rewardpolicyMixinFields1[0].Descriptor()
+	// rewardpolicy.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	rewardpolicy.DefaultUpdatedAt = rewardpolicyDescUpdatedAt.Default.(func() time.Time)
+	// rewardpolicy.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	rewardpolicy.UpdateDefaultUpdatedAt = rewardpolicyDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// rewardpolicyDescID is the schema descriptor for id field.
+	rewardpolicyDescID := rewardpolicyMixinFields0[0].Descriptor()
+	// rewardpolicy.DefaultID holds the default value on creation for the id field.
+	rewardpolicy.DefaultID = rewardpolicyDescID.Default.(func() string)
+	// rewardpolicy.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	rewardpolicy.IDValidator = rewardpolicyDescID.Validators[0].(func(string) error)
 	sessionMixin := schema.Session{}.Mixin()
 	sessionMixinFields0 := sessionMixin[0].Fields()
 	_ = sessionMixinFields0

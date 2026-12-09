@@ -169,6 +169,7 @@ func Migrate(ctx context.Context, c config.Config) error {
 	// Enforce append-only records at the database boundary as well as in services.
 	for _, table := range []string{
 		"ledger_entries",
+		"creator_months",
 		"audit_events",
 		"audit_http_responses",
 		"task_versions",

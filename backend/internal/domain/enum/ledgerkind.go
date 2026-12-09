@@ -4,6 +4,9 @@ package enum
 type LedgerKind string
 
 const (
+	LedgerInviteReward      LedgerKind = "invite_reward"
+	LedgerInviteCommission  LedgerKind = "invite_commission"
+	LedgerCreatorReward     LedgerKind = "creator_reward"
 	LedgerSettlementCredit  LedgerKind = "settlement_credit"
 	LedgerWithdrawalFreeze  LedgerKind = "withdrawal_freeze"
 	LedgerWithdrawalSuccess LedgerKind = "withdrawal_success"
@@ -13,6 +16,7 @@ const (
 
 func (LedgerKind) Values() []string {
 	return []string{
+		string(LedgerInviteReward), string(LedgerInviteCommission), string(LedgerCreatorReward),
 		string(LedgerSettlementCredit),
 		string(LedgerWithdrawalFreeze),
 		string(LedgerWithdrawalSuccess),

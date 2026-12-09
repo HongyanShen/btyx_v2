@@ -1,6 +1,8 @@
 package main
 
 import (
+	"baituber.cn/yanxuan/v2/internal/domain/incentive"
+	"baituber.cn/yanxuan/v2/internal/modules/rewards"
 	"net/http"
 	"strconv"
 	"strings"
@@ -22,6 +24,10 @@ var distributionSettingsRoute = workspacePage{
 
 type distributionSettingsPage struct {
 	task.DistributionSettings
+	Rewards           incentive.Rules
+	Review            rewards.MonthReview
+	LastMonth         string
+	CanPublish        bool
 	CanManageCreative bool
 	Marketing         *marketingSettingsView
 	History           []task.SettingsChange
@@ -144,6 +150,19 @@ func (admin *admin) addMarketingControls(ctx *gin.Context, page *distributionSet
 
 	page.CanManageCreative = canViewPage(account, creativeTasksRoute) && canCall(account, creativeTasksRoute.Endpoint)
 	page.Marketing = marketingSettings(settings, canCall(account, marketingSettingsPermission))
+	page.Rewards, err = rewards.Policy(ctx.Request.Context(), admin.services.Client)
+	if err != nil {
+		return err
+	}
+
+	page.LastMonth = rewards.PreviousMonth(admin.services.Now())
+	month := ctx.DefaultQuery("month", page.LastMonth)
+	page.Review, err = rewards.ReviewMonth(ctx.Request.Context(), admin.services.Client, month, admin.services.Now())
+	if err != nil {
+		return err
+	}
+
+	page.CanPublish = canCall(account, "POST /settlements")
 	page.HistoryPage, _ = strconv.Atoi(ctx.Query("history_page"))
 	page.HistoryPage = max(1, min(page.HistoryPage, 1000000))
 	page.History, page.HasMore, err = admin.services.MarketingHistory(ctx.Request.Context(), page.HistoryPage)
@@ -229,16 +248,6 @@ func (admin *admin) saveDispatchControls(ctx *gin.Context) {
 		}
 
 		input.RepeatAppeal = &value
-	}
-
-	if raw := ctx.PostForm("pay_both"); raw != "" {
-		value, err := strconv.ParseBool(raw)
-		if err != nil {
-			admin.failure(ctx, http.StatusBadRequest, "请选择有效设置")
-			return
-		}
-
-		input.PayBoth = &value
 	}
 
 	if value, exists := ctx.GetPostForm("settlement_exception_tip"); exists {

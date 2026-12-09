@@ -194,6 +194,9 @@ export enum JobStatus {
 }
 
 export enum LedgerKind {
+  LedgerInviteReward = "invite_reward",
+  LedgerInviteCommission = "invite_commission",
+  LedgerCreatorReward = "creator_reward",
   LedgerSettlementCredit = "settlement_credit",
   LedgerWithdrawalFreeze = "withdrawal_freeze",
   LedgerWithdrawalSuccess = "withdrawal_success",

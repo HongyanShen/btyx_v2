@@ -20,10 +20,12 @@ import (
 	"baituber.cn/yanxuan/v2/ent/creativetask"
 	"baituber.cn/yanxuan/v2/ent/creativetier"
 	"baituber.cn/yanxuan/v2/ent/creativework"
+	"baituber.cn/yanxuan/v2/ent/creatormonth"
 	"baituber.cn/yanxuan/v2/ent/distributionaccount"
 	"baituber.cn/yanxuan/v2/ent/feedback"
 	"baituber.cn/yanxuan/v2/ent/fileobject"
 	"baituber.cn/yanxuan/v2/ent/identityreservation"
+	"baituber.cn/yanxuan/v2/ent/invitation"
 	"baituber.cn/yanxuan/v2/ent/job"
 	"baituber.cn/yanxuan/v2/ent/ledgerentry"
 	"baituber.cn/yanxuan/v2/ent/marketingsettings"
@@ -31,6 +33,7 @@ import (
 	"baituber.cn/yanxuan/v2/ent/marketingtagdeletion"
 	"baituber.cn/yanxuan/v2/ent/notification"
 	"baituber.cn/yanxuan/v2/ent/operator"
+	"baituber.cn/yanxuan/v2/ent/rewardpolicy"
 	"baituber.cn/yanxuan/v2/ent/session"
 	"baituber.cn/yanxuan/v2/ent/settlementbatch"
 	"baituber.cn/yanxuan/v2/ent/settlementline"
@@ -121,10 +124,12 @@ func checkColumn(t, c string) error {
 			creativetask.Table:         creativetask.ValidColumn,
 			creativetier.Table:         creativetier.ValidColumn,
 			creativework.Table:         creativework.ValidColumn,
+			creatormonth.Table:         creatormonth.ValidColumn,
 			distributionaccount.Table:  distributionaccount.ValidColumn,
 			feedback.Table:             feedback.ValidColumn,
 			fileobject.Table:           fileobject.ValidColumn,
 			identityreservation.Table:  identityreservation.ValidColumn,
+			invitation.Table:           invitation.ValidColumn,
 			job.Table:                  job.ValidColumn,
 			ledgerentry.Table:          ledgerentry.ValidColumn,
 			marketingsettings.Table:    marketingsettings.ValidColumn,
@@ -132,6 +137,7 @@ func checkColumn(t, c string) error {
 			marketingtagdeletion.Table: marketingtagdeletion.ValidColumn,
 			notification.Table:         notification.ValidColumn,
 			operator.Table:             operator.ValidColumn,
+			rewardpolicy.Table:         rewardpolicy.ValidColumn,
 			session.Table:              session.ValidColumn,
 			settlementbatch.Table:      settlementbatch.ValidColumn,
 			settlementline.Table:       settlementline.ValidColumn,

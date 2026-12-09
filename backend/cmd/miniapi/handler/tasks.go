@@ -20,7 +20,13 @@ func (handler *Handler) todayAvailability(ctx *gin.Context) (task.TodayAvailabil
 		ID:            ctx.Query("group_id"),
 		PreviewFileID: ctx.Query("preview_file_id"),
 	}
-	return handler.services.TodayGroupPage(ctx.Request.Context(), httpapi.CurrentUser(ctx), query)
+	uid := httpapi.CurrentUser(ctx)
+	result, err := handler.services.TodayGroupPage(ctx.Request.Context(), uid, query)
+	if err == nil {
+		result.AccountOptions, err = task.DisplayOptions(ctx.Request.Context(), handler.services.Client, uid, result.AccountOptions)
+	}
+
+	return result, err
 }
 
 func (handler *Handler) claimTask(ctx *gin.Context, input task.ClaimInput) (task.AssignmentDTO, error) {

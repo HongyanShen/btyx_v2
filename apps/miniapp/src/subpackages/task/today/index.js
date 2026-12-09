@@ -171,13 +171,17 @@ Page({
 
       const platforms = group?.platforms || nextPlatforms;
       const publishingGroups = accountGroups(platforms, accountOptions);
+      let inspectAccounts = false;
       const action = claimAction(user, ready, today, hasContent, dailyLimit, used, distributionBlocked);
       if (this.groupID && user && !group) Object.assign(action, {action: "", actionLabel: "任务已下架"});
       else if (group && !group.redacted && !group.remaining) Object.assign(action, {action: "", actionLabel: "任务已领满"});
-      else if (group && ready && publishingGroups.some(item => item.empty)) {
+      else if (group && ready && publishingGroups.some(item => item.required && item.empty)) {
+        inspectAccounts = true;
         Object.assign(action, { action: "", actionLabel: "所需平台缺少可用账号" });
-      } else if (group && ready && publishingGroups.some(item => item.options.every(option => option.remaining <= 0))) {
-        Object.assign(action, { action: "", actionLabel: "所需发布账号今日名额已满" });
+      } else if (group && ready && publishingGroups.some(item => item.required && item.options.every(option => option.remaining <= 0))) {
+        inspectAccounts = true;
+        const unapproved = publishingGroups.some(group => group.required && group.options.every(option => option.disabled_reason));
+        Object.assign(action, { action: "", actionLabel: unapproved ? "所需平台缺少可用账号" : "所需发布账号今日名额已满" });
       }
       let cursor = nextCursor;
       let pagesLoaded = 1;
@@ -199,6 +203,7 @@ Page({
         hasMoreBody: !!group?.body && group.body.trim() !== (group.excerpt || "").trim(),
         listMode: !this.groupID && !!user && (ready || user.status !== EnrollmentStatus.EnrollmentApproved),
         accountGroups: publishingGroups,
+        inspectAccounts,
         choosing: false,
         selected: {},
         ...displayPrices(offerPrice),

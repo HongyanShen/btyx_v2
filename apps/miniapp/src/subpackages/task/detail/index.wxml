@@ -270,7 +270,8 @@
     </view>
     <view wx:if="{{task.summary.statusLabel === '已结算'}}" class="execution-result-actions">
       <button class="execution-outline execution-return" bindtap="goWallet">看收益</button>
-      <button class="execution-primary execution-return" bindtap="goHome">再领一个任务</button>
+      <button wx:if="{{canClaimMore}}" class="execution-primary execution-return" bindtap="claimAnother">再领一个任务</button>
+      <text wx:else class="execution-quota-note">{{claimMessage}}</text>
     </view>
     <button wx:elif="{{task.summary.statusLabel === '待审核' || task.summary.statusLabel === '已通过'}}" class="execution-outline execution-return" bindtap="goWork">回工作台</button>
   </block>

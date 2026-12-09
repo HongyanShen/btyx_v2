@@ -13,6 +13,8 @@
       "root": "subpackages/member",
       "pages": [
         "login/index",
+        "invite/index",
+        "incentives/index",
         "profile/index",
         "accounts/index",
         "identity/index",

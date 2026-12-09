@@ -35,13 +35,13 @@
       </navigator>
       <view class="me-feature-action" aria-role="button" bindtap="openAccounts" hover-class="me-pressed">{{user.status === 'approved' ? '管理' : user.status === 'pending' ? '看进度' : user.status === 'rejected' ? '查看原因' : '去报名'}} ›</view>
     </view>
-    <view class="me-feature invite-feature me-future" aria-role="button" bindtap="soon" hover-class="me-pressed">
+    <view class="me-feature invite-feature" aria-role="button" bindtap="navigate" data-page="invite" hover-class="me-pressed">
       <image class="me-feature-icon invite-icon" src="/assets/me/invitation.png" mode="aspectFit" />
       <view class="grow">
         <view class="me-feature-name">邀请好友一起赚</view>
-        <view class="me-feature-caption">好友领任务，你得点数</view>
+        <view class="me-feature-caption">分享给好友，查看现金奖励</view>
       </view>
-      <text class="me-soon-label">即将上线</text>
+      <text aria-hidden="true">›</text>
     </view>
 
     <view class="me-row" aria-role="button" bindtap="navigate" data-page="identity" hover-class="me-pressed">

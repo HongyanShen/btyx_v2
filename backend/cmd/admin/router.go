@@ -1,6 +1,7 @@
 package main
 
 import (
+	"baituber.cn/yanxuan/v2/internal/domain/incentive"
 	"embed"
 	"github.com/shopspring/decimal"
 	"html/template"
@@ -39,6 +40,16 @@ func newAdminRouter(services *business.Service, secureCookies bool) (*gin.Engine
 	}
 
 	templates, err := template.New("admin").Funcs(template.FuncMap{
+		"inc":           func(i int) int { return i + 1 },
+		"rewardYuan":    rewardYuan,
+		"rewardPercent": func(i int) string { return decimal.NewFromInt(int64(i)).Shift(-2).String() },
+		"monthRanks": func(b incentive.Board) map[string][]incentive.Rank {
+			return map[string][]incentive.Rank{
+				"月度爆款": b.Hot,
+				"持续接单": b.Volume,
+				"优质内容": b.Quality,
+			}
+		},
 		"previousPage":         func(page int) int { return page - 1 },
 		"nextPage":             func(page int) int { return page + 1 },
 		"creativeDay":          func(t time.Time) string { return t.In(beijing).Format("01-02") },
@@ -103,6 +114,8 @@ func newAdminRouter(services *business.Service, secureCookies bool) (*gin.Engine
 	protected.POST("/traffic-appeals/:id/review", admin.decideAppeal)
 	protected.POST("/reviews/:id/:action", admin.saveReview)
 	protected.POST("/settlements", admin.confirmSettlement)
+	protected.POST(distributionSettingsPath+"/rewards", admin.saveRewardPolicy)
+	protected.POST(distributionSettingsPath+"/publish", admin.publishCreatorMonth)
 	protected.POST(distributionSettingsPath+"/marketing", admin.saveDispatchControls)
 	protected.POST(distributionSettingsPath, admin.saveDistributionSettings)
 	protected.POST("/tasks", admin.saveMarketingTask)

@@ -1,6 +1,7 @@
 package identity
 
 import (
+	"baituber.cn/yanxuan/v2/internal/modules/rewards"
 	"context"
 	"database/sql"
 	"encoding/binary"
@@ -29,13 +30,13 @@ func (s *Service) DemoLogin(ctx context.Context, device string) (LoginResult, er
 		return LoginResult{}, app.Invalid("device 长度无效")
 	}
 
-	return s.loginOpenID(ctx, "local:"+device)
+	return s.loginOpenID(ctx, "local:"+device, "")
 }
 
-func (s *Service) loginOpenID(ctx context.Context, openid string) (LoginResult, error) {
+func (s *Service) loginOpenID(ctx context.Context, openid, inviter string) (LoginResult, error) {
 	userID, err := userIDForOpenID(ctx, s.Client, openid)
 	if ent.IsNotFound(err) {
-		userID, err = s.registerOpenID(ctx, openid)
+		userID, err = s.registerOpenID(ctx, openid, inviter)
 	}
 
 	if errors.Is(err, errOpenIDClaimed) {
@@ -54,7 +55,7 @@ func (s *Service) loginOpenID(ctx context.Context, openid string) (LoginResult, 
 	return login, err
 }
 
-func (s *Service) registerOpenID(ctx context.Context, openid string) (string, error) {
+func (s *Service) registerOpenID(ctx context.Context, openid, inviter string) (string, error) {
 	nickname, err := s.newDefaultNickname(ctx)
 	if err != nil {
 		return "", err
@@ -90,7 +91,11 @@ func (s *Service) registerOpenID(ctx context.Context, openid string) (string, er
 			SetWithdrawnFen(decimal.Zero).
 			Exec(ctx)
 
-		return userID, err
+		if err != nil {
+			return "", err
+		}
+
+		return userID, rewards.Register(ctx, tx, userID, inviter)
 	})
 }
 

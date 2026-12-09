@@ -12,7 +12,8 @@ import (
 )
 
 type loginWechatInput struct {
-	Code string `json:"code"`
+	Invite string `json:"invite,omitempty"`
+	Code   string `json:"code"`
 }
 
 type loginLocalInput struct {
@@ -40,7 +41,7 @@ type consentAgreementInput struct {
 }
 
 func (handler *Handler) loginWechat(ctx *gin.Context, input loginWechatInput) (identity.LoginResult, error) {
-	return handler.services.LoginWechat(ctx.Request.Context(), input.Code)
+	return handler.services.LoginWechat(ctx.Request.Context(), input.Code, input.Invite)
 }
 
 func (handler *Handler) loginLocal(ctx *gin.Context, input loginLocalInput) (identity.LoginResult, error) {

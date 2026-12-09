@@ -5,8 +5,8 @@
       <view wx:for="{{accountGroups}}" wx:key="platform" wx:for-item="group" class="account-group">
         <view class="account-platform">{{group.label}}</view>
         <button wx:for="{{group.options}}" wx:key="id" class="account-option {{selected[group.platform] === item.id ? 'account-selected' : ''}}"
-          disabled="{{claiming || busy || !item.remaining}}" data-platform="{{group.platform}}" data-id="{{item.id}}" bindtap="selectAccount">
-          <text class="account-name">{{item.handle || item.account_id}}</text><text class="account-quota">{{item.remaining ? '剩余 ' + item.remaining + ' 条' : '今日已满'}}</text>
+          disabled="{{claiming || busy || item.reason}}" data-platform="{{group.platform}}" data-id="{{item.id}}" bindtap="selectAccount">
+          <text class="account-name">{{item.handle || item.account_id}}</text><text class="account-quota">{{item.reason || ('剩余 ' + item.remaining + ' 条')}}</text>
           <text class="account-check">{{selected[group.platform] === item.id ? '✓' : ''}}</text>
         </button>
         <view wx:if="{{group.empty}}" class="account-quota">没有已审核通过的账号</view>

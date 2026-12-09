@@ -611,3 +611,52 @@
     grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
   }
 }
+
+#creator-month .server-table input {
+  width: 5.5em;
+  min-width: 0;
+}
+#creator-month td small {
+  display: block;
+  white-space: nowrap;
+}
+#creator-month .settings-heading form {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#creator-month [data-month-publish] > .server-button {
+  margin-top: 14px;
+}
+#creator-month details {
+  padding: 10px 0;
+}
+
+.reward-tiers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 0 18px;
+}
+.distribution-settings .reward-tiers label {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 6px;
+  min-width: 75px;
+  flex: 1;
+  max-width: 190px;
+  margin: 0;
+  padding: 9px 10px;
+  border: 1px solid #e9e5ef;
+  border-radius: 8px;
+  background: #faf9fc;
+  font-size: 12px;
+}
+.distribution-settings .reward-tiers input {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+}

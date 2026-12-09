@@ -1,7 +1,7 @@
 {{define "distribution-settings"}}
 <section class="workspace-page settlement-page settings-page">
   {{with .Marketing}}
-  <form class="distribution-settings" method="post" action="/distribution/settings/marketing">
+  <form id="marketing-controls" class="distribution-settings" method="post" action="/distribution/settings/marketing">
     <input type="hidden" name="csrf" value="{{$.CSRF}}">
     <input type="hidden" name="original_price" value="{{.Price}}">
     <header class="settings-heading">
@@ -11,37 +11,7 @@
         {{if .CanEdit}}<button class="server-button server-primary" type="submit">保存营销设置</button>{{end}}
       </div>
     </header>
-    <div class="settings-panel">
-      <section class="settings-group">
-        <div class="settings-caption">
-          <h3 id="shared-quota-title">{{template "settings-icon" "dispatch"}}领取规则</h3>
-        </div>
-        <fieldset aria-labelledby="shared-quota-title" {{if not .CanEdit}}disabled{{end}}>
-          <label><span>允许同日领取分发和创作任务<small>关闭后，每人当天只能领其中一类，各类每日名额按下方设置。</small></span><input type="checkbox" name="allow_mixed_claims" value="true" {{if .AllowMixedClaims}}checked{{end}}></label>
-          <input type="hidden" name="allow_mixed_claims" value="false">
-</fieldset></section>
-      <section class="settings-group"><div class="settings-caption"><h3 id="cancel-settings">取消和申诉</h3></div>
-        <fieldset aria-labelledby="cancel-settings" {{if not .CanEdit}}disabled{{end}}>
-          <label>每个发布账号每日可取消次数（分发与创作共用）<input type="number" min="0" name="account_cancel_limit" value="{{.AccountCancelLimit}}" required></label>
-          <label>分发后提醒交链接（分钟）<input type="number" min="1" name="link_reminder_minutes" value="{{.LinkReminderMinutes}}" required></label>
-          <label>申诉处理时限（天）<input type="number" name="appeal_days" min="1" max="365" value="{{.AppealDays}}" required></label>
-          <label>允许取消后重新领取同一任务<select name="reclaim_same"><option value="true" {{if .ReclaimSame}}selected{{end}}>是</option><option value="false" {{if not .ReclaimSame}}selected{{end}}>否</option></select></label>
-          <label>允许驳回后再次申诉<select name="repeat_appeal"><option value="true" {{if .RepeatAppeal}}selected{{end}}>是</option><option value="false" {{if not .RepeatAppeal}}selected{{end}}>否</option></select></label>
-          <label>允许原任务与重派任务分别结算<select name="pay_both"><option value="true" {{if .PayBoth}}selected{{end}}>是</option><option value="false" {{if not .PayBoth}}selected{{end}}>否</option></select></label>
-          <label><span>结算异常提示<small>分发和创作共用。显示在异常平台和暂缓金额下方，留空时隐藏这段说明。</small></span><textarea name="settlement_exception_tip" rows="3">{{.SettlementExceptionTip}}</textarea></label>
-</fieldset></section>
-      <section class="settings-group"><div class="settings-caption"><h3 id="account-settings">分发员账号</h3></div>
-        <fieldset aria-labelledby="account-settings" {{if not .CanEdit}}disabled{{end}}>
-          <label>每人每平台分发账号上限<input type="number" name="account_limit" min="1" value="{{.AccountLimit}}" required></label>
-</fieldset></section>
-      <section class="settings-group"><div class="settings-caption"><h3 id="wallet-settings">小程序公告与提现</h3></div>
-        <fieldset aria-labelledby="wallet-settings" {{if not .CanEdit}}disabled{{end}}>
-          <label>收益和提现页公告<textarea name="announcement" maxlength="240" placeholder="留空时显示当前提现时段">{{.Announcement}}</textarea></label>
-          {{$start := .WithdrawalStart}}{{$end := .WithdrawalEnd}}
-          <label>提现开放时间（北京时间）<select name="withdrawal_start" aria-label="提现起始星期">{{range $.Weekdays}}<option value="{{.Number}}" {{if eq .Number $start}}selected{{end}}>{{.Name}}</option>{{end}}</select>至<select name="withdrawal_end" aria-label="提现结束星期">{{range $.Weekdays}}<option value="{{.Number}}" {{if eq .Number $end}}selected{{end}}>{{.Name}}</option>{{end}}</select></label>
-        </fieldset>
-      </section>
-      <section class="settings-group">
+    <div class="settings-panel"><section class="settings-group">
         <div class="settings-caption">
           <h3 id="dispatch-title">{{template "settings-icon" "dispatch"}}分发任务</h3>
           <p>关闭派单后暂停领取和手动指派，已分配任务仍可继续。</p>
@@ -51,44 +21,15 @@
           <label><span>每个平台单价（元）<small>按下方调价规则结算。</small></span><input name="price" inputmode="decimal" value="{{.Price}}" required></label>
           <label>修改金额时，未入账任务按<select name="reprice"><option value="claim">领取价</option><option value="latest" {{if .RepricePending}}selected{{end}}>新价格</option></select></label>
           <label><span>每个发布账号每天可领（条）<small>调低名额后，今天已领的任务保留。</small></span><input name="daily_limit" type="number" step="1" min="1" value="{{.DailyLimit}}" required></label>
+                  <label>分发后提醒交链接（分钟）<input type="number" min="1" name="link_reminder_minutes" value="{{.LinkReminderMinutes}}" required></label>
         </fieldset>
-      </section>
-      <section class="settings-group">
-        <div class="settings-caption">
-          <h3 id="creative-title">{{template "settings-icon" "creative"}}创作任务</h3>
-          <p>关闭后隐藏小程序创作入口，已领作品仍可提交、审核与结算。</p>
-          {{if $.CanManageCreative}}<a class="settings-link" href="/creative/tasks">管理创作任务上架 / 下架</a>{{end}}
-        </div>
-        <fieldset aria-labelledby="creative-title" {{if not .CanEdit}}disabled{{end}}>
-          <label>开启创作任务 <input type="checkbox" name="creative_online" {{if .CreativeOnline}}checked{{end}}></label>
-          <label>每个发布账号每天可领（个）<input name="creative_limit" type="number" step="1" min="1" value="{{.CreativeLimit}}" required></label>
-        </fieldset>
-      </section>
-    </div>
+      </section></div>
   </form>
   {{else}}<h2>营销分发 · 营销设置</h2>{{end}}
-  {{if .Marketing}}
-  <dialog id="settings-history" class="server-dialog settings-history" aria-labelledby="settings-history-title">
-    <header><h3 id="settings-history-title">修改记录</h3><button type="button" aria-label="关闭" data-close-dialog>×</button></header>
-    <div class="settings-history-body">
-      <details><summary>单价修改记录</summary>{{range .Marketing.History}}<p>{{.}}</p>{{else}}<p>暂无记录</p>{{end}}</details>
-      <div id="settings-history-list">
-        {{range .History}}<article><small>{{.ChangedAt.Format "2006-01-02 15:04"}} · {{.Operator}}</small><p>{{.Change}}</p></article>{{else}}<p>暂无修改记录</p>{{end}}
-        {{if or (gt .HistoryPage 1) .HasMore}}
-        <form class="settings-actions" method="get" action="/distribution/settings" hx-get="/distribution/settings" hx-target="#settings-history-list" hx-select="#settings-history-list" hx-swap="outerHTML">
-          {{if gt .HistoryPage 1}}<button class="server-button" name="history_page" value="{{previousPage .HistoryPage}}">上一页</button>{{end}}
-          <span>第 {{.HistoryPage}} 页</span>
-          {{if .HasMore}}<button class="server-button" name="history_page" value="{{nextPage .HistoryPage}}">下一页</button>{{end}}
-        </form>
-        {{end}}
-      </div>
-    </div>
-  </dialog>
-  {{end}}
   <form class="distribution-settings" method="post" action="/distribution/settings" hx-post="/distribution/settings" hx-target="#admin-workspace" hx-indicator="#admin-loading" hx-disabled-elt="find button[type=submit]" hx-sync="this:drop" data-distribution-settings>
     <input type="hidden" name="csrf" value="{{.CSRF}}">
     <header class="settings-heading">
-      <h3>结算与提交规则</h3>
+      <h3>分发提交与结算规则</h3>
       {{if .CanEdit}}<button type="submit" class="server-button server-primary">保存分发设置</button>{{else}}<span class="settlement-note">当前账号可查看分发设置。</span>{{end}}
     </header>
     {{if .Error}}<p class="settlement-danger" role="alert">{{.Error}}</p>{{end}}
@@ -143,6 +84,65 @@
       </section>
     </div>
   </form>
+  {{with .Marketing}}<div class="distribution-settings"><header class="settings-heading"><h3>创作与通用设置</h3>{{if .CanEdit}}<button class="server-button server-primary" form="marketing-controls" type="submit">保存创作与通用设置</button>{{end}}</header><div class="settings-panel"><section class="settings-group">
+        <div class="settings-caption">
+          <h3 id="creative-title">{{template "settings-icon" "creative"}}创作任务</h3>
+          <p>关闭后隐藏小程序创作入口，已领作品仍可提交、审核与结算。</p>
+          {{if $.CanManageCreative}}<a class="settings-link" href="/creative/tasks">管理创作任务上架 / 下架</a>{{end}}
+        </div>
+        <fieldset aria-labelledby="creative-title" {{if not .CanEdit}}disabled{{end}}>
+          <label>开启创作任务 <input form="marketing-controls" type="checkbox" name="creative_online" {{if .CreativeOnline}}checked{{end}}></label>
+          <label>每个发布账号每天可领（个）<input form="marketing-controls" name="creative_limit" type="number" step="1" min="1" value="{{.CreativeLimit}}" required></label>
+        </fieldset>
+      </section>
+<section class="settings-group">
+        <div class="settings-caption">
+          <h3 id="shared-quota-title">{{template "settings-icon" "dispatch"}}领取规则</h3>
+        </div>
+        <fieldset aria-labelledby="shared-quota-title" {{if not .CanEdit}}disabled{{end}}>
+          <label><span>允许同日领取分发和创作任务<small>关闭后，每人当天只能领其中一类，各类每日名额按下方设置。</small></span><input form="marketing-controls" type="checkbox" name="allow_mixed_claims" value="true" {{if .AllowMixedClaims}}checked{{end}}></label>
+          <input form="marketing-controls" type="hidden" name="allow_mixed_claims" value="false">
+</fieldset></section>
+<section class="settings-group"><div class="settings-caption"><h3 id="account-settings">分发员账号</h3></div>
+        <fieldset aria-labelledby="account-settings" {{if not .CanEdit}}disabled{{end}}>
+          <label>每人每平台分发账号上限<input form="marketing-controls" type="number" name="account_limit" min="1" value="{{.AccountLimit}}" required></label>
+</fieldset></section>
+<section class="settings-group"><div class="settings-caption"><h3 id="cancel-settings">取消和申诉</h3></div>
+        <fieldset aria-labelledby="cancel-settings" {{if not .CanEdit}}disabled{{end}}>
+          <label>每个发布账号每日可取消次数（分发与创作共用）<input form="marketing-controls" type="number" min="0" name="account_cancel_limit" value="{{.AccountCancelLimit}}" required></label>
+
+          <label>申诉处理时限（天）<input form="marketing-controls" type="number" name="appeal_days" min="1" max="365" value="{{.AppealDays}}" required></label>
+          <label>允许取消后重新领取同一任务<select form="marketing-controls" name="reclaim_same"><option value="true" {{if .ReclaimSame}}selected{{end}}>是</option><option value="false" {{if not .ReclaimSame}}selected{{end}}>否</option></select></label>
+          <label>允许驳回后再次申诉<select form="marketing-controls" name="repeat_appeal"><option value="true" {{if .RepeatAppeal}}selected{{end}}>是</option><option value="false" {{if not .RepeatAppeal}}selected{{end}}>否</option></select></label>
+
+          <label><span>结算异常提示<small>分发和创作共用。显示在异常平台和暂缓金额下方，留空时隐藏这段说明。</small></span><textarea form="marketing-controls" name="settlement_exception_tip" rows="3">{{.SettlementExceptionTip}}</textarea></label>
+</fieldset></section>
+<section class="settings-group"><div class="settings-caption"><h3 id="wallet-settings">小程序公告与提现</h3></div>
+        <fieldset aria-labelledby="wallet-settings" {{if not .CanEdit}}disabled{{end}}>
+          <label>收益和提现页公告<textarea form="marketing-controls" name="announcement" maxlength="240" placeholder="留空时显示当前提现时段">{{.Announcement}}</textarea></label>
+          {{$start := .WithdrawalStart}}{{$end := .WithdrawalEnd}}
+          <label>提现开放时间（北京时间）<select form="marketing-controls" name="withdrawal_start" aria-label="提现起始星期">{{range $.Weekdays}}<option value="{{.Number}}" {{if eq .Number $start}}selected{{end}}>{{.Name}}</option>{{end}}</select>至<select form="marketing-controls" name="withdrawal_end" aria-label="提现结束星期">{{range $.Weekdays}}<option value="{{.Number}}" {{if eq .Number $end}}selected{{end}}>{{.Name}}</option>{{end}}</select></label>
+        </fieldset>
+      </section></div></div>{{end}}
+  {{if .Marketing}}
+  <dialog id="settings-history" class="server-dialog settings-history" aria-labelledby="settings-history-title">
+    <header><h3 id="settings-history-title">修改记录</h3><button type="button" aria-label="关闭" data-close-dialog>×</button></header>
+    <div class="settings-history-body">
+      <details><summary>单价修改记录</summary>{{range .Marketing.History}}<p>{{.}}</p>{{else}}<p>暂无记录</p>{{end}}</details>
+      <div id="settings-history-list">
+        {{range .History}}<article><small>{{.ChangedAt.Format "2006-01-02 15:04"}} · {{.Operator}}</small><p>{{.Change}}</p></article>{{else}}<p>暂无修改记录</p>{{end}}
+        {{if or (gt .HistoryPage 1) .HasMore}}
+        <form class="settings-actions" method="get" action="/distribution/settings" hx-get="/distribution/settings" hx-target="#settings-history-list" hx-select="#settings-history-list" hx-swap="outerHTML">
+          {{if gt .HistoryPage 1}}<button class="server-button" name="history_page" value="{{previousPage .HistoryPage}}">上一页</button>{{end}}
+          <span>第 {{.HistoryPage}} 页</span>
+          {{if .HasMore}}<button class="server-button" name="history_page" value="{{nextPage .HistoryPage}}">下一页</button>{{end}}
+        </form>
+        {{end}}
+      </div>
+    </div>
+  </dialog>
+  {{end}}
+  {{template "reward-settings" .}}
 </section>
 {{end}}
 

@@ -52,6 +52,7 @@ Page({
   },
 
   onShow() {
+    if (this.data.incentiveTab) this.loadIncentives();
     require("../../services/notification-badge").refreshBadge();
     if (this.wasHidden && this.overview && !this.overview.completedAt) this.overview = null;
     this.wasHidden = false;
@@ -193,6 +194,23 @@ Page({
     wx.navigateTo({url:"/subpackages/task/market/index"});
   },
 
+  async loadIncentives() {
+    this.setData({ incentiveLoading: true, incentiveError: "" });
+    try {
+      this.setData({
+        incentives: await require("../../services/incentives").loadIncentives(),
+      });
+    } catch (e) {
+      this.setData({ incentiveError: e.message });
+    } finally {
+      this.setData({ incentiveLoading: false });
+    }
+  },
+  chooseFeed(e) {
+    const incentiveTab = e.currentTarget.dataset.tab === "incentives";
+    this.setData({ incentiveTab });
+    if (incentiveTab) this.loadIncentives();
+  },
   openTodayTask() {
     wx.navigateTo({
       url: "/subpackages/task/today/index",

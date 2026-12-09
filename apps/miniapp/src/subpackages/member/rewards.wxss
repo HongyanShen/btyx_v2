@@ -1,0 +1,146 @@
+page {
+  background: #f6f5fa;
+  color: #2e2843;
+}
+.reward-page {
+  padding: 28rpx 28rpx calc(44rpx + env(safe-area-inset-bottom));
+}
+.invite-hero {
+  background: linear-gradient(118deg, #31264e, #584277);
+  border-radius: 28rpx;
+  padding: 38rpx 32rpx;
+  color: #fff;
+}
+.hero-title,
+.hero-copy,
+.sub {
+  display: block;
+}
+.hero-title {
+  font-size: 44rpx;
+  font-weight: 700;
+}
+.hero-copy {
+  margin-top: 15rpx;
+  font-size: 26rpx;
+  line-height: 1.65;
+  color: #ede6f8;
+}
+.code-line {
+  margin-top: 28rpx;
+  padding: 18rpx 16rpx;
+  border-radius: 16rpx;
+  background: rgba(255, 255, 255, 0.12);
+  display: flex;
+  gap: 12rpx;
+  align-items: center;
+  font-size: 22rpx;
+}
+.code {
+  flex: 1;
+  min-width: 0;
+  word-break: break-all;
+  font-family: monospace;
+}
+.invite-actions {
+  display: flex;
+  gap: 16rpx;
+  margin-top: 24rpx;
+}
+.invite-actions button {
+  flex: 1;
+  line-height: 1.4;
+  font-weight: 600;
+  font-size: 25rpx;
+  border-radius: 30rpx;
+  padding: 18rpx 8rpx;
+  color: #332549;
+  background: #fff;
+}
+.invite-actions button:last-child {
+  color: #fff;
+  background: #655481;
+}
+.reward-card,
+.numbers {
+  background: #fff;
+  border-radius: 24rpx;
+  padding: 28rpx;
+  margin-top: 22rpx;
+}
+.numbers {
+  display: flex;
+  padding: 26rpx 10rpx;
+}
+.numbers view {
+  flex: 1;
+  text-align: center;
+  font-size: 23rpx;
+  color: #756e83;
+}
+.numbers text {
+  display: block;
+  font-size: 33rpx;
+  color: #332942;
+  font-weight: 700;
+  word-break: break-all;
+  margin-bottom: 8rpx;
+}
+.reward-title,
+.reward-tabs {
+  font-size: 31rpx;
+  font-weight: 650;
+}
+.rule,
+.reward-empty,
+.muted,
+.sub {
+  color: #746d80;
+  font-size: 25rpx;
+  line-height: 1.65;
+}
+.rule {
+  margin-top: 10rpx;
+}
+.reward-empty {
+  padding: 32rpx 0;
+  text-align: center;
+}
+.reward-tabs {
+  display: flex;
+  gap: 30rpx;
+  color: #82798e;
+}
+.reward-tabs text {
+  padding-bottom: 14rpx;
+}
+.reward-tabs .active {
+  color: #48335f;
+  border-bottom: 4rpx solid #74548a;
+}
+.reward-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18rpx;
+  padding: 23rpx 0;
+  border-bottom: 1rpx solid #eeeaf2;
+  font-size: 28rpx;
+}
+.reward-row:last-child {
+  border: none;
+  padding-bottom: 4rpx;
+}
+.award,
+.rank-num {
+  font-weight: 650;
+  color: #694981;
+}
+.rank-num {
+  min-width: 38rpx;
+}
+.grow {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

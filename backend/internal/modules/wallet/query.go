@@ -40,7 +40,7 @@ func (s *Service) Wallet(ctx context.Context, userID string) (WalletDTO, error) 
 	now := app.BeijingTime(s.Now())
 	month := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, now.Location())
 	credits := tx.LedgerEntry.Query().
-		Where(ledgerentry.UserIDEQ(userID), ledgerentry.KindEQ(enum.LedgerSettlementCredit))
+		Where(ledgerentry.UserIDEQ(userID), ledgerentry.KindIn(enum.LedgerSettlementCredit, enum.LedgerInviteReward, enum.LedgerInviteCommission, enum.LedgerCreatorReward))
 	earned, err := sumWalletAmount(ctx, credits.Clone().Aggregate(ent.As(ent.Sum(ledgerentry.FieldAmountFen), "amount")))
 	if err != nil {
 		return WalletDTO{}, err

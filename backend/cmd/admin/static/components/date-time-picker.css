@@ -92,7 +92,7 @@ admin-datetime:has(.datetime-display)::after {
   font-variant-numeric: tabular-nums;
 }
 .datetime-panel button,
-.datetime-panel select {
+.datetime-panel input[type="time"] {
   color: inherit;
   font: inherit;
   cursor: pointer;
@@ -181,7 +181,7 @@ admin-datetime:has(.datetime-display)::after {
 .datetime-time > div {
   gap: 4px;
 }
-.datetime-time select {
+.datetime-time input[type="time"] {
   box-sizing: border-box;
   min-width: 54px;
   height: 32px;

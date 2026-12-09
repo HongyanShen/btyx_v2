@@ -54,7 +54,7 @@ func settlementPreview(ctx context.Context, client *ent.Client, through string, 
 		query.Where(submission.EligibleDateEQ(through))
 	}
 
-	rows, err := query.Limit(1001).All(ctx)
+	rows, err := query.Order(ent.Asc(submission.FieldID)).Limit(1001).All(ctx)
 	if err != nil {
 		return out, err
 	}

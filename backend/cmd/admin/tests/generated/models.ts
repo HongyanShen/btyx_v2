@@ -404,7 +404,6 @@ export interface MarketingSettings {
   "cancel_assigned": boolean;
   "reclaim_same": boolean;
   "repeat_appeal": boolean;
-  "pay_both": boolean;
   "announcement": string;
   "settlement_exception_tip": string;
   "appeal_days": number;
@@ -433,7 +432,6 @@ export interface MarketingSettingsInput {
   "cancel_assigned"?: boolean | null;
   "reclaim_same"?: boolean | null;
   "repeat_appeal"?: boolean | null;
-  "pay_both"?: boolean | null;
   "announcement"?: string | null;
   "settlement_exception_tip"?: string | null;
   "appeal_days"?: number | null;
@@ -522,6 +520,7 @@ export interface PoolExpiry {
 }
 
 export interface PublishingOption {
+  "disabled_reason"?: string;
   "tags"?: string[];
   "id": string;
   "platform": Enums.Platform;

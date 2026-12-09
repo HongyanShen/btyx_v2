@@ -1,6 +1,6 @@
 const { request, post } = require("../../../services/request");
 const { copyText } = require("../../../services/clipboard");
-const { takeClaimedAssignment } = require("../../../services/marketing-tasks");
+const { takeClaimedAssignment, loadMarketingTasks } = require("../../../services/marketing-tasks");
 const { doubleFen, formatFen } = require("../../../services/money");
 const { isPlaybackReviewed, workCard } = require("../../../services/work-view");
 const {
@@ -118,6 +118,7 @@ Page({
       const { task, original } = await this.loadAssignment();
       if (this.unloaded || !task) return;
       this.setData({ canCancel: task.can_cancel, cancelRemaining: task.cancel_remaining ?? null });
+      if (task.status === AssignmentStatus.AssignmentSettled) await this.refreshClaimAction();
       const closed = isClosed(task);
       const reissued = task.source === AssignmentSource.SourceReissued;
       const files = [...(task.files || [])];
@@ -631,8 +632,37 @@ Page({
     wx.switchTab({ url: "/pages/work/index" });
   },
 
-  goHome() {
-    wx.switchTab({ url: "/pages/home/index" });
+  async refreshClaimAction() {
+    try {
+      const { user, distributionBlocked, used, dailyLimit, hasContent } =
+        await loadMarketingTasks();
+      const message =
+        !user?.consented || user.blocked || distributionBlocked
+          ? "暂不可领取分发任务"
+          : used >= dailyLimit
+            ? "今日名额已用完"
+            : !hasContent
+              ? "暂无可领取任务"
+              : "";
+      this.setData({ claimMessage: message, canClaimMore: !message });
+      return !message;
+    } catch {
+      this.setData({
+        claimMessage: "暂时无法获取领取名额",
+        canClaimMore: false,
+      });
+      return false;
+    }
+  },
+  async claimAnother() {
+    if (this.checkingClaim) return;
+    this.checkingClaim = true;
+    try {
+      if (await this.refreshClaimAction())
+        wx.navigateTo({ url: "/subpackages/task/today/index" });
+    } finally {
+      this.checkingClaim = false;
+    }
   },
 
   goWallet() {

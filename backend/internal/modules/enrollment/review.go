@@ -2,6 +2,7 @@ package enrollment
 
 import (
 	"baituber.cn/yanxuan/v2/ent/distributionaccount"
+	"baituber.cn/yanxuan/v2/internal/modules/rewards"
 	"context"
 	"fmt"
 	"slices"
@@ -198,6 +199,10 @@ func (s *Service) SaveEnrollmentReview(ctx context.Context, actorID, userID stri
 
 		auditAction := enum.AuditEnrollmentRejected
 		if input.Approved {
+			if err := rewards.Enroll(ctx, tx, userID); err != nil {
+				return false, err
+			}
+
 			auditAction = enum.AuditEnrollmentApproved
 		}
 

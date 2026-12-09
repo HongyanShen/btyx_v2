@@ -11,8 +11,7 @@ export async function verifyDateTimePicker(page, screenshot) {
   await start.click();
   await panel.getByRole("button", { name: "下个月" }).click();
   await panel.getByRole("button", { name: "2028-02-29" }).click();
-  await panel.getByLabel("小时").selectOption("23");
-  await panel.getByLabel("分钟").selectOption("59");
+  await panel.getByLabel("时分").fill("23:59");
   await screenshot("date-time-picker", panel);
   assert.equal(await start.inputValue(), "2028-01-31T08:15");
   await panel.getByRole("button", { name: "确定" }).click();
@@ -41,8 +40,7 @@ export async function verifyDateTimePicker(page, screenshot) {
     await start.click();
     await panel.getByRole("button", { name: "清空" }).click();
     await panel.getByRole("button", { name: "2028-02-28" }).click();
-    await panel.getByLabel("小时").selectOption("08");
-    await panel.getByLabel("分钟").selectOption("15");
+    await panel.getByLabel("时分").fill("08:15");
     await panel.getByRole("button", { name: "确定" }).click();
     assert.equal(await start.inputValue(), "2028-02-28T08:15");
     await start.click();
@@ -88,7 +86,7 @@ export async function verifyCreativeDateTime(page, screenshot) {
         });
         assert.equal(await button.getAttribute("aria-pressed"), "true");
       }
-      for (const label of ["小时", "分钟"]) {
+      for (const label of ["时分"]) {
         const room = await picker.getByLabel(label).evaluate((el) => {
           const style = getComputedStyle(el);
           return (

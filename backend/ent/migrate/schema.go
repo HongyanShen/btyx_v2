@@ -350,6 +350,21 @@ var (
 			},
 		},
 	}
+	// CreatorMonthsColumns holds the columns for the "creator_months" table.
+	CreatorMonthsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Size: 27},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "month", Type: field.TypeString, Unique: true},
+		{Name: "operator_id", Type: field.TypeString},
+		{Name: "rules", Type: field.TypeJSON},
+		{Name: "board", Type: field.TypeJSON},
+	}
+	// CreatorMonthsTable holds the schema information for the "creator_months" table.
+	CreatorMonthsTable = &schema.Table{
+		Name:       "creator_months",
+		Columns:    CreatorMonthsColumns,
+		PrimaryKey: []*schema.Column{CreatorMonthsColumns[0]},
+	}
 	// DistributionAccountsColumns holds the columns for the "distribution_accounts" table.
 	DistributionAccountsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeString, Size: 27},
@@ -446,6 +461,28 @@ var (
 		Columns:    IdentityReservationsColumns,
 		PrimaryKey: []*schema.Column{IdentityReservationsColumns[0]},
 	}
+	// InvitationsColumns holds the columns for the "invitations" table.
+	InvitationsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Size: 27},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "inviter_id", Type: field.TypeString},
+		{Name: "invitee_id", Type: field.TypeString, Unique: true},
+		{Name: "enrolled", Type: field.TypeBool, Default: false},
+		{Name: "commissions", Type: field.TypeJSON, Nullable: true},
+	}
+	// InvitationsTable holds the schema information for the "invitations" table.
+	InvitationsTable = &schema.Table{
+		Name:       "invitations",
+		Columns:    InvitationsColumns,
+		PrimaryKey: []*schema.Column{InvitationsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "invitation_inviter_id",
+				Unique:  false,
+				Columns: []*schema.Column{InvitationsColumns[2]},
+			},
+		},
+	}
 	// JobsColumns holds the columns for the "jobs" table.
 	JobsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeString, Size: 27},
@@ -479,7 +516,7 @@ var (
 		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
 		{Name: "user_id", Type: field.TypeString},
 		{Name: "business_key", Type: field.TypeString, Unique: true},
-		{Name: "kind", Type: field.TypeEnum, Enums: []string{"settlement_credit", "withdrawal_freeze", "withdrawal_success", "withdrawal_refund", "adjustment"}},
+		{Name: "kind", Type: field.TypeEnum, Enums: []string{"invite_reward", "invite_commission", "creator_reward", "settlement_credit", "withdrawal_freeze", "withdrawal_success", "withdrawal_refund", "adjustment"}},
 		{Name: "amount_fen", Type: field.TypeOther, SchemaType: map[string]string{"postgres": "numeric(24,0)"}},
 		{Name: "reference_id", Type: field.TypeString},
 		{Name: "original_id", Type: field.TypeString, Default: ""},
@@ -634,6 +671,20 @@ var (
 				},
 			},
 		},
+	}
+	// RewardPoliciesColumns holds the columns for the "reward_policies" table.
+	RewardPoliciesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Size: 27},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "scope", Type: field.TypeString, Unique: true},
+		{Name: "rules", Type: field.TypeJSON},
+	}
+	// RewardPoliciesTable holds the schema information for the "reward_policies" table.
+	RewardPoliciesTable = &schema.Table{
+		Name:       "reward_policies",
+		Columns:    RewardPoliciesColumns,
+		PrimaryKey: []*schema.Column{RewardPoliciesColumns[0]},
 	}
 	// SessionsColumns holds the columns for the "sessions" table.
 	SessionsColumns = []*schema.Column{
@@ -1082,10 +1133,12 @@ var (
 		CreativeTasksTable,
 		CreativeTiersTable,
 		CreativeWorksTable,
+		CreatorMonthsTable,
 		DistributionAccountsTable,
 		FeedbacksTable,
 		FileObjectsTable,
 		IdentityReservationsTable,
+		InvitationsTable,
 		JobsTable,
 		LedgerEntriesTable,
 		MarketingSettingsTable,
@@ -1093,6 +1146,7 @@ var (
 		MarketingTagDeletionsTable,
 		NotificationsTable,
 		OperatorsTable,
+		RewardPoliciesTable,
 		SessionsTable,
 		SettlementBatchesTable,
 		SettlementLinesTable,
@@ -1151,7 +1205,7 @@ func init() {
 	}
 	LedgerEntriesTable.Annotation = &entsql.Annotation{}
 	LedgerEntriesTable.Annotation.Checks = map[string]string{
-		"kind_enum": "\"kind\" IN ('settlement_credit', 'withdrawal_freeze', 'withdrawal_success', 'withdrawal_refund', 'adjustment')",
+		"ledger_kind_enum_v2": "\"kind\" IN ('invite_reward', 'invite_commission', 'creator_reward', 'settlement_credit', 'withdrawal_freeze', 'withdrawal_success', 'withdrawal_refund', 'adjustment')",
 	}
 	MarketingSettingsTable.Annotation = &entsql.Annotation{}
 	MarketingSettingsTable.Annotation.Checks = map[string]string{

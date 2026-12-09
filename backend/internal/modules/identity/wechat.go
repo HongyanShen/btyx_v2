@@ -14,7 +14,7 @@ import (
 	"baituber.cn/yanxuan/v2/internal/platform/telemetry"
 )
 
-func (s *Service) LoginWechat(ctx context.Context, code string) (LoginResult, error) {
+func (s *Service) LoginWechat(ctx context.Context, code, inviter string) (LoginResult, error) {
 	if strings.TrimSpace(code) == "" || len(code) > 512 {
 		return LoginResult{}, app.Invalid("微信登录凭据无效，请重新登录")
 	}
@@ -61,5 +61,5 @@ func (s *Service) LoginWechat(ctx context.Context, code string) (LoginResult, er
 		return LoginResult{}, app.Invalid("微信登录已失效，请重新登录")
 	}
 
-	return s.loginOpenID(ctx, result.OpenID)
+	return s.loginOpenID(ctx, result.OpenID, inviter)
 }

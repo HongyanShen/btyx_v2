@@ -36,6 +36,8 @@ type Tx struct {
 	CreativeTier *CreativeTierClient
 	// CreativeWork is the client for interacting with the CreativeWork builders.
 	CreativeWork *CreativeWorkClient
+	// CreatorMonth is the client for interacting with the CreatorMonth builders.
+	CreatorMonth *CreatorMonthClient
 	// DistributionAccount is the client for interacting with the DistributionAccount builders.
 	DistributionAccount *DistributionAccountClient
 	// Feedback is the client for interacting with the Feedback builders.
@@ -44,6 +46,8 @@ type Tx struct {
 	FileObject *FileObjectClient
 	// IdentityReservation is the client for interacting with the IdentityReservation builders.
 	IdentityReservation *IdentityReservationClient
+	// Invitation is the client for interacting with the Invitation builders.
+	Invitation *InvitationClient
 	// Job is the client for interacting with the Job builders.
 	Job *JobClient
 	// LedgerEntry is the client for interacting with the LedgerEntry builders.
@@ -58,6 +62,8 @@ type Tx struct {
 	Notification *NotificationClient
 	// Operator is the client for interacting with the Operator builders.
 	Operator *OperatorClient
+	// RewardPolicy is the client for interacting with the RewardPolicy builders.
+	RewardPolicy *RewardPolicyClient
 	// Session is the client for interacting with the Session builders.
 	Session *SessionClient
 	// SettlementBatch is the client for interacting with the SettlementBatch builders.
@@ -232,10 +238,12 @@ func (tx *Tx) init() {
 	tx.CreativeTask = NewCreativeTaskClient(tx.config)
 	tx.CreativeTier = NewCreativeTierClient(tx.config)
 	tx.CreativeWork = NewCreativeWorkClient(tx.config)
+	tx.CreatorMonth = NewCreatorMonthClient(tx.config)
 	tx.DistributionAccount = NewDistributionAccountClient(tx.config)
 	tx.Feedback = NewFeedbackClient(tx.config)
 	tx.FileObject = NewFileObjectClient(tx.config)
 	tx.IdentityReservation = NewIdentityReservationClient(tx.config)
+	tx.Invitation = NewInvitationClient(tx.config)
 	tx.Job = NewJobClient(tx.config)
 	tx.LedgerEntry = NewLedgerEntryClient(tx.config)
 	tx.MarketingSettings = NewMarketingSettingsClient(tx.config)
@@ -243,6 +251,7 @@ func (tx *Tx) init() {
 	tx.MarketingTagDeletion = NewMarketingTagDeletionClient(tx.config)
 	tx.Notification = NewNotificationClient(tx.config)
 	tx.Operator = NewOperatorClient(tx.config)
+	tx.RewardPolicy = NewRewardPolicyClient(tx.config)
 	tx.Session = NewSessionClient(tx.config)
 	tx.SettlementBatch = NewSettlementBatchClient(tx.config)
 	tx.SettlementLine = NewSettlementLineClient(tx.config)

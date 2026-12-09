@@ -1,6 +1,7 @@
 package settlement
 
 import (
+	"baituber.cn/yanxuan/v2/internal/modules/rewards"
 	"baituber.cn/yanxuan/v2/internal/platform/wxnotice"
 	"context"
 	"database/sql"
@@ -111,6 +112,11 @@ func (s *Service) Settle(ctx context.Context, actorID string, input SettlementIn
 			return BatchDTO{}, app.Conflict("核对期间结算明细或金额已变化，请刷新")
 		}
 
+		userIDs, err = rewards.LockRecipients(ctx, tx, userIDs)
+		if err != nil {
+			return BatchDTO{}, err
+		}
+
 		if _, err := tx.Wallet.Query().
 			Where(wallet.UserIDIn(userIDs...)).
 			Order(ent.Asc(wallet.FieldID)).
@@ -218,7 +224,12 @@ func (s *Service) Settle(ctx context.Context, actorID string, input SettlementIn
 				return BatchDTO{}, err
 			}
 
-			credited[line.UserID] = credited[line.UserID].Add(amount)
+			fee, err := distributionCommission(ctx, tx, line, amount)
+			if err != nil {
+				return BatchDTO{}, err
+			}
+
+			credited[line.UserID] = credited[line.UserID].Add(amount.Sub(fee))
 		}
 
 		for userID, amount := range credited {

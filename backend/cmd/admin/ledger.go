@@ -50,6 +50,9 @@ type ledgerDialog struct {
 }
 
 var ledgerKinds = map[enum.LedgerKind]string{
+	enum.LedgerInviteReward:      "邀请奖励",
+	enum.LedgerCreatorReward:     "创作者激励",
+	enum.LedgerInviteCommission:  "邀请佣金支出",
 	enum.LedgerSettlementCredit:  "结算入账",
 	enum.LedgerWithdrawalFreeze:  "提现冻结",
 	enum.LedgerWithdrawalSuccess: "提现到账确认",

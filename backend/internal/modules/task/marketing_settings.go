@@ -25,7 +25,6 @@ type MarketingSettingsDTO struct {
 	CancelAssigned         bool             `json:"cancel_assigned"`
 	ReclaimSame            bool             `json:"reclaim_same"`
 	RepeatAppeal           bool             `json:"repeat_appeal"`
-	PayBoth                bool             `json:"pay_both"`
 	Announcement           string           `json:"announcement"`
 	SettlementExceptionTip string           `json:"settlement_exception_tip"`
 	AppealDays             int              `json:"appeal_days"`
@@ -55,7 +54,6 @@ type MarketingSettingsInput struct {
 	CancelAssigned         *bool             `json:"cancel_assigned,omitempty"`
 	ReclaimSame            *bool             `json:"reclaim_same,omitempty"`
 	RepeatAppeal           *bool             `json:"repeat_appeal,omitempty"`
-	PayBoth                *bool             `json:"pay_both,omitempty"`
 	Announcement           *string           `json:"announcement,omitempty"`
 	SettlementExceptionTip *string           `json:"settlement_exception_tip,omitempty"`
 	AppealDays             *int              `json:"appeal_days,omitempty"`
@@ -217,7 +215,6 @@ func marketingSettingsDTO(ctx context.Context, client *ent.Client, policy Market
 		CancelAssigned:         policy.CancelAssigned,
 		ReclaimSame:            policy.ReclaimSame,
 		RepeatAppeal:           policy.RepeatAppeal,
-		PayBoth:                policy.PayBoth,
 		Announcement:           policy.Announcement,
 		SettlementExceptionTip: policy.SettlementExceptionTip,
 		AppealDays:             policy.AppealDays,
@@ -262,7 +259,7 @@ func (s *Service) updateMarketingPolicy(ctx context.Context, actorID string, inp
 		return MarketingPolicy{}, app.Invalid("每日名额按发布账号计算")
 	}
 
-	if input.AccountCancelLimit == nil && input.LinkReminderMinutes == nil && input.QuotaPerMember == nil && input.RepricePending == nil && input.SettlementExceptionTip == nil && input.Announcement == nil && input.AppealDays == nil && input.CancelLimit == nil && input.PriceFen == nil && input.ExpiryMode == nil && input.ExpiryMinutes == nil && input.Online == nil && schedule == nil && input.DailyLimit == nil && input.CreativeLimit == nil && input.CreativeOnline == nil && input.AllowMixedClaims == nil && input.WithdrawalStart == nil && input.WithdrawalEnd == nil && input.AccountLimit == nil && input.DistributionCancel == nil && input.CreativeCancel == nil && input.CancelAssigned == nil && input.ReclaimSame == nil && input.RepeatAppeal == nil && input.PayBoth == nil {
+	if input.AccountCancelLimit == nil && input.LinkReminderMinutes == nil && input.QuotaPerMember == nil && input.RepricePending == nil && input.SettlementExceptionTip == nil && input.Announcement == nil && input.AppealDays == nil && input.CancelLimit == nil && input.PriceFen == nil && input.ExpiryMode == nil && input.ExpiryMinutes == nil && input.Online == nil && schedule == nil && input.DailyLimit == nil && input.CreativeLimit == nil && input.CreativeOnline == nil && input.AllowMixedClaims == nil && input.WithdrawalStart == nil && input.WithdrawalEnd == nil && input.AccountLimit == nil && input.DistributionCancel == nil && input.CreativeCancel == nil && input.CancelAssigned == nil && input.ReclaimSame == nil && input.RepeatAppeal == nil {
 		return MarketingPolicy{}, app.Invalid("请填写要修改的营销设置")
 	}
 
@@ -451,10 +448,6 @@ func (s *Service) updateMarketingPolicy(ctx context.Context, actorID string, inp
 			changes = append(changes, fmt.Sprintf("允许重复申诉：%v", *input.RepeatAppeal))
 		}
 
-		if input.PayBoth != nil && *input.PayBoth != record.PayBoth {
-			changes = append(changes, fmt.Sprintf("允许原任务与重派分别结算：%v", *input.PayBoth))
-		}
-
 		if input.QuotaPerMember != nil && *input.QuotaPerMember != record.QuotaPerMember {
 			changes = append(changes, fmt.Sprintf("按分发员计算名额：%v", *input.QuotaPerMember))
 		}
@@ -471,7 +464,6 @@ func (s *Service) updateMarketingPolicy(ctx context.Context, actorID string, inp
 			SetNillableCancelAssigned(input.CancelAssigned).
 			SetNillableReclaimSame(input.ReclaimSame).
 			SetNillableRepeatAppeal(input.RepeatAppeal).
-			SetNillablePayBoth(input.PayBoth).
 			SetNillableAnnouncement(input.Announcement).
 			SetNillableSettlementExceptionTip(input.SettlementExceptionTip).
 			SetNillableAppealDays(input.AppealDays).

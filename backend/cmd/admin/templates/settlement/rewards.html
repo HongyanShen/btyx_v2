@@ -1,0 +1,40 @@
+{{define "reward-settings"}}
+{{if .Marketing}}
+<form class="distribution-settings" id="reward-settings" method="post" action="/distribution/settings/rewards">
+<input type="hidden" name="csrf" value="{{.CSRF}}">
+<header class="settings-heading"><h3>邀请与创作者激励</h3>{{if .Marketing.CanEdit}}<button class="server-button server-primary">保存奖励规则</button>{{end}}</header>
+<div class="settings-panel">
+{{with .Rewards}}
+<section class="settings-group"><div class="settings-caption"><h3>邀请奖励</h3><p>新用户首次通过分享或海报进入时绑定。金额设为 0 即关闭该项奖励。</p></div>
+<fieldset {{if not $.Marketing.CanEdit}}disabled{{end}}>
+<label>邀请成功（元）<input name="invite" inputmode="decimal" value="{{rewardYuan .InviteFen}}" required></label>
+<label>首次报名通过（元）<input name="enroll" inputmode="decimal" value="{{rewardYuan .EnrollmentFen}}" required></label>
+<label>前几个已结算视频<input type="number" name="videos" min="0" value="{{.Videos}}" required></label>
+<label>抽佣方式<select name="commission_mode"><option value="fixed">固定金额</option><option value="percent" {{if .Percent}}selected{{end}}>固定比例</option></select></label>
+<label data-commission-mode="fixed" {{if .Percent}}hidden{{end}}>固定金额（元 / 条）<input name="fixed" inputmode="decimal" value="{{rewardYuan .FixedFen}}" required></label>
+<label data-commission-mode="percent" {{if not .Percent}}hidden{{end}}>固定比例（%）<input name="rate" type="number" min="0" max="100" step="0.01" value="{{rewardPercent .BasisPoints}}" required></label>
+<label>抽佣承担方<select name="payer"><option value="platform">平台</option><option value="invitee" {{if .InviteePays}}selected{{end}}>被邀请人</option></select></label>
+</fieldset></section>
+<section class="settings-group"><div class="settings-caption"><h3>月度创作者激励</h3><p>跨平台取单个平台最高互动数。奖励按发布月核算，运营确认榜单后入账。</p></div>
+<fieldset {{if not $.Marketing.CanEdit}}disabled{{end}}>
+<label>榜单展示人数<input name="top_n" type="number" min="3" max="1000" value="{{.TopN}}" required></label>
+<label>启用月度爆款创作者<input type="checkbox" name="hot" {{if .Hot}}checked{{end}}></label>
+<label>爆款门槛（赞＋评＋藏）<input type="number" name="threshold" min="1" value="{{.HotThreshold}}" required></label>
+<div class="reward-tiers" role="group" aria-label="爆款名次奖励">{{range $i,$v:=.HotFen}}<label>爆款第 {{inc $i}} 名（元）<input name="hot{{$i}}" value="{{rewardYuan $v}}" inputmode="decimal" required></label>{{end}}</div>
+<label>启用持续接单<input type="checkbox" name="volume" {{if .Volume}}checked{{end}}></label>
+<div class="reward-tiers" role="group" aria-label="持续接单奖励"><label>满 10 条（元）<input name="ten" value="{{rewardYuan .TenFen}}" inputmode="decimal" required></label>
+<label>满 30 条（元）<input name="thirty" value="{{rewardYuan .ThirtyFen}}" inputmode="decimal" required></label></div>
+<label>启用优质内容创作者<input type="checkbox" name="quality" {{if .Quality}}checked{{end}}></label>
+<div class="reward-tiers" role="group" aria-label="优质名次奖励">{{range $i,$v:=.QualityFen}}<label>优质第 {{inc $i}} 名（元）<input name="quality{{$i}}" value="{{rewardYuan $v}}" inputmode="decimal" required></label>{{end}}</div>
+</fieldset></section>{{end}}</div></form>
+<section id="creator-month" class="distribution-settings"><header class="settings-heading"><h3>创作者月榜</h3>
+<form method="get" action="/distribution/settings#creator-month"><label>发布月份 <input type="month" name="month" max="{{.LastMonth}}" value="{{.Review.Month}}" required></label> <button class="server-button">查看</button></form></header>
+{{with .Review}}{{if .Published}}<p>{{.Month}} 榜单已发布，奖励已入账。</p>
+{{range $label,$rows:=monthRanks .Board}}<details><summary>{{$label}} · {{len $rows}} 人</summary>{{range $i,$v:=$rows}}<p>第 {{inc $i}} 名　{{$v.Nickname}}　¥{{rewardYuan $v.AwardFen}}</p>{{end}}</details>{{end}}
+{{else if .Candidates}}<form method="post" action="/distribution/settings/publish" data-month-publish>
+<input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="month" value="{{.Month}}"><input type="hidden" name="token" value="{{.Token}}">
+<p>填写各榜最终名次，留空表示不展示。持续接单奖覆盖所有达标者，每人只取最高档。</p>
+<div class="server-table-scroll"><table class="server-table"><thead><tr><th>创作者</th><th>爆款数</th><th>有效完成</th>{{if .Rules.Hot}}<th>爆款名次</th>{{end}}{{if .Rules.Volume}}<th>接单名次</th>{{end}}{{if .Rules.Quality}}<th>优质名次</th>{{end}}</tr></thead><tbody>
+{{range .Candidates}}<tr><td>{{.Name}}<small>{{.ID}}</small></td><td>{{.Hits}}</td><td>{{.Completed}}</td>{{if $.Review.Rules.Hot}}<td><input aria-label="爆款名次" type="number" min="1" max="{{$.Review.Rules.TopN}}" name="hot.{{.ID}}" {{if not .Hits}}disabled{{end}}></td>{{end}}{{if $.Review.Rules.Volume}}<td><input aria-label="接单名次" type="number" min="1" max="{{$.Review.Rules.TopN}}" name="volume.{{.ID}}"></td>{{end}}{{if $.Review.Rules.Quality}}<td><input aria-label="优质名次" type="number" min="1" max="{{$.Review.Rules.TopN}}" name="quality.{{.ID}}"></td>{{end}}</tr>{{end}}
+</tbody></table></div>{{if $.CanPublish}}<button class="server-button server-primary">发布榜单并入账</button>{{end}}</form>
+{{else}}<p class="server-empty">这个月还没有符合条件的作品。</p>{{end}}{{end}}</section>{{end}}{{end}}

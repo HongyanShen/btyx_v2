@@ -8,6 +8,7 @@ import (
 	"baituber.cn/yanxuan/v2/ent/wallet"
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
 	"baituber.cn/yanxuan/v2/internal/modules/creative"
+	"baituber.cn/yanxuan/v2/internal/modules/rewards"
 	"baituber.cn/yanxuan/v2/internal/modules/task"
 	"baituber.cn/yanxuan/v2/internal/platform/app"
 	"context"
@@ -111,7 +112,29 @@ func creditCreative(ctx context.Context, tx *ent.Tx, batch string, line Settleme
 		return decimal.Zero, err
 	}
 
-	return row.AmountFen, tx.CreativeEarning.UpdateOne(row).SetBatchID(batch).Exec(ctx)
+	net := row.AmountFen
+	if !row.LikesReward {
+		work, err := tx.CreativeWork.Get(ctx, row.WorkID)
+		if err != nil {
+			return decimal.Zero, err
+		}
+
+		definition, err := tx.CreativeTask.Get(ctx, work.TaskID)
+		if err != nil {
+			return decimal.Zero, err
+		}
+
+		if definition.MediaType == enum.FileMP4 {
+			fee, err := rewards.Commission(ctx, tx, row.UserID, work.TaskID, row.ID, row.AmountFen)
+			if err != nil {
+				return decimal.Zero, err
+			}
+
+			net = net.Sub(fee)
+		}
+	}
+
+	return net, tx.CreativeEarning.UpdateOne(row).SetBatchID(batch).Exec(ctx)
 }
 
 func (s *Service) monthCreative(ctx context.Context, start, end string, periods map[string]*WeekDTO, schedule task.MarketingSchedule, now time.Time, access MonthAccess, revisions map[string][]string, batches map[string]*ent.SettlementBatch, operators map[string]string) error {

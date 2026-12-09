@@ -79,15 +79,25 @@
     </view>
 
     <view class="recommend-tabs">
-      <view class="recommend-selected">为你推荐</view>
-      <view class="recommend-soon" aria-role="button" bindtap="soon" hover-class="home-action-pressed" hover-stay-time="80">
+      <view class="{{!incentiveTab?'recommend-selected':'feed-tab'}}" bindtap="chooseFeed" data-tab="tasks">为你推荐</view>
+      <view class="{{incentiveTab?'recommend-selected':'feed-tab'}}" aria-role="button" data-tab="incentives" bindtap="chooseFeed" hover-class="home-action-pressed" hover-stay-time="80">
         <view class="recommend-label">
-          <text>爆品榜单</text>
-          <text class="soon-tag recommend-tag">即将上线</text>
+          <text>创作者激励</text>
         </view>
       </view>
     </view>
 
+    <block wx:if="{{incentiveTab}}">
+      <view wx:if="{{incentiveError}}" class="card" bindtap="loadIncentives">{{incentiveError}} · 点击重试</view>
+      <view wx:elif="{{incentiveLoading}}" class="card">正在加载激励…</view>
+      <view wx:elif="{{!incentives.length}}" class="card">当前暂无已启用的创作者激励。</view>
+      <block wx:else><navigator wx:for="{{incentives}}" wx:key="key" class="incentive-card" url="/subpackages/member/incentives/index?mode={{item.key}}">
+        <view class="incentive-title">{{item.title}}<text>详情 ›</text></view><view class="incentive-copy">{{item.description}}</view>
+        <view class="incentive-tiers"><view wx:for="{{item.tiers}}" wx:for-item="tier" wx:key="label"><text>{{tier.label}}</text><text class="tier-money">¥{{tier.amount}}</text></view></view>
+        <view wx:if="{{item.top.length}}" class="incentive-top"><text>{{item.month}} 前三</text><view wx:for="{{item.top}}" wx:for-item="winner" wx:key="user_id">{{winner.place}}　{{winner.nickname}}</view></view>
+      </navigator></block>
+    </block>
+    <block wx:else>
     <template wx:for="{{claimed}}" wx:key="workId" is="creative-card" data="{{item, creativeBlocked, used: creativeUsed, limit: creativeLimit}}" />
     <block wx:if="{{previewMode}}">
       <template wx:for="{{previewGroups}}" wx:key="id" is="distribution-preview" data="{{item}}" />
@@ -150,6 +160,7 @@
       <text class="grow">创作任务加载失败</text>
       <view aria-role="button" bindtap="load" class="resume-action">重新加载 ›</view>
     </view>
+    </block>
   </view>
 </view>
 <page-watermark id="page-watermark" />

@@ -701,3 +701,18 @@ button.material-viewer-download[disabled] {
   background: #5a506e;
   color: #eee9f8;
 }
+
+.execution-result-actions .execution-return {
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+  margin: 0;
+}
+.execution-quota-note {
+  flex: 1 1 0;
+  align-self: center;
+  color: #756e83;
+  font-size: 25rpx;
+  line-height: 1.5;
+  text-align: center;
+}

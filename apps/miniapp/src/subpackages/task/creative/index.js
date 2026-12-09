@@ -92,7 +92,7 @@ Page({
       this.setData({
         accountGroups: groups,
         choosing: false,
-        noAccount: groups.some(group => !group.options.some(option => option.remaining > 0)),
+        noAccount: groups.some(group => group.required && !group.options.some(option => option.remaining > 0)),
         mine: this.data.mineOnly ? mine : [],
         work: w,
         task: t,
@@ -189,7 +189,7 @@ Page({
   claim() {
     if (this.data.task?.redacted) return promptTaskEnrollment();
     if (this.data.work) return this.openWork();
-    if (!this.data.online || this.data.creativeBlocked || this.data.noAccount) return;
+    if (!this.data.online || this.data.creativeBlocked) return;
     this.openAccounts();
   },
   claimToday() {

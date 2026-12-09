@@ -32,7 +32,7 @@
           <td><span class="marketing-artist" title="{{.Project}}">{{.Artist}}</span></td>
           <td>{{.Media}}<div class="marketing-note marketing-platform">{{.PlatformText}}</div></td>
           <td>{{.Title}}<div class="marketing-note">上传 <span>{{shortUploadDate .UploadDate}}</span></div></td>
-          <td>{{if and $page.CanPreview .Files}}{{template "marketing-gallery-cover" .Files}}{{else}}<span class="marketing-note">—</span>{{end}}</td>
+          <td>{{if and $page.CanPreview .Files}}<div hx-preserve id="pool-cover-{{.ID}}-{{$page.CanReadLocal}}">{{template "marketing-gallery-cover" .Files}}</div>{{else}}<span class="marketing-note">—</span>{{end}}</td>
           <td class="marketing-summary"><div class="marketing-pool-requirements">{{if .Copy.Text}}{{.Copy.Text}}{{else}}—{{end}}</div>{{if .Copy.Tags}}<div><span class="marketing-note">TAG</span> {{.Copy.Tags}}</div>{{end}}</td>
           <td>{{range .TagLabels}}<span class="server-tag ant-tag platform-tag">#{{.}}</span> {{end}}</td>
           <td><span class="server-tag ant-tag{{if eq .State "已发布"}} task-online-tag{{end}}">{{.State}}</span>{{if .Allocation}}{{template "marketing-progress" .}}{{end}}</td>

@@ -130,7 +130,7 @@ async function login() {
       .then((login) =>
         sendRequest("/auth/wechat", {
           method: "POST",
-          data: { code: login.code },
+          data: { code: login.code, ...(wx.getStorageSync("firstInvite") ? { invite: wx.getStorageSync("firstInvite") } : {}) },
         }),
       )
       .then(({ token, user_id }) => {
@@ -140,6 +140,7 @@ async function login() {
 
         if (hasSession()) return;
 
+        wx.removeStorageSync("firstInvite");
         wx.setStorageSync(memberKey, user_id || "");
         wx.setStorageSync(tokenKey, token);
         notifyMemberChange();

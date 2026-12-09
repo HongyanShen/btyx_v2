@@ -194,6 +194,9 @@ const JobStatus = Object.freeze({
 });
 
 const LedgerKind = Object.freeze({
+  LedgerInviteReward: "invite_reward",
+  LedgerInviteCommission: "invite_commission",
+  LedgerCreatorReward: "creator_reward",
   LedgerSettlementCredit: "settlement_credit",
   LedgerWithdrawalFreeze: "withdrawal_freeze",
   LedgerWithdrawalSuccess: "withdrawal_success",

@@ -1,4 +1,3 @@
-const twoDigits = (value) => String(value).padStart(2, "0");
 const beijingClock = new Intl.DateTimeFormat("sv-SE", {
   timeZone: "Asia/Shanghai",
   year: "numeric",
@@ -61,26 +60,17 @@ function openCalendar(field, title) {
     <div class="datetime-week" aria-hidden="true"></div>
     <div class="datetime-days"></div>
     <div class="datetime-time"><span>时间</span><div>
-      <select aria-label="小时"></select><b aria-hidden="true">:</b><select aria-label="分钟"></select>
+      <input type="time" aria-label="时分" required>
     </div></div>
     <div class="datetime-actions">
       ${field.required ? "" : '<button type="button" data-action="clear">清空</button>'}
       <button type="button" data-action="now">此刻</button>
       <button type="button" data-action="confirm">确定</button>
     </div>`;
-  const [hours, minutes] = panel.querySelectorAll("select");
-  for (const [select, count] of [
-    [hours, 24],
-    [minutes, 60],
-  ]) {
-    for (let index = 0; index < count; index++) {
-      select.add(new Option(twoDigits(index), twoDigits(index)));
-    }
-  }
+  const clock = panel.querySelector('input[type="time"]');
   function setTime(value) {
-    hours.value = value.slice(11, 13);
-    minutes.value = value.slice(14, 16);
-    hours.disabled = minutes.disabled = !value;
+    clock.value = value.slice(11, 16);
+    clock.disabled = !value;
   }
   setTime(initial);
   const week = panel.querySelector(".datetime-week");
@@ -160,9 +150,8 @@ function openCalendar(field, title) {
       setTime(current);
       showDay(selected);
     } else if (button.dataset.action === "confirm") {
-      const value = selected
-        ? selected + "T" + hours.value + ":" + minutes.value
-        : "";
+      if (selected && !clock.reportValidity()) return;
+      const value = selected ? selected + "T" + clock.value : "";
       if (field.value !== value) {
         field.value = value;
         field.dispatchEvent(new Event("input", { bubbles: true }));

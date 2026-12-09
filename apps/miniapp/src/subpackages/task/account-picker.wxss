@@ -32,7 +32,7 @@ button.account-option::after, .account-actions button::after { border: 0; }
 button.account-selected { background: #f3f0fb; border-color: #8070ae; }
 button.account-option[disabled] { color: #827d90; background: #f6f5f8; }
 .account-name { flex: 1; min-width: 0; word-break: break-all; }
-.account-quota { flex: none; color: #71698a; font-size: 23rpx; }
+.account-quota { max-width: 52%; overflow-wrap:anywhere; flex: 0 1 auto; color: #71698a; font-size: 23rpx; }
 .account-check { width: 32rpx; height: 32rpx; flex: none; border: 2rpx solid #d3cde1; border-radius: 50%; text-align: center; font-size: 24rpx; line-height: 32rpx; }
 .account-selected .account-check { color: #fff; background: #796aa8; border-color: #796aa8; }
 .account-actions { display: flex; gap: 16rpx; padding-top: 20rpx; }

@@ -2,6 +2,9 @@ const { formatFen, yuanToFen } = require("./money");
 const { LedgerKind } = require("./generated/enums");
 
 const ledgerLabels = {
+  [LedgerKind.LedgerInviteReward]: "邀请奖励",
+  [LedgerKind.LedgerInviteCommission]: "邀请佣金支出",
+  [LedgerKind.LedgerCreatorReward]: "创作者激励",
   [LedgerKind.LedgerSettlementCredit]: "分发结算入账",
   [LedgerKind.LedgerWithdrawalFreeze]: "提现冻结",
   [LedgerKind.LedgerWithdrawalSuccess]: "提现到账",

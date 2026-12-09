@@ -141,6 +141,18 @@ func (f CreativeWorkFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CreativeWorkMutation", m)
 }
 
+// The CreatorMonthFunc type is an adapter to allow the use of ordinary
+// function as CreatorMonth mutator.
+type CreatorMonthFunc func(context.Context, *ent.CreatorMonthMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f CreatorMonthFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.CreatorMonthMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CreatorMonthMutation", m)
+}
+
 // The DistributionAccountFunc type is an adapter to allow the use of ordinary
 // function as DistributionAccount mutator.
 type DistributionAccountFunc func(context.Context, *ent.DistributionAccountMutation) (ent.Value, error)
@@ -187,6 +199,18 @@ func (f IdentityReservationFunc) Mutate(ctx context.Context, m ent.Mutation) (en
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.IdentityReservationMutation", m)
+}
+
+// The InvitationFunc type is an adapter to allow the use of ordinary
+// function as Invitation mutator.
+type InvitationFunc func(context.Context, *ent.InvitationMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f InvitationFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.InvitationMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.InvitationMutation", m)
 }
 
 // The JobFunc type is an adapter to allow the use of ordinary
@@ -271,6 +295,18 @@ func (f OperatorFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, er
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.OperatorMutation", m)
+}
+
+// The RewardPolicyFunc type is an adapter to allow the use of ordinary
+// function as RewardPolicy mutator.
+type RewardPolicyFunc func(context.Context, *ent.RewardPolicyMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f RewardPolicyFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.RewardPolicyMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.RewardPolicyMutation", m)
 }
 
 // The SessionFunc type is an adapter to allow the use of ordinary

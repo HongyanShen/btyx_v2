@@ -196,6 +196,25 @@ async function verifyVideoWatermark() {
 }
 
 async function poolVideoPreview() {
+  const cover = page
+    .locator(".marketing-content-row")
+    .filter({ hasText: "指派撤回验收任务" })
+    .locator("[hx-preserve]");
+  const stable = await cover.elementHandle();
+  assert.ok(stable);
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.waitForResponse(
+    (r) =>
+      new URL(r.url()).pathname === "/tasks" && r.request().method() === "GET",
+    { timeout: 16000 },
+  );
+  await page.waitForTimeout(350);
+  assert.ok(
+    await stable.evaluate(
+      (el) => el.isConnected && document.getElementById(el.id) === el,
+    ),
+    "轮询须保留当前素材封面节点",
+  );
   await page
     .locator(".marketing-content-row")
     .filter({ hasText: "指派撤回验收任务" })
@@ -480,9 +499,7 @@ try {
   const marketingPolicyForm = page.locator(
     'form[action="/distribution/settings/marketing"]',
   );
-  await marketingPolicyForm
-    .getByRole("link", { name: "管理创作任务上架 / 下架" })
-    .waitFor();
+  await page.getByRole("link", { name: "管理创作任务上架 / 下架" }).waitFor();
   const settingsViewport = page.viewportSize();
   for (const width of [1440, 390, 320]) {
     await page.setViewportSize({ width, height: width === 1440 ? 1000 : 844 });
@@ -493,7 +510,7 @@ try {
       bounds.width <= 48 && bounds.height <= 28,
       "派单开关应为紧凑控件",
     );
-    const link = marketingPolicyForm.getByRole("link", {
+    const link = page.getByRole("link", {
       name: "管理创作任务上架 / 下架",
     });
     const linkBounds = await link.boundingBox();
@@ -502,7 +519,22 @@ try {
   }
   await page.setViewportSize(settingsViewport);
   await screenshot("1126-settings");
-  const mixedClaims = marketingPolicyForm.getByRole("checkbox", {
+  const rewards = page.locator("#reward-settings");
+  assert.equal(
+    await rewards.getByLabel("爆款门槛（赞＋评＋藏）").inputValue(),
+    "1000",
+  );
+  assert.equal(
+    await rewards.getByLabel("首次报名通过（元）").inputValue(),
+    "1.00",
+  );
+  await rewards.scrollIntoViewIfNeeded();
+  await screenshot("reward-policy", rewards);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expectNoOverflow();
+  await screenshot("reward-policy-mobile", rewards);
+  await page.setViewportSize(settingsViewport);
+  const mixedClaims = page.getByRole("checkbox", {
     name: /允许同日领取分发和创作任务/,
   });
   assert.equal(await mixedClaims.isChecked(), true);

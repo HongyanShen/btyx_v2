@@ -1,0 +1,11 @@
+<view class="reward-page">
+<view wx:if="{{error}}" class="reward-empty" bindtap="load">{{error}} · 点击重试</view>
+<view wx:elif="{{loading && !code}}" class="reward-empty">正在加载邀请记录…</view>
+<block wx:elif="{{code}}">
+<view class="invite-hero"><text class="hero-title">邀请好友一起赚</text><text class="hero-copy">好友首次通过你的分享或海报加入，即可绑定邀请关系。</text><view class="code-line" bindtap="copy"><text>我的邀请码</text><text class="code">{{code}}</text><text>复制</text></view><view class="invite-actions"><button open-type="share">分享给微信好友</button><button bindtap="poster" loading="{{generating}}">生成邀请海报</button></view></view>
+<view class="numbers"><view><text>{{friends.length}}</text>已邀请人数</view><view><text>{{enrolled}}</text>成功报名人数</view><view><text>¥{{total}}</text>邀请奖励</view></view>
+<view class="reward-card"><view class="reward-title">奖励规则</view><view class="rule">邀请成功 ¥{{invite}}，首次报名通过 ¥{{enroll}}。</view><view wx:if="{{videos}}" class="rule">前 {{videos}} 个成功结算的视频，每个奖励 {{rate}}，由{{payer}}承担。</view></view>
+<view class="reward-card"><view class="reward-tabs"><text class="{{tab==='people'?'active':''}}" bindtap="setTab" data-tab="people">我邀请的人</text><text class="{{tab==='rewards'?'active':''}}" bindtap="setTab" data-tab="rewards">邀请奖励</text></view>
+<block wx:if="{{tab==='people'}}"><view wx:for="{{friends}}" wx:key="id" class="reward-row"><text>{{item.name || '微信用户'}}</text><text class="muted">{{item.enrolled?'报名成功':'已邀请'}}</text></view><view wx:if="{{!friends.length}}" class="reward-empty">还没有邀请记录，分享给第一位好友吧。</view></block>
+<block wx:else><view wx:for="{{receipts}}" wx:key="id" class="reward-row"><view>{{item.reason}}<text class="sub">{{item.name || '微信用户'}}</text></view><text class="award">+¥{{item.amount}}</text></view><view wx:if="{{!receipts.length}}" class="reward-empty">奖励入账后，可在这里查看明细。</view></block></view>
+</block></view><canvas canvas-id="invitePoster" class="invite-canvas"></canvas><page-watermark id="page-watermark"/>

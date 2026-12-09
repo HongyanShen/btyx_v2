@@ -298,3 +298,5 @@ button.preview-claim-button {
   font-size: 26rpx;
   line-height: 1.5;
 }
+
+button.offer-inspect-accounts{display:inline-block;margin:12rpx 0;padding:4rpx 18rpx;color:#574779;background:#f4f0f8;border-radius:16rpx;font-size:24rpx;line-height:2}

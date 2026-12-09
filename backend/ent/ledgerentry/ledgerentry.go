@@ -74,7 +74,7 @@ var (
 // KindValidator is a validator for the "kind" field enum values. It is called by the builders before save.
 func KindValidator(k enum.LedgerKind) error {
 	switch k {
-	case "settlement_credit", "withdrawal_freeze", "withdrawal_success", "withdrawal_refund", "adjustment":
+	case "invite_reward", "invite_commission", "creator_reward", "settlement_credit", "withdrawal_freeze", "withdrawal_success", "withdrawal_refund", "adjustment":
 		return nil
 	default:
 		return fmt.Errorf("ledgerentry: invalid enum value for kind field: %q", k)

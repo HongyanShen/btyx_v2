@@ -51,12 +51,27 @@ func NewRouter(services *business.Service, payments ...*wechatpay.Gateway) *gin.
 
 	protected := public.Group("")
 	protected.Use(httpapi.Authenticate(services.IdentityService, enum.RoleUser))
+	httpx.Register(protected, httpx.Route{
+		Method:  http.MethodGet,
+		Path:    "/creator-incentives",
+		Handler: httpx.Adapt(handler.incentives),
+	})
+
 	httpx.Register(protected, httpapi.FileRoutes(services.FilesService, enum.RoleUser)...)
 	httpx.Register(protected, httpapi.AssignmentRoutes(services.TaskService)...)
 	httpx.Register(protected, httpapi.WalletRoutes(services.WalletService)...)
 	httpx.Register(protected, httpapi.AccountRoutes(services.Accounts, enum.RoleUser)...)
 	httpx.Register(protected, httpapi.AppealRoutes(services.SubmissionService, enum.RoleUser)...)
 	httpx.Register(protected, handler.creativeRoutes()...)
+	httpx.Register(protected, httpx.Route{
+		Method:  http.MethodGet,
+		Path:    "/me/invitations",
+		Handler: httpx.Adapt(handler.invitations),
+	}, httpx.Route{
+		Method:  http.MethodGet,
+		Path:    "/me/invite-code",
+		Handler: httpx.Adapt(handler.inviteCode),
+	})
 	httpx.Register(protected, httpapi.FeedbackRoutes(services.FeedbackService)...)
 	httpx.Register(protected, []httpx.Route{
 		{
