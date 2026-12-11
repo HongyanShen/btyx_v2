@@ -153,7 +153,7 @@ test("卡片启动参数为空时先等落地页，登录时带上页面收到�
   assert.equal(sent[0].data.invite, inviter);
   assert.equal(sent[0].inviteHeaders["X-Invite-Page"], inviter);
   assert.equal(sent[0].inviteHeaders["X-Invite-Share"], "abcdef123456");
-  assert.equal(sent[0].inviteHeaders["X-Mini-Build"], "0.1.18");
+  assert.equal(sent[0].inviteHeaders["X-Mini-Build"], "0.1.22");
 });
 
 test("旧会话失效后，注册请求携带本次卡片的邀请码，网络重试和重复进入保留首个来源", async () => {

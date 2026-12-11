@@ -1,5 +1,5 @@
 const landing = "pages/invite-entry/index";
-const build = "0.1.18";
+const build = "0.1.22";
 let entry = {};
 let launch;
 let awaitingPage = false;
