@@ -2,6 +2,7 @@ package business
 
 import (
 	"baituber.cn/yanxuan/v2/internal/testkit/okdatafixture"
+	"bytes"
 	"context"
 	"os"
 	"strings"
@@ -11,8 +12,10 @@ import (
 
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
 	"baituber.cn/yanxuan/v2/internal/modules/identity"
+	"baituber.cn/yanxuan/v2/internal/modules/settlement"
 	"baituber.cn/yanxuan/v2/internal/modules/submission"
 	"github.com/shopspring/decimal"
+	"github.com/xuri/excelize/v2"
 )
 
 type workflowIdentityCheck struct{}
@@ -244,6 +247,27 @@ func TestWorkflowPriceSnapshotPlatformReviewSettlementAndWithdrawal(t *testing.T
 		t.Fatalf("settled %s", b.AmountFen)
 	}
 
+	report, err := s.LaborReport(ctx, b.Through, "", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	exported, err := settlement.ReportWorkbook(report)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	book, err := excelize.OpenReader(bytes.NewReader(exported))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	defer book.Close()
+	period, err := book.GetCellValue(book.GetSheetName(0), "AC2")
+	if err != nil || period != "20261123-20261129" {
+		t.Fatalf("导出账期 %q 与报表周期 %s 至 %s 不符: %v", period, report.Start, report.End, err)
+	}
+
 	_, err = s.Settle(ctx, "admin", SettlementInput{
 		Through: "2026-11-23",
 		Key:     "settlement-1",
@@ -266,6 +290,7 @@ func TestWorkflowPriceSnapshotPlatformReviewSettlementAndWithdrawal(t *testing.T
 		t.Fatalf("got %s", d.Status)
 	}
 
+	s.Now = func() time.Time { return time.Date(2026, 11, 27, 4, 0, 0, 0, time.UTC) }
 	wd, err := s.Withdraw(ctx, uid, "1000", "withdraw-1")
 	if err != nil {
 		t.Fatal(err)

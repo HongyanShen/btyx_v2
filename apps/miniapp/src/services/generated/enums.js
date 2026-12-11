@@ -69,6 +69,8 @@ const AuditAction = Object.freeze({
   AuditSubmissionApproved: "submission.approved",
   AuditSubmissionRejected: "submission.rejected",
   AuditSubmissionWaive: "submission.waive",
+  AuditCreatorPublish: "creator.publish",
+  AuditCreatorFulfill: "creator.fulfill",
   AuditSettlementCredit: "settlement.credit",
   AuditWithdrawalRequest: "withdrawal.request",
   AuditLedgerAdjust: "ledger.adjust",
@@ -95,6 +97,16 @@ const CreativeDifficulty = Object.freeze({
   CreativeEasy: "easy",
   CreativeMedium: "medium",
   CreativeHard: "hard",
+});
+
+const CreativeReminder = Object.freeze({
+  RemindSubmit: "submit",
+  RemindRevise: "revise",
+  RemindPublish: "publish",
+  RemindLinks: "links",
+  RemindVisible: "visible",
+  RemindException: "exception",
+  RemindCustom: "custom",
 });
 
 const CreativeRewardMode = Object.freeze({
@@ -214,6 +226,11 @@ const Platform = Object.freeze({
   PlatformXiaohongshu: "xhs",
 });
 
+const PrizeKind = Object.freeze({
+  PrizeCash: "cash",
+  PrizePhysical: "physical",
+});
+
 const Role = Object.freeze({
   RoleAdmin: "admin",
   RoleUser: "user",
@@ -296,6 +313,7 @@ module.exports = Object.freeze({
   AuditPlatform,
   CancelPoint,
   CreativeDifficulty,
+  CreativeReminder,
   CreativeRewardMode,
   CreativeWorkStatus,
   DeliveryState,
@@ -312,6 +330,7 @@ module.exports = Object.freeze({
   LedgerKind,
   MarketingExpiryMode,
   Platform,
+  PrizeKind,
   Role,
   SettlementFrequency,
   SubmissionStatus,

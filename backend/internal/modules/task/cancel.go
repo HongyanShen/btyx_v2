@@ -9,11 +9,89 @@ import (
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
 	"baituber.cn/yanxuan/v2/internal/platform/app"
 	"context"
+	"fmt"
+	"strconv"
 	"strings"
 )
 
-// The recipient row is locked by both cancellation paths before checking the shared allowance.
-func CheckAccountCancellation(ctx context.Context, tx *ent.Tx, day string, accounts, handles map[enum.Platform]string) error {
+// Calendar days here are the actual cancellation days in Beijing.
+func LoadCancellations(ctx context.Context, client *ent.Client, day string) (CancellationHistory, error) {
+	distribution, err := client.Assignment.Query().Where(assignment.CancelDateEQ(day)).Select(assignment.FieldPublishingAccounts, assignment.FieldPublishingHandles).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	creative, err := client.CreativeWork.Query().Where(creativework.CancelDateEQ(day)).Select(creativework.FieldPublishingAccounts, creativework.FieldPublishingHandles).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	var history CancellationHistory
+	for _, row := range distribution {
+		history = append(history, publishingUse{row.PublishingAccounts, row.PublishingHandles})
+	}
+
+	for _, row := range creative {
+		history = append(history, publishingUse{row.PublishingAccounts, row.PublishingHandles})
+	}
+
+	return history, nil
+}
+
+type CancellationHistory []publishingUse
+
+func (use publishingUse) matches(platform enum.Platform, id, handle string) bool {
+	return id != "" && use.ids[platform] == id || handle != "" && strings.EqualFold(use.handles[platform], handle)
+}
+
+func (history CancellationHistory) count(platform enum.Platform, id, handle string) int {
+	count := 0
+	for _, use := range history {
+		if use.matches(platform, id, handle) {
+			count++
+		}
+	}
+
+	return count
+}
+
+func (history CancellationHistory) Warning(limit int, accounts, handles map[enum.Platform]string) string {
+	var affected []string
+	for _, platform := range []enum.Platform{enum.PlatformDouyin, enum.PlatformXiaohongshu} {
+		id, handle := accounts[platform], handles[platform]
+		if id == "" && handle == "" || limit == 0 || history.count(platform, id, handle) != limit-1 {
+			continue
+		}
+
+		name := "抖音"
+		if platform == enum.PlatformXiaohongshu {
+			name = "小红书"
+		}
+
+		if handle == "" {
+			handle = id
+		}
+
+		affected = append(affected, name+" "+handle)
+	}
+
+	if len(affected) == 0 {
+		return ""
+	}
+
+	return fmt.Sprintf("%s：当日取消任务达%d次，今日将不再有名额", strings.Join(affected, "、"), limit)
+}
+
+func cancelClaimReason(limit int) string {
+	number := strconv.Itoa(limit)
+	if limit == 2 {
+		number = "两"
+	}
+
+	return "已取消" + number + "次任务，今日不可再领"
+}
+
+func CheckCancellationEnabled(ctx context.Context, tx *ent.Tx) error {
 	policy, err := LoadMarketingPolicy(ctx, tx.Client())
 	if err != nil {
 		return err
@@ -21,38 +99,6 @@ func CheckAccountCancellation(ctx context.Context, tx *ent.Tx, day string, accou
 
 	if policy.AccountCancelLimit == 0 {
 		return app.Conflict("今日不可取消任务")
-	}
-
-	distribution, err := tx.Assignment.Query().Where(assignment.CancelDateEQ(day)).Select(assignment.FieldPublishingAccounts, assignment.FieldPublishingHandles).All(ctx)
-	if err != nil {
-		return err
-	}
-
-	creative, err := tx.CreativeWork.Query().Where(creativework.CancelDateEQ(day)).Select(creativework.FieldPublishingAccounts, creativework.FieldPublishingHandles).All(ctx)
-	if err != nil {
-		return err
-	}
-
-	var prior []publishingUse
-	for _, row := range distribution {
-		prior = append(prior, publishingUse{row.PublishingAccounts, row.PublishingHandles})
-	}
-
-	for _, row := range creative {
-		prior = append(prior, publishingUse{row.PublishingAccounts, row.PublishingHandles})
-	}
-
-	for _, platform := range []enum.Platform{enum.PlatformDouyin, enum.PlatformXiaohongshu} {
-		count := 0
-		for _, use := range prior {
-			if accounts[platform] != "" && accounts[platform] == use.ids[platform] || handles[platform] != "" && strings.EqualFold(handles[platform], use.handles[platform]) {
-				count++
-			}
-		}
-
-		if count >= policy.AccountCancelLimit {
-			return app.Conflict("该发布账号今日取消次数已用完")
-		}
 	}
 
 	return nil
@@ -126,7 +172,7 @@ func (s *Service) CancelAssignment(ctx context.Context, uid, id string) error {
 		}
 
 		day := s.Day()
-		if err := CheckAccountCancellation(ctx, tx, day, row.PublishingAccounts, row.PublishingHandles); err != nil {
+		if err := CheckCancellationEnabled(ctx, tx); err != nil {
 			return false, err
 		}
 

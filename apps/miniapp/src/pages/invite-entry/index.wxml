@@ -1,0 +1,2 @@
+<view class="entry"><text>{{message}}</text><button wx:if="{{retry}}" bindtap="enter">重新登录</button></view>
+<page-watermark />

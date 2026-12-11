@@ -9,6 +9,7 @@ import (
 	"baituber.cn/yanxuan/v2/ent/assignment"
 	"baituber.cn/yanxuan/v2/ent/creativeearning"
 	"baituber.cn/yanxuan/v2/ent/ledgerentry"
+	"baituber.cn/yanxuan/v2/ent/rewardearning"
 	"baituber.cn/yanxuan/v2/ent/submission"
 	"baituber.cn/yanxuan/v2/ent/wallet"
 	"baituber.cn/yanxuan/v2/ent/withdrawal"
@@ -79,23 +80,42 @@ func (s *Service) Wallet(ctx context.Context, userID string) (WalletDTO, error) 
 		return WalletDTO{}, err
 	}
 
-	pending = decimal.RequireFromString(pending).Add(decimal.RequireFromString(creativePending)).String()
+	rewardPending, err := sumWalletAmount(ctx, tx.RewardEarning.Query().Where(rewardearning.UserIDEQ(userID), rewardearning.BatchIDEQ("")).Aggregate(ent.As(ent.Sum(rewardearning.FieldAmountFen), "amount")))
+	if err != nil {
+		return WalletDTO{}, err
+	}
+
+	creatorPending, err := sumWalletAmount(ctx, tx.RewardEarning.Query().Where(rewardearning.UserIDEQ(userID), rewardearning.KindEQ(enum.LedgerCreatorReward), rewardearning.BatchIDEQ("")).Aggregate(ent.As(ent.Sum(rewardearning.FieldAmountFen), "amount")))
+	if err != nil {
+		return WalletDTO{}, err
+	}
+
+	creatorCredited, err := sumWalletAmount(ctx, tx.LedgerEntry.Query().Where(ledgerentry.UserIDEQ(userID), ledgerentry.KindEQ(enum.LedgerCreatorReward)).Aggregate(ent.As(ent.Sum(ledgerentry.FieldAmountFen), "amount")))
+	if err != nil {
+		return WalletDTO{}, err
+	}
+
+	pending = decimal.RequireFromString(rewardPending).Add(decimal.RequireFromString(pending)).Add(decimal.RequireFromString(creativePending)).String()
 	if err := tx.Commit(); err != nil {
 		return WalletDTO{}, err
 	}
 
 	return WalletDTO{
-		Announcement:     policy.Announcement,
-		WithdrawalOpen:   policy.WithdrawalOpen(now),
-		WithdrawalWindow: policy.WithdrawalLabel(),
-		AvailableFen:     userWallet.AvailableFen.String(),
-		FrozenFen:        userWallet.FrozenFen.String(),
-		WithdrawnFen:     userWallet.WithdrawnFen.String(),
-		EarnedFen:        earned,
-		MonthEarnedFen:   monthEarned,
-		PendingFen:       pending,
-		MinWithdrawalFen: minWithdrawalFen,
-		MaxWithdrawalFen: maxWithdrawalFen,
+		CreatorPendingFen:  creatorPending,
+		CreatorCreditedFen: creatorCredited,
+		Announcement:       policy.Announcement,
+		WithdrawalOpen:     policy.WithdrawalOpen(now),
+		WithdrawalWindow:   policy.WithdrawalLabel(),
+		WithdrawalDays:     policy.WithdrawalDays(),
+		WithdrawalHint:     policy.WithdrawalHint(now),
+		AvailableFen:       userWallet.AvailableFen.String(),
+		FrozenFen:          userWallet.FrozenFen.String(),
+		WithdrawnFen:       userWallet.WithdrawnFen.String(),
+		EarnedFen:          earned,
+		MonthEarnedFen:     monthEarned,
+		PendingFen:         pending,
+		MinWithdrawalFen:   minWithdrawalFen,
+		MaxWithdrawalFen:   maxWithdrawalFen,
 	}, nil
 }
 

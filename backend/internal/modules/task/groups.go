@@ -14,6 +14,7 @@ import (
 	"baituber.cn/yanxuan/v2/ent/taskversion"
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
 	"baituber.cn/yanxuan/v2/internal/platform/app"
+	"github.com/lib/pq"
 	"github.com/shopspring/decimal"
 )
 
@@ -26,6 +27,7 @@ type GroupThumbnail struct {
 }
 
 type DistributionGroup struct {
+	ListedAt   time.Time          `json:"listed_at"`
 	MediaType  enum.FileMediaType `json:"media_type,omitempty"`
 	Redacted   bool               `json:"redacted,omitempty"`
 	Body       string             `json:"body,omitempty"`
@@ -41,7 +43,7 @@ type DistributionGroup struct {
 	Matched    bool               `json:"matched"`
 }
 
-func nextGroupVideo(ctx context.Context, client *ent.Client, group, day, uid string, reclaim bool) (*ent.TaskVersion, error) {
+func nextGroupVideo(ctx context.Context, client *ent.Client, group, day, uid string, reclaim bool, options []PublishingOption) (*ent.TaskVersion, error) {
 	rows, err := client.Task.Query().Where(task.Or(task.DistributionGroupEQ(group), task.IDEQ(group))).Order(ent.Asc(task.FieldQueuePosition)).All(ctx)
 	if err != nil {
 		return nil, err
@@ -52,7 +54,12 @@ func nextGroupVideo(ctx context.Context, client *ent.Client, group, day, uid str
 		ids = append(ids, row.CurrentVersionID)
 	}
 
-	available, err := availableToMember(client, day, uid, reclaim).Where(taskversion.IDIn(ids...)).All(ctx)
+	cancelled, err := cancelledAccounts(ctx, client, uid, reclaim)
+	if err != nil {
+		return nil, err
+	}
+
+	available, err := unallocatedVersions(client, day).Where(taskversion.IDIn(ids...)).All(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -63,7 +70,7 @@ func nextGroupVideo(ctx context.Context, client *ent.Client, group, day, uid str
 	}
 
 	for _, id := range ids {
-		if version := byID[id]; version != nil {
+		if version := byID[id]; version != nil && coversPlatforms(version.Platforms, usableOptions(options, cancelled[version.TaskID], nil)) {
 			return version, nil
 		}
 	}
@@ -74,6 +81,9 @@ func nextGroupVideo(ctx context.Context, client *ent.Client, group, day, uid str
 const groupPageSize = 10
 
 type GroupQuery struct {
+	IncludeHome   bool
+	HomeAfter     string
+	homeUser      string
 	PreviewFileID string
 	Paged         bool
 	After         string
@@ -109,7 +119,10 @@ func (s *Service) distributionGroups(ctx context.Context, options []PublishingOp
 
 	// Select one representative version per task group while counting every available item.
 	const grouped = `WITH items AS (
-		SELECT coalesce(nullif(t.distribution_group,''), t.id) AS group_id, t.id, t.created_at,
+		SELECT coalesce(nullif(t.distribution_group,''), t.id) AS group_id, t.id,
+			CASE WHEN $11='' THEN t.created_at ELSE greatest(t.created_at,
+				(SELECT max(e.created_at) FROM audit_events e WHERE e.reference_id=t.id AND e.action=$12)
+			) END AS created_at,
 			t.queue_position, v.title, v.project, v.platforms, v.tags, v.body, v.files, v.price_fen, v.deadline,
 			NOT EXISTS (SELECT 1 FROM assignments a WHERE a.allocation_key=t.id) AS available
 		FROM tasks t JOIN task_versions v ON v.id=t.current_version_id
@@ -127,8 +140,14 @@ func (s *Service) distributionGroups(ctx context.Context, options []PublishingOp
 		) AS matched FROM groups
 	), paged AS (
 		SELECT group_id,title,project,platforms,remaining,matched,created_at FROM ranked
-		WHERE ($4 OR (matched,created_at,group_id) < ($5,$6,$7))
-		ORDER BY matched DESC,created_at DESC,group_id DESC LIMIT $8
+		WHERE ($4 OR ((matched AND $11=''),created_at,group_id) < ($5,$6,$7))
+			AND ($11='' OR NOT EXISTS (
+				SELECT 1 FROM assignments a JOIN tasks past ON past.id=a.task_id
+				WHERE a.user_id=$11 AND NOT past.deleted
+					AND coalesce(nullif(past.distribution_group,''),past.id)=ranked.group_id
+					AND (a.member_cancelled OR a.status <> ALL($13::text[]))
+			))
+		ORDER BY (matched AND $11='') DESC,created_at DESC,group_id DESC LIMIT $8
 	)
 	SELECT p.*, CASE WHEN NOT $9 THEN '' WHEN $10 THEN sample.body ELSE left(sample.body,1000) END,
 		sample.price_fen, sample.deadline,
@@ -144,7 +163,7 @@ func (s *Service) distributionGroups(ctx context.Context, options []PublishingOp
 	FROM paged p CROSS JOIN LATERAL (
 		SELECT i.body,i.price_fen,i.deadline,i.files FROM items i WHERE i.group_id=p.group_id
 		ORDER BY i.available DESC,i.queue_position,i.id LIMIT 1
-	) sample ORDER BY matched DESC,created_at DESC,group_id DESC`
+	) sample ORDER BY (matched AND $11='') DESC,created_at DESC,group_id DESC`
 	var limit *int
 	if query.Paged || query.After != "" {
 		size := groupPageSize + 1
@@ -152,7 +171,10 @@ func (s *Service) distributionGroups(ctx context.Context, options []PublishingOp
 	}
 
 	detail := query.ID != "" && query.PreviewFileID == ""
-	rows, err := s.DB.QueryContext(ctx, grouped, s.Day(), query.ID, string(tagJSON), query.After == "", after.Matched, after.Created, after.ID, limit, previewAllowed, detail)
+	terminal := pq.Array([]enum.AssignmentStatus{
+		enum.AssignmentSettled, enum.AssignmentExpired, enum.AssignmentRevoked, enum.AssignmentNotPayable,
+	})
+	rows, err := s.DB.QueryContext(ctx, grouped, s.Day(), query.ID, string(tagJSON), query.After == "", after.Matched, after.Created, after.ID, limit, previewAllowed, detail, query.homeUser, enum.AuditTaskVisibility, terminal)
 	if err != nil {
 		return nil, "", err
 	}
@@ -193,7 +215,8 @@ func (s *Service) distributionGroups(ctx context.Context, options []PublishingOp
 			return nil, "", err
 		}
 
-		last.Matched = group.Matched
+		group.ListedAt = last.Created
+		last.Matched = group.Matched && query.homeUser == ""
 		last.ID = group.ID
 		groups = append(groups, group)
 	}
@@ -251,7 +274,7 @@ func (s *Service) CreateDistributionForMembers(ctx context.Context, actor string
 			}
 
 			for i, member := range members {
-				prior, err := tx.Assignment.Query().Where(assignment.TaskIDEQ(previous[i].ID), assignment.RequestKeyEQ(member.UserID+":assigned:"+group)).Only(ctx)
+				prior, err := tx.Assignment.Query().Where(assignment.TaskIDEQ(previous[i].ID), assignment.RequestKeyEQ(recipientRequestOwner(members, i)+":assigned:"+group)).Only(ctx)
 				if ent.IsNotFound(err) {
 					return VersionDTO{}, app.Conflict("这次发布已完成，指派名单已变化，请刷新")
 				}
@@ -299,7 +322,7 @@ func (s *Service) CreateDistributionForMembers(ctx context.Context, actor string
 			}
 
 			if position < len(members) {
-				if _, err := s.allocate(ctx, tx, actor, members[position].UserID, version.TaskID, group, enum.SourceAssigned, members[position].Accounts, ""); err != nil {
+				if _, err := s.allocate(ctx, tx, actor, members[position].UserID, version.TaskID, group, enum.SourceAssigned, members[position].Accounts, "", recipientRequestOwner(members, position)); err != nil {
 					return VersionDTO{}, err
 				}
 			}

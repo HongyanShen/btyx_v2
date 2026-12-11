@@ -112,5 +112,5 @@ test("本人已取消的创作任务不进入推荐或继续执行", () => {
   const { homeTasks } = require("../src/pages/home/tasks");
   const brief = {...task, creation_fen: "500"};
   const result = homeTasks([], {online: true, tasks: [brief], mine: [{...work, task: brief, status: "cancelled"}]});
-  assert.deepEqual(result, {claimed: [], available: [], groups: []});
+  assert.deepEqual(result, {available: [], groups: [], recent: []});
 });

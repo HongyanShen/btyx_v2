@@ -184,11 +184,15 @@ func TestReviewListUsesFilteredTotalsAndSubmissionTimes(t *testing.T) {
 	}
 
 	for query, want := range map[string]string{
-		"?page=1&status=pending_review":              "1",
-		"?page=1&status=pending_review&platform=dy":  "1",
-		"?page=1&status=pending_review&platform=xhs": "0",
-		"?page=1&status=rejected&platform=dy":        "0",
-		"?page=1&status=rejected&platform=xhs":       "1",
+		"?page=1&status=pending_review":                             "1",
+		"?page=1&status=pending_review&platform=dy":                 "1",
+		"?page=1&status=pending_review&platform=xhs":                "0",
+		"?page=1&status=rejected&platform=dy":                       "0",
+		"?page=1&status=rejected&platform=xhs":                      "1",
+		"?page=1&status=result:rejected&platform=xhs":               "1",
+		"?page=1&status=result:rejected&platform=dy":                "0",
+		"?page=1&status=task:rejected&task_id=" + assignment.TaskID: "1",
+		"?page=1&task_id=missing":                                   "0",
 	} {
 		response := request(query)
 		if response.Code != http.StatusOK || response.Header().Get("X-Total-Count") != want {

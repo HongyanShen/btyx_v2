@@ -1,11 +1,64 @@
-<view class="reward-page">
-<view wx:if="{{error}}" class="reward-empty" bindtap="load">{{error}} · 点击重试</view>
-<view wx:elif="{{loading && !code}}" class="reward-empty">正在加载邀请记录…</view>
-<block wx:elif="{{code}}">
-<view class="invite-hero"><text class="hero-title">邀请好友一起赚</text><text class="hero-copy">好友首次通过你的分享或海报加入，即可绑定邀请关系。</text><view class="code-line" bindtap="copy"><text>我的邀请码</text><text class="code">{{code}}</text><text>复制</text></view><view class="invite-actions"><button open-type="share">分享给微信好友</button><button bindtap="poster" loading="{{generating}}">生成邀请海报</button></view></view>
-<view class="numbers"><view><text>{{friends.length}}</text>已邀请人数</view><view><text>{{enrolled}}</text>成功报名人数</view><view><text>¥{{total}}</text>邀请奖励</view></view>
-<view class="reward-card"><view class="reward-title">奖励规则</view><view class="rule">邀请成功 ¥{{invite}}，首次报名通过 ¥{{enroll}}。</view><view wx:if="{{videos}}" class="rule">前 {{videos}} 个成功结算的视频，每个奖励 {{rate}}，由{{payer}}承担。</view></view>
-<view class="reward-card"><view class="reward-tabs"><text class="{{tab==='people'?'active':''}}" bindtap="setTab" data-tab="people">我邀请的人</text><text class="{{tab==='rewards'?'active':''}}" bindtap="setTab" data-tab="rewards">邀请奖励</text></view>
-<block wx:if="{{tab==='people'}}"><view wx:for="{{friends}}" wx:key="id" class="reward-row"><text>{{item.name || '微信用户'}}</text><text class="muted">{{item.enrolled?'报名成功':'已邀请'}}</text></view><view wx:if="{{!friends.length}}" class="reward-empty">还没有邀请记录，分享给第一位好友吧。</view></block>
-<block wx:else><view wx:for="{{receipts}}" wx:key="id" class="reward-row"><view>{{item.reason}}<text class="sub">{{item.name || '微信用户'}}</text></view><text class="award">+¥{{item.amount}}</text></view><view wx:if="{{!receipts.length}}" class="reward-empty">奖励入账后，可在这里查看明细。</view></block></view>
-</block></view><canvas canvas-id="invitePoster" class="invite-canvas"></canvas><page-watermark id="page-watermark"/>
+<page-meta page-style="{{posterPath ? 'overflow: hidden;' : ''}}"/>
+<view class="invite-page">
+  <view wx:if="{{error}}" class="invite-empty" bindtap="load">{{error}} · 点击重试</view>
+  <view wx:elif="{{loading && !inviterId}}" class="invite-empty">正在加载邀请记录…</view>
+  <block wx:elif="{{inviterId}}">
+    <view class="invite-hero">
+      <text class="invite-title">告诉好友一起来赚钱</text>
+      <text class="invite-copy">好友通过分享卡片或海报首次注册，即可成为你邀请的人。好友首次报名通过，你可获得 {{enroll}} 元。</text>
+      <view class="invite-actions">
+        <button class="invite-share" open-type="share">分享给微信好友</button>
+        <button class="invite-poster" bindtap="poster" disabled="{{generating}}">{{generating ? '生成中…' : '生成邀请海报'}}</button>
+      </view>
+    </view>
+    <view class="invite-stats">
+      <view class="invite-stat"><text>已邀请</text><text class="stat-value">{{friendCount}}</text><text>人</text></view>
+      <view class="invite-stat"><text>报名成功</text><text class="stat-value">{{enrolled}}</text><text>人</text></view>
+      <view class="invite-stat"><text>待结算邀请奖励</text><text class="stat-value">{{pending}}</text><text>元</text></view>
+      <view class="invite-stat"><text>已入账奖励</text><text class="stat-value">{{total}}</text><text>元</text></view>
+    </view>
+
+    <view class="invite-list">
+      <view class="invite-tabs">
+        <button class="invite-tab {{tab === 'people' ? 'selected' : ''}}" bindtap="setTab" data-tab="people" aria-label="我邀请的人{{tab === 'people' ? '，已选中' : ''}}">我邀请的人</button>
+        <button class="invite-tab {{tab === 'rewards' ? 'selected' : ''}}" bindtap="setTab" data-tab="rewards" aria-label="奖励明细{{tab === 'rewards' ? '，已选中' : ''}}">奖励明细</button>
+      </view>
+      <block wx:if="{{tab === 'people'}}">
+        <view wx:for="{{friends}}" wx:key="id" class="invite-row">
+          <text class="friend-avatar">兔</text>
+          <view class="row-name">
+            <text>{{item.name || '微信用户'}}</text>
+            <text wx:if="{{!item.enrolled}}" class="friend-reward-hint">{{friendRewardHint}}</text>
+          </view>
+          <text class="friend-status {{item.enrolled ? 'enrolled' : ''}}">{{item.enrolled ? '报名已通过' : '已邀请'}}</text>
+        </view>
+        <view wx:if="{{!friends.length}}" class="invite-empty">还没有邀请好友<text>分享给微信好友，或让好友扫描邀请海报。</text></view>
+        <button wx:elif="{{friends.length < friendCount}}" class="invite-more" bindtap="loadMore">上滑加载更多 · {{friends.length}} / {{friendCount}}</button>
+        <view wx:elif="{{friendCount > pageSize}}" class="invite-more">已显示全部 {{friendCount}} 人</view>
+      </block>
+      <block wx:else>
+        <view wx:for="{{receipts}}" wx:key="id" class="invite-row">
+          <view class="row-name">{{item.reason}} · {{item.pending ? "待结算" : "已入账"}}<text class="receipt-name">{{item.name || '微信用户'}}</text></view>
+          <text class="receipt-amount">+¥{{item.amount}}</text>
+        </view>
+        <view wx:if="{{!receipts.length}}" class="invite-empty">暂无邀请奖励<text>奖励入账后，可以在这里查看明细。</text></view>
+        <button wx:elif="{{receipts.length < receiptCount}}" class="invite-more" bindtap="loadMore">上滑加载更多 · {{receipts.length}} / {{receiptCount}}</button>
+        <view wx:elif="{{receiptCount > pageSize}}" class="invite-more">已显示全部 {{receiptCount}} 条</view>
+      </block>
+    </view>
+    <view class="invite-rules">奖励规则：邀请成功奖励 {{invite}} 元，好友首次报名通过奖励 {{enroll}} 元。好友首单基础报酬入账后奖励 {{firstOrder}} 元。奖励经运营确认入账后可提现。</view>
+    <view class="reward-terms">最终解释权归平台所有</view>
+  </block>
+</view>
+<canvas canvas-id="invitePoster" class="invite-canvas"></canvas>
+<view wx:if="{{posterPath}}" class="poster-preview">
+  <view class="poster-preview-shade" bindtap="closePoster"></view>
+  <view class="poster-preview-card" aria-role="dialog" aria-label="邀请海报预览">
+    <image class="poster-preview-image" src="{{posterPath}}" mode="aspectFit" bindload="posterLoaded" binderror="posterLoadFailed" aria-label="邀请海报"/>
+    <view class="poster-preview-actions">
+      <button class="secondary-button" bindtap="closePoster" disabled="{{savingPoster}}">关闭</button>
+      <button class="primary" bindtap="savePoster" disabled="{{!posterReady || savingPoster}}">{{savingPoster ? '保存中…' : '保存到相册'}}</button>
+    </view>
+  </view>
+</view>
+<page-watermark id="page-watermark"/>

@@ -79,6 +79,11 @@ func InviteeID(v string) predicate.Invitation {
 	return predicate.Invitation(sql.FieldEQ(FieldInviteeID, v))
 }
 
+// FirstOrderCompleted applies equality check predicate on the "first_order_completed" field. It's identical to FirstOrderCompletedEQ.
+func FirstOrderCompleted(v bool) predicate.Invitation {
+	return predicate.Invitation(sql.FieldEQ(FieldFirstOrderCompleted, v))
+}
+
 // Enrolled applies equality check predicate on the "enrolled" field. It's identical to EnrolledEQ.
 func Enrolled(v bool) predicate.Invitation {
 	return predicate.Invitation(sql.FieldEQ(FieldEnrolled, v))
@@ -252,6 +257,16 @@ func InviteeIDEqualFold(v string) predicate.Invitation {
 // InviteeIDContainsFold applies the ContainsFold predicate on the "invitee_id" field.
 func InviteeIDContainsFold(v string) predicate.Invitation {
 	return predicate.Invitation(sql.FieldContainsFold(FieldInviteeID, v))
+}
+
+// FirstOrderCompletedEQ applies the EQ predicate on the "first_order_completed" field.
+func FirstOrderCompletedEQ(v bool) predicate.Invitation {
+	return predicate.Invitation(sql.FieldEQ(FieldFirstOrderCompleted, v))
+}
+
+// FirstOrderCompletedNEQ applies the NEQ predicate on the "first_order_completed" field.
+func FirstOrderCompletedNEQ(v bool) predicate.Invitation {
+	return predicate.Invitation(sql.FieldNEQ(FieldFirstOrderCompleted, v))
 }
 
 // EnrolledEQ applies the EQ predicate on the "enrolled" field.

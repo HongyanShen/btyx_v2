@@ -51,7 +51,7 @@ export async function verifyCreativeTasks(page, screenshot, fileID) {
     ["100", "266", "466", "888", "1500"],
   );
   assert.equal(await dialog.getByText(/每个平台 ¥8.15/).count(), 0);
-  assert.equal(await dialog.getByLabel("总领取人数").inputValue(), "1");
+  assert.equal(await dialog.getByLabel("总领取名额").inputValue(), "1");
   await dialog.getByRole("button", { name: "选择项目" }).click();
   await dialog.getByPlaceholder("新项目名称").fill("后会有期");
   await dialog.getByRole("button", { name: "新增并选用" }).click();
@@ -168,7 +168,7 @@ export async function verifyCreativeTasks(page, screenshot, fileID) {
 
   await dialog.getByRole("button", { name: "选择项目" }).click();
   await dialog.getByRole("button", { name: "后会有期", exact: true }).click();
-  await dialog.getByLabel("总领取人数").fill("3");
+  await dialog.getByLabel("总领取名额").fill("3");
   await dialog
     .getByLabel("网盘链接")
     .fill("https://pan.example.test/share/demo");
@@ -278,7 +278,7 @@ export async function verifyCreativeTasks(page, screenshot, fileID) {
   assert.match(await row.innerText(), /图文 · 难度中等/);
   assert.match(await row.innerText(), /双平台取最高/);
   assert.match(await row.innerText(), /40.25/);
-  assert.match(await row.innerText(), /0 人\s*上限 3 人/);
+  assert.match(await row.innerText(), /0 份\s*上限 3 份/);
   const people = row.getByRole("link", { name: /领取人执行详情/ });
   const listURL = page.url();
   await page.getByText("创作任务已新建并上架", { exact: true }).waitFor();
@@ -286,7 +286,7 @@ export async function verifyCreativeTasks(page, screenshot, fileID) {
   await page.locator(".htmx-settling").waitFor({ state: "detached" });
   await people.click();
   const roster = page.getByRole("dialog", {
-    name: "浏览器创作验收 · 已领 0 人 / 上限 3 人",
+    name: "浏览器创作验收 · 已领 0 份 / 上限 3 份",
   });
   await roster.getByText("还没人领").waitFor();
   assert.equal(page.url(), listURL);

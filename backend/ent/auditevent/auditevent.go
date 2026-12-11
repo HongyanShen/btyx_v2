@@ -37,6 +37,12 @@ const (
 	FieldSubmittedPhone = "submitted_phone"
 	// FieldSubmittedWechatCipher holds the string denoting the submitted_wechat_cipher field in the database.
 	FieldSubmittedWechatCipher = "submitted_wechat_cipher"
+	// FieldSubmittedNameCipher holds the string denoting the submitted_name_cipher field in the database.
+	FieldSubmittedNameCipher = "submitted_name_cipher"
+	// FieldSubmittedIdentityCipher holds the string denoting the submitted_identity_cipher field in the database.
+	FieldSubmittedIdentityCipher = "submitted_identity_cipher"
+	// FieldSubmittedPhoneCipher holds the string denoting the submitted_phone_cipher field in the database.
+	FieldSubmittedPhoneCipher = "submitted_phone_cipher"
 	// FieldSubmittedMaskedName holds the string denoting the submitted_masked_name field in the database.
 	FieldSubmittedMaskedName = "submitted_masked_name"
 	// FieldSubmittedMaskedIdentity holds the string denoting the submitted_masked_identity field in the database.
@@ -63,6 +69,9 @@ var Columns = []string{
 	FieldParameters,
 	FieldSubmittedPhone,
 	FieldSubmittedWechatCipher,
+	FieldSubmittedNameCipher,
+	FieldSubmittedIdentityCipher,
+	FieldSubmittedPhoneCipher,
 	FieldSubmittedMaskedName,
 	FieldSubmittedMaskedIdentity,
 	FieldSubmittedFrontFileID,
@@ -94,6 +103,12 @@ var (
 	DefaultSubmittedPhone string
 	// DefaultSubmittedWechatCipher holds the default value on creation for the "submitted_wechat_cipher" field.
 	DefaultSubmittedWechatCipher string
+	// DefaultSubmittedNameCipher holds the default value on creation for the "submitted_name_cipher" field.
+	DefaultSubmittedNameCipher string
+	// DefaultSubmittedIdentityCipher holds the default value on creation for the "submitted_identity_cipher" field.
+	DefaultSubmittedIdentityCipher string
+	// DefaultSubmittedPhoneCipher holds the default value on creation for the "submitted_phone_cipher" field.
+	DefaultSubmittedPhoneCipher string
 	// DefaultSubmittedMaskedName holds the default value on creation for the "submitted_masked_name" field.
 	DefaultSubmittedMaskedName string
 	// DefaultSubmittedMaskedIdentity holds the default value on creation for the "submitted_masked_identity" field.
@@ -111,7 +126,7 @@ var (
 // ActionValidator is a validator for the "action" field enum values. It is called by the builders before save.
 func ActionValidator(a enum.AuditAction) error {
 	switch a {
-	case "request.failed", "creative.create", "creative.visibility", "creative.claim", "creative.submit", "creative.remind", "creative.review", "creative.link", "creative.evidence", "creative.reward", "enrollment.apply", "enrollment.approved", "enrollment.rejected", "enrollment.portrait_updated", "marketing_tag.create", "marketing_tag.rename", "marketing_tag.delete", "user.block", "user.profile_update", "task.member_cancel", "submission.traffic_appeal", "submission.traffic_decision", "submission.playback_record", "account.bind", "account.unbind", "user.phone_verify", "user.identity_verify", "user.identity_verify_failed", "enrollment.identity_verify", "enrollment.identity_verify_failed", "agreement.consent", "agreement.publish", "task.create", "task.publish_version", "task.visibility", "task.claim", "task.assigned", "task.revoke", "task.reissue", "task.expire", "marketing.settings", "submission.submit", "submission.approved", "submission.rejected", "submission.waive", "settlement.credit", "withdrawal.request", "ledger.adjust", "content.create", "content.tags_updated", "feedback.reply", "operator.create", "operator.update":
+	case "request.failed", "creative.create", "creative.visibility", "creative.claim", "creative.submit", "creative.remind", "creative.review", "creative.link", "creative.evidence", "creative.reward", "enrollment.apply", "enrollment.approved", "enrollment.rejected", "enrollment.portrait_updated", "marketing_tag.create", "marketing_tag.rename", "marketing_tag.delete", "user.block", "user.profile_update", "task.member_cancel", "submission.traffic_appeal", "submission.traffic_decision", "submission.playback_record", "account.bind", "account.unbind", "user.phone_verify", "user.identity_verify", "user.identity_verify_failed", "enrollment.identity_verify", "enrollment.identity_verify_failed", "agreement.consent", "agreement.publish", "task.create", "task.publish_version", "task.visibility", "task.claim", "task.assigned", "task.revoke", "task.reissue", "task.expire", "marketing.settings", "submission.submit", "submission.approved", "submission.rejected", "submission.waive", "creator.publish", "creator.fulfill", "settlement.credit", "withdrawal.request", "ledger.adjust", "content.create", "content.tags_updated", "feedback.reply", "operator.create", "operator.update":
 		return nil
 	default:
 		return fmt.Errorf("auditevent: invalid enum value for action field: %q", a)
@@ -189,6 +204,21 @@ func BySubmittedPhone(opts ...sql.OrderTermOption) OrderOption {
 // BySubmittedWechatCipher orders the results by the submitted_wechat_cipher field.
 func BySubmittedWechatCipher(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldSubmittedWechatCipher, opts...).ToFunc()
+}
+
+// BySubmittedNameCipher orders the results by the submitted_name_cipher field.
+func BySubmittedNameCipher(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSubmittedNameCipher, opts...).ToFunc()
+}
+
+// BySubmittedIdentityCipher orders the results by the submitted_identity_cipher field.
+func BySubmittedIdentityCipher(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSubmittedIdentityCipher, opts...).ToFunc()
+}
+
+// BySubmittedPhoneCipher orders the results by the submitted_phone_cipher field.
+func BySubmittedPhoneCipher(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSubmittedPhoneCipher, opts...).ToFunc()
 }
 
 // BySubmittedMaskedName orders the results by the submitted_masked_name field.

@@ -50,6 +50,20 @@ func (_c *InvitationCreate) SetInviteeID(v string) *InvitationCreate {
 	return _c
 }
 
+// SetFirstOrderCompleted sets the "first_order_completed" field.
+func (_c *InvitationCreate) SetFirstOrderCompleted(v bool) *InvitationCreate {
+	_c.mutation.SetFirstOrderCompleted(v)
+	return _c
+}
+
+// SetNillableFirstOrderCompleted sets the "first_order_completed" field if the given value is not nil.
+func (_c *InvitationCreate) SetNillableFirstOrderCompleted(v *bool) *InvitationCreate {
+	if v != nil {
+		_c.SetFirstOrderCompleted(*v)
+	}
+	return _c
+}
+
 // SetEnrolled sets the "enrolled" field.
 func (_c *InvitationCreate) SetEnrolled(v bool) *InvitationCreate {
 	_c.mutation.SetEnrolled(v)
@@ -123,6 +137,10 @@ func (_c *InvitationCreate) defaults() {
 		v := invitation.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
 	}
+	if _, ok := _c.mutation.FirstOrderCompleted(); !ok {
+		v := invitation.DefaultFirstOrderCompleted
+		_c.mutation.SetFirstOrderCompleted(v)
+	}
 	if _, ok := _c.mutation.Enrolled(); !ok {
 		v := invitation.DefaultEnrolled
 		_c.mutation.SetEnrolled(v)
@@ -143,6 +161,9 @@ func (_c *InvitationCreate) check() error {
 	}
 	if _, ok := _c.mutation.InviteeID(); !ok {
 		return &ValidationError{Name: "invitee_id", err: errors.New(`ent: missing required field "Invitation.invitee_id"`)}
+	}
+	if _, ok := _c.mutation.FirstOrderCompleted(); !ok {
+		return &ValidationError{Name: "first_order_completed", err: errors.New(`ent: missing required field "Invitation.first_order_completed"`)}
 	}
 	if _, ok := _c.mutation.Enrolled(); !ok {
 		return &ValidationError{Name: "enrolled", err: errors.New(`ent: missing required field "Invitation.enrolled"`)}
@@ -199,6 +220,10 @@ func (_c *InvitationCreate) createSpec() (*Invitation, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.InviteeID(); ok {
 		_spec.SetField(invitation.FieldInviteeID, field.TypeString, value)
 		_node.InviteeID = value
+	}
+	if value, ok := _c.mutation.FirstOrderCompleted(); ok {
+		_spec.SetField(invitation.FieldFirstOrderCompleted, field.TypeBool, value)
+		_node.FirstOrderCompleted = value
 	}
 	if value, ok := _c.mutation.Enrolled(); ok {
 		_spec.SetField(invitation.FieldEnrolled, field.TypeBool, value)
@@ -259,6 +284,18 @@ type (
 		*sql.UpdateSet
 	}
 )
+
+// SetFirstOrderCompleted sets the "first_order_completed" field.
+func (u *InvitationUpsert) SetFirstOrderCompleted(v bool) *InvitationUpsert {
+	u.Set(invitation.FieldFirstOrderCompleted, v)
+	return u
+}
+
+// UpdateFirstOrderCompleted sets the "first_order_completed" field to the value that was provided on create.
+func (u *InvitationUpsert) UpdateFirstOrderCompleted() *InvitationUpsert {
+	u.SetExcluded(invitation.FieldFirstOrderCompleted)
+	return u
+}
 
 // SetEnrolled sets the "enrolled" field.
 func (u *InvitationUpsert) SetEnrolled(v bool) *InvitationUpsert {
@@ -345,6 +382,20 @@ func (u *InvitationUpsertOne) Update(set func(*InvitationUpsert)) *InvitationUps
 		set(&InvitationUpsert{UpdateSet: update})
 	}))
 	return u
+}
+
+// SetFirstOrderCompleted sets the "first_order_completed" field.
+func (u *InvitationUpsertOne) SetFirstOrderCompleted(v bool) *InvitationUpsertOne {
+	return u.Update(func(s *InvitationUpsert) {
+		s.SetFirstOrderCompleted(v)
+	})
+}
+
+// UpdateFirstOrderCompleted sets the "first_order_completed" field to the value that was provided on create.
+func (u *InvitationUpsertOne) UpdateFirstOrderCompleted() *InvitationUpsertOne {
+	return u.Update(func(s *InvitationUpsert) {
+		s.UpdateFirstOrderCompleted()
+	})
 }
 
 // SetEnrolled sets the "enrolled" field.
@@ -604,6 +655,20 @@ func (u *InvitationUpsertBulk) Update(set func(*InvitationUpsert)) *InvitationUp
 		set(&InvitationUpsert{UpdateSet: update})
 	}))
 	return u
+}
+
+// SetFirstOrderCompleted sets the "first_order_completed" field.
+func (u *InvitationUpsertBulk) SetFirstOrderCompleted(v bool) *InvitationUpsertBulk {
+	return u.Update(func(s *InvitationUpsert) {
+		s.SetFirstOrderCompleted(v)
+	})
+}
+
+// UpdateFirstOrderCompleted sets the "first_order_completed" field to the value that was provided on create.
+func (u *InvitationUpsertBulk) UpdateFirstOrderCompleted() *InvitationUpsertBulk {
+	return u.Update(func(s *InvitationUpsert) {
+		s.UpdateFirstOrderCompleted()
+	})
 }
 
 // SetEnrolled sets the "enrolled" field.

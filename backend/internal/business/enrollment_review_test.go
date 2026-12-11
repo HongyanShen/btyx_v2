@@ -264,11 +264,11 @@ func TestEnrollmentApplicantUsesItsOwnSnapshotAfterReapplication(t *testing.T) {
 
 	newer, older := rows[0], rows[1]
 	if older.EnrollmentID != first.EnrollmentID || older.Name != first.Name || older.Nickname != first.Nickname ||
-		older.Nickname != "原昵称" || older.Name != "原**" {
+		older.Nickname != "原昵称" || older.Name != "原姓名" {
 		t.Fatal("the older enrollment's applicant changed after reapplication")
 	}
 
-	if newer.Nickname != "新昵称" || newer.Name != "新**" {
+	if newer.Nickname != "新昵称" || newer.Name != "新姓名" {
 		t.Fatal("the new enrollment did not keep the applicant at submission")
 	}
 }

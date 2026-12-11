@@ -25,6 +25,8 @@ type Invitation struct {
 	InviterID string `json:"inviter_id,omitempty"`
 	// InviteeID holds the value of the "invitee_id" field.
 	InviteeID string `json:"invitee_id,omitempty"`
+	// FirstOrderCompleted holds the value of the "first_order_completed" field.
+	FirstOrderCompleted bool `json:"first_order_completed,omitempty"`
 	// Enrolled holds the value of the "enrolled" field.
 	Enrolled bool `json:"enrolled,omitempty"`
 	// Commissions holds the value of the "commissions" field.
@@ -39,7 +41,7 @@ func (*Invitation) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case invitation.FieldCommissions:
 			values[i] = new([]byte)
-		case invitation.FieldEnrolled:
+		case invitation.FieldFirstOrderCompleted, invitation.FieldEnrolled:
 			values[i] = new(sql.NullBool)
 		case invitation.FieldID, invitation.FieldInviterID, invitation.FieldInviteeID:
 			values[i] = new(sql.NullString)
@@ -83,6 +85,12 @@ func (_m *Invitation) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field invitee_id", values[i])
 			} else if value.Valid {
 				_m.InviteeID = value.String
+			}
+		case invitation.FieldFirstOrderCompleted:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field first_order_completed", values[i])
+			} else if value.Valid {
+				_m.FirstOrderCompleted = value.Bool
 			}
 		case invitation.FieldEnrolled:
 			if value, ok := values[i].(*sql.NullBool); !ok {
@@ -142,6 +150,9 @@ func (_m *Invitation) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("invitee_id=")
 	builder.WriteString(_m.InviteeID)
+	builder.WriteString(", ")
+	builder.WriteString("first_order_completed=")
+	builder.WriteString(fmt.Sprintf("%v", _m.FirstOrderCompleted))
 	builder.WriteString(", ")
 	builder.WriteString("enrolled=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Enrolled))

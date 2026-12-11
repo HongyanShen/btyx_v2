@@ -1,57 +1,98 @@
 const { request } = require("../../../services/request");
 const { formatFen } = require("../../../services/money");
+const { saveToAlbum } = require("../../../services/material-download");
+const { FileMediaType } = require("../../../services/generated/enums");
+const shareCover = "/subpackages/member/invite/share-cover.jpg";
+const { shareCard } = require("../../../services/invite-entry");
+const { sendRequest } = require("../../../services/http");
+const { tokenKey } = require("../../../services/config");
+const pageSize = 10;
+
+function friendRewardHint(rules) {
+  if (rules.enrollment_fen && rules.enrollment_fen !== "0") {
+    return `好友首次报名审核通过后，你可获得 ${formatFen(rules.enrollment_fen)} 元报名奖励。`;
+  }
+
+  if (rules.first_order_fen && rules.first_order_fen !== "0") {
+    return '好友首单基础报酬入账后，你可获得 ' + formatFen(rules.first_order_fen) + ' 元待结算奖励。';
+  }
+
+  if (rules.invite_fen && rules.invite_fen !== "0") {
+    return "当前仅设注册奖励，入账记录可在「奖励明细」查看。";
+  }
+  return "邀请关系已建立，当前未设置邀请奖励。";
+}
+
 Page({
-  data: { tab: "people", loading: true, friends: [], receipts: [] },
+  data: { tab: "people", loading: true, pageSize, friends: [], receipts: [], friendCount: 0, receiptCount: 0 },
+  onLoad() {
+    wx.hideShareMenu();
+  },
   onShow() {
     return this.load();
   },
   async load() {
+    if (this.refreshing) return;
+    this.refreshing = true;
     this.setData({ loading: true, error: "" });
     try {
       const v = await request("/me/invitations");
       const r = v.rules;
-      const rate = r.percent
-        ? (
-            Math.floor(r.basis_points / 100) +
-            "." +
-            String(r.basis_points % 100).padStart(2, "0")
-          ).replace(/\.00$/, "") + "%"
-        : formatFen(r.fixed_fen) + " 元";
+      const friends = v.friends || [];
+      const receipts = (v.receipts || []).map(x => ({ ...x, amount: formatFen(x.amount_fen) }));
+      const sameInviter = this.data.inviterId === v.code;
+      this.records = { friends, receipts };
       this.setData({
-        code: v.code,
-        friends: v.friends || [],
+        inviterId: v.code,
+        friendRewardHint: friendRewardHint(r),
+        friendCount: friends.length,
+        receiptCount: receipts.length,
+        friends: friends.slice(0, sameInviter ? Math.max(pageSize, this.data.friends.length) : pageSize),
+        receipts: receipts.slice(0, sameInviter ? Math.max(pageSize, this.data.receipts.length) : pageSize),
         enrolled: v.enrolled,
         total: formatFen(v.total_fen),
-        receipts: (v.receipts || []).map((x) => ({
-          ...x,
-          amount: formatFen(x.amount_fen),
-        })),
         invite: formatFen(r.invite_fen),
         enroll: formatFen(r.enrollment_fen),
-        videos: r.videos,
-        rate,
-        payer: r.invitee_pays ? "被邀请人" : "平台",
+        firstOrder: formatFen(r.first_order_fen || "0"),
+        pending: formatFen(v.pending_fen || "0"),
       });
+      wx.showShareMenu({ menus: ["shareAppMessage"] });
     } catch (e) {
       this.setData({ error: e.message });
     } finally {
+      this.refreshing = false;
       this.setData({ loading: false });
     }
   },
   setTab(e) {
     this.setData({ tab: e.currentTarget.dataset.tab });
   },
-  copy() {
-    wx.setClipboardData({ data: this.data.code });
+  onReachBottom() {
+    this.loadMore();
+  },
+  loadMore() {
+    if (!this.records || this.refreshing || this.appending || this.data.error) return;
+    const key = this.data.tab === "people" ? "friends" : "receipts";
+    const offset = this.data[key].length;
+    const next = this.records[key].slice(offset, offset + pageSize);
+    if (!next.length) return;
+    const patch = {};
+    next.forEach((row, index) => { patch[key + "[" + (offset + index) + "]"] = row; });
+    this.appending = true;
+    this.setData(patch, () => { this.appending = false; });
   },
   onShareAppMessage() {
+    const card = shareCard(this.data.inviterId);
+    const session = wx.getStorageSync?.(tokenKey);
+    if (session) sendRequest("/me", { inviteHeaders: card.inviteHeaders }, session).catch(() => {});
     return {
-      title: "和我一起加入白兔严选",
-      path: "/pages/home/index?invite=" + this.data.code,
+      title: "用简单创作，让内容变成收入",
+      path: card.path,
+      imageUrl: shareCover,
     };
   },
   async poster() {
-    if (this.data.generating) return;
+    if (this.data.generating || this.data.posterPath) return;
     this.setData({ generating: true });
     try {
       const version = wx.getAccountInfoSync().miniProgram.envVersion;
@@ -60,7 +101,7 @@ Page({
       );
       const fs = wx.getFileSystemManager();
       const path =
-        wx.env.USER_DATA_PATH + "/invite-code-" + this.data.code + ".png";
+        wx.env.USER_DATA_PATH + (image.startsWith("/9j/") ? "/invite-code.jpg" : "/invite-code.png");
       await new Promise((resolve, reject) =>
         fs.writeFile({
           filePath: path,
@@ -71,40 +112,66 @@ Page({
         }),
       );
       const ctx = wx.createCanvasContext("invitePoster", this);
-      ctx.setFillStyle("#30264f");
-      ctx.fillRect(0, 0, 320, 452);
-      ctx.setFillStyle("#e4d9ff");
-      ctx.setFontSize(16);
-      ctx.fillText("白兔严选", 24, 46);
       ctx.setFillStyle("#ffffff");
-      ctx.setFontSize(28);
-      ctx.fillText("邀请你一起接任务", 24, 96);
-      ctx.setFontSize(15);
-      ctx.fillText("长按小程序码，查看今日任务", 24, 130);
-      ctx.setFillStyle("#ffffff");
-      ctx.fillRect(42, 158, 236, 236);
-      ctx.drawImage(path, 50, 166, 220, 220);
-      ctx.setFillStyle("#e4d9ff");
-      ctx.setFontSize(14);
-      ctx.fillText("微信扫一扫 · 加入白兔严选", 70, 428);
+      ctx.fillRect(0, 0, 1000, 1280);
+      ctx.drawImage(shareCover, 0, 0, 1000, 800);
+      ctx.setFillStyle("#312744");
+      ctx.setFontSize(54);
+      ctx.fillText("微信扫一扫", 69, 1036);
+      ctx.setFillStyle("#655775");
+      ctx.setFontSize(32);
+      ctx.fillText("也可长按识别小程序码", 69, 1103);
+      ctx.drawImage(path, 548, 840, 400, 400);
       await new Promise((resolve) => ctx.draw(false, resolve));
       const poster = await new Promise((resolve, reject) =>
         wx.canvasToTempFilePath(
           {
             canvasId: "invitePoster",
-            destWidth: 640,
-            destHeight: 904,
+            destWidth: 1000,
+            destHeight: 1280,
             success: resolve,
             fail: reject,
           },
           this,
         ),
       );
-      wx.previewImage({ urls: [poster.tempFilePath] });
+      this.setData({ posterPath: poster.tempFilePath, posterReady: false });
     } catch (e) {
       wx.showToast({ title: e.message || "生成失败，请重试", icon: "none" });
     } finally {
       this.setData({ generating: false });
+    }
+  },
+  posterLoaded() {
+    this.setData({ posterReady: true });
+  },
+  posterLoadFailed() {
+    this.closePoster();
+    wx.showToast({ title: "预览失败，请重新生成", icon: "none" });
+  },
+  closePoster() {
+    if (!this.data.savingPoster) this.setData({ posterPath: "", posterReady: false });
+  },
+  async savePoster() {
+    const { posterPath, posterReady, savingPoster } = this.data;
+    if (!posterPath || !posterReady || savingPoster) return;
+    this.setData({ savingPoster: true });
+    try {
+      await saveToAlbum(posterPath, FileMediaType.FilePNG);
+      this.setData({ posterPath: "", posterReady: false });
+      wx.showToast({ title: "邀请海报已保存", icon: "success" });
+    } catch {
+      wx.showModal({
+        title: "海报尚未保存",
+        content: "请检查微信相册权限后重试。",
+        confirmText: "去设置",
+        cancelText: "返回预览",
+        success: ({ confirm }) => {
+          if (confirm) wx.openSetting({});
+        },
+      });
+    } finally {
+      this.setData({ savingPoster: false });
     }
   },
 });

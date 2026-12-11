@@ -1,17 +1,36 @@
 {{define "creative-roster-dialog"}}
 <dialog class="server-dialog creative-roster" aria-labelledby="creative-roster-title" data-server-dialog>
   <div class="creative-roster-body">
-    <header><h3 id="creative-roster-title">{{.Title}} · 已领 {{len .Rows}} 人{{if .Limit}} / 上限 {{.Limit}} 人{{end}}</h3>
+    <header><h3 id="creative-roster-title">{{.Title}} · 已领 {{len .Rows}} 份{{if .Limit}} / 上限 {{.Limit}} 份{{end}}</h3>
       <button type="button" class="creative-close" aria-label="关闭" data-close-dialog>×</button></header>
     <div class="creative-roster-scroll" tabindex="0" role="region" aria-label="领取明细">
       <table class="server-table"><thead><tr><th scope="col">分发员</th><th scope="col">用的号</th><th scope="col">领取时间</th><th scope="col">走到哪一步</th><th scope="col">状态</th>{{if .CanRemind}}<th scope="col">操作</th>{{end}}</tr></thead>
-        <tbody>{{range .Rows}}<tr><td>{{or .Name "—"}}{{if .RealName}}<div>实名：{{.RealName}}</div>{{end}}</td>
+        <tbody>{{range .Rows}}<tr><td>{{or .Name "— · —"}}</td>
           <td>{{range .Accounts}}<div>{{creativePlatform .Platform}}：{{.Handle}}</div>{{else}}—{{end}}</td>
-          <td>{{creativeTime .ClaimedAt}}</td><td>{{.Step}}</td><td><span class="creative-state" data-work-status="{{.WorkStatus}}">{{.Status}}</span></td>{{if $.CanRemind}}<td>{{if .AwaitingLinks}}<button type="button" class="server-button" data-creative-remind="{{.ID}}">催办</button><output role="status"></output>{{else}}—{{end}}</td>{{end}}</tr>
+          <td>{{creativeTime .ClaimedAt}}</td><td>{{.Step}}</td><td><span class="creative-state" data-work-status="{{.WorkStatus}}">{{.Status}}</span></td>{{if $.CanRemind}}<td>{{if .CanRemind}}<button type="button" class="server-button" data-creative-remind="{{.ID}}">催办</button><output role="status"></output>{{else}}—{{end}}</td>{{end}}</tr>
           {{else}}<tr><td colspan="5" class="server-empty">还没人领</td></tr>{{end}}</tbody>
       </table>
     </div>
     <p>作品要审核的去「创作作品审核」；交了链接的到兑奖时间按点赞对档</p>
   </div>
+  {{if .CanRemind}}{{range .Rows}}{{if .CanRemind}}
+  <dialog id="creative-reminder-{{.ID}}" class="server-dialog creative-reminder" aria-label="创作任务催办">
+    <form data-reminder-work="{{.ID}}" data-title="{{$.Title}}" data-key="{{reminderKey}}">
+      <h3>创作任务催办</h3>
+      <p>{{$.Title}} · {{or .Name "—"}}</p>
+      <div data-reminder-edit>
+        <fieldset><legend>催办内容</legend>{{range $i, $option := .Reminders}}
+          <label><input type="radio" name="kind" value="{{$option.Kind}}" data-message="{{$option.Message}}" {{if eq $i 0}}checked{{end}}> {{$option.Label}}</label>{{end}}
+        </fieldset>
+        <label>补充说明<textarea name="note" rows="3"></textarea></label>
+      </div>
+      <div data-reminder-preview hidden><strong>分发员将收到以下文案</strong><p data-reminder-body></p></div>
+      <output role="status"></output>
+      <footer><button type="button" class="server-button" data-reminder-cancel>取消</button>
+        <button type="button" class="server-button" data-reminder-back hidden>返回修改</button>
+        <button type="submit" class="server-button server-primary">预览文案</button></footer>
+    </form>
+  </dialog>
+  {{end}}{{end}}{{end}}
 </dialog>
 {{end}}

@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="/assets/modules/settlement/settlement.css">
 <link rel="stylesheet" href="/assets/components/month-picker.css">
 <link rel="stylesheet" href="/assets/components/project-picker.css">
+<link rel="stylesheet" href="/assets/components/table-filters.css">
 <link rel="stylesheet" href="/assets/modules/settlement/statistics.css">
 <link rel="stylesheet" href="/assets/modules/settlement/labor-report.css">
 <link rel="stylesheet" href="/assets/app/workspace.css">
@@ -65,7 +66,8 @@
       {{else if .Appeals}}{{template "traffic-appeals" .Appeals}}
       {{else if .Report}}{{template "weekly-report" .Report}}
       {{else if .Settlement}}{{template "settlements" .Settlement}}
-        {{else if .Distribution}}{{template "distribution-settings" .Distribution}}
+      {{else if .CreatorRewards}}{{template "creator-rewards" .CreatorRewards}}
+      {{else if .Distribution}}{{template "distribution-settings" .Distribution}}
       {{else if .Creative}}{{template "creative" .Creative}}
       {{else if .Tasks}}{{template "marketing-tasks" .Tasks}}
       {{end}}

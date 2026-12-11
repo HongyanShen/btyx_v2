@@ -176,9 +176,11 @@ func (s *Service) enrollmentProfiles(ctx context.Context, query *ent.UserEnrollm
 			return nil, err
 		}
 
-		profile.Name = MaskIdentityName(s.Decrypt(record.NameCipher))
+		profile.Name = s.Decrypt(record.NameCipher)
+		profile.CreatorName = profile.Name
 		profile.Nickname = record.ApplicantNickname
-		profile.Phone = MaskPhone(s.Decrypt(record.ContactPhoneCipher))
+		profile.Phone = s.Decrypt(record.ContactPhoneCipher)
+		profile.CreatorPhone = profile.Phone
 		profile.Douyin = ""
 		profile.XHS = ""
 		if record.Douyin != nil {
@@ -308,14 +310,25 @@ func (s *Service) userProfile(member *ent.User, enrollment *ent.UserEnrollment, 
 		IdentityVerified: IsVerified(member),
 	}
 
+	displayPhone := func(cipher string) string {
+		phone := s.Decrypt(cipher)
+		if admin {
+			return phone
+		}
+
+		return MaskPhone(phone)
+	}
 	var contactPhone string
 	if verification := member.Edges.Verification; verification != nil {
 		if !admin || profile.IdentityVerified {
 			profile.Name = s.Decrypt(verification.NameCipher)
+			if admin {
+				profile.CreatorName = profile.Name
+			}
 		}
 
-		profile.VerifiedPhone = MaskPhone(s.Decrypt(verification.VerifiedPhoneCipher))
-		contactPhone = MaskPhone(s.Decrypt(verification.ContactPhoneCipher))
+		profile.VerifiedPhone = displayPhone(verification.VerifiedPhoneCipher)
+		contactPhone = displayPhone(verification.ContactPhoneCipher)
 		if !admin {
 			profile.ContactPhone = contactPhone
 			profile.Wechat = s.Decrypt(verification.WechatCipher)
@@ -348,7 +361,11 @@ func (s *Service) userProfile(member *ent.User, enrollment *ent.UserEnrollment, 
 		}
 
 		if enrollment.ContactPhoneCipher != "" {
-			profile.Phone = MaskPhone(s.Decrypt(enrollment.ContactPhoneCipher))
+			if admin {
+				profile.CreatorPhone = s.Decrypt(enrollment.ContactPhoneCipher)
+			}
+
+			profile.Phone = displayPhone(enrollment.ContactPhoneCipher)
 			if !admin {
 				profile.EnrollmentContactPhone = profile.Phone
 			}
@@ -397,7 +414,7 @@ func (s *Service) userProfile(member *ent.User, enrollment *ent.UserEnrollment, 
 		}
 
 		if !enrollment.IsCurrent {
-			profile.Phone = MaskPhone(s.Decrypt(enrollment.ContactPhoneCipher))
+			profile.Phone = displayPhone(enrollment.ContactPhoneCipher)
 			if !admin {
 				profile.EnrollmentContactPhone = profile.Phone
 			}

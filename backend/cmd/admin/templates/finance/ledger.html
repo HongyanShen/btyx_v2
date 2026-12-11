@@ -4,12 +4,12 @@
   <div class="ant-card server-card"><div class="ant-card-body">
     <div class="server-table-scroll" role="region" aria-label="余额流水表格" tabindex="0">
       <table class="server-table ledger-table">
-        <thead><tr><th scope="col">分发员编号</th><th scope="col">流水类型</th><th scope="col">可用余额变动</th><th scope="col">说明</th><th scope="col">时间</th><th scope="col">操作</th></tr></thead>
+        <thead><tr><th scope="col">创作者</th><th scope="col">流水类型</th><th scope="col">可用余额变动</th><th scope="col">说明</th><th scope="col">时间</th><th scope="col">操作</th></tr></thead>
         <tbody>
           {{$page := .}}
           {{range .Rows}}
           <tr>
-            <td class="server-ellipsis" title="{{.UserID}}">{{.UserID}}</td>
+            <td class="server-ellipsis" title="{{.Creator}}">{{.Creator}}</td>
             <td><span class="server-tag">{{.Kind}}</span></td>
             <td><strong{{if .Positive}} class="money"{{end}}>{{.Amount}}</strong></td>
             <td>{{.Reason}}</td><td>{{.Date}}</td>

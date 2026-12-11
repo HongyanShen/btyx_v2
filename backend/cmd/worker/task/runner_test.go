@@ -5,12 +5,12 @@ import (
 	"testing"
 
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
-	"baituber.cn/yanxuan/v2/internal/testkit"
+
 	"github.com/shopspring/decimal"
 )
 
 func TestMissingTransferConfigurationKeepsFundsFrozen(t *testing.T) {
-	service := testkit.Service(t, "../../../..")
+	service := transferTestService(t)
 	ctx := context.Background()
 	login, err := service.DemoLogin(ctx, "worker-funds")
 	if err != nil {

@@ -9,6 +9,8 @@ import (
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
 	"baituber.cn/yanxuan/v2/internal/platform/app"
 	"context"
+	"slices"
+	"strconv"
 )
 
 type DistributionRecipient struct {
@@ -23,7 +25,9 @@ func lockRecipients(ctx context.Context, tx *ent.Tx, members []DistributionRecip
 
 	ids := make([]string, 0, len(members))
 	for _, member := range members {
-		ids = append(ids, member.UserID)
+		if !slices.Contains(ids, member.UserID) {
+			ids = append(ids, member.UserID)
+		}
 	}
 
 	locked, err := tx.User.Query().Where(user.IDIn(ids...)).Order(ent.Asc(user.FieldID)).ForUpdate().IDs(ctx)
@@ -31,11 +35,33 @@ func lockRecipients(ctx context.Context, tx *ent.Tx, members []DistributionRecip
 		return err
 	}
 
-	if len(locked) != len(members) {
-		return app.Invalid("请选择有效的分发员，同一人只能选一次")
+	if len(locked) != len(ids) {
+		return app.Invalid("请选择有效的分发员")
+	}
+
+	seen := make(map[string]bool)
+	for _, member := range members {
+		for _, binding := range member.Accounts {
+			if seen[binding] {
+				return app.Invalid("本次指派中同一发布账号只能选择一次")
+			}
+
+			seen[binding] = true
+		}
 	}
 
 	return nil
+}
+
+func recipientRequestOwner(members []DistributionRecipient, position int) string {
+	uid := members[position].UserID
+	for _, prior := range members[:position] {
+		if prior.UserID == uid {
+			return uid + "/" + strconv.Itoa(position)
+		}
+	}
+
+	return uid
 }
 
 func (s *Service) AssignDistributionMembers(ctx context.Context, actor, taskID string, members []DistributionRecipient, key string) error {
@@ -131,7 +157,7 @@ func (s *Service) AssignDistributionMembers(ctx context.Context, actor, taskID s
 				continue
 			}
 
-			if _, err := s.allocate(ctx, tx, actor, members[index].UserID, row.ID, key, enum.SourceAssigned, members[index].Accounts, ""); err != nil {
+			if _, err := s.allocate(ctx, tx, actor, members[index].UserID, row.ID, key, enum.SourceAssigned, members[index].Accounts, "", recipientRequestOwner(members, index)); err != nil {
 				return false, err
 			}
 

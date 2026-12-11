@@ -55,20 +55,20 @@ func (s *Service) EnrollmentDocuments(ctx context.Context, userID, enrollmentID 
 	front, frontFailed := s.signIdentityPhoto(ctx, photos[document.FrontFileID], userID)
 	back, backFailed := s.signIdentityPhoto(ctx, photos[document.BackFileID], userID)
 	profile := &IdentityRecordDetailsDTO{
-		Name:     identity.MaskIdentityName(s.Decrypt(document.NameCipher)),
-		Identity: identity.MaskIdentityNumber(s.Decrypt(document.IdentityCipher)),
+		Name:     s.Decrypt(document.NameCipher),
+		Identity: s.Decrypt(document.IdentityCipher),
 		FrontURL: front,
 		BackURL:  back,
 	}
 	var verifiedPhone string
 	if verification := application.Edges.User.Edges.Verification; verification != nil && application.IsCurrent {
 		profile.Wechat = s.Decrypt(verification.WechatCipher)
-		profile.Phone = identity.MaskPhone(s.Decrypt(verification.ContactPhoneCipher))
-		verifiedPhone = identity.MaskPhone(s.Decrypt(verification.VerifiedPhoneCipher))
+		profile.Phone = s.Decrypt(verification.ContactPhoneCipher)
+		verifiedPhone = s.Decrypt(verification.VerifiedPhoneCipher)
 	}
 
 	if profile.Phone == "" {
-		profile.Phone = identity.MaskPhone(s.Decrypt(application.ContactPhoneCipher))
+		profile.Phone = s.Decrypt(application.ContactPhoneCipher)
 	}
 
 	if profile.Phone == "" {

@@ -13,6 +13,8 @@ import (
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
 	"baituber.cn/yanxuan/v2/internal/platform/app"
 	"baituber.cn/yanxuan/v2/internal/platform/displaynumber"
+	"baituber.cn/yanxuan/v2/internal/platform/invitecode"
+	"baituber.cn/yanxuan/v2/internal/platform/logging"
 	"baituber.cn/yanxuan/v2/internal/platform/shortcode"
 	"baituber.cn/yanxuan/v2/internal/platform/telemetry"
 	"github.com/segmentio/ksuid"
@@ -35,17 +37,22 @@ func (s *Service) DemoLogin(ctx context.Context, device string) (LoginResult, er
 
 func (s *Service) loginOpenID(ctx context.Context, openid, inviter string) (LoginResult, error) {
 	userID, err := userIDForOpenID(ctx, s.Client, openid)
+	outcome := "existing_account"
 	if ent.IsNotFound(err) {
 		userID, err = s.registerOpenID(ctx, openid, inviter)
+		outcome = "registration_committed"
 	}
 
 	if errors.Is(err, errOpenIDClaimed) {
 		userID, err = userIDForOpenID(ctx, s.Client, openid)
+		outcome = "concurrent_existing_account"
 	}
 
 	if err != nil {
 		return LoginResult{}, err
 	}
+
+	logging.Info(ctx).Str("outcome", outcome).Msg("miniapp invitation registration")
 
 	login, err := s.createSession(ctx, s.Client.Session, userID, enum.RoleUser)
 	if err == nil {
@@ -95,7 +102,11 @@ func (s *Service) registerOpenID(ctx context.Context, openid, inviter string) (s
 			return "", err
 		}
 
-		return userID, rewards.Register(ctx, tx, userID, inviter)
+		if _, err := invitecode.Ensure(ctx, tx.Client(), userID); err != nil {
+			return "", err
+		}
+
+		return userID, rewards.Register(ctx, tx, userID, inviter, s.Now())
 	})
 }
 

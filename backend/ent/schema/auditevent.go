@@ -39,6 +39,12 @@ func (AuditEvent) Fields() []ent.Field {
 
 		field.String("submitted_wechat_cipher").Default("").Sensitive().Immutable(),
 
+		field.String("submitted_name_cipher").Default("").Sensitive().Immutable(),
+
+		field.String("submitted_identity_cipher").Default("").Sensitive().Immutable(),
+
+		field.String("submitted_phone_cipher").Default("").Sensitive().Immutable(),
+
 		field.String("submitted_masked_name").Default("").Immutable(),
 
 		field.String("submitted_masked_identity").Default("").Immutable(),
@@ -64,7 +70,7 @@ func (AuditEvent) Indexes() []ent.Index {
 func (AuditEvent) Annotations() []schema.Annotation {
 	checks := mixin.EnumChecks((AuditEvent{}).Fields())
 	// Ent replaces the old check by name when the allowed audit actions change.
-	checks.Checks["audit_action_enum_v8"] = checks.Checks["action_enum"]
+	checks.Checks["audit_action_enum_v10"] = checks.Checks["action_enum"]
 	delete(checks.Checks, "action_enum")
 
 	return []schema.Annotation{

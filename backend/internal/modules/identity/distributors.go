@@ -12,7 +12,7 @@ import (
 	"baituber.cn/yanxuan/v2/internal/platform/app"
 )
 
-func (s *Service) Distributors(ctx context.Context, userID string, revealPhone bool) ([]UserDTO, error) {
+func (s *Service) Distributors(ctx context.Context, userID string, canViewDocuments bool) ([]UserDTO, error) {
 	query := s.Client.User.Query().
 		Where(
 			user.HasEnrollmentWith(
@@ -82,7 +82,7 @@ func (s *Service) Distributors(ctx context.Context, userID string, revealPhone b
 		}
 
 		if userID != "" {
-			profile.DistributorDetails = s.distributorDetails(member, enrollment, profile.Phone, revealPhone)
+			profile.DistributorDetails = s.distributorDetails(member, profile.Phone, canViewDocuments)
 			if event != nil {
 				names, err := app.LookupOperatorNames(ctx, s.Client, []string{event.ActorID})
 				if err != nil {
@@ -99,36 +99,13 @@ func (s *Service) Distributors(ctx context.Context, userID string, revealPhone b
 	return profiles, nil
 }
 
-func (s *Service) distributorDetails(member *ent.User, enrollment *ent.UserEnrollment, maskedPhone string, revealPhone bool) *DistributorDetailsDTO {
+func (s *Service) distributorDetails(member *ent.User, phone string, canViewDocuments bool) *DistributorDetailsDTO {
 	details := &DistributorDetailsDTO{
-		Phone:     maskedPhone,
+		Phone:     phone,
 		UpdatedAt: member.UpdatedAt,
 	}
-	verification := member.Edges.Verification
-	if verification != nil {
-		details.Identity = MaskIdentityNumber(s.Decrypt(verification.IdentityCipher))
-	}
-
-	if !revealPhone || maskedPhone == "" {
-		return details
-	}
-
-	var currentContact, applicationContact, verifiedPhone string
-	if verification != nil {
-		currentContact = verification.ContactPhoneCipher
-		verifiedPhone = verification.VerifiedPhoneCipher
-	}
-
-	if enrollment != nil {
-		applicationContact = enrollment.ContactPhoneCipher
-	}
-
-	for _, cipher := range []string{currentContact, applicationContact, verifiedPhone} {
-		phone := s.Decrypt(cipher)
-		if MaskPhone(phone) == maskedPhone {
-			details.Phone = phone
-			break
-		}
+	if verification := member.Edges.Verification; verification != nil && canViewDocuments {
+		details.Identity = s.Decrypt(verification.IdentityCipher)
 	}
 
 	return details

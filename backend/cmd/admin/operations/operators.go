@@ -24,6 +24,21 @@ func newOperatorCatalog(pages []identity.OperatorPage, routes []httpx.Route) Ope
 		},
 	}
 
+	catalog.Endpoints = append(catalog.Endpoints,
+		identity.OperatorEndpoint{
+			Key:   "GET /creator-rewards",
+			Label: "查看创作者月榜与实物发放",
+		},
+		identity.OperatorEndpoint{
+			Key:   "POST /creator-rewards/publish",
+			Label: "指定并发布月榜奖励",
+		},
+		identity.OperatorEndpoint{
+			Key:   "POST /creator-rewards/fulfill",
+			Label: "确认实物奖励发放",
+		},
+	)
+
 	for _, route := range routes {
 		catalog.Endpoints = append(catalog.Endpoints, identity.OperatorEndpoint{
 			Key:   route.Method + " " + route.Path,

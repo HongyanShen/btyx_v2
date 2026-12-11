@@ -2,3 +2,6 @@
   <rich-text wx:if="{{agreement.body_html}}" class="agreement-rich-body" nodes="{{agreement.body_html}}" />
   <view wx:else class="agreement-plain-body">{{agreement.body}}</view>
 </template>
+<template name="agreement-read-hint">
+  <view class="agreement-read-hint" wx:if="{{!readReady}}">{{readSeconds ? '请在底部停留 ' + readSeconds + ' 秒' : '请滑到协议底部，停留 3 秒'}}</view>
+</template>

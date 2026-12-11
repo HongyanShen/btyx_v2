@@ -1,4 +1,5 @@
 import { post } from "../../api/client.js";
+import "./creative-reminders.js";
 import { download } from "../../api/files.js";
 import { releaseMarketingCovers } from "./marketing-covers.js";
 import {
@@ -373,21 +374,4 @@ document.addEventListener("click", (event) => {
     document
       .getElementById("creative-edit-" + button.dataset.creativeEdit)
       ?.showModal();
-});
-
-document.addEventListener("click", async (event) => {
-  const button = event.target.closest?.("[data-creative-remind]");
-  if (!button || button.disabled) return;
-  button.disabled = true;
-  const result = button.parentElement.querySelector("output");
-  try {
-    await post(
-      "/creative/works/" + button.dataset.creativeRemind + "/remind",
-      {},
-    );
-    result.textContent = "已催办";
-  } catch (error) {
-    result.textContent = error.message;
-    button.disabled = false;
-  }
 });

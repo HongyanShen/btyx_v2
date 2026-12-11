@@ -15,12 +15,12 @@ import (
 	"baituber.cn/yanxuan/v2/internal/platform/logging"
 	"baituber.cn/yanxuan/v2/internal/platform/transfer"
 	"baituber.cn/yanxuan/v2/internal/platform/wxnotice"
-	"baituber.cn/yanxuan/v2/internal/testkit"
+
 	"github.com/shopspring/decimal"
 )
 
 func TestJobsPersistOriginRequestIDAcrossWorkerRetries(t *testing.T) {
-	services := testkit.Service(t, "../../../..")
+	services := transferTestService(t)
 	var output bytes.Buffer
 	requestContext := logging.NewRequest(logging.WithLogger(context.Background(), logging.New(&output, "miniapi")))
 	requestID := logging.RequestID(requestContext)

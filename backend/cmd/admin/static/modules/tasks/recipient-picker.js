@@ -120,6 +120,33 @@ document.addEventListener("change", (event) => {
   }
 });
 document.addEventListener("click", (event) => {
+  const add = event.target.closest("[data-add-recipient-account]");
+  if (add) {
+    const node = add.closest("[data-recipient-node]");
+    const clone = node.cloneNode(true);
+    const option = clone.querySelector("[data-recipient-option]");
+    const slot = option.value.split("@")[0] + "@" + crypto.randomUUID();
+    option.value = slot;
+    option.checked = false;
+    for (const input of clone.querySelectorAll("[data-handle]")) {
+      input.name =
+        "account_" +
+        slot +
+        "_" +
+        input.closest("fieldset").dataset.accountPlatform;
+      input.checked = false;
+    }
+    const branch = clone.querySelector(".recipient-branches");
+    branch.id = "recipient-accounts-" + slot;
+    clone
+      .querySelector("[data-recipient-toggle]")
+      .setAttribute("aria-controls", branch.id);
+    node.after(clone);
+    updateEligibility(clone.closest("[data-recipient-picker]"));
+    expand(clone, true);
+    option.focus();
+    return;
+  }
   const toggle = event.target.closest("[data-recipient-toggle]");
   if (toggle)
     expand(

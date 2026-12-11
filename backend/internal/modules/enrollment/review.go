@@ -199,7 +199,7 @@ func (s *Service) SaveEnrollmentReview(ctx context.Context, actorID, userID stri
 
 		auditAction := enum.AuditEnrollmentRejected
 		if input.Approved {
-			if err := rewards.Enroll(ctx, tx, userID); err != nil {
+			if err := rewards.Enroll(ctx, tx, userID, s.Now()); err != nil {
 				return false, err
 			}
 

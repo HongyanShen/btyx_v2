@@ -20,7 +20,7 @@
         {{$page := .}}
         {{range .Rows}}{{$row := .}}
         <tr>
-          <td>{{$url := enrollmentLink $page.Pager.Current $page.Filter $page.Tag .ID .EnrollmentID "details"}}<a class="server-link enrollment-person" role="button" href="{{$url}}" hx-get="{{$url}}" hx-target="#enrollment-dialog-slot" data-open-server-dialog><span>{{.DisplayName}}</span></a>{{if and .Name .Nickname (ne .Name .Nickname)}}<div class="enrollment-muted">{{.Nickname}}</div>{{end}}</td>
+          <td>{{$url := enrollmentLink $page.Pager.Current $page.Filter $page.Tag .ID .EnrollmentID "details"}}<a class="server-link enrollment-person" role="button" href="{{$url}}" hx-get="{{$url}}" hx-target="#enrollment-dialog-slot" data-open-server-dialog><span>{{.DisplayName}}</span></a></td>
           {{template "platform-account-cells" .AccountGroups}}
           <td>{{if .Photos}}<div class="identity-photo-thumbnails">{{range .Photos}}
             {{if .URL}}{{$mode := "back"}}{{if eq .Side "正面"}}{{$mode = "front"}}{{end}}{{$url := enrollmentLink $page.Pager.Current $page.Filter $page.Tag $row.ID $row.EnrollmentID $mode}}
@@ -76,7 +76,7 @@
     {{end}}
     </section>
     <section><h4>账号</h4><dl>
-      <dt>微信昵称</dt><dd>{{if $row.Nickname}}{{$row.Nickname}}{{else}}—{{end}}</dd>
+      <dt>创作者</dt><dd>{{$row.DisplayName}}</dd>
       <dt>分发账号</dt><dd>{{range $profile.Groups}}
         <strong class="applicant-platform">{{creativePlatform .Platform}}号</strong>
         {{range .Rows}}<div class="applicant-account" role="group" aria-label="{{.Link.Text}}" data-status="{{.Status}}">
@@ -89,7 +89,7 @@
       <dt>报名时间</dt><dd>{{with $row.EnrollmentSubmittedAt}}{{creativeTime .}}{{else}}—{{end}}</dd>
     </dl></section>
     {{template "profile-tasks" $profile}}
-    <p class="applicant-source">姓名、手机号和微信昵称取自本次报名记录。手机号为报名时提交的联系电话。</p>
+    <p class="applicant-source">姓名和手机号取自本次报名记录。手机号为报名时提交的联系电话。</p>
   </div>
   <footer>{{with $profile.BlockLink}}<a class="server-button {{if not $row.Blocked}}server-button-danger{{end}}" href="{{.}}">{{if $row.Blocked}}取消拉黑{{else}}拉黑{{end}}</a>{{end}}<button class="server-button server-primary" type="button" data-close-dialog autofocus>关闭</button></footer>
   <div id="enrollment-photo-slot"></div>

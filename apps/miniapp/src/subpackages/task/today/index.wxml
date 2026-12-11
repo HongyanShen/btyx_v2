@@ -20,9 +20,9 @@
     </view>
     <view class="group-bottom">
       <view class="group-platforms"><text wx:if="{{group.kind}}" class="group-platform">{{group.kind}}</text><text wx:for="{{group.platformLabels}}" wx:for-item="platform" wx:key="*this" class="group-platform">{{platform}}</text></view>
-      <view class="group-status"><block wx:if="{{group.redacted}}">¥{{group.price}}／平台 · {{group.remaining ? '剩余 ' + group.remaining + ' 条' : '已领满'}}</block><block wx:elif="{{group.remaining}}">剩余 <text class="group-count">{{group.remaining}}</text> 条</block><block wx:else>任务已领满</block><view class="group-chevron"></view></view>
+      <view class="group-status"><block wx:if="{{group.redacted}}">¥{{group.price}}／平台 · {{group.remaining ? '剩余 ' + group.remaining + ' 条' : '今日已无领取名额'}}</block><block wx:elif="{{group.remaining}}">剩余 <text class="group-count">{{group.remaining}}</text> 条</block><block wx:else>今日已无领取名额</block><view class="group-chevron"></view></view>
     </view>
-    <button wx:if="{{group.redacted}}" class="preview-claim-button" catchtap="promptTaskEnrollment">领取任务</button>
+    <button wx:if="{{group.redacted && group.remaining > 0}}" class="preview-claim-button" catchtap="promptTaskEnrollment">领取任务</button>
   </view>
   <button wx:if="{{moreError}}" class="group-tail" bindtap="loadMore">{{moreError}} · 点击重试</button>
   <view wx:elif="{{hasGroups && !error}}" class="group-tail">{{loadingMore ? '正在加载…' : nextCursor ? '上拉加载更多' : '已显示全部任务'}}</view>
@@ -46,7 +46,7 @@
     </view>
     <view class="task-meta">
       <view class="group-platforms"><text wx:if="{{group.kind}}" class="group-platform">{{group.kind}}</text><text wx:for="{{group.platformLabels}}" wx:key="*this" class="group-platform">{{item}}</text></view>
-      <text class="task-remaining">{{group.remaining ? '剩余 ' + group.remaining + ' 条' : '任务已领满'}}</text>
+      <text class="task-remaining">{{group.remaining ? '剩余 ' + group.remaining + ' 条' : '今日已无领取名额'}}</text>
     </view>
     <view wx:if="{{group.deadline}}" class="task-deadline">领取截止　{{group.deadline}}</view>
     <view wx:if="{{group.redacted}}" class="task-copy"><view class="task-copy-label">发布文案</view><include src="/templates/distribution-copy-lock.wxml" /></view>
@@ -143,7 +143,7 @@
         <text class="offer-check-mark {{!distributionBlocked && used < dailyLimit ? 'offer-check-passed' : ''}}">{{!distributionBlocked && used < dailyLimit ? '✓' : '!'}}</text>
         <text>{{distributionBlocked ? '今天已领创作任务' : dailyLimit > 1 ? '今天已领 ' + used + ' / ' + dailyLimit + ' 条' : today ? '今天已获得任务' : '今天还没领过'}}</text>
       </view>
-      <view wx:if="{{!allowMixedClaims}}">分发和创作当天只能选一类。</view>
+      <view wx:if="{{!allowMixedClaims}}">每个发布账号当天只能选分发或创作其中一类。</view>
     </block>
   </view>
   <view class="offer-copyright">内容版权归平台，不得二次分发或转售。不做互赞互关刷量。</view>

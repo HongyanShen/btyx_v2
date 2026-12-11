@@ -93,6 +93,7 @@ func TestCreativeTaskPageBrowser(t *testing.T) {
 
 	briefID, err := s.Creative.Create(ctx, account.UserID, creative.TaskInput{
 		Title:        "催办验收",
+		ClaimLimit:   2,
 		Project:      "样式验收",
 		Requirements: "发布审核通过的作品",
 		MediaType:    enum.FileMP4,
@@ -105,23 +106,28 @@ func TestCreativeTaskPageBrowser(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	member, err := s.DemoLogin(ctx, "roster-member")
-	if err != nil {
-		t.Fatal(err)
-	}
+	var workIDs []string
+	for _, status := range []enum.CreativeWorkStatus{enum.CreativeDraft, enum.CreativeApproved} {
+		member, err := s.DemoLogin(ctx, "roster-member-"+string(status))
+		if err != nil {
+			t.Fatal(err)
+		}
 
-	work, err := s.Client.CreativeWork.Create().
-		SetTaskID(briefID).
-		SetUserID(member.UserID).
-		SetBusinessDate(s.Day()).
-		SetCreationFen(decimal.NewFromInt(800)).
-		SetPublishFen(decimal.Zero).
-		SetRequestKey("roster-review").
-		SetPublishingAccounts(map[enum.Platform]string{enum.PlatformDouyin: "douyin-test"}).
-		SetStatus(enum.CreativeApproved).
-		Save(ctx)
-	if err != nil {
-		t.Fatal(err)
+		work, err := s.Client.CreativeWork.Create().
+			SetTaskID(briefID).
+			SetUserID(member.UserID).
+			SetBusinessDate(s.Day()).
+			SetCreationFen(decimal.NewFromInt(800)).
+			SetPublishFen(decimal.Zero).
+			SetRequestKey("roster-" + string(status)).
+			SetPublishingAccounts(map[enum.Platform]string{enum.PlatformDouyin: "douyin-test"}).
+			SetStatus(status).
+			Save(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		workIDs = append(workIDs, work.ID)
 	}
 
 	actions := exec.CommandContext(ctx, "node", "browser/verify-feedback-actions.mjs")
@@ -131,8 +137,10 @@ func TestCreativeTaskPageBrowser(t *testing.T) {
 		t.Fatalf("Edge 操作验收：%v\n%s", err, output)
 	}
 
-	count, err := s.Client.Notification.Query().Where(notification.ReferenceIDEQ(work.ID), notification.TitleEQ("创作任务催办")).Count(ctx)
-	if err != nil || count != 1 {
-		t.Fatalf("催办发送次数 %d, %v", count, err)
+	for _, id := range workIDs {
+		count, err := s.Client.Notification.Query().Where(notification.ReferenceIDEQ(id), notification.TitleEQ("创作任务催办")).Count(ctx)
+		if err != nil || count != 1 {
+			t.Fatalf("作品 %s 的催办发送次数 %d, %v", id, count, err)
+		}
 	}
 }

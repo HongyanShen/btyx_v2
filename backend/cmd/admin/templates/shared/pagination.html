@@ -2,14 +2,14 @@
 {{if .Pages}}
 <nav class="server-pager{{if .Legacy}} server-pager-legacy{{end}}{{if eq .Label "报名审核分页"}} enrollment-pagination{{end}}{{if eq .Label "实名认证记录分页"}} identity-records-pagination{{end}}" aria-label="{{if .Label}}{{.Label}}{{else}}分页{{end}}" hx-target="#admin-workspace" hx-swap="outerHTML" hx-push-url="true" hx-indicator="#admin-loading" hx-sync="#admin-workspace:replace">
   {{if .TotalLabel}}<span class="server-pager-total">{{.TotalLabel}}</span>{{end}}
-  {{if .Prev}}<a href="{{.Path}}?page={{.Prev}}{{.Search}}" hx-get="{{.Path}}?page={{.Prev}}{{.Search}}" aria-label="上一页">{{if .Legacy}}‹{{else}}{{template "pagination-arrow" "previous"}}{{end}}</a>{{else if .Legacy}}<span aria-hidden="true">‹</span>{{else}}<button type="button" aria-label="上一页" disabled>{{template "pagination-arrow" "previous"}}</button>{{end}}
+  {{if .Prev}}<a href="{{.URL .Prev}}" hx-get="{{.URL .Prev}}" aria-label="上一页">{{if .Legacy}}‹{{else}}{{template "pagination-arrow" "previous"}}{{end}}</a>{{else if .Legacy}}<span aria-hidden="true">‹</span>{{else}}<button type="button" aria-label="上一页" disabled>{{template "pagination-arrow" "previous"}}</button>{{end}}
   {{$pager := .}}
   {{range .Pages}}
     {{if eq . 0}}<span aria-hidden="true">…</span>
     {{else if eq . $pager.Current}}{{if or $pager.Legacy (eq $pager.Label "实名认证记录分页")}}<span aria-current="page">{{.}}</span>{{else}}<button type="button" aria-current="page" aria-label="页 {{.}}">{{.}}</button>{{end}}
-    {{else}}<a href="{{$pager.Path}}?page={{.}}{{$pager.Search}}" hx-get="{{$pager.Path}}?page={{.}}{{$pager.Search}}" aria-label="第 {{.}} 页">{{.}}</a>{{end}}
+    {{else}}<a href="{{$pager.URL .}}" hx-get="{{$pager.URL .}}" aria-label="第 {{.}} 页">{{.}}</a>{{end}}
   {{end}}
-  {{if .Next}}<a href="{{.Path}}?page={{.Next}}{{.Search}}" hx-get="{{.Path}}?page={{.Next}}{{.Search}}" aria-label="下一页">{{if .Legacy}}›{{else}}{{template "pagination-arrow" "next"}}{{end}}</a>{{else if .Legacy}}<span aria-hidden="true">›</span>{{else}}<button type="button" aria-label="下一页" disabled>{{template "pagination-arrow" "next"}}</button>{{end}}
+  {{if .Next}}<a href="{{.URL .Next}}" hx-get="{{.URL .Next}}" aria-label="下一页">{{if .Legacy}}›{{else}}{{template "pagination-arrow" "next"}}{{end}}</a>{{else if .Legacy}}<span aria-hidden="true">›</span>{{else}}<button type="button" aria-label="下一页" disabled>{{template "pagination-arrow" "next"}}</button>{{end}}
 </nav>
 {{end}}
 {{end}}

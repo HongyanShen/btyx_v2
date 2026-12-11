@@ -9,6 +9,7 @@ function sendRequest(path, options = {}, token = "") {
       timeout: 20000,
       header: {
         "Content-Type": "application/json",
+        ...options.inviteHeaders,
         Authorization: token ? `Bearer ${token}` : "",
         ...(options.key ? { "Idempotency-Key": options.key } : {}),
       },

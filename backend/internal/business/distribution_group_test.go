@@ -53,10 +53,28 @@ func TestTaskPreviewsRequireApprovedEnrollment(t *testing.T) {
 
 	check := func(state string, redacted bool) {
 		t.Helper()
-		for _, query := range []task.GroupQuery{{Paged: true}, {ID: group}} {
+		queries := []task.GroupQuery{
+			{
+				Paged:       true,
+				IncludeHome: true,
+			},
+			{ID: group},
+		}
+		for _, query := range queries {
 			offer, err := s.TodayGroupPage(ctx, member.UserID, query)
 			if err != nil || len(offer.Groups) != 1 {
 				t.Fatalf("%s 分发预览: %v, %v", state, offer.Groups, err)
+			}
+
+			if query.IncludeHome {
+				if len(offer.HomeGroups) != 1 {
+					t.Fatalf("%s 首页缺少分发组", state)
+				}
+
+				home := offer.HomeGroups[0]
+				if home.ID != group || home.Redacted != redacted || home.ListedAt.IsZero() || home.Title != offer.Groups[0].Title {
+					t.Fatalf("%s 首页分发标题、审核状态或上架时间错误", state)
+				}
 			}
 
 			card := offer.Groups[0]
@@ -83,7 +101,7 @@ func TestTaskPreviewsRequireApprovedEnrollment(t *testing.T) {
 		}
 
 		card := catalog.Tasks[0]
-		if card.Redacted != redacted || card.CreationFen != "1500" || (card.Title == item.Title) == redacted {
+		if card.Redacted != redacted || card.ListedAt.IsZero() || card.CreationFen != "1500" || (card.Title == item.Title) == redacted {
 			t.Fatalf("%s 创作标题或费用错误: %+v", state, card)
 		}
 
@@ -213,6 +231,16 @@ func TestGroupedDistributionUsesUploadOrderAndReturnsCancelledVideo(t *testing.T
 		t.Fatalf("unexpected guest preview: %+v, %v", guest.Groups, err)
 	}
 
+	homeCount := func(uid string, count int) {
+		t.Helper()
+		page, err := service.TodayGroupPage(ctx, uid, task.GroupQuery{IncludeHome: true})
+		if err != nil || len(page.HomeGroups) != count {
+			t.Fatalf("homepage distribution groups=%d want=%d err=%v", len(page.HomeGroups), count, err)
+		}
+	}
+	homeCount(members[0], 0)
+	homeCount(members[1], 1)
+
 	group := task.ClaimInput{GroupID: availability.Groups[0].ID}
 	claimed, err := service.ClaimTodayAccounts(ctx, members[1], NewID(), group)
 	if err != nil || claimed.TaskID == v.TaskID || claimed.Body != second.Body {
@@ -224,9 +252,13 @@ func TestGroupedDistributionUsesUploadOrderAndReturnsCancelledVideo(t *testing.T
 		t.Fatalf("sold-out group missing: %+v, %v", soldOut, err)
 	}
 
+	homeCount(members[2], 1)
+	homeCount(members[1], 0)
 	if err := service.CancelAssignment(ctx, members[1], claimed.ID); err != nil {
 		t.Fatal(err)
 	}
+
+	homeCount(members[1], 0)
 
 	returned, err := service.ClaimTodayAccounts(ctx, members[2], NewID(), group)
 	if err != nil || returned.TaskID != claimed.TaskID || returned.Body != second.Body {
@@ -244,9 +276,15 @@ func TestDistributionGroupPages(t *testing.T) {
 		Platforms: []enum.Platform{enum.PlatformDouyin},
 		PriceFen:  "750",
 	}
+	var firstTaskID string
 	for range 12 {
-		if _, err := s.CreateDistribution(ctx, "operator", []TaskInput{template, template}, "", NewID(), nil); err != nil {
+		created, err := s.CreateDistribution(ctx, "operator", []TaskInput{template, template}, "", NewID(), nil)
+		if err != nil {
 			t.Fatal(err)
+		}
+
+		if firstTaskID == "" {
+			firstTaskID = created.TaskID
 		}
 	}
 
@@ -285,9 +323,58 @@ func TestDistributionGroupPages(t *testing.T) {
 		seen[group.ID] = true
 	}
 
+	home, err := s.TodayGroupPage(ctx, member.UserID, task.GroupQuery{IncludeHome: true})
+	if err != nil || len(home.HomeGroups) != 10 || home.HomeCursor == "" {
+		t.Fatalf("unexpected first homepage: %v", err)
+	}
+
+	more, err := s.TodayGroupPage(ctx, member.UserID, task.GroupQuery{
+		IncludeHome: true,
+		HomeAfter:   home.HomeCursor,
+	})
+	if err != nil || len(more.HomeGroups) != 3 || more.HomeCursor != "" {
+		t.Fatalf("unexpected second homepage: %v", err)
+	}
+
+	seen = make(map[string]bool)
+	var previous time.Time
+	for _, group := range append(home.HomeGroups, more.HomeGroups...) {
+		if seen[group.ID] || group.ListedAt.IsZero() || !previous.IsZero() && group.ListedAt.After(previous) {
+			t.Fatal("homepage groups duplicated or out of listing order")
+		}
+
+		seen[group.ID] = true
+		previous = group.ListedAt
+	}
+
 	detail, err := s.TodayGroupPage(ctx, member.UserID, task.GroupQuery{ID: second.Groups[0].ID})
 	if err != nil || len(detail.Groups) != 1 || detail.Groups[0].ID != second.Groups[0].ID {
 		t.Fatalf("second-page detail: %+v, %v", detail.Groups, err)
+	}
+
+	original, err := s.Client.Task.Get(ctx, firstTaskID)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, online := range []bool{false, true} {
+		if err := s.SetOnline(ctx, "operator", original.ID, online); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	relisted, err := s.TodayGroupPage(ctx, member.UserID, task.GroupQuery{IncludeHome: true})
+	if err != nil || len(relisted.HomeGroups) == 0 || relisted.HomeGroups[0].ID != original.DistributionGroup {
+		t.Fatal("重新上架的组应排在推荐首位", err)
+	}
+
+	if err := s.SetOnline(ctx, "operator", original.ID, true); err != nil {
+		t.Fatal(err)
+	}
+
+	replayed, err := s.TodayGroupPage(ctx, member.UserID, task.GroupQuery{IncludeHome: true})
+	if err != nil || !replayed.HomeGroups[0].ListedAt.Equal(relisted.HomeGroups[0].ListedAt) {
+		t.Fatal("重复上架操作改变了推荐顺序的时间依据", err)
 	}
 }
 
@@ -479,5 +566,66 @@ func TestOfflineBatchKeepsClaimAndMasksUnverifiedPreview(t *testing.T) {
 	current, err := s.Assignment(ctx, member.UserID, work.ID)
 	if err != nil || current.Status != enum.AssignmentInProgress {
 		t.Fatalf("批量下架后仍可履约：%+v, %v", current, err)
+	}
+}
+
+func TestMemberAssignsTwoAccountsToOneDistributionGroup(t *testing.T) {
+	s := testService(t)
+	ctx := t.Context()
+	member, err := s.DemoLogin(ctx, "group-two-accounts")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := s.PrepareTestUser(ctx, member.UserID); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := s.Client.DistributionAccount.Create().
+		SetUserID(member.UserID).
+		SetPlatform(enum.PlatformDouyin).
+		SetAccountID(NewID()).
+		SetReviewStatus(enum.EnrollmentApproved).
+		Exec(ctx); err != nil {
+		t.Fatal(err)
+	}
+
+	input := TaskInput{
+		Title:     "同组分发",
+		Project:   "账号选择",
+		Body:      "依序分发",
+		Platforms: []enum.Platform{enum.PlatformDouyin},
+		PriceFen:  "750",
+	}
+	group, err := s.CreateDistributionForMembers(ctx, "operator", []TaskInput{input, input}, nil, NewID())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	states, err := s.RecipientAvailability(ctx, []string{member.UserID})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var recipients []task.DistributionRecipient
+	for _, option := range states[member.UserID].Options {
+		if option.Platform == enum.PlatformDouyin {
+			recipients = append(recipients, task.DistributionRecipient{
+				UserID:   member.UserID,
+				Accounts: map[enum.Platform]string{option.Platform: option.ID},
+			})
+		}
+	}
+
+	key := NewID()
+	for range 2 {
+		if err := s.AssignDistributionMembers(ctx, "operator", group.TaskID, recipients, key); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	rows, err := s.Client.Assignment.Query().Where(assignment.UserIDEQ(member.UserID)).All(ctx)
+	if err != nil || len(rows) != 2 || rows[0].TaskID == rows[1].TaskID || rows[0].PublishingAccounts[enum.PlatformDouyin] == rows[1].PublishingAccounts[enum.PlatformDouyin] {
+		t.Fatalf("分配结果 %v %v", rows, err)
 	}
 }

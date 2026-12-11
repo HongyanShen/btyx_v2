@@ -64,7 +64,7 @@ Page({
       wx.redirectTo({ url: "/subpackages/task/market/index?tab=creative" });
       return;
     }
-    this.setData({ mineOnly, briefPage: !!query.task && !query.work });
+    this.setData({ mineOnly, briefPage: query.brief === "1" || (!!query.task && !query.work) });
   },
   onShow() {
     if (!this.data.mineOnly && !this.query.task && !this.query.work) return;
@@ -82,16 +82,17 @@ Page({
         tasks = catalog.tasks.map(taskView);
       const w =
         mine.find(
-          (w) => w.id === this.query.work || (w.status !== "cancelled" && w.task.id === this.query.task),
+          (w) => w.id === this.query.work,
         ) || null;
       const settlementException = w?.links?.some((link) => link.visibility === "unavailable");
       const t = w?.task || tasks.find((t) => t.id === this.query.task) || null;
       if ((this.query.work || this.query.task) && !t)
         throw new Error("任务已下架或无法访问");
-      const groups = accountGroups(t?.platforms || [], catalog.account_options || []);
+      const groups = accountGroups(t?.platforms || [], t?.account_options || catalog.account_options || []);
       this.setData({
         accountGroups: groups,
         choosing: false,
+        claimReason: groups.find(group => group.required && group.options.length && group.options.every(option => option.remaining === 0))?.options.find(option => option.disabled_reason)?.disabled_reason || "",
         noAccount: groups.some(group => group.required && !group.options.some(option => option.remaining > 0)),
         mine: this.data.mineOnly ? mine : [],
         work: w,
@@ -101,7 +102,6 @@ Page({
         limit: catalog.limit,
         used: catalog.used,
         allowMixedClaims: catalog.allow_mixed_claims !== false,
-        creativeBlocked: catalog.allow_mixed_claims === false && !!catalog.claimed_distribution_today,
         error: "",
         platformRows: (t?.platforms || []).map((p) => ({
           id: p,
@@ -157,6 +157,10 @@ Page({
     });
   },
   showBrief() {
+    if (this.data.work) {
+      wx.navigateTo({ url: "/subpackages/task/creative/index?brief=1&work=" + encodeURIComponent(this.data.work.id) });
+      return;
+    }
     this.openRelated("task", this.data.task.id);
   },
   openWork() {
@@ -189,19 +193,22 @@ Page({
   claim() {
     if (this.data.task?.redacted) return promptTaskEnrollment();
     if (this.data.work) return this.openWork();
-    if (!this.data.online || this.data.creativeBlocked) return;
+    if (!this.data.online) return;
     this.openAccounts();
   },
   claimToday() {
     if (!this.data.choosing || !this.data.accountsReady || this.data.busy) return;
     return this.act(async () => {
-      this.key = this.key || newKey();
+      const selection = this.data.task.platforms.map(platform => this.data.selected[platform]).join("|");
+      if (!this.key || this.claimSelection !== selection) this.key = newKey();
+      this.claimSelection = selection;
       const id = await post(
         "/creative/tasks/" + this.data.task.id + "/claim",
         { accounts: this.data.selected },
         this.key,
       );
       this.setData({ choosing: false });
+      this.key = "";
       this.openRelated("work", id);
     });
   },
@@ -257,7 +264,7 @@ Page({
   },
   async cancelTask() {
     if (this.data.busy) return;
-    const answer = await wx.showModal({ title: "放弃这个任务？", content: "放弃后会释放领取名额，本次任务不予结算", confirmText: "确认放弃" });
+    const answer = await wx.showModal({ title: "放弃这个任务？", content: ["放弃后会释放领取名额，本次任务不予结算", this.data.work?.cancel_warning].filter(Boolean).join("\n"), confirmText: "确认放弃" });
     if (answer.confirm) return this.act(() => post("/creative/works/" + this.data.work.id + "/cancel", {}));
   },
   submitLinks() {

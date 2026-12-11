@@ -1,10 +1,10 @@
 {{define "creative"}}
-<section class="workspace-page creative-page" data-allow-local="{{.CanReadLocal}}">
+<section class="workspace-page creative-page" {{if not .ByTask}}data-filter-table{{end}} data-allow-local="{{.CanReadLocal}}">
 {{if .ByTask}}<h2>创作任务执行详情</h2><p><a href="/creative/tasks">返回创作任务</a></p>{{template "creative-evidence" .}}{{else if .Reviewing}}{{template "creative-reviews" .}}{{else}}{{template "creative-task-list" .}}{{end}}
 </section>{{template "creative-feedback" .}}{{end}}
 
 {{define "creative-evidence"}}
-{{range .Works}}{{$work := .}}<article id="work-{{.ID}}"><h3>{{.Task.TaskCode}} · {{.Task.Title}} · {{creativeStatus .Status}}</h3><p>分发员 {{or (index $.Names .UserID) .UserID}} · 第 {{.Revision}} 次提交 · {{.BusinessDate}}</p>
+{{range .Works}}{{$work := .}}<article id="work-{{.ID}}"><h3>{{.Task.TaskCode}} · {{.Task.Title}} · {{creativeStatus .Status}}</h3><p>分发员 {{or (index $.Names .UserID) "— · —"}} · 第 {{.Revision}} 次提交 · {{.BusinessDate}}</p>
 {{if .CopyText}}<p>发布文案　{{.CopyText}}</p>{{end}}
 {{if .Reason}}<p>驳回原因　{{.Reason}}</p>{{end}}
 {{if $.CanFiles}}{{range .Files}}<button type="button" class="server-button" data-creative-file="{{.}}">查看作品</button>{{end}}{{end}}

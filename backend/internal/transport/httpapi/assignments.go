@@ -1,14 +1,16 @@
 package httpapi
 
 import (
-	"baituber.cn/yanxuan/v2/internal/domain/enrollmentstate"
 	"net/http"
+	"net/url"
 	"strconv"
 
+	"baituber.cn/yanxuan/v2/internal/domain/enrollmentstate"
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
 	"baituber.cn/yanxuan/v2/internal/modules/task"
 	"baituber.cn/yanxuan/v2/internal/platform/app"
 	"baituber.cn/yanxuan/v2/internal/platform/httpx"
+	"baituber.cn/yanxuan/v2/internal/platform/listfilter"
 	"github.com/gin-gonic/gin"
 )
 
@@ -36,6 +38,14 @@ func AssignmentRoutes(service *task.Service) []httpx.Route {
 	}
 }
 
+func ReviewFilters(params url.Values) task.ReviewFilter {
+	return task.ReviewFilter{
+		Status:   listfilter.Read(params, "status", "all"),
+		Platform: listfilter.Read(params, "platform", ""),
+		TaskID:   listfilter.Read(params, "task_id", ""),
+	}
+}
+
 func (handler *assignmentHandler) listAssignments(ctx *gin.Context) ([]task.AssignmentDTO, error) {
 	principal := CurrentPrincipal(ctx)
 	if value, paged := ctx.GetQuery("page"); paged && principal.Role == enum.RoleAdmin {
@@ -44,9 +54,7 @@ func (handler *assignmentHandler) listAssignments(ctx *gin.Context) ([]task.Assi
 			return nil, app.Invalid("分页参数无效")
 		}
 
-		rows, total, err := handler.service.ReviewPage(ctx.Request.Context(), page,
-			enum.AssignmentStatus(ctx.Query("status")), enum.Platform(ctx.Query("platform")),
-		)
+		rows, total, err := handler.service.FilteredReviewPage(ctx.Request.Context(), page, ReviewFilters(ctx.Request.URL.Query()))
 		if err != nil {
 			return nil, err
 		}

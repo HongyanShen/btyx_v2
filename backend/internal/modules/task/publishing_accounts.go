@@ -34,7 +34,7 @@ type ClaimInput struct {
 }
 
 func PublishingOptions(ctx context.Context, client *ent.Client, uid, day string, policy MarketingPolicy) ([]PublishingOption, error) {
-	result, err := distributionOptions(ctx, client, []string{uid}, day, policy.DailyLimit)
+	result, err := claimOptions(ctx, client, []string{uid}, day, policy, false)
 	return result[uid], err
 }
 
@@ -43,7 +43,17 @@ type publishingUse struct {
 	handles map[enum.Platform]string
 }
 
-func distributionOptions(ctx context.Context, client *ent.Client, users []string, day string, limit int) (map[string][]PublishingOption, error) {
+func DistributionQuotaOptions(ctx context.Context, client *ent.Client, uid string, day string, limit int) ([]PublishingOption, error) {
+	uses, err := distributionUses(ctx, client, day)
+	if err != nil {
+		return nil, err
+	}
+
+	result, err := optionsByUser(ctx, client, []string{uid}, uses, limit)
+	return result[uid], err
+}
+
+func distributionUses(ctx context.Context, client *ent.Client, day string) ([]publishingUse, error) {
 	rows, err := client.Assignment.Query().
 		Where(assignment.BusinessDateEQ(day), usesDistributionQuota()).
 		Select(assignment.FieldPublishingAccounts, assignment.FieldPublishingHandles).
@@ -57,10 +67,10 @@ func distributionOptions(ctx context.Context, client *ent.Client, users []string
 		uses = append(uses, publishingUse{row.PublishingAccounts, row.PublishingHandles})
 	}
 
-	return optionsByUser(ctx, client, users, uses, limit)
+	return uses, nil
 }
 
-func CreativePublishingOptions(ctx context.Context, client *ent.Client, uid, day string, limit int) ([]PublishingOption, error) {
+func creativeUses(ctx context.Context, client *ent.Client, day string) ([]publishingUse, error) {
 	rows, err := client.CreativeWork.Query().
 		Where(creativework.BusinessDateEQ(day), creativework.StatusNEQ(enum.CreativeCancelled)).
 		Select(creativework.FieldPublishingAccounts, creativework.FieldPublishingHandles).
@@ -74,8 +84,88 @@ func CreativePublishingOptions(ctx context.Context, client *ent.Client, uid, day
 		uses = append(uses, publishingUse{row.PublishingAccounts, row.PublishingHandles})
 	}
 
-	result, err := optionsByUser(ctx, client, []string{uid}, uses, limit)
+	return uses, nil
+}
+
+func CreativePublishingOptions(ctx context.Context, client *ent.Client, uid, day string, policy MarketingPolicy) ([]PublishingOption, error) {
+	result, err := claimOptions(ctx, client, []string{uid}, day, policy, true)
 	return result[uid], err
+}
+
+func claimOptions(ctx context.Context, client *ent.Client, users []string, day string, policy MarketingPolicy, creative bool) (map[string][]PublishingOption, error) {
+	loadOwn, loadOther := distributionUses, creativeUses
+	limit := policy.DailyLimit
+	mixedReason := "该发布账号今天已领创作任务，不能再领分发任务"
+	if creative {
+		loadOwn, loadOther = creativeUses, distributionUses
+		limit = policy.CreativeLimit
+		mixedReason = "该发布账号今天已领分发任务，不能再领创作任务"
+	}
+
+	own, err := loadOwn(ctx, client, day)
+	if err != nil {
+		return nil, err
+	}
+
+	options, err := optionsByUser(ctx, client, users, own, limit)
+	if err != nil {
+		return nil, err
+	}
+
+	var other []publishingUse
+	if !policy.AllowMixedClaims {
+		other, err = loadOther(ctx, client, day)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	var cancellations CancellationHistory
+	if policy.AccountCancelLimit > 0 {
+		cancellations, err = LoadCancellations(ctx, client, day)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	for _, rows := range options {
+		for i := range rows {
+			option := &rows[i]
+			if policy.AccountCancelLimit > 0 && cancellations.count(option.Platform, option.AccountID, option.Handle) >= policy.AccountCancelLimit {
+				option.DisabledReason = cancelClaimReason(policy.AccountCancelLimit)
+				option.Remaining = 0
+				continue
+			}
+
+			for _, use := range other {
+				if use.matches(option.Platform, option.AccountID, option.Handle) {
+					option.DisabledReason = mixedReason
+					option.Remaining = 0
+					break
+				}
+			}
+		}
+	}
+
+	return options, nil
+}
+
+func checkClaimOptions(options []PublishingOption, choices map[enum.Platform]string, required []enum.Platform) error {
+	for _, option := range options {
+		if option.DisabledReason == "" {
+			continue
+		}
+
+		if choices[option.Platform] == option.ID {
+			return app.Conflict(option.DisabledReason)
+		}
+
+		if choices == nil && slices.Contains(required, option.Platform) && !coversPlatforms([]enum.Platform{option.Platform}, options) {
+			return app.Conflict(option.DisabledReason)
+		}
+	}
+
+	return nil
 }
 
 func optionsByUser(ctx context.Context, client *ent.Client, users []string, uses []publishingUse, limit int) (map[string][]PublishingOption, error) {
@@ -113,6 +203,10 @@ func optionsByUser(ctx context.Context, client *ent.Client, users []string, uses
 }
 
 func ChoosePublishingAccounts(required []enum.Platform, options []PublishingOption, choices map[enum.Platform]string) ([]enum.Platform, map[enum.Platform]string, map[enum.Platform]string, error) {
+	if err := checkClaimOptions(options, choices, required); err != nil {
+		return nil, nil, nil, err
+	}
+
 	for platform := range choices {
 		if !slices.Contains(required, platform) {
 			return nil, nil, nil, app.Conflict("选择的账号平台与任务不符")

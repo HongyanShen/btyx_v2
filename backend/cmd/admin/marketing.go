@@ -561,7 +561,7 @@ func (admin *admin) setRecipientChoices(ctx *gin.Context, form *marketingDialog,
 
 		choice := recipientChoice{
 			Key:                   member.ID,
-			Label:                 label(member.Name, member.Nickname),
+			Label:                 creatorIdentity(member),
 			RecipientAvailability: state,
 			DisabledReason:        state.CommonReason,
 		}

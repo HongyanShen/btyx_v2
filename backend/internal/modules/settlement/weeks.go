@@ -45,6 +45,8 @@ type WeekDTO struct {
 }
 
 type WeekLineDTO struct {
+	RewardKind    enum.LedgerKind       `json:"reward_kind,omitempty"`
+	Reward        bool                  `json:"reward,omitempty"`
 	Exception     bool                  `json:"settlement_exception,omitempty"`
 	AppealStatus  enum.AppealStatus     `json:"appeal_status,omitempty"`
 	Creative      bool                  `json:"creative,omitempty"`
@@ -299,6 +301,10 @@ func (s *Service) loadMonthLines(ctx context.Context, start, end string, periods
 	}
 
 	if err := s.monthCreative(ctx, start, end, periods, schedule, now, access, revisions, batches, operators); err != nil {
+		return err
+	}
+
+	if err := s.monthRewards(ctx, start, end, periods, schedule, now, access, revisions, batches, operators); err != nil {
 		return err
 	}
 

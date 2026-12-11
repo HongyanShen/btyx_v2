@@ -10,8 +10,8 @@ test("未报名未实名的账号在任务首页直接看到真实任务单价�
   const responses = {
     "/me": { status: "none", verified: false },
     "/tasks/today": {
-      groups: [{ id: "first", title: "新***战", excerpt: "欢迎***参加", redacted: true, price_fen: "1280", platforms: ["dy", "xhs"], remaining: 2, media_type: "video/mp4", deadline: "2026-12-31" }],
-      price_fen: "750", creative_online: true, next_group_cursor: "next",
+      home_groups: [{ id: "first", title: "新***战", excerpt: "欢迎***参加", redacted: true, price_fen: "1280", platforms: ["dy", "xhs"], remaining: 2, media_type: "video/mp4", deadline: "2026-12-31" }],
+      price_fen: "750", creative_online: true, home_cursor: "next",
     },
     "/assignments": [],
     "/creative/catalog": { online: true, mine: [], tasks: [{
@@ -31,21 +31,29 @@ test("未报名未实名的账号在任务首页直接看到真实任务单价�
   require("../src/pages/home/index");
   await page.load();
   assert.equal(page.data.error, "");
-  assert.deepEqual(page.data.previewGroups, [{ id: "first", title: "新***战", price: "12.80", platformNames: "抖音 + 小红书", remaining: 2, deadline: "2026-12-31", kind: "视频", url: "/subpackages/task/today/index?group=first" }]);
-  assert.equal(page.data.morePreviews, true);
+  const distribution = page.data.recommendations.find(card => card.distribution);
+  assert.equal(distribution.title, "新***战");
+  assert.equal(distribution.price, "12.80");
+  assert.equal(distribution.platformNames, "抖音 + 小红书");
+  assert.equal(distribution.kind, "视频");
+  assert.equal(distribution.remaining, 2);
+  assert.equal(distribution.deadline, "2026-12-31");
+  assert.equal(distribution.url, "/subpackages/task/today/index?group=first");
+  assert.equal(distribution.unlocked, false);
+  assert.equal(page.data.moreRecommendations, true);
+  const creative = page.data.recommendations.find(card => !card.distribution);
   page.selectStep({ currentTarget: { dataset: { step: 2 } } });
   assert.equal(destination, "/subpackages/task/today/index");
-  assert.equal(page.data.available[0].kind, "视频");
-  assert.equal(page.data.available[0].copyText, "");
-  assert.equal(page.data.available[0].baseAmount, "20.00");
-  assert.equal(page.data.available[0].maxReward, "50.00");
-  assert.equal(page.data.showPreviewEmpty, false);
-  responses["/tasks/today"].groups = [];
-  responses["/tasks/today"].next_group_cursor = "";
+  assert.equal(creative.kind, "视频");
+  assert.equal(creative.copyText, "");
+  assert.equal(creative.baseAmount, "20.00");
+  assert.equal(creative.maxReward, "50.00");
+  responses["/tasks/today"].home_groups = [];
+  responses["/tasks/today"].home_cursor = "";
   responses["/creative/catalog"].tasks = [];
   await page.load();
-  assert.deepEqual(page.data.previewGroups, []);
-  assert.equal(page.data.showPreviewEmpty, true);
+  assert.deepEqual(page.data.recommendations, []);
+  assert.equal(page.data.moreRecommendations, false);
 });
 
 test("首页推荐和任务市场的创作卡在报名通过前共用分发文案覆盖层", () => {

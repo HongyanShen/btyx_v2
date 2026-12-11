@@ -93,6 +93,10 @@ func (s *Service) Settle(ctx context.Context, actorID string, input SettlementIn
 			return BatchDTO{}, err
 		}
 
+		if err := lockRewards(ctx, tx, preview.Lines); err != nil {
+			return BatchDTO{}, err
+		}
+
 		current, err := settlementPreview(ctx, tx.Client(), input.Through, s.Now(), exactPeriod)
 		if err != nil {
 			return BatchDTO{}, err
@@ -152,6 +156,16 @@ func (s *Service) Settle(ctx context.Context, actorID string, input SettlementIn
 
 		credited := make(map[string]decimal.Decimal)
 		for _, line := range preview.Lines {
+			if line.Reward {
+				amount, err := creditReward(ctx, tx, batch.ID, line, now)
+				if err != nil {
+					return BatchDTO{}, err
+				}
+
+				credited[line.UserID] = credited[line.UserID].Add(amount)
+				continue
+			}
+
 			if line.Creative {
 				amount, err := creditCreative(ctx, tx, batch.ID, line, now)
 				if err != nil {
@@ -224,12 +238,11 @@ func (s *Service) Settle(ctx context.Context, actorID string, input SettlementIn
 				return BatchDTO{}, err
 			}
 
-			fee, err := distributionCommission(ctx, tx, line, amount)
-			if err != nil {
+			if err := rewards.FirstOrder(ctx, tx, line.UserID, now); err != nil {
 				return BatchDTO{}, err
 			}
 
-			credited[line.UserID] = credited[line.UserID].Add(amount.Sub(fee))
+			credited[line.UserID] = credited[line.UserID].Add(amount)
 		}
 
 		for userID, amount := range credited {

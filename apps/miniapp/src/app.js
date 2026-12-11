@@ -1,15 +1,13 @@
 const { startSession } = require("./services/session");
 
+const inviteEntry = require("./services/invite-entry");
+
 App({
-  onLaunch(options = {}) {
-    const code = options.query?.invite || options.query?.scene || "";
-    if (/^[0-9A-Za-z]{27}$/.test(code) && !wx.getStorageSync(require("./services/config").tokenKey)) {
-      wx.setStorageSync("firstInvite", code);
-    } else {
-      wx.removeStorageSync("firstInvite");
-    }
+  onLaunch(options) {
+    inviteEntry.open(options, "launch");
   },
-  onShow() {
+  onShow(options) {
+    if (inviteEntry.open(options, "show")) return;
     return startSession().then(() => require("./services/subscriptions").flushPending()).catch(() => {});
   },
   globalData: {},

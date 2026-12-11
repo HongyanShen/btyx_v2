@@ -96,7 +96,7 @@ func newSettlementGroup(id string, owner *identity.UserDTO, lines []settlement.W
 		lines:       lines,
 	}
 	if owner != nil {
-		group.Name = label(owner.Name, label(owner.Nickname, "分发员"))
+		group.Name = creatorIdentity(*owner)
 	}
 
 	wait := make(map[string]bool)
@@ -244,10 +244,14 @@ func settlementWeekName(week settlement.WeekDTO, today string) string {
 }
 
 func settlementWaiting(line settlement.WeekLineDTO) bool {
-	return !line.Creative && !line.HasScreenshot && line.Status != enum.SubmissionInvalid
+	return !line.Reward && !line.Creative && !line.HasScreenshot && line.Status != enum.SubmissionInvalid
 }
 
 func settlementCheckText(line settlement.WeekLineDTO) string {
+	if line.Reward {
+		return "现金奖励"
+	}
+
 	if line.Exception {
 		switch line.AppealStatus {
 		case enum.AppealPending:
@@ -380,7 +384,7 @@ func settlementPrices(lines []settlement.WeekLineDTO) []string {
 	var result []string
 	var order []string
 	for _, line := range lines {
-		if line.Creative {
+		if line.Creative || line.Reward {
 			amount, _ := decimal.NewFromString(line.AmountFen)
 			result = append(result, line.Project+" "+settlementYuan(amount))
 			continue
@@ -399,4 +403,28 @@ func settlementPrices(lines []settlement.WeekLineDTO) []string {
 	}
 
 	return result
+}
+
+func settlementRewardTotals(lines []settlement.WeekLineDTO) []string {
+	amounts := make(map[enum.LedgerKind]decimal.Decimal)
+	for _, line := range lines {
+		if line.Reward {
+			amount, _ := decimal.NewFromString(line.AmountFen)
+			amounts[line.RewardKind] = amounts[line.RewardKind].Add(amount)
+		}
+	}
+
+	var totals []string
+	for _, kind := range []enum.LedgerKind{enum.LedgerInviteReward, enum.LedgerCreatorReward} {
+		if amount := amounts[kind]; amount.IsPositive() {
+			name := "邀请奖励"
+			if kind == enum.LedgerCreatorReward {
+				name = "创作者激励"
+			}
+
+			totals = append(totals, name+" "+settlementYuan(amount))
+		}
+	}
+
+	return totals
 }

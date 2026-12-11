@@ -27,7 +27,7 @@ func TestLaborReportKeepsAwardAndFeeSeparateAcrossMonth(t *testing.T) {
 			amount: decimal.RequireFromString("500"),
 		},
 	}
-	report := laborTable(entries)
+	report := laborTable(entries, from.Format(time.DateOnly), to.AddDate(0, 0, -1).Format(time.DateOnly))
 	if len(report.Rows) != 1 || report.Total != "35.00" || report.Rows[0][6] != "0.00" || report.Rows[0][7] != "30.00" || report.Rows[0][8] != "5.00" {
 		t.Fatalf("错误的周劳务费汇总：%+v", report)
 	}

@@ -16,7 +16,10 @@ function creativeRows(catalog) {
   });
   const claimed = new Map(mine.filter((row) => row.status !== "cancelled").map(({ card }) => [card.id, card]));
   return {
-    tasks: catalog.tasks.map((task) => claimed.get(task.id) || catalogCard(taskView(task), null, null, catalog.account_options)),
+    tasks: catalog.tasks.map((task) => {
+      const card = catalogCard(taskView(task), null, null, task.account_options || catalog.account_options);
+      return !card.noAccount && (!card.claim_limit || card.claimed < card.claim_limit) ? card : claimed.get(task.id) || card;
+    }),
     mine: mine.filter((row) => !row.paid).map((row) => row.card),
   };
 }
@@ -45,7 +48,7 @@ function distributionCard({ user, today, hasContent, distributionBlocked, dailyL
   let message = `每天 ${dailyLimit} 条`;
   if (user?.blocked) message = "账号已暂停领取";
   else if (distributionBlocked) message = "今天已领创作任务，当天只能选一类";
-  else if (used >= dailyLimit) message = `今天 ${dailyLimit} 条已领满`;
+  else if (used >= dailyLimit) message = "今日已无领取名额";
   else if (user && user.status !== EnrollmentStatus.EnrollmentApproved) message = "可预览任务和费用";
   else if (!user?.consented) message = "确认当前协议后可领取";
   else if (!hasContent) message = "暂无可领取任务";
@@ -141,7 +144,6 @@ Page({
         limit: catalog.limit,
         used: catalog.used,
         allowMixedClaims: catalog.allow_mixed_claims !== false,
-        creativeBlocked: catalog.allow_mixed_claims === false && !!catalog.claimed_distribution_today,
       });
     } catch (error) {
       if (revision === this.loadRevision) this.setData({ creativeError: error.message });

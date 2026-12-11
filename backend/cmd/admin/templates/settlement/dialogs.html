@@ -26,7 +26,7 @@
     <input name="csrf" type="hidden" value="{{.CSRF}}"><input name="key" type="hidden" value="{{.Key}}"><input name="review_token" type="hidden" value="{{.Token}}"><input name="through" type="hidden" value="{{.Through}}">
     <div class="server-dialog-body">
       <div class="server-alert" data-request-error role="alert" hidden></div>
-      <p>{{.Label}}，共 <strong>{{.Total}}</strong>（{{.Count}} 条平台记录）。</p>
+      <p>{{.Label}}，共 <strong>{{.Total}}</strong>（{{.Count}} 条结算明细）。</p>{{range .RewardTotals}}<p>其中包含{{.}}</p>{{end}}
       <p class="settlement-note">确认后，本次金额锁定并计入分发员的「可提现余额」。分发员在小程序点提现时，系统通过微信商户号把钱转到他的零钱。</p>
       {{if .Stale}}<p role="alert" class="settlement-danger">可入账记录已变化，请关闭后重新核对。</p>{{else if .Error}}<p role="alert" class="settlement-danger">{{.Error}}</p>{{end}}
     </div>

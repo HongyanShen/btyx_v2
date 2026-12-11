@@ -44,7 +44,7 @@ func (s *Service) Create(ctx context.Context, actor string, in TaskInput) (strin
 	}
 
 	if in.ClaimLimit < 0 {
-		return "", app.Invalid("领取人数上限不能为负数")
+		return "", app.Invalid("领取名额上限不能为负数")
 	}
 
 	if in.ClaimLimit == 0 {
@@ -209,7 +209,7 @@ func (s *Service) ClaimAccounts(ctx context.Context, uid, id, key string, choice
 
 		requestKey := uid + ":" + key
 		old, err := tx.CreativeWork.Query().
-			Where(creativework.Or(creativework.RequestKeyEQ(requestKey), creativework.And(creativework.UserIDEQ(uid), creativework.TaskIDEQ(id), creativework.StatusNEQ(enum.CreativeCancelled)))).
+			Where(creativework.RequestKeyEQ(requestKey)).
 			First(ctx)
 		if err == nil {
 			if old.TaskID != id {
@@ -247,17 +247,6 @@ func (s *Service) ClaimAccounts(ctx context.Context, uid, id, key string, choice
 			return "", app.Conflict("创作任务暂不可领取")
 		}
 
-		if !policy.ReclaimSame {
-			cancelled, err := tx.CreativeWork.Query().Where(creativework.TaskIDEQ(id), creativework.UserIDEQ(uid), creativework.StatusEQ(enum.CreativeCancelled)).Exist(ctx)
-			if err != nil {
-				return "", err
-			}
-
-			if cancelled {
-				return "", app.Conflict("该任务取消后不可重新领取")
-			}
-		}
-
 		if row.ClaimLimit > 0 {
 			count, err := tx.CreativeWork.Query().Where(creativework.TaskIDEQ(id), creativework.StatusNEQ(enum.CreativeCancelled)).Count(ctx)
 			if err != nil {
@@ -269,20 +258,30 @@ func (s *Service) ClaimAccounts(ctx context.Context, uid, id, key string, choice
 			}
 		}
 
-		usage, err := task.LoadDailyUsage(ctx, tx.Client(), uid, day)
+		options, err := task.CreativePublishingOptions(ctx, tx.Client(), uid, day, policy)
 		if err != nil {
 			return "", err
 		}
 
-		if !policy.AllowMixedClaims && usage.Distribution > 0 {
-			return "", app.Conflict("今天已领分发任务，不能再领创作任务")
-		}
-
-		options, err := task.CreativePublishingOptions(ctx, tx.Client(), uid, day, policy.CreativeLimit)
+		previous, err := tx.CreativeWork.Query().Where(creativework.UserIDEQ(uid), creativework.TaskIDEQ(id)).All(ctx)
 		if err != nil {
 			return "", err
 		}
 
+		var history []WorkDTO
+		for _, work := range previous {
+			history = append(history, WorkDTO{
+				Task: TaskDTO{
+					ID:        id,
+					TaskInput: TaskInput{Platforms: row.Platforms},
+				},
+				Status:             work.Status,
+				publishingAccounts: work.PublishingAccounts,
+				PublishingHandles:  work.PublishingHandles,
+			})
+		}
+
+		options = optionsForWork(id, options, history, policy.ReclaimSame)
 		_, accounts, handles, err := task.ChoosePublishingAccounts(row.Platforms, options, choices)
 		if err != nil {
 			return "", err
@@ -332,6 +331,7 @@ func taskDTO(ctx context.Context, c *ent.Client, t *ent.CreativeTask) (TaskDTO, 
 	}
 
 	out := TaskDTO{
+		ListedAt:   t.CreatedAt,
 		Claimed:    claimed,
 		TaskCode:   code,
 		ID:         t.ID,

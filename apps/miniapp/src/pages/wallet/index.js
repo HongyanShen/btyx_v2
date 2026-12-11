@@ -1,6 +1,8 @@
 const { request } = require("../../services/request");
 const {
   hasSession,
+  isCurrentSession,
+  tokenKey,
   openLogin,
   pendingSession,
 } = require("../../services/session");
@@ -37,17 +39,24 @@ Page({
   },
 
   async loadRecords() {
-    this.setData({ loading: true, error: "", wallet: null, playback: null });
+    const keepWallet = this.walletSession && isCurrentSession(this.walletSession);
+    this.setData({ loading: true, error: "", ...(keepWallet ? {} : { wallet: null, playback: null }) });
     try {
       await pendingSession();
       const signedIn = hasSession();
       this.setData({ signedIn });
       if (!signedIn) return;
 
+      const token = wx.getStorageSync(tokenKey);
       const [wallet, assignments] = await Promise.all([
         request("/wallet"),
         request("/assignments"),
       ]);
+      if (!isCurrentSession(token)) {
+        this.setData({ signedIn: hasSession(), wallet: null, playback: null, error: "登录状态已变化，请重试" });
+        return;
+      }
+      this.walletSession = token;
       const rows = activePlaybackRows(playbackWeeks(assignments));
       const pending = rows.filter(({ pending }) => pending);
       const next = pending
@@ -85,9 +94,26 @@ Page({
 
   openLogin,
 
-  openWithdrawals() {
-    this.navigate("/subpackages/member/withdrawal/index");
+  async openWithdrawals() {
+    if (this.checkingWindow) return;
+    this.checkingWindow = true;
+    try {
+      const token = wx.getStorageSync(tokenKey);
+      const wallet = presentWallet(await request("/wallet"));
+      if (!isCurrentSession(token)) throw new Error("登录状态已变化，请重试");
+      this.setData({ wallet });
+      if (wallet.closed) {
+        wx.showToast({ title: wallet.withdrawalHint, icon: "none" });
+        return;
+      }
+      this.navigate("/subpackages/member/withdrawal/index");
+    } catch (error) {
+      wx.showToast({ title: error.message, icon: "none" });
+    } finally {
+      this.checkingWindow = false;
+    }
   },
+
 
   openWithdrawalRecords() {
     this.navigate("/subpackages/member/withdrawal-records/index");

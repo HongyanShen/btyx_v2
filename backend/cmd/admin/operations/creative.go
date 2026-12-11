@@ -2,6 +2,7 @@ package operations
 
 import (
 	"baituber.cn/yanxuan/v2/internal/modules/creative"
+	"baituber.cn/yanxuan/v2/internal/platform/app"
 	"baituber.cn/yanxuan/v2/internal/platform/httpx"
 	"baituber.cn/yanxuan/v2/internal/transport/httpapi"
 	"github.com/gin-gonic/gin"
@@ -40,8 +41,13 @@ func (handler *Handler) creativeSaveLikes(ctx *gin.Context, input creative.Platf
 	return nil, handler.services.Creative.SaveLikes(ctx.Request.Context(), httpapi.CurrentUser(ctx), ctx.Param("id"), input)
 }
 
-func (handler *Handler) creativeRemind(ctx *gin.Context) (*httpx.NoData, error) {
-	return nil, handler.services.Creative.Remind(ctx, httpapi.CurrentUser(ctx), ctx.Param("id"))
+func (handler *Handler) creativeRemind(ctx *gin.Context, input creative.ReminderInput) (string, error) {
+	err := handler.services.Creative.Remind(ctx.Request.Context(), httpapi.CurrentUser(ctx), ctx.Param("id"), ctx.GetHeader("Idempotency-Key"), input)
+	if err != nil {
+		return "", err
+	}
+
+	return app.NewID(), nil
 }
 
 func (handler *Handler) creativeRoutes() []httpx.Route {
@@ -49,8 +55,8 @@ func (handler *Handler) creativeRoutes() []httpx.Route {
 		{
 			Method:  http.MethodPost,
 			Path:    "/creative/works/:id/remind",
-			Label:   "催交创作链接",
-			Handler: httpx.Adapt(handler.creativeRemind),
+			Label:   "催办创作任务",
+			Handler: httpx.JSON(handler.creativeRemind),
 		},
 		{
 			Method:  http.MethodGet,

@@ -72,7 +72,7 @@ export async function verifyStatistics(page, base, screenshot) {
     1,
   );
   await table
-    .getByRole("cell", { name: "结算验收分发员", exact: true })
+    .getByRole("cell", { name: /^结算验收分发员 · (—|\d{11})$/ })
     .waitFor();
   const longRow = table.locator("tbody tr").nth(1);
   const longLink = longRow.getByRole("link");
@@ -144,6 +144,17 @@ export async function verifyStatistics(page, base, screenshot) {
     .context()
     .route(url, (route) => route.fulfill({ body: "作品页测试目标" }));
   try {
+    await link.scrollIntoViewIfNeeded();
+    await scroll.evaluate((el) => {
+      el.scrollLeft = Math.max(el.scrollLeft, 10);
+    });
+    const offset = await scroll.evaluate((el) => el.scrollLeft);
+    await page.waitForTimeout(5500);
+    assert.equal(
+      await scroll.evaluate((el) => el.scrollLeft),
+      offset,
+      "后台轮询不得重置横向滚动位置",
+    );
     const opened = page.waitForEvent("popup");
     await link.click();
     const popup = await opened;

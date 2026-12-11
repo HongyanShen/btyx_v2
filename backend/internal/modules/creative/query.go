@@ -1,7 +1,12 @@
 package creative
 
 import (
+	"context"
+	"slices"
+	"strings"
+
 	"baituber.cn/yanxuan/v2/ent"
+	"baituber.cn/yanxuan/v2/ent/auditevent"
 	"baituber.cn/yanxuan/v2/ent/creativeearning"
 	"baituber.cn/yanxuan/v2/ent/creativelink"
 	"baituber.cn/yanxuan/v2/ent/creativetask"
@@ -9,12 +14,31 @@ import (
 	"baituber.cn/yanxuan/v2/internal/domain/enrollmentstate"
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
 	"baituber.cn/yanxuan/v2/internal/modules/task"
-	"context"
-	"slices"
+	"baituber.cn/yanxuan/v2/internal/platform/listfilter"
 )
 
 func (s *Service) Tasks(ctx context.Context, active bool) ([]TaskDTO, error) {
+	return s.filteredTasks(ctx, active, listfilter.Set{}, listfilter.Set{})
+}
+
+func (s *Service) TasksForList(ctx context.Context, project, id listfilter.Set) ([]TaskDTO, error) {
+	return s.filteredTasks(ctx, false, project, id)
+}
+
+func (s *Service) filteredTasks(ctx context.Context, active bool, project, id listfilter.Set) ([]TaskDTO, error) {
 	query := s.Client.CreativeTask.Query()
+	if project.Exclude {
+		query.Where(creativetask.ProjectNotIn(project.Values...))
+	} else if len(project.Values) > 0 {
+		query.Where(creativetask.ProjectIn(project.Values...))
+	}
+
+	if id.Exclude {
+		query.Where(creativetask.IDNotIn(id.Values...))
+	} else if len(id.Values) > 0 {
+		query.Where(creativetask.IDIn(id.Values...))
+	}
+
 	if active {
 		now := s.Now()
 		query.Where(creativetask.OnlineEQ(true), creativetask.StartsAtLTE(now), creativetask.EndsAtGT(now))
@@ -51,8 +75,8 @@ func (s *Service) WorksForTask(ctx context.Context, taskID string) ([]WorkDTO, e
 	return s.listWorks(ctx, s.Client.CreativeWork.Query().Where(creativework.TaskIDEQ(taskID)))
 }
 
-func (s *Service) WorksByStatus(ctx context.Context, status enum.CreativeWorkStatus) ([]WorkDTO, error) {
-	return s.listWorks(ctx, s.Client.CreativeWork.Query().Where(creativework.StatusEQ(status)))
+func (s *Service) WorksByIDs(ctx context.Context, ids []string) ([]WorkDTO, error) {
+	return s.listWorks(ctx, s.Client.CreativeWork.Query().Where(creativework.IDIn(ids...)))
 }
 
 func (s *Service) listWorks(ctx context.Context, query *ent.CreativeWorkQuery) ([]WorkDTO, error) {
@@ -75,17 +99,18 @@ func (s *Service) listWorks(ctx context.Context, query *ent.CreativeWorkQuery) (
 
 		td.CreationFen = workCreationFee(t, r).String()
 		w := WorkDTO{
-			PublishingHandles: r.PublishingHandles,
-			CanCancel:         r.Status != enum.CreativeCancelled,
-			ID:                r.ID,
-			UserID:            r.UserID,
-			Task:              td,
-			BusinessDate:      r.BusinessDate,
-			Status:            r.Status,
-			Revision:          r.Revision,
-			CopyText:          r.CopyText,
-			Files:             r.Files,
-			Reason:            r.Reason,
+			publishingAccounts: r.PublishingAccounts,
+			PublishingHandles:  r.PublishingHandles,
+			CanCancel:          r.Status != enum.CreativeCancelled,
+			ID:                 r.ID,
+			UserID:             r.UserID,
+			Task:               td,
+			BusinessDate:       r.BusinessDate,
+			Status:             r.Status,
+			Revision:           r.Revision,
+			CopyText:           r.CopyText,
+			Files:              r.Files,
+			Reason:             r.Reason,
 		}
 		links, err := s.Client.CreativeLink.Query().
 			Where(creativelink.WorkIDEQ(r.ID)).
@@ -162,7 +187,27 @@ func (s *Service) Catalog(ctx context.Context, uid string) (Catalog, error) {
 		return Catalog{}, err
 	}
 
-	out.AccountOptions, err = task.CreativePublishingOptions(ctx, s.Client, uid, s.Day(), policy.CreativeLimit)
+	if len(out.Mine) > 0 {
+		history, err := task.LoadCancellations(ctx, s.Client, s.Day())
+		if err != nil {
+			return Catalog{}, err
+		}
+
+		for i := range out.Mine {
+			work := &out.Mine[i]
+			work.CanCancel = work.CanCancel && policy.AccountCancelLimit > 0
+			if work.CanCancel {
+				work.CancelWarning = history.Warning(policy.AccountCancelLimit, work.publishingAccounts, work.PublishingHandles)
+			}
+		}
+	}
+
+	out.AccountOptions, err = task.CreativePublishingOptions(ctx, s.Client, uid, s.Day(), policy)
+	if err != nil {
+		return Catalog{}, err
+	}
+
+	out.AccountOptions, err = task.DisplayOptions(ctx, s.Client, uid, out.AccountOptions)
 	if err != nil {
 		return Catalog{}, err
 	}
@@ -172,20 +217,18 @@ func (s *Service) Catalog(ctx context.Context, uid string) (Catalog, error) {
 
 	if out.Online {
 		out.Tasks, err = s.Tasks(ctx, true)
-		if !policy.ReclaimSame {
-			cancelled := make(map[string]bool)
-			for _, work := range out.Mine {
-				if work.Status == enum.CreativeCancelled {
-					cancelled[work.Task.ID] = true
-				}
-			}
-
-			out.Tasks = slices.DeleteFunc(out.Tasks, func(item TaskDTO) bool { return cancelled[item.ID] })
+		if err != nil {
+			return Catalog{}, err
 		}
-	}
 
-	if err != nil {
-		return Catalog{}, err
+		if err := s.setListingTimes(ctx, out.Tasks); err != nil {
+			return Catalog{}, err
+		}
+
+		for i := range out.Tasks {
+			item := &out.Tasks[i]
+			item.AccountOptions = optionsForWork(item.ID, out.AccountOptions, out.Mine, policy.ReclaimSame)
+		}
 	}
 
 	canViewDetails, err := enrollmentstate.CanViewTaskDetails(ctx, s.Client, uid)
@@ -210,8 +253,43 @@ func (s *Service) Catalog(ctx context.Context, uid string) (Catalog, error) {
 	return out, err
 }
 
+func (s *Service) setListingTimes(ctx context.Context, tasks []TaskDTO) error {
+	byID := make(map[string]*TaskDTO, len(tasks))
+	ids := make([]string, 0, len(tasks))
+	for i := range tasks {
+		item := &tasks[i]
+		ids = append(ids, item.ID)
+		byID[item.ID] = item
+		if item.StartsAt.After(item.ListedAt) {
+			item.ListedAt = item.StartsAt
+		}
+	}
+
+	if len(ids) == 0 {
+		return nil
+	}
+
+	events, err := s.Client.AuditEvent.Query().
+		Where(auditevent.ActionEQ(enum.AuditCreativeVisibility), auditevent.ReferenceIDIn(ids...)).
+		Select(auditevent.FieldReferenceID, auditevent.FieldCreatedAt).
+		All(ctx)
+	if err != nil {
+		return err
+	}
+
+	for _, event := range events {
+		item := byID[event.ReferenceID]
+		if event.CreatedAt.After(item.ListedAt) {
+			item.ListedAt = event.CreatedAt
+		}
+	}
+
+	return nil
+}
+
 func privateTask(t TaskDTO) TaskDTO {
 	return TaskDTO{
+		ListedAt:   t.ListedAt,
 		Redacted:   true,
 		Claimed:    t.Claimed,
 		ID:         t.ID,
@@ -234,4 +312,30 @@ func privateTask(t TaskDTO) TaskDTO {
 			RewardMode:    t.RewardMode,
 		},
 	}
+}
+
+func optionsForWork(id string, options []task.PublishingOption, works []WorkDTO, reclaim bool) []task.PublishingOption {
+	result := append([]task.PublishingOption(nil), options...)
+	for _, work := range works {
+		if work.Task.ID != id || reclaim && work.Status == enum.CreativeCancelled {
+			continue
+		}
+
+		for i, option := range result {
+			if !slices.Contains(work.Task.Platforms, option.Platform) {
+				continue
+			}
+
+			account := work.publishingAccounts[option.Platform]
+			handle := work.PublishingHandles[option.Platform]
+			if account != "" && account == option.AccountID || handle != "" && strings.EqualFold(handle, option.Handle) || account == "" && handle == "" {
+				result[i].Remaining = 0
+				if result[i].DisabledReason == "" {
+					result[i].DisabledReason = "该账号已经领取过此任务"
+				}
+			}
+		}
+	}
+
+	return result
 }

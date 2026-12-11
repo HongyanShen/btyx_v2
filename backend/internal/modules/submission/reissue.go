@@ -224,7 +224,7 @@ func (s *Service) MarkPlatform(ctx context.Context, actorID, id string, flag Pla
 			// Reissue the original account, charging its quota only when a regular slot remains.
 		if accountID := assignmentRecord.PublishingAccounts[platform]; accountID != "" {
 			createAssignment.SetPublishingAccounts(map[enum.Platform]string{platform: accountID}).SetPublishingHandles(map[enum.Platform]string{platform: assignmentRecord.PublishingHandles[platform]})
-			options, err := tasks.PublishingOptions(ctx, tx.Client(), assignmentRecord.UserID, day, policy)
+			options, err := tasks.DistributionQuotaOptions(ctx, tx.Client(), assignmentRecord.UserID, day, policy.DailyLimit)
 			if err != nil {
 				return "", err
 			}

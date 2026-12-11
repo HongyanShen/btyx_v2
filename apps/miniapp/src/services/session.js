@@ -1,5 +1,6 @@
 const { sendRequest } = require("./http");
 const config = require("./config");
+const inviteEntry = require("./invite-entry");
 
 const { tokenKey, memberKey } = config;
 let loginPromise;
@@ -95,7 +96,11 @@ async function restoreSession() {
   const token = wx.getStorageSync(tokenKey);
   if (token) {
     try {
-      const member = await sendRequest("/me", {}, token);
+      const member = await sendRequest("/me", { inviteHeaders: inviteEntry.headers("restore") }, token);
+      // A cached token alone cannot tell whether WeChat will need to register again.
+      if (member?.id && wx.getStorageSync(tokenKey) === token && wx.getStorageSync("firstInvite")) {
+        wx.removeStorageSync("firstInvite");
+      }
       setWatermarkProfile(member, token);
       if (member?.id && isCurrentSession(token) && wx.getStorageSync(memberKey) !== member.id) {
         wx.setStorageSync(memberKey, member.id);
@@ -127,12 +132,14 @@ async function login() {
         fail: () => reject(new Error("微信登录失败")),
       });
     })
-      .then((login) =>
-        sendRequest("/auth/wechat", {
+      .then((login) => {
+        if (inviteEntry.waitingForPage()) throw new Error("正在读取邀请参数");
+        return sendRequest("/auth/wechat", {
           method: "POST",
+          inviteHeaders: inviteEntry.headers("login"),
           data: { code: login.code, ...(wx.getStorageSync("firstInvite") ? { invite: wx.getStorageSync("firstInvite") } : {}) },
-        }),
-      )
+        });
+      })
       .then(({ token, user_id }) => {
         if (!token) {
           throw new Error("微信登录失败，请重试");
@@ -168,6 +175,7 @@ async function logout() {
     }
   }
 
+  if (wx.getStorageSync(tokenKey) === token) wx.removeStorageSync("firstInvite");
   clearSession(token);
 }
 
@@ -193,6 +201,7 @@ async function localLogin() {
     method: "POST",
     data: { device },
   });
+  wx.removeStorageSync("firstInvite");
   wx.setStorageSync(memberKey, result.user_id || "");
   wx.setStorageSync(tokenKey, result.token);
   notifyMemberChange();

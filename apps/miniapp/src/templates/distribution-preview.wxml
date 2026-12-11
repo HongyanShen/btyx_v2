@@ -10,12 +10,14 @@
     <view class="catalog-money market-progress">
       <view>每个平台<text class="catalog-amount">¥{{item.price}}</text></view>
       <view wx:if="{{item.remaining > 0}}">剩余 {{item.remaining}} 条</view>
-      <view wx:elif="{{item.remaining === 0}}">已领满</view>
     </view>
-    <include src="distribution-copy-lock.wxml" />
+    <block wx:if="{{!item.unlocked}}"><include src="distribution-copy-lock.wxml" /></block>
+    <view wx:if="{{item.matched}}" class="catalog-meta">适合你的账号</view>
     <view class="catalog-footer">
       <text class="catalog-meta">{{item.platformNames}}{{item.deadline ? (item.platformNames ? ' · ' : '') + '截止 ' + item.deadline : ''}}</text>
-      <view class="catalog-action" aria-role="button" catchtap="promptTaskEnrollment">领取任务</view>
+      <text wx:if="{{item.reason || item.remaining === 0}}" class="catalog-action catalog-action-muted">{{item.reason || '今日已无领取名额'}}</text>
+      <text wx:elif="{{item.unlocked}}" class="catalog-action">领取任务</text>
+      <view wx:else class="catalog-action" aria-role="button" catchtap="promptTaskEnrollment">领取任务</view>
     </view>
   </view>
 </template>

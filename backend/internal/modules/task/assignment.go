@@ -35,7 +35,7 @@ func (s *Service) assign(ctx context.Context, actorID, userID, taskID, key strin
 
 func (s *Service) assignGroup(ctx context.Context, actorID, userID, taskID, key string, source enum.AssignmentSource, choices map[enum.Platform]string, group string) (AssignmentDTO, error) {
 	id, err := app.Transaction(ctx, s.Runtime, func(tx *ent.Tx) (string, error) {
-		return s.allocate(ctx, tx, actorID, userID, taskID, key, source, choices, group)
+		return s.allocate(ctx, tx, actorID, userID, taskID, key, source, choices, group, userID)
 	})
 	if err != nil {
 		return AssignmentDTO{}, err
@@ -44,12 +44,12 @@ func (s *Service) assignGroup(ctx context.Context, actorID, userID, taskID, key 
 	return s.Assignment(ctx, userID, id)
 }
 
-func (s *Service) allocate(ctx context.Context, tx *ent.Tx, actorID, userID, taskID, key string, source enum.AssignmentSource, choices map[enum.Platform]string, group string) (string, error) {
+func (s *Service) allocate(ctx context.Context, tx *ent.Tx, actorID, userID, taskID, key string, source enum.AssignmentSource, choices map[enum.Platform]string, group, requestOwner string) (string, error) {
 	if err := app.ValidateKey(key); err != nil {
 		return "", err
 	}
 
-	requestKey := userID + ":" + string(source) + ":" + key
+	requestKey := requestOwner + ":" + string(source) + ":" + key
 	_, userErr := tx.User.Query().
 		Where(user.IDEQ(userID)).
 		ForUpdate().
@@ -107,28 +107,28 @@ func (s *Service) allocate(ctx context.Context, tx *ent.Tx, actorID, userID, tas
 	}
 
 	day := s.Day()
-	usage, err := LoadDailyUsage(ctx, tx.Client(), userID, day)
-	if err != nil {
-		return "", err
-	}
-
 	options, err := PublishingOptions(ctx, tx.Client(), userID, day, policy)
 	if err != nil {
 		return "", err
 	}
 
-	if !policy.AllowMixedClaims && usage.Creative > 0 {
-		return "", app.Conflict("今天已领创作任务，不能再领分发任务")
+	if err := checkClaimOptions(options, choices, nil); err != nil {
+		return "", err
 	}
 
 	quotaKey := requestKey
 	selectedTaskID := taskID
 	var candidate *ent.TaskVersion
 	if selectedTaskID == "" && source == enum.SourceClaim {
+		candidateOptions := options
+		if choices != nil {
+			candidateOptions = usableOptions(options, nil, choices)
+		}
+
 		if group != "" {
-			candidate, err = nextGroupVideo(ctx, tx.Client(), group, day, userID, policy.ReclaimSame)
+			candidate, err = nextGroupVideo(ctx, tx.Client(), group, day, userID, policy.ReclaimSame, candidateOptions)
 		} else {
-			candidate, err = bestUnallocatedVersion(ctx, tx.Client(), day, userID, policy.ReclaimSame, options)
+			candidate, err = bestUnallocatedVersion(ctx, tx.Client(), day, userID, policy.ReclaimSame, candidateOptions)
 		}
 
 		if err != nil {
@@ -136,17 +136,6 @@ func (s *Service) allocate(ctx context.Context, tx *ent.Tx, actorID, userID, tas
 		}
 
 		selectedTaskID = candidate.TaskID
-	}
-
-	if !policy.ReclaimSame && taskID != "" {
-		exists, err := tx.Assignment.Query().Where(assignment.UserIDEQ(userID), assignment.TaskIDEQ(taskID), assignment.MemberCancelledEQ(true)).Exist(ctx)
-		if err != nil {
-			return "", err
-		}
-
-		if exists {
-			return "", app.Conflict("该任务取消后不可重新领取")
-		}
 	}
 
 	taskRecord, err := tx.Task.Query().
@@ -205,6 +194,16 @@ func (s *Service) allocate(ctx context.Context, tx *ent.Tx, actorID, userID, tas
 		return "", app.Conflict("已跨过北京时间零点，请重试")
 	}
 
+	cancelled, err := cancelledAccounts(ctx, tx.Client(), userID, policy.ReclaimSame)
+	if err != nil {
+		return "", err
+	}
+
+	if err := checkClaimOptions(options, choices, version.Platforms); err != nil {
+		return "", err
+	}
+
+	options = usableOptions(options, cancelled[selectedTaskID], choices)
 	platforms := version.Platforms
 	var ids, handles map[enum.Platform]string
 	platforms, ids, handles, err = ChoosePublishingAccounts(platforms, options, choices)

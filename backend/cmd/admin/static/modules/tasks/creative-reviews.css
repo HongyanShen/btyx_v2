@@ -95,6 +95,7 @@
   color: #1e9e50;
   background: #e6f7ec;
 }
+.work-review-badge.neutral,
 .work-review-badge.rejected {
   color: #666;
   background: #f0f0f2;

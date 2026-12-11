@@ -30,7 +30,7 @@
       <div class="creative-inline creative-fee">¥ <input name="fee" id="creative-fee" inputmode="decimal" value="20" required><small>含发布，交齐链接后计入待结算</small>
         <label for="creative-difficulty">难度</label><select id="creative-difficulty" name="difficulty"><option value="easy">简单</option><option value="medium">中等</option><option value="hard">较难</option></select>
       </div>
-      <label for="creative-limit">总领取人数</label><input id="creative-limit" type="number" name="claim_limit" min="1" step="1" value="1" required>
+      <label for="creative-limit">总领取名额</label><input id="creative-limit" type="number" name="claim_limit" min="1" step="1" value="1" required>
       <label for="creative-how">参与方式</label><div class="creative-long-text"><textarea id="creative-how" name="requirements" required placeholder="说明分发员需要完成的创作和发布步骤"></textarea></div>
       <label for="creative-copy">文案要求</label><div class="creative-long-text"><textarea id="creative-copy" name="copy_text" placeholder="选填，留空表示文案内容不限"></textarea></div>
       <label for="creative-topics">必带话题</label><div><input id="creative-topics" name="topics"><small>必带的 #话题、#TAG 和 @账号用空格隔开</small></div>
@@ -91,7 +91,7 @@
       <input id="edit-fee-{{.ID}}" name="fee" inputmode="decimal" value="{{creativeFen .CreationFen}}" required>
       {{if .Tiers}}<span>点赞奖励</span>
       <div class="creative-inline"><label><input type="checkbox" name="clear_tiers">移除全部点赞奖励档位，保留已核定的奖励</label></div>{{end}}
-      <label for="edit-limit-{{.ID}}">总领取人数</label><input id="edit-limit-{{.ID}}" type="number" min="1" name="claim_limit" value="{{.ClaimLimit}}" required>
+      <label for="edit-limit-{{.ID}}">总领取名额</label><input id="edit-limit-{{.ID}}" type="number" min="1" name="claim_limit" value="{{.ClaimLimit}}" required>
       <label for="edit-url-{{.ID}}">网盘链接</label><input id="edit-url-{{.ID}}" name="material_url" type="url" value="{{.MaterialURL}}">
       <label for="edit-code-{{.ID}}">提取码</label><input id="edit-code-{{.ID}}" name="material_password" value="{{.MaterialPassword}}">
       {{if or $.CanUpload .Files}}<span id="edit-material-{{.ID}}">可用素材</span>

@@ -153,16 +153,16 @@ func TestIdentityDocumentsRequireSeparateOperatorPermission(t *testing.T) {
 
 	result := request("GET", "/identity-verifications/documents", reader.Token, "", 200)
 	body := result.Body.String()
-	for _, value := range []string{"张**", "9900**********0017", `"phone":"136****1111"`, `"wechat":""`, "https://images.example.test/front", "https://images.example.test/back"} {
+	for _, value := range []string{"张三丰", rawIdentity, `"phone":"13600001111"`, `"wechat":""`, "https://images.example.test/front", "https://images.example.test/back"} {
 		if !strings.Contains(body, value) {
-			t.Fatal("restricted list is missing a masked field or a photo")
+			t.Fatal("authorized record is missing a submitted field or photo")
 		}
 	}
 
-	if strings.Contains(body, rawIdentity) || strings.Contains(body, rawPhone) ||
+	if strings.Contains(body, "9900**********0017") || strings.Contains(body, rawPhone) ||
 		strings.Contains(body, "138****8888") || strings.Contains(body, "example_wechat") ||
-		strings.Contains(body, "张三丰") || result.Header().Get("Cache-Control") != "private, no-store" {
-		t.Fatal("restricted identity list exposed raw data or permitted caching")
+		strings.Contains(body, "张**") || result.Header().Get("Cache-Control") != "private, no-store" {
+		t.Fatal("authorized record included unrelated fields, masks or permitted caching")
 	}
 
 	if len(store.references) != 2 || store.references[0].VersionID != "frozen" || store.references[1].VersionID != "frozen" {
@@ -175,7 +175,7 @@ func TestIdentityDocumentsRequireSeparateOperatorPermission(t *testing.T) {
 	}
 
 	if latest, old := history.Data.Records[0].Details, history.Data.Records[1].Details; latest == nil ||
-		latest.Name != "张**" || old == nil || *old != (audit.IdentityRecordDetailsDTO{}) {
+		latest.Name != "张三丰" || old == nil || *old != (audit.IdentityRecordDetailsDTO{}) {
 		t.Fatal("a new submission populated a previous record")
 	}
 
@@ -207,7 +207,7 @@ func TestIdentityDocumentsRequireSeparateOperatorPermission(t *testing.T) {
 	}
 
 	profile := request("GET", enrollmentDocumentsPath, root.Token, "", 200)
-	if !strings.Contains(profile.Body.String(), `"phone":"136****1111"`) ||
+	if !strings.Contains(profile.Body.String(), `"phone":"13600001111"`) ||
 		!strings.Contains(profile.Body.String(), `"wechat":"example_wechat"`) {
 		t.Fatal("enrollment profile is missing the member's current contacts")
 	}
@@ -288,7 +288,7 @@ func TestIdentityDocumentsRequireSeparateOperatorPermission(t *testing.T) {
 	}
 
 	archivedDetail := request("GET", enrollmentDocumentsPath+"?enrollment_id="+oldApplication.ID, reader.Token, "", 200)
-	if !strings.Contains(archivedDetail.Body.String(), `"name":"原**"`) ||
+	if !strings.Contains(archivedDetail.Body.String(), `"name":"原报名"`) ||
 		!strings.Contains(archivedDetail.Body.String(), `"front_url":"https://images.example.test/archived-front"`) ||
 		strings.Contains(archivedDetail.Body.String(), "example_wechat") {
 		t.Fatal("archived enrollment detail borrowed current account documents or contacts")
@@ -297,7 +297,7 @@ func TestIdentityDocumentsRequireSeparateOperatorPermission(t *testing.T) {
 	service.AuditService.Store = nil
 	result = request("GET", "/identity-verifications/documents", reader.Token, "", 200)
 	if !strings.Contains(result.Body.String(), `"photos_unavailable":true`) ||
-		!strings.Contains(result.Body.String(), "9900**********0017") {
+		!strings.Contains(result.Body.String(), rawIdentity) {
 		t.Fatal("missing storage must leave the masked details visible and report unavailable photos")
 	}
 }

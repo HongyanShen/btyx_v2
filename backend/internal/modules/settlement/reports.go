@@ -1,9 +1,9 @@
 package settlement
 
 import (
-	"baituber.cn/yanxuan/v2/internal/modules/identity"
 	"baituber.cn/yanxuan/v2/internal/modules/task"
 	"baituber.cn/yanxuan/v2/internal/platform/app"
+	"cmp"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -109,7 +109,7 @@ WITH fees AS (
  WHERE (e.batch_id<>'' OR NOT EXISTS (SELECT 1 FROM creative_links ck WHERE ck.work_id=e.work_id AND ck.visibility IN ('unknown','unavailable'))) AND e.eligible_at >= $3 AND e.eligible_at < $4 AND e.amount_fen>0
 )
 SELECT f.user_id,f.project,COALESCE(f.project_code,''),f.work,f.published,COALESCE(f.links,'[]'::json),f.kind,f.amount,f.credited,
- COALESCE(v.name_cipher,''),COALESCE(v.identity_cipher,''),COALESCE(NULLIF(en.contact_phone_cipher,''),v.contact_phone_cipher,'')
+ COALESCE(v.name_cipher,''),COALESCE(v.identity_cipher,''),COALESCE(NULLIF(en.contact_phone_cipher,''),v.contact_phone_cipher,''),COALESCE(en.contact_phone_cipher,'')
 FROM fees f LEFT JOIN user_verifications v ON v.user_id=f.user_id AND v.verified_at IS NOT NULL
 LEFT JOIN user_enrollments en ON en.user_id=f.user_id AND en.is_current AND en.status='approved'
 WHERE ($5='' OR f.project ILIKE '%' || $5 || '%' OR f.project_code ILIKE '%' || $5 || '%')
@@ -132,9 +132,9 @@ func (s *Service) LaborReport(ctx context.Context, date, filter string, includeP
 		var fee laborEntry
 		var published time.Time
 		var credited bool
-		var name, document, phone string
+		var name, document, phone, enrollmentPhone string
 		var links []byte
-		if err := rows.Scan(&fee.member, &fee.project, &fee.code, &fee.work, &published, &links, &fee.kind, &fee.amount, &credited, &name, &document, &phone); err != nil {
+		if err := rows.Scan(&fee.member, &fee.project, &fee.code, &fee.work, &published, &links, &fee.kind, &fee.amount, &credited, &name, &document, &phone, &enrollmentPhone); err != nil {
 			return WeeklyReport{}, err
 		}
 
@@ -147,8 +147,7 @@ func (s *Service) LaborReport(ctx context.Context, date, filter string, includeP
 		fee.document = s.Decrypt(document)
 		fee.phone = s.Decrypt(phone)
 		if !includePrivate {
-			fee.document = identity.MaskIdentityNumber(fee.document)
-			fee.phone = identity.MaskPhone(fee.phone)
+			fee.phone = s.Decrypt(enrollmentPhone)
 		}
 
 		fee.posting = "待入账"
@@ -159,19 +158,22 @@ func (s *Service) LaborReport(ctx context.Context, date, filter string, includeP
 		fees = append(fees, fee)
 	}
 
-	report := laborTable(fees)
-	report.Start = start.Format(time.DateOnly)
-	report.End = end.AddDate(0, 0, -1).Format(time.DateOnly)
-	return report, rows.Err()
+	if err := rows.Err(); err != nil {
+		return WeeklyReport{}, err
+	}
+
+	return laborTable(fees, start.Format(time.DateOnly), end.AddDate(0, 0, -1).Format(time.DateOnly)), nil
 }
 
-func laborTable(entries []laborEntry) WeeklyReport {
+func laborTable(entries []laborEntry, startDate, endDate string) WeeklyReport {
 	if entries == nil {
 		entries = []laborEntry{}
 	}
 
 	report := WeeklyReport{
 		laborEntries: entries,
+		Start:        startDate,
+		End:          endDate,
 		Title:        "每周应付劳务报表",
 		Headers:      []string{"项目", "艺人", "任务编号", "姓名", "身份证号", "联系电话", "分发费（元）", "创作费（元）", "点赞奖励（元）", "任务条数", "应付合计（元）"},
 		Rows:         [][]string{},
@@ -245,9 +247,10 @@ WITH posts AS (
  FROM creative_links l JOIN creative_works w ON w.id=l.work_id JOIN creative_tasks t ON t.id=w.task_id JOIN users u ON u.id=w.user_id WHERE w.status<>'cancelled'
 )
 SELECT project,COALESCE(project_code,''),COALESCE(display_number,0),title,kind,platform,url,observed_likes,observed_comments,observed_favorites,playback_count,published,
- COALESCE(author_account_id,'')<>'',screenshot,posts.id,work,nickname,COALESCE(media_type,''),COALESCE(v.name_cipher,''),COALESCE(NULLIF(account_handle,''),'—')
+ COALESCE(author_account_id,'')<>'',screenshot,posts.id,work,posts.nickname,COALESCE(media_type,''),COALESCE(v.name_cipher,''),COALESCE(NULLIF(account_handle,''),'—'),COALESCE(en.contact_phone_cipher,'')
 FROM posts LEFT JOIN user_verifications v ON v.user_id=posts.user_id
  AND (v.verified_at IS NOT NULL OR EXISTS (SELECT 1 FROM user_enrollments e WHERE e.user_id=posts.user_id AND e.is_current AND e.status='approved'))
+LEFT JOIN user_enrollments en ON en.user_id=posts.user_id AND en.is_current
 WHERE published >= $1 AND published < $2 AND ($3='' OR project=$3 OR project_code=$3)
 AND ($4='' OR project=$4) AND ($5='' OR COALESCE(NULLIF(project_code,''),task_id)=$5)
 ORDER BY project, min(published) OVER (PARTITION BY kind,work), kind,work,published,platform,posts.id`
@@ -356,8 +359,8 @@ func (s *Service) statisticsBetween(ctx context.Context, start, end time.Time, f
 		var likes, comments, favorites, plays sql.NullInt64
 		var published time.Time
 		var verified bool
-		var shot, id, work, nickname, media, nameCipher, account string
-		if err := rows.Scan(&project, &code, &number, &title, &kind, &platform, &link, &likes, &comments, &favorites, &plays, &published, &verified, &shot, &id, &work, &nickname, &media, &nameCipher, &account); err != nil {
+		var shot, id, work, nickname, media, nameCipher, account, phoneCipher string
+		if err := rows.Scan(&project, &code, &number, &title, &kind, &platform, &link, &likes, &comments, &favorites, &plays, &published, &verified, &shot, &id, &work, &nickname, &media, &nameCipher, &account, &phoneCipher); err != nil {
 			return WeeklyReport{}, err
 		}
 
@@ -396,10 +399,7 @@ func (s *Service) statisticsBetween(ctx context.Context, start, end time.Time, f
 			totals.Works++
 		}
 
-		publisher := s.Decrypt(nameCipher)
-		if publisher == "" {
-			publisher = "—"
-		}
+		publisher := cmp.Or(s.Decrypt(nameCipher), "—") + " · " + cmp.Or(s.Decrypt(phoneCipher), "—")
 
 		totals.Likes += likes.Int64
 		totals.Comments += comments.Int64

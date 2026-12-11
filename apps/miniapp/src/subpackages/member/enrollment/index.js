@@ -1,4 +1,5 @@
 const { getCurrentAgreement } = require("../../../services/agreement");
+const { stopReading, watchAgreementEnd } = require("../agreement/reading");
 const config = require("../../../services/config");
 const { EnrollmentStatus } = require("../../../services/generated/enums");
 const {
@@ -36,6 +37,8 @@ Page({
     dailyLimit: null,
     needsXiaohongshuNumber: false,
     agreementOpen: false,
+    readReady: false,
+    readSeconds: 0,
     agreementLoading: false,
     agreement: null,
     agreementError: "",
@@ -46,7 +49,21 @@ Page({
   },
 
   onShow() {
+    this.readHidden = false;
+    if (this.data.agreementOpen) watchAgreementEnd(this, ".enrollment-agreement-terms");
     this.load();
+  },
+
+  onHide() {
+    this.readHidden = true;
+    stopReading(this);
+    if (this.data.readSeconds) this.setData({ readSeconds: 0 });
+  },
+
+  onUnload() {
+    this.readHidden = true;
+    this.pendingEnrollment = null;
+    stopReading(this);
   },
 
   addAccount(event) {
@@ -313,7 +330,11 @@ Page({
     const enrollment = this.pendingEnrollment;
     if (!enrollment || this.data.agreementLoading) return;
 
+    const previousReadID = this.data.readReady && this.data.agreement?.id;
+    stopReading(this);
     this.setData({
+      readReady: false,
+      readSeconds: 0,
       agreementLoading: true,
       agreement: null,
       agreementError: "",
@@ -332,7 +353,8 @@ Page({
         return;
       }
 
-      this.setData({ agreement, agreementOpen: true });
+      this.setData({ agreement, agreementOpen: true, readReady: previousReadID === agreement.id },
+        () => watchAgreementEnd(this, ".enrollment-agreement-terms"));
     } catch (error) {
       if (this.pendingEnrollment === enrollment) {
         this.setData({ agreementError: error.message, agreementOpen: true });
@@ -345,8 +367,9 @@ Page({
   },
 
   dismissAgreement() {
-    if (this.data.submitting) return;
+    if (this.data.submitting || (this.data.agreement && !this.data.readReady)) return;
 
+    stopReading(this);
     this.pendingEnrollment = null;
     this.setData({
       agreementOpen: false,
@@ -359,7 +382,7 @@ Page({
   async confirmEnrollment() {
     const { agreementOpen, agreement, agreementLoading, submitting, user } =
       this.data;
-    if (!agreementOpen || !agreement?.id || agreementLoading || submitting)
+    if (!agreementOpen || !agreement?.id || !this.data.readReady || agreementLoading || submitting)
       return;
 
     this.setData({ submitting: true, agreementError: "" });

@@ -93,69 +93,35 @@
       <view wx:elif="{{!incentives.length}}" class="card">当前暂无已启用的创作者激励。</view>
       <block wx:else><navigator wx:for="{{incentives}}" wx:key="key" class="incentive-card" url="/subpackages/member/incentives/index?mode={{item.key}}">
         <view class="incentive-title">{{item.title}}<text>详情 ›</text></view><view class="incentive-copy">{{item.description}}</view>
-        <view class="incentive-tiers"><view wx:for="{{item.tiers}}" wx:for-item="tier" wx:key="label"><text>{{tier.label}}</text><text class="tier-money">¥{{tier.amount}}</text></view></view>
-        <view wx:if="{{item.top.length}}" class="incentive-top"><text>{{item.month}} 前三</text><view wx:for="{{item.top}}" wx:for-item="winner" wx:key="user_id">{{winner.place}}　{{winner.nickname}}</view></view>
+        <view class="incentive-tiers"><view wx:for="{{item.tiers}}" wx:for-item="tier" wx:key="label"><text>{{tier.label}}</text><text wx:if="{{tier.name}}" class="tier-name">{{tier.name}}</text><text class="tier-money">{{tier.quantity}}</text></view></view>
+        <view wx:if="{{item.remainingTiers}}" class="incentive-tier-more">另有 {{item.remainingTiers}} 档</view>
+        <view wx:if="{{item.top.length}}" class="incentive-top">
+          <view class="podium-heading">上月前三 · {{item.month}}{{item.boardTitle !== item.title ? " · " + item.boardTitle : ""}}</view>
+          <view class="podium">
+            <view wx:for="{{item.top}}" wx:for-item="winner" wx:key="user_id" class="podium-place place-{{winner.place}}" aria-label="第{{winner.place}}名，{{winner.maskedName}}">
+              <text class="podium-name">{{winner.maskedName}}</text><text class="podium-phone">{{winner.maskedPhone}}</text>
+              <view class="podium-step">{{winner.place}}</view>
+            </view>
+          </view>
+        </view>
       </navigator></block>
     </block>
     <block wx:else>
-    <template wx:for="{{claimed}}" wx:key="workId" is="creative-card" data="{{item, creativeBlocked, used: creativeUsed, limit: creativeLimit}}" />
-    <block wx:if="{{previewMode}}">
-      <template wx:for="{{previewGroups}}" wx:key="id" is="distribution-preview" data="{{item}}" />
-      <navigator wx:if="{{morePreviews}}" class="resume-action" url="/subpackages/task/today/index">查看全部分发任务 ›</navigator>
-      <view wx:if="{{showPreviewEmpty}}" class="card">暂无上架任务</view>
+    <view wx:if="{{error}}" class="card" bindtap="load">{{error}} · 点击重试</view>
+    <block wx:for="{{recommendations}}" wx:key="feedKey">
+      <template wx:if="{{item.distribution}}" is="distribution-preview" data="{{item}}" />
+      <template wx:else is="creative-card" data="{{item}}" />
     </block>
-    <view wx:else id="marketing" class="card marketing-card">
-      <view class="marketing-header">
-        <view class="marketing-icon">
-          <image src="/assets/marketing-white.png" mode="aspectFit" />
-        </view>
-        <view class="grow">
-          <view class="marketing-title">{{!user || distributionGuide.action === 'enrollment' ? '营销分发员招募' : '今日营销分发'}}</view>
-          <text class="marketing-tag">营销分发</text>
-        </view>
-        <view class="marketing-stats">
-          <view class="marketing-stat">
-            <view>{{today ? '每个平台' : '每个平台 · 参考'}}</view>
-            <text class="marketing-stat-value">¥{{today ? today.price : referencePrice}}</text>
-          </view>
-          <view class="marketing-stat">
-            <view>每天</view>
-            <text class="marketing-stat-value">{{dailyLimit || 1}} 条</text>
-          </view>
-        </view>
-      </view>
-      <view class="marketing-description">
-        审核通过并确认协议后，每天可领取 {{dailyLimit || 1}} 条。系统优先匹配符合标签的内容。按任务要求发布并提交链接，审核通过后按任务安排结算。
-      </view>
+    <button wx:if="{{moreRecommendations}}" bindtap="moreTasks" loading="{{loadingMore}}" disabled="{{loadingMore}}">{{moreError ? '加载失败，点击重试' : '查看更多任务'}}</button>
+    <view wx:if="{{!loading && !error && !recommendations.length && !recent.length && !creativeError}}" class="card">暂无上架任务</view>
 
-      <view wx:if="{{error}}" class="home-feedback">
-        <view>{{error}}</view>
-        <button wx:if="{{localDemo}}" class="secondary-button small-button spaced" bindtap="demoLogin">本地联调登录</button>
-      </view>
-      <view wx:elif="{{distributionGuide.action === 'blocked'}}" class="home-feedback">账号已暂停领取。已发布的任务仍可在工作台查看。</view>
-      <view wx:elif="{{today && !distributionBlocked && used < dailyLimit && hasContent && !user.blocked && user.consented}}" class="marketing-footer"><view class="grow marketing-status">今天已领 {{used}} / {{dailyLimit}} 条</view><button class="marketing-pill" bindtap="openTodayTask">再领一条</button></view>
-      <view wx:elif="{{today}}" class="marketing-footer">
-        <view class="grow marketing-status">{{today.cardStatus.message}}</view>
-        <view class="marketing-pill" aria-role="button" bindtap="openAssignment" hover-class="home-action-pressed">{{today.cardStatus.button}}</view>
-      </view>
-      <view wx:elif="{{!loading && distributionGuide.action === 'creative'}}" class="marketing-footer">
-        <view class="grow marketing-status">今天已领创作任务</view>
-        <button class="marketing-pill" bindtap="followDistribution">查看创作任务</button>
-      </view>
-      <view wx:elif="{{!loading && distributionGuide.action !== 'tasks'}}" class="marketing-footer">
-        <view class="grow marketing-status">审核通过后可领取</view>
-        <view class="marketing-pill" aria-role="button" bindtap="followDistribution" hover-class="home-action-pressed">
-          {{distributionGuide.action === 'login' ? '去登录' : distributionGuide.action === 'agreement' ? '去确认协议' : user.status === 'pending' ? '查看审核' : '查看报名'}}
-        </view>
-      </view>
-      <view wx:elif="{{!loading}}" class="marketing-footer">
-        <view class="grow marketing-status">{{hasContent ? '今日可领 ' + (dailyLimit || 1) + ' 条' : '暂无可领取任务'}}</view>
-        <button class="marketing-pill" bindtap="openTodayTask" hover-class="home-action-pressed">{{hasContent ? '领取任务' : '查看详情'}}</button>
-      </view>
-      <button wx:if="{{localDemo && !error}}" class="secondary-button small-button spaced" bindtap="demoLogin">本地联调登录</button>
+    <view wx:if="{{!loading && !error && showRecent && recent.length}}" class="card">
+      <view class="resume-heading">最近参与的任务</view>
+      <navigator wx:for="{{recent}}" wx:key="url" class="resume-row" url="{{item.url}}">
+        <view class="grow"><view class="resume-title">{{item.title}}</view><view class="resume-status">{{item.kindLabel}} · {{item.message}}</view></view>
+        <text class="resume-action">查看记录 ›</text>
+      </navigator>
     </view>
-
-    <template wx:for="{{available}}" wx:key="id" is="creative-card" data="{{item, creativeBlocked, used: creativeUsed, limit: creativeLimit}}" />
     <view wx:if="{{creativeError}}" class="creative-retry">
       <text class="grow">创作任务加载失败</text>
       <view aria-role="button" bindtap="load" class="resume-action">重新加载 ›</view>

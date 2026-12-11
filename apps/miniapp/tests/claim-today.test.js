@@ -67,7 +67,7 @@ test("首页第二步打开领取前详情，只在详情确认后提交并以�
     assert.ok(guideButton);
     assert.doesNotMatch(guideButton[1], /wx:if|wx:elif/);
     assert.doesNotMatch(template, /bindtap="claimToday"/);
-    assert.match(template, /bindtap="openTodayTask"/);
+    assert.match(template, /is="distribution-preview"/);
     assert.doesNotMatch(template, /openAllTasks/);
 
     require("../src/pages/home/index");
@@ -117,11 +117,11 @@ test("首页第二步打开领取前详情，只在详情确认后提交并以�
     assert.equal(detail.data.twoPlatformPrice, "16.50");
     assert.equal(detail.data.actionLabel, "领取今日任务");
 
-    quota = { daily_limit: 2, used: 0, allow_mixed_claims: false, claimed_creative_today: true };
+    quota = { daily_limit: 2, used: 0, allow_mixed_claims: false, claimed_creative_today: true, account_options: [{id: "dy", platform: "dy", remaining: 0, disabled_reason: "该发布账号今天已领创作任务，不能再领分发任务"}] };
     await home.load();
     await detail.onShow();
     assert.equal(home.data.distributionBlocked, true);
-    assert.equal(detail.data.actionLabel, "今天已领创作任务");
+    assert.equal(detail.data.actionLabel, "该发布账号今天已领创作任务，不能再领分发任务");
     await detail.followAction();
     assert.equal(requests.length, 0);
     quota = {next_platforms: ["dy"], account_options: [{platform: "dy", id: "chosen", remaining: 1}]};
@@ -192,7 +192,7 @@ test("首页第二步打开领取前详情，只在详情确认后提交并以�
     ]);
     for (const [used, label, action] of [
       [1, "再领一条", "claim"],
-      [2, "今天 2 条已领满", ""],
+      [2, "今日已无领取名额", ""],
     ]) {
       detail.initialOverview = {
         user: { status: "approved", consented: true },
@@ -209,7 +209,7 @@ test("首页第二步打开领取前详情，只在详情确认后提交并以�
     detail.groupID = "group";
     for (const [accountOptions, label] of [
       [[], "所需平台缺少可用账号"],
-      [[{ id: "dy1", platform: "dy", remaining: 0 }], "所需发布账号今日名额已满"],
+      [[{ id: "dy1", platform: "dy", remaining: 0 }], "今日已无领取名额"],
     ]) {
       detail.initialOverview = {
         user: { status: "approved", consented: true },

@@ -42,6 +42,8 @@ var auditLabels = map[enum.AuditAction]string{
 	enum.AuditSubmissionApproved:       "平台审核通过",
 	enum.AuditSubmissionRejected:       "平台审核驳回",
 	enum.AuditSubmissionWaive:          "素材问题照常结算",
+	enum.AuditCreatorPublish:           "发布创作者月榜",
+	enum.AuditCreatorFulfill:           "发放创作者实物奖励",
 	enum.AuditSettlementCredit:         "结算入账",
 	enum.AuditWithdrawalRequest:        "申请提现",
 	enum.AuditLedgerAdjust:             "关联流水调整",

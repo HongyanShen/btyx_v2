@@ -16,7 +16,13 @@ export async function verifySettlementCategories(page) {
   await page.getByRole("columnheader", { name: "检测时间" }).waitFor();
   await filters.getByRole("link", { name: "全部", exact: true }).click();
   await page.locator("[data-month-picker]").waitFor();
-  for (const label of ["分发任务", "创作任务", "全部"]) {
+  for (const label of [
+    "分发任务",
+    "创作任务",
+    "邀请奖励",
+    "创作者激励",
+    "全部",
+  ]) {
     await filters.getByRole("link", { name: label, exact: true }).click();
     await active.filter({ hasText: label }).waitFor();
     assert.equal(new URL(page.url()).searchParams.get("month"), month);

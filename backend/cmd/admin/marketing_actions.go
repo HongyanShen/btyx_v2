@@ -169,10 +169,11 @@ func marketingImageItems(ctx *gin.Context, input task.TaskInput) ([]task.TaskInp
 
 func distributionRecipients(ctx *gin.Context) []task.DistributionRecipient {
 	var recipients []task.DistributionRecipient
-	for _, uid := range ctx.PostFormArray("user_id") {
+	for _, slot := range ctx.PostFormArray("user_id") {
+		uid, _, _ := strings.Cut(slot, "@")
 		choices := make(map[enum.Platform]string)
 		for _, platform := range []enum.Platform{enum.PlatformDouyin, enum.PlatformXiaohongshu} {
-			if account := ctx.PostForm("account_" + uid + "_" + string(platform)); account != "" {
+			if account := ctx.PostForm("account_" + slot + "_" + string(platform)); account != "" {
 				choices[platform] = account
 			}
 		}
@@ -351,10 +352,17 @@ func (admin *admin) marketingActionError(ctx *gin.Context, mode, id string, acti
 		form.Key = ctx.PostForm("key")
 		form.CaptionMode = ctx.PostForm("caption_mode")
 		form.Captions = ctx.PostFormArray("video_caption")
-		for _, member := range distributionRecipients(ctx) {
+		for position, member := range distributionRecipients(ctx) {
 			uid := member.UserID
 			index := slices.IndexFunc(form.Editors, func(person recipientChoice) bool { return person.Key == uid })
 			if index >= 0 {
+				if form.Editors[index].Selected {
+					choice := form.Editors[index]
+					choice.Key = ctx.PostFormArray("user_id")[position]
+					form.Editors = append(form.Editors, choice)
+					index = len(form.Editors) - 1
+				}
+
 				form.Editors[index].Selected = true
 				form.Editors[index].SelectedAccounts = member.Accounts
 				form.Recipients = append(form.Recipients, form.Editors[index])

@@ -48,7 +48,7 @@ func TestCancelAssignmentAfterAuditConstraintUpgrade(t *testing.T) {
 	}
 
 	_, err = services.DB.ExecContext(ctx, `
-		ALTER TABLE audit_events DROP CONSTRAINT audit_action_enum_v8;
+		ALTER TABLE audit_events DROP CONSTRAINT audit_action_enum_v10;
 		ALTER TABLE audit_events ADD CONSTRAINT audit_action_enum_v7
 			CHECK (action <> 'task.member_cancel');
 	`)

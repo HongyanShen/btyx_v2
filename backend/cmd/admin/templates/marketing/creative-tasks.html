@@ -3,21 +3,23 @@
 <p class="creative-intro">给出创作要求，分发员自己做内容、发到自己的号。每个发布账号每天可领 {{.DailyLimit}} 个创作任务。<br>分发员领取 → 交作品 → <b>「创作作品审核」</b>里审 → 通过后发布、交链接 → 到兑奖时间按点赞数对档 → 结算</p>
 {{if .CanCreate}}<button type="button" class="server-button server-primary creative-new" data-creative-create>＋ 新建创作任务</button>
 {{template "creative-editor" .}}{{end}}
+{{template "table-filter-summary" .Filters}}
 <div class="creative-scroll"><table class="marketing-table creative-tasks-table">
-  <thead><tr><th>ID</th><th>任务</th><th>平台</th><th>费用</th><th>点赞奖励</th><th>投稿 / 兑奖</th><th>已领</th><th>状态</th><th>操作</th></tr></thead>
+  <thead><tr><th>ID</th><th scope="col">{{template "table-filter-heading" (.Filters.Column "project")}}</th><th scope="col">{{template "table-filter-heading" (.Filters.Column "task_id")}}</th><th>平台</th><th>费用</th><th>点赞奖励</th><th>投稿 / 兑奖</th><th>已领</th><th>状态</th><th>操作</th></tr></thead>
   <tbody>{{range .Tasks}}
     <tr><td class="creative-code">{{.TaskCode}}</td>
-      <td><strong>{{.Title}}</strong><small>{{template "creative-kind" .}}{{with .Difficulty.Label}} · 难度{{.}}{{end}}</small></td>
+      <td class="creative-task-project">{{or .Project "—"}}</td>
+      <td class="creative-task-title"><strong>{{.Title}}</strong><small>{{template "creative-kind" .}}{{with .Difficulty.Label}} · 难度{{.}}{{end}}</small></td>
       <td>{{template "creative-platform-names" .}}{{if gt (len .Platforms) 1}}<small>{{if .Tiers}}{{if .RewardMode}}{{.RewardMode.Label}}{{else if .CombinedLikes}}点赞加起来对档{{else}}点赞各自对档{{end}}{{end}}</small>{{end}}</td>
       <td>创作 ¥{{creativeFen .CreationFen}}</td>
       <td>{{len .Tiers}} 档{{with .Tiers}} · {{(index . 0).Likes}} 赞起{{end}}<br>最高 ¥{{creativeFen .MaxRewardFen}}</td>
       <td>投稿 {{template "creative-period" .}}{{if .Tiers}}<br>兑奖 {{template "creative-reward-period" .}}<small>发布满 {{.PublishDays}} 天</small>{{end}}</td>
-      <td>{{if $.CanViewWorks}}<a class="creative-count" href="/creative/works?task={{.ID}}" hx-get="/creative/works?task={{.ID}}" hx-target="#creative-roster-slot" hx-sync="#creative-roster-slot:replace" hx-indicator="#admin-loading" data-open-server-dialog aria-haspopup="dialog" aria-label="查看{{.Title}}领取人执行详情">{{.Claimed}} 人</a>{{else}}{{.Claimed}} 人{{end}}{{if .ClaimLimit}}<small>上限 {{.ClaimLimit}} 人</small>{{end}}</td><td><span class="creative-state {{if .Online}}is-online{{end}}">{{if .Online}}上架{{else}}下架{{end}}</span></td>
+      <td>{{if $.CanViewWorks}}<a class="creative-count" href="/creative/works?task={{.ID}}" hx-get="/creative/works?task={{.ID}}" hx-target="#creative-roster-slot" hx-sync="#creative-roster-slot:replace" hx-indicator="#admin-loading" data-open-server-dialog aria-haspopup="dialog" aria-label="查看{{.Title}}领取人执行详情">{{.Claimed}} 份</a>{{else}}{{.Claimed}} 份{{end}}{{if .ClaimLimit}}<small>上限 {{.ClaimLimit}} 份</small>{{end}}</td><td><span class="creative-state {{if .Online}}is-online{{end}}">{{if .Online}}上架{{else}}下架{{end}}</span></td>
       <td><div class="creative-row-actions">{{if $.CanEdit}}<button type="button" class="server-button" data-creative-edit="{{.ID}}" aria-haspopup="dialog" aria-controls="creative-edit-{{.ID}}">修改</button>{{end}}{{if $.CanVisibility}}<form data-creative-action="visibility" data-id="{{.ID}}" data-online="{{if .Online}}false{{else}}true{{end}}">
         <button class="server-button {{if not .Online}}server-primary{{else}}creative-secondary{{end}}" data-subject="{{.Title}}"
           {{if .Online}}data-action-title="下架创作任务" data-confirm="下架后，分发员无法再领取此任务。已领取的任务可以继续完成。" data-accept="确认下架" data-caution{{else}}data-action-title="上架创作任务" data-confirm="上架后，分发员可在小程序中查看并领取此任务。" data-accept="确认上架"{{end}}>{{if .Online}}下架{{else}}上架{{end}}</button><output role="status"></output></form>{{end}}
         <button type="button" class="creative-link" data-creative-preview="creative-preview-{{.ID}}">看用户端</button></div></td></tr>
-  {{else}}<tr><td colspan="9" class="marketing-empty-cell">暂无创作任务</td></tr>{{end}}</tbody>
+  {{else}}<tr><td colspan="10" class="marketing-empty-cell">暂无创作任务</td></tr>{{end}}</tbody>
 </table></div>
 <div id="creative-roster-slot"></div>
 {{if .CanEdit}}{{template "creative-edit-dialogs" .}}{{end}}

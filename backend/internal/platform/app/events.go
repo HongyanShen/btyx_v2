@@ -54,7 +54,12 @@ func Audit(ctx context.Context, tx *ent.Tx, actor string, action enum.AuditActio
 }
 
 func (s *Runtime) Notify(ctx context.Context, tx *ent.Tx, uid, title, body, ref string, cards ...wxnotice.Card) error {
+	return s.NotifyWithID(ctx, tx, NewID(), uid, title, body, ref, cards...)
+}
+
+func (s *Runtime) NotifyWithID(ctx context.Context, tx *ent.Tx, id, uid, title, body, ref string, cards ...wxnotice.Card) error {
 	create := tx.Notification.Create().
+		SetID(id).
 		SetUserID(uid).
 		SetTitle(title).
 		SetBody(body).

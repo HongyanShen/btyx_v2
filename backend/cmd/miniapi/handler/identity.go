@@ -41,6 +41,7 @@ type consentAgreementInput struct {
 }
 
 func (handler *Handler) loginWechat(ctx *gin.Context, input loginWechatInput) (identity.LoginResult, error) {
+	logInviteTrace(ctx, "login", input.Invite)
 	return handler.services.LoginWechat(ctx.Request.Context(), input.Code, input.Invite)
 }
 

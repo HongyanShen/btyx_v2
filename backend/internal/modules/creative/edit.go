@@ -52,7 +52,7 @@ func (s *Service) Edit(ctx context.Context, actor, id string, input EditInput) e
 			}
 
 			if limit < 1 || limit < claimed {
-				return false, app.Invalid("领取人数须至少为 1，且不能低于已领取人数")
+				return false, app.Invalid("领取名额须至少为 1，且不能低于已领取份数")
 			}
 		}
 

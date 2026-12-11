@@ -19,9 +19,10 @@
       <view wx:if="{{item.copyText && item.copyText !== item.requirements}}">{{item.copyText}}</view>
     </view>
     <view class="catalog-footer">
-      <view class="catalog-meta">{{item.workLabel ? item.workLabel + ' · ' : ''}}{{item.platformNames}}{{item.deadline ? (item.platformNames ? ' · ' : '') + '截止 ' + item.deadline : ''}}<view wx:if="{{item.redacted && item.claim_limit}}">已领 {{item.claimed || 0}} / {{item.claim_limit}} 人</view></view>
-      <view wx:if="{{item.redacted}}" class="catalog-action" aria-role="button" catchtap="promptTaskEnrollment">领取任务</view>
-      <text wx:else class="catalog-action {{!item.workId && ((item.claim_limit && item.claimed >= item.claim_limit) || creativeBlocked || item.noAccount) ? 'catalog-action-muted' : ''}}">{{item.workId ? item.workButton : item.claim_limit && item.claimed >= item.claim_limit ? '已领满（' + item.claim_limit + ' 人）' : creativeBlocked ? '今天已领分发任务' : item.noAccount ? '所需平台没有可用名额' : '领取任务'}}</text>
+      <view class="catalog-meta">{{item.workLabel ? item.workLabel + ' · ' : ''}}{{item.platformNames}}{{item.publishingHandles ? " · " + item.publishingHandles : ""}}{{item.deadline ? (item.platformNames ? ' · ' : '') + '截止 ' + item.deadline : ''}}<view wx:if="{{item.redacted && item.claim_limit}}">已领 {{item.claimed || 0}} / {{item.claim_limit}} 份</view></view>
+      <text wx:if="{{item.reason || (!item.workId && item.claim_limit && item.claimed >= item.claim_limit)}}" class="catalog-action catalog-action-muted">{{item.reason || '今日已无领取名额'}}</text>
+      <view wx:elif="{{item.redacted}}" class="catalog-action" aria-role="button" catchtap="promptTaskEnrollment">领取任务</view>
+      <text wx:else class="catalog-action {{!item.workId && ((item.claim_limit && item.claimed >= item.claim_limit) || item.noAccount) ? 'catalog-action-muted' : ''}}">{{item.workId ? item.workButton : item.noAccount ? (item.claimReason || '所需平台没有可用名额') : '领取任务'}}</text>
     </view>
   </view>
 </template>

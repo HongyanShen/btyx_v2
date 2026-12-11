@@ -121,7 +121,7 @@ func LoadMarketingPolicy(ctx context.Context, client *ent.Client) (MarketingPoli
 			AccountLimit:           3,
 			AccountCancelLimit:     2,
 			LinkReminderMinutes:    30,
-			WithdrawalStart:        1,
+			WithdrawalStart:        marketingsettings.DefaultWithdrawalStart,
 			WithdrawalEnd:          7,
 			AllowMixedClaims:       true,
 			DailyLimit:             1,
@@ -532,8 +532,12 @@ func (s *Service) updateMarketingPolicy(ctx context.Context, actorID string, inp
 	})
 }
 
+func beijingWeekday(now time.Time) int {
+	return (int(app.BeijingTime(now).Weekday())+6)%7 + 1
+}
+
 func (policy MarketingPolicy) WithdrawalOpen(now time.Time) bool {
-	weekday := (int(app.BeijingTime(now).Weekday())+6)%7 + 1
+	weekday := beijingWeekday(now)
 	if policy.WithdrawalStart > policy.WithdrawalEnd {
 		return weekday >= policy.WithdrawalStart || weekday <= policy.WithdrawalEnd
 	}
@@ -541,9 +545,32 @@ func (policy MarketingPolicy) WithdrawalOpen(now time.Time) bool {
 	return weekday >= policy.WithdrawalStart && weekday <= policy.WithdrawalEnd
 }
 
+var weekdays = [...]string{"", "周一", "周二", "周三", "周四", "周五", "周六", "周日"}
+
+func (policy MarketingPolicy) WithdrawalDays() string {
+	if policy.WithdrawalStart == policy.WithdrawalEnd {
+		return weekdays[policy.WithdrawalStart]
+	}
+
+	return weekdays[policy.WithdrawalStart] + "至" + weekdays[policy.WithdrawalEnd]
+}
+
 func (policy MarketingPolicy) WithdrawalLabel() string {
-	days := [...]string{"", "周一", "周二", "周三", "周四", "周五", "周六", "周日"}
-	return "每周" + strings.TrimPrefix(days[policy.WithdrawalStart], "周") + "至" + days[policy.WithdrawalEnd] + "（北京时间）"
+	return "每" + policy.WithdrawalDays() + "（北京时间）"
+}
+
+func (policy MarketingPolicy) WithdrawalHint(now time.Time) string {
+	if policy.WithdrawalOpen(now) {
+		return ""
+	}
+
+	weekday := beijingWeekday(now)
+	prefix := "本"
+	if weekday > policy.WithdrawalStart {
+		prefix = "下"
+	}
+
+	return prefix + weekdays[policy.WithdrawalStart] + "可提现"
 }
 
 func validMarketingExpiryMinutes(minutes int) bool {

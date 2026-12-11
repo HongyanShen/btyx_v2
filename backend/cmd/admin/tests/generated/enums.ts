@@ -69,6 +69,8 @@ export enum AuditAction {
   AuditSubmissionApproved = "submission.approved",
   AuditSubmissionRejected = "submission.rejected",
   AuditSubmissionWaive = "submission.waive",
+  AuditCreatorPublish = "creator.publish",
+  AuditCreatorFulfill = "creator.fulfill",
   AuditSettlementCredit = "settlement.credit",
   AuditWithdrawalRequest = "withdrawal.request",
   AuditLedgerAdjust = "ledger.adjust",
@@ -95,6 +97,16 @@ export enum CreativeDifficulty {
   CreativeEasy = "easy",
   CreativeMedium = "medium",
   CreativeHard = "hard",
+}
+
+export enum CreativeReminder {
+  RemindSubmit = "submit",
+  RemindRevise = "revise",
+  RemindPublish = "publish",
+  RemindLinks = "links",
+  RemindVisible = "visible",
+  RemindException = "exception",
+  RemindCustom = "custom",
 }
 
 export enum CreativeRewardMode {
@@ -212,6 +224,11 @@ export enum MarketingExpiryMode {
 export enum Platform {
   PlatformDouyin = "dy",
   PlatformXiaohongshu = "xhs",
+}
+
+export enum PrizeKind {
+  PrizeCash = "cash",
+  PrizePhysical = "physical",
 }
 
 export enum Role {

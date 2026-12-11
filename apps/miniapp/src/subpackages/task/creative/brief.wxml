@@ -66,12 +66,13 @@
     <view class="brief-copy">{{task.restrictions}}</view>
   </block>
 </view>
-<view class="brief-reminder"><block wx:if="{{task.claim_limit}}">已领 {{task.claimed || 0}} / {{task.claim_limit}} 人 · </block>每个发布账号每天可领创作任务 {{limit}} 个 · 领了要在投稿截止前交作品</view>
+<view class="brief-reminder"><block wx:if="{{task.claim_limit}}">已领 {{task.claimed || 0}} / {{task.claim_limit}} 份 · </block>每个发布账号每天可领创作任务 {{limit}} 个 · 领了要在投稿截止前交作品</view>
 <view class="brief-footer">
   <view wx:if="{{actionError}}" class="brief-error" aria-role="alert">{{actionError}}</view>
   <view class="brief-bar">
     <view class="brief-total">创作费<text>¥{{task.baseAmount}}</text></view>
-    <button class="brief-claim" wx:if="{{task.redacted}}" bindtap="promptTaskEnrollment">领取任务</button>
-    <button wx:else class="brief-claim" loading="{{busy}}" bindtap="claim" disabled="{{busy || (!work && (!online || (task.claim_limit && task.claimed >= task.claim_limit) || creativeBlocked))}}">{{work ? '去做（' + work.label + '）' : !online ? '暂停领取' : task.claim_limit && task.claimed >= task.claim_limit ? '已领满（' + task.claim_limit + ' 人）' : creativeBlocked ? '今天已领分发任务' : noAccount ? '查看发布账号' : '领取任务'}}</button>
+    <button class="brief-claim" wx:if="{{task.redacted && task.claim_limit && task.claimed >= task.claim_limit}}" disabled>今日已无领取名额</button>
+    <button class="brief-claim" wx:elif="{{task.redacted}}" bindtap="promptTaskEnrollment">领取任务</button>
+    <button wx:else class="brief-claim" loading="{{busy}}" bindtap="claim" disabled="{{busy || (!work && (!online || (task.claim_limit && task.claimed >= task.claim_limit)))}}">{{work ? '去做（' + work.label + '）' : !online ? '暂停领取' : task.claim_limit && task.claimed >= task.claim_limit ? '今日已无领取名额' : noAccount ? (claimReason || '查看发布账号') : '领取任务'}}</button>
   </view>
 </view>

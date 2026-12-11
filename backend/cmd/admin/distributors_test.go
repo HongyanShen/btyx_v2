@@ -117,7 +117,7 @@ func TestDistributorManagement(t *testing.T) {
 		}
 	}
 
-	for _, marker := range []string{`aria-label="任务类型"`, `value="distribution"`, `value="creative"`, "今日指派", "分发账号", "9900**********0017"} {
+	for _, marker := range []string{`aria-label="任务类型"`, `value="distribution"`, `value="creative"`, "今日指派", "分发账号", "990000199001010017"} {
 		if !strings.Contains(detailResponse.Body.String(), marker) {
 			t.Errorf("分发员详情缺少 %s", marker)
 		}
@@ -152,20 +152,20 @@ func TestDistributorManagement(t *testing.T) {
 	}
 
 	if len(list.Data) != 1 || list.Data[0].ID != member.UserID ||
-		list.Data[0].Wechat != "test-wechat" || list.Data[0].Phone != "138****1111" {
-		t.Fatal("distributor list lost approved members, contact account or masked phone")
+		list.Data[0].Wechat != "test-wechat" || list.Data[0].Phone != "13800001111" {
+		t.Fatal("distributor list lost approved members, contact account or contact phone")
 	}
 
 	detailPath := listPath + "&id=" + member.UserID
 	detail := request("GET", detailPath, "", 200)
-	for _, value := range []string{"测试分发员", "13800001111", "9900**********0017", "今日指派", "assigned", "in_progress"} {
+	for _, value := range []string{"测试分发员", "13800001111", "990000199001010017", "今日指派", "assigned", "in_progress"} {
 		if !strings.Contains(detail, value) {
 			t.Errorf("distributor detail is missing %q", value)
 		}
 	}
 
-	if strings.Contains(detail, "990000199001010017") {
-		t.Error("distributor detail exposed an unmasked identity number")
+	if strings.Contains(detail, "9900**********0017") {
+		t.Error("distributor detail still masked the identity number")
 	}
 
 	var initial struct {
@@ -182,8 +182,8 @@ func TestDistributorManagement(t *testing.T) {
 	}
 
 	masked := requestWithToken("GET", detailPath, "", reader.Token, 200)
-	if strings.Contains(masked, "13800001111") || !strings.Contains(masked, "138****1111") {
-		t.Fatal("read-only operator did not receive a masked contact phone")
+	if !strings.Contains(masked, "13800001111") || strings.Contains(masked, "138****1111") {
+		t.Fatal("read-only operator did not receive the contact phone")
 	}
 
 	blockPath := "/users/" + member.UserID + "/block"

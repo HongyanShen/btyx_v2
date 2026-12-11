@@ -288,18 +288,3 @@ func addEarning(ctx context.Context, tx *ent.Tx, w *ent.CreativeWork, amount dec
 		SetEligibleAt(policy.Schedule.CreativeEligibleAt(w.CreatedAt, now)).
 		Exec(ctx)
 }
-
-func (s *Service) Remind(ctx context.Context, actor, id string) error {
-	return s.change(ctx, id, "", func(tx *ent.Tx, work *ent.CreativeWork, brief *ent.CreativeTask) error {
-		if work.Status != enum.CreativeApproved || !s.Now().Before(brief.EndsAt) {
-			return app.Conflict("当前任务无需催交发布链接，请刷新领取明细")
-		}
-
-		card := wxnotice.TaskStatus(brief.Title, "待交发布链接", "请及时提交发布链接", "subpackages/task/creative/index?work="+id)
-		if err := s.Notify(ctx, tx, work.UserID, "创作任务催办", brief.Title+"：请及时提交发布链接。", id, card); err != nil {
-			return err
-		}
-
-		return app.Audit(ctx, tx, actor, enum.AuditCreativeRemind, id, "催交创作任务发布链接")
-	})
-}

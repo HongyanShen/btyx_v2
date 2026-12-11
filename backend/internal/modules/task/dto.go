@@ -54,17 +54,23 @@ type PoolExpiryDTO struct {
 }
 
 type TodayAvailabilityDTO struct {
-	NextGroupCursor      string              `json:"next_group_cursor,omitempty"`
-	Groups               []DistributionGroup `json:"groups"`
-	NextPlatforms        []enum.Platform     `json:"next_platforms,omitempty"`
-	AccountLimit         int                 `json:"account_limit"`
-	AccountOptions       []PublishingOption  `json:"account_options,omitempty"`
-	AllowMixedClaims     bool                `json:"allow_mixed_claims"`
-	ClaimedCreativeToday bool                `json:"claimed_creative_today"`
-	DailyLimit           int                 `json:"daily_limit"`
-	CreativeLimit        int                 `json:"creative_limit"`
-	CreativeOnline       bool                `json:"creative_online"`
-	Used                 int                 `json:"used"`
+	HomeGroups             []DistributionGroup `json:"home_groups,omitempty"`
+	HomeCursor             string              `json:"home_cursor,omitempty"`
+	ClaimUnavailableReason string              `json:"claim_unavailable_reason,omitempty"`
+	RecommendedGroupID     string              `json:"recommended_group_id,omitempty"`
+	RecommendedTitle       string              `json:"recommended_title,omitempty"`
+	RecommendedPriceFen    string              `json:"recommended_price_fen,omitempty"`
+	NextGroupCursor        string              `json:"next_group_cursor,omitempty"`
+	Groups                 []DistributionGroup `json:"groups"`
+	NextPlatforms          []enum.Platform     `json:"next_platforms,omitempty"`
+	AccountLimit           int                 `json:"account_limit"`
+	AccountOptions         []PublishingOption  `json:"account_options,omitempty"`
+	AllowMixedClaims       bool                `json:"allow_mixed_claims"`
+	ClaimedCreativeToday   bool                `json:"claimed_creative_today"`
+	DailyLimit             int                 `json:"daily_limit"`
+	CreativeLimit          int                 `json:"creative_limit"`
+	CreativeOnline         bool                `json:"creative_online"`
+	Used                   int                 `json:"used"`
 
 	HasContent      bool   `json:"has_content"`
 	PriceFen        string `json:"price_fen"`
@@ -90,6 +96,7 @@ type AssignmentDTO struct {
 	SettlementExceptionTip string                   `json:"settlement_exception_tip"`
 	PublishingHandles      map[enum.Platform]string `json:"publishing_handles,omitempty"`
 	CancelRemaining        *int                     `json:"cancel_remaining,omitempty"`
+	CancelWarning          string                   `json:"cancel_warning,omitempty"`
 	CanCancel              bool                     `json:"can_cancel"`
 	TaskCode               string                   `json:"task_code,omitempty"`
 	ID                     string                   `json:"id"`

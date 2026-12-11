@@ -18,6 +18,8 @@
 
 业务事务同时保存站内消息、微信模板快照，并通过 River InsertTx 写入对应的微信发送任务。PostgreSQL 在提交后唤醒 worker，发送前重查授权并预占一次机会。分发任务按领取或指派后经过的分钟数提醒尚未提交链接的平台，默认 30 分钟，可在营销设置中修改。创作任务可在领取人数弹窗中按人催办。时间依据现有营销设置，北京时间展示。
 
+创作任务催办通过 `POST /api/v1/creative/works/:id/remind` 发送。请求体包含单选的 `kind`、补充说明 `note` 和已预览的完整站内文案 `preview`。自定义提醒必须填写说明。使用领取明细提供的 KSUID 作为 `Idempotency-Key`，同次发送重试复用该键。成功返回下一次主动催办可用的新键。发送时若已完成结算、当前进度不适用所选内容或文案已变化，返回 409，需重新打开领取明细。
+
 ## 身份与小程序
 
 | 方法 / 路径 | 输入 / 行为 |
@@ -40,7 +42,7 @@
 | GET /assignments/:id | 本人任务详情及领取时的要求/价格快照 |
 | POST /assignments/:id/steps | `{step}`；仅 content、publish 可手工确认 |
 | POST /assignments/:id/submissions | `{platform,url,share_text?,screenshot}`，url 校验平台及作品路径，启用 OKDATA_VERIFY_SUBMISSION_LINKS 时另查作品和作者，share_text 原样保存在该平台记录并随任务详情返回。补图可省略原文。截图为本人文件 ID，同一作品链接可以用于不同任务 |
-| GET /wallet | `{available_fen,frozen_fen,withdrawn_fen,earned_fen,month_earned_fen,pending_fen,min_withdrawal_fen,max_withdrawal_fen}`。累计与本月为营销结算入账额，本月按北京时间划分。待结算为已审核通过或标记照常结算、尚未入账的平台奖励 |
+| GET /wallet | `{available_fen,frozen_fen,withdrawn_fen,earned_fen,month_earned_fen,pending_fen,min_withdrawal_fen,max_withdrawal_fen}`。累计与本月为营销结算入账额，本月按北京时间划分。待结算含符合条件的分发、创作收益和待入账的邀请及激励现金奖励。creator_pending_fen 和 creator_credited_fen 分别为本人月榜现金激励待结算及已入账合计 |
 | POST /withdrawals | `{amount_fen}`，要求 Idempotency-Key，冻结后异步转账 |
 | GET /withdrawals | 本人提现记录，含状态、原因、商户号及确认收款 package_info |
 | GET /ledger | 本人余额流水 |
@@ -88,7 +90,7 @@
 | POST /tasks/:id/versions | 同新任务输入；只影响之后的领取/派发 |
 | POST /tasks/:id/visibility | `{online}` |
 | POST /tasks/:id/assign | `{user_id,accounts}`，要求 Idempotency-Key |
-| GET /assignments、GET /assignments/:id | 跨用户执行、审核与结算状态 |
+| GET /assignments、GET /assignments/:id | 跨用户执行、审核与结算状态。列表传入 `page` 时支持 `task_id`、`platform` 和 `status`。状态可用 `task:<任务状态>`、`result:<平台审核状态>`、`result:settled` 或 `all`，兼容既有状态值。 |
 | POST /assignments/:id/review | 通过传 `{approved:true,submissions:[{platform,revision}]}`，须覆盖本次派发全部待审核链接。兼容单平台格式 `{platform,revision,approved,reason}`，若通过时遗漏其他待审核平台则返回 409。驳回可选一个或多个平台，传 `{submissions:[{platform,revision}],reason}`。服务端在同一事务中核对提交版本并保存审核结果 |
 | POST /assignments/:id/reissue | `{platform,reason,keep_pay}`；keep_pay=true 表示照常结算，false 为重派 |
 | POST /assignments/:id/revoke | `{reason}`；未提交链接的工作人员指派任务 |
@@ -146,3 +148,10 @@
 按 `group_id` 查询任务详情时，组内的 `price_fen` 是按当前分配规则计算的每平台单价，`deadline` 是可选的领取截止日期。有预览资格时，`body` 返回示例素材的完整发布文案，优先展示下一条可用素材。列表使用 `excerpt` 展示摘要。
 
 `GET /api/v1/notifications/unread` 返回当前用户的未读数 `count`。任务类站内信的 `task_path` 供消息详情打开本人对应任务，其余通知省略该字段。管理端的 `GET /api/v1/reports/statistics` 及其 `/export` 接受 `date`、`end`、`project` 和 `task`。日期为包含两端的北京时间业务日，项目名和任务编号分别精确匹配，旧参数 `q` 仍兼容。后台发布人展示已生效的实名姓名，艺人版 Excel 使用昵称。
+
+邀请明细的 pending_fen 和 total_fen 分别为待结算及已入账奖励。每条 receipts 记录通过 pending 标识待结算状态。first_order_fen 是每位被邀请人首次基础报酬入账时产生的固定奖励。创作目录中每个任务的 account_options 反映当前任务和账号的实际剩余资格。
+
+领取接口按北京时间和所选发布账号校验每日名额、跨类型限制及取消达限。账号选项通过 `remaining` 和 `disabled_reason` 描述资格。分发执行详情和创作领取记录的 `cancel_warning` 用于放弃确认弹窗。`/tasks/today` 返回当前可领分发的推荐组、标题及价格，无可领素材时可返回 `claim_unavailable_reason`。
+钱包的 `withdrawal_days` 用于余额说明，`withdrawal_hint` 在关闭期间给出下次开放提示，`withdrawal_open` 以服务端北京时间计算。
+
+首页在 `GET /api/v1/tasks/today` 携带 `home=1`，从 `home_groups` 和 `home_cursor` 读取本人的推荐分发组。续页使用 `home_after`，每次最多 10 组。原 `groups` 与 `next_group_cursor` 供领取入口使用。首页用 `listed_at` 合并分发组与创作目录，`matched` 仅作标签匹配提示。

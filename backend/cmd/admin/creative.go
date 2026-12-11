@@ -2,14 +2,17 @@ package main
 
 import (
 	"context"
+	"net/url"
+	"slices"
 	"time"
 
 	"baituber.cn/yanxuan/v2/ent"
+	"baituber.cn/yanxuan/v2/ent/creativetask"
 	"baituber.cn/yanxuan/v2/ent/creativework"
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
 	"baituber.cn/yanxuan/v2/internal/modules/creative"
-
 	"baituber.cn/yanxuan/v2/internal/modules/task"
+	"baituber.cn/yanxuan/v2/internal/platform/listfilter"
 	"github.com/gin-gonic/gin"
 	"github.com/shopspring/decimal"
 )
@@ -31,7 +34,22 @@ type creativeTaskRow struct {
 	MaxRewardFen string
 }
 
+type creativeTaskChoice struct {
+	ID      string
+	Title   string
+	Project string
+}
+
 type creativePage struct {
+	Filters        tableFilters
+	SubmittedFrom  string
+	SubmittedTo    string
+	ProjectFilter  listfilter.Set
+	StateFilter    listfilter.Set
+	TaskFilter     listfilter.Set
+	FilterProjects []string
+	TaskChoices    []creativeTaskChoice
+
 	Projects      []string
 	CSRF          string
 	ByTask        bool
@@ -90,17 +108,77 @@ func (admin *admin) loadCreative(ctx *gin.Context, path string) (*creativePage, 
 		page.Projects = names
 	}
 
+	params := ctx.Request.URL.Query()
+	page.ProjectFilter = listfilter.Read(params, "project", "")
+	page.TaskFilter = listfilter.Read(params, "task_id", "")
+	page.StateFilter = listfilter.Read(params, "state", "all")
+	if !page.Reviewing || ctx.Query("task") == "" {
+		if err := admin.loadCreativeFilterChoices(ctx.Request.Context(), page); err != nil {
+			return nil, err
+		}
+	}
+
 	var err error
 	if taskID := ctx.Query("task"); page.Reviewing && taskID != "" {
 		page.ByTask = true
 		err = admin.loadTaskParticipants(ctx.Request.Context(), page, taskID)
 	} else if page.Reviewing {
+		page.SubmittedFrom = ctx.Query("from")
+		page.SubmittedTo = ctx.Query("to")
 		err = admin.loadCreativeReviews(ctx.Request.Context(), page, ctx.Query("state"))
 	} else {
 		err = admin.loadCreativeTasks(ctx.Request.Context(), page)
 	}
 
+	if !page.ByTask && err == nil {
+		page.Filters = page.listFilters(account.ID, ctx.Request.URL.RawQuery != "")
+	}
+
 	return page, err
+}
+
+func (admin *admin) loadCreativeFilterChoices(ctx context.Context, page *creativePage) error {
+	rows, err := admin.services.Client.CreativeTask.Query().
+		Order(ent.Asc(creativetask.FieldProject), ent.Asc(creativetask.FieldTitle), ent.Asc(creativetask.FieldID)).
+		Select(creativetask.FieldID, creativetask.FieldTitle, creativetask.FieldProject).All(ctx)
+	if err != nil {
+		return err
+	}
+
+	for _, row := range rows {
+		if row.Project != "" && !slices.Contains(page.FilterProjects, row.Project) {
+			page.FilterProjects = append(page.FilterProjects, row.Project)
+		}
+
+		page.TaskChoices = append(page.TaskChoices, creativeTaskChoice{
+			ID:      row.ID,
+			Title:   row.Title,
+			Project: row.Project,
+		})
+	}
+
+	return nil
+}
+
+func (page creativePage) matchesTask(id, project string) bool {
+	return page.TaskFilter.Matches(id) && page.ProjectFilter.Matches(project)
+}
+
+func (page creativePage) ReviewURL(state string) string {
+	params := url.Values{}
+	params.Set("state", state)
+	page.TaskFilter.Write(params, "task_id", "")
+	page.ProjectFilter.Write(params, "project", "")
+
+	if page.SubmittedFrom != "" {
+		params.Set("from", page.SubmittedFrom)
+	}
+
+	if page.SubmittedTo != "" {
+		params.Set("to", page.SubmittedTo)
+	}
+
+	return "?" + params.Encode()
 }
 
 func (admin *admin) loadTaskParticipants(ctx context.Context, page *creativePage, taskID string) error {
@@ -122,7 +200,7 @@ func (admin *admin) loadTaskParticipants(ctx context.Context, page *creativePage
 
 	page.Names = make(map[string]string, len(members))
 	for _, member := range members {
-		page.Names[member.ID] = member.Name
+		page.Names[member.ID] = creatorIdentity(member)
 	}
 
 	return nil
@@ -144,7 +222,7 @@ func (admin *admin) loadCreativeTasks(ctx context.Context, page *creativePage) e
 	page.RewardStart = start.AddDate(0, 0, 17).Format(layout)
 	page.RewardEnd = start.AddDate(0, 0, 19).Add(23*time.Hour + 59*time.Minute).Format(layout)
 
-	tasks, err := admin.services.Creative.Tasks(ctx, false)
+	tasks, err := admin.services.Creative.TasksForList(ctx, page.ProjectFilter, page.TaskFilter)
 	if err != nil {
 		return err
 	}
@@ -168,6 +246,7 @@ func (admin *admin) loadCreativeTasks(ctx context.Context, page *creativePage) e
 	}
 
 	for _, t := range tasks {
+
 		highest := decimal.Zero
 		for _, tier := range t.Tiers {
 			highest = decimal.Max(highest, decimal.RequireFromString(tier.RewardFen))

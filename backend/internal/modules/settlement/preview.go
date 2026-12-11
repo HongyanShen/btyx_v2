@@ -20,6 +20,7 @@ type SettlementPreview struct {
 }
 
 type SettlementPreviewLine struct {
+	Reward       bool          `json:"reward,omitempty"`
 	Creative     bool          `json:"creative,omitempty"`
 	SubmissionID string        `json:"submission_id"`
 	AssignmentID string        `json:"assignment_id"`
@@ -97,6 +98,24 @@ func settlementPreview(ctx context.Context, client *ent.Client, through string, 
 			AmountFen:    row.AmountFen.String(),
 			EligibleDate: app.BusinessDay(row.EligibleAt),
 			revision:     creativeRevision(row),
+		})
+	}
+
+	rewardRows, err := pendingRewards(ctx, client, through, now, exactPeriod)
+	if err != nil {
+		return out, err
+	}
+
+	for _, row := range rewardRows {
+		total = total.Add(row.AmountFen)
+		out.Lines = append(out.Lines, SettlementPreviewLine{
+			Reward:       true,
+			SubmissionID: row.ID,
+			AssignmentID: row.ID,
+			UserID:       row.UserID,
+			AmountFen:    row.AmountFen.String(),
+			EligibleDate: app.BusinessDay(row.EligibleAt),
+			revision:     rewardRevision(row),
 		})
 	}
 

@@ -55,6 +55,7 @@ var workspacePages = []workspacePage{
 	appealsRoute,
 	statisticsRoute,
 	distributionSettingsRoute,
+	creatorRewardsRoute,
 	{
 		Path:     "/withdrawals",
 		Label:    "提现记录",
@@ -91,31 +92,32 @@ type navigationGroup struct {
 }
 
 type workspaceData struct {
-	Appeals      *appealsPage
-	Report       *weeklyReportPage
-	Profile      *operatorProfilePage
-	Title        string
-	Path         string
-	User         string
-	CSRF         string
-	Nav          []navigationGroup
-	Error        string
-	Success      string
-	Audits       *auditPage
-	Withdrawals  *withdrawalPage
-	Feedback     *feedbackPage
-	Identity     *identityRecordsPage
-	Ledger       *ledgerPage
-	Agreements   *agreementsPage
-	Operators    *operatorsPage
-	Content      *contentPage
-	Distributors *distributorsPage
-	Enrollments  *enrollmentsPage
-	Reviews      *reviewsPage
-	Settlement   *settlementPage
-	Distribution *distributionSettingsPage
-	Creative     *creativePage
-	Tasks        *marketingPage
+	CreatorRewards *creatorRewardsPage
+	Appeals        *appealsPage
+	Report         *weeklyReportPage
+	Profile        *operatorProfilePage
+	Title          string
+	Path           string
+	User           string
+	CSRF           string
+	Nav            []navigationGroup
+	Error          string
+	Success        string
+	Audits         *auditPage
+	Withdrawals    *withdrawalPage
+	Feedback       *feedbackPage
+	Identity       *identityRecordsPage
+	Ledger         *ledgerPage
+	Agreements     *agreementsPage
+	Operators      *operatorsPage
+	Content        *contentPage
+	Distributors   *distributorsPage
+	Enrollments    *enrollmentsPage
+	Reviews        *reviewsPage
+	Settlement     *settlementPage
+	Distribution   *distributionSettingsPage
+	Creative       *creativePage
+	Tasks          *marketingPage
 }
 
 type adminError struct {
@@ -234,6 +236,22 @@ func (admin *admin) page(page workspacePage) gin.HandlerFunc {
 				return
 			}
 
+			var ids []string
+			for _, row := range participants.Rows {
+				ids = append(ids, row.UserID)
+			}
+
+			names, err := admin.creatorIdentities(ctx.Request.Context(), ids)
+			if err != nil {
+				status, message := adminErrorMessage(ctx, err)
+				admin.failure(ctx, status, message)
+				return
+			}
+
+			for i, row := range participants.Rows {
+				participants.Rows[i].Name = names[row.UserID]
+			}
+
 			participants.CanRemind = canCall(account, "POST /creative/works/:id/remind")
 			admin.render(ctx, http.StatusOK, "creative-roster-dialog", participants)
 			return
@@ -274,6 +292,8 @@ func (admin *admin) page(page workspacePage) gin.HandlerFunc {
 			data.Report, err = admin.loadWeeklyReport(ctx, page)
 		case settlementsRoute.Path:
 			data.Settlement, err = admin.loadSettlement(ctx)
+		case creatorRewardsPath:
+			data.CreatorRewards, err = admin.loadCreatorRewards(ctx)
 		case distributionSettingsPath:
 			data.Distribution, err = admin.loadDistributionSettings(ctx)
 		case creativeTasksRoute.Path, creativeWorksRoute.Path:

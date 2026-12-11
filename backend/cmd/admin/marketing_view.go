@@ -175,7 +175,7 @@ func marketingSteps(allocation *task.PoolAllocationDTO) ([]marketingStep, string
 }
 
 func marketingMemberName(user identity.UserDTO) string {
-	return label(user.Name, label(user.Nickname, label(user.Douyin, "分发员")))
+	return creatorIdentity(user)
 }
 
 func marketingMatches(keys []string, users []identity.UserDTO, tags []enrollment.MarketingTagDTO, accounts []*ent.DistributionAccount) []string {

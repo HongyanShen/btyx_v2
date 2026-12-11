@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
 
-test("a rejected application prefills its accounts and lets the owner reuse both photos", async () => {
+test("a rejected application prefills its accounts and lets the owner reuse both photos", async (t) => {
   let definition;
   global.Page = (options) => {
     definition = options;
@@ -12,12 +12,13 @@ test("a rejected application prefills its accounts and lets the owner reuse both
   const page = {
     ...definition,
     data: { ...definition.data },
-    setData(updates) {
+    setData(updates, done) {
       for (const [key, value] of Object.entries(updates)) {
         const [parent, field] = key.split(".");
         if (field) this.data[parent][field] = value;
         else this.data[parent] = value;
       }
+      done?.();
     },
   };
   const submissions = [];
@@ -34,7 +35,21 @@ test("a rejected application prefills its accounts and lets the owner reuse both
     title: "营销分发任务协议",
     body: "协议正文",
   };
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  let observeBottom;
+  function finishReading() {
+    observeBottom({ intersectionRatio: 0.92 });
+    t.mock.timers.tick(3000);
+  }
   global.wx = {
+    pageScrollTo() {},
+    createIntersectionObserver() {
+      return {
+        relativeTo() { return this; },
+        observe(selector, callback) { observeBottom = callback; },
+        disconnect() {},
+      };
+    },
     showModal: (options) => warnings.push(options),
     getStorageSync: (key) => (key === "btyx-session" ? "test-session" : ""),
     requestSubscribeMessage({ tmplIds, success }) {
@@ -163,6 +178,19 @@ test("a rejected application prefills its accounts and lets the owner reuse both
     assert.equal(page.pendingEnrollment.name, "更正姓名");
     assert.equal(page.pendingEnrollment.identity, "990000199001010017");
     page.dismissAgreement();
+    await page.confirmEnrollment();
+    assert.equal(page.data.agreementOpen, true);
+    assert.equal(submissions.length, 0);
+    t.mock.timers.tick(4000);
+    assert.equal(page.data.readReady, false);
+    observeBottom({ intersectionRatio: 1 });
+    t.mock.timers.tick(2999);
+    assert.equal(page.data.readReady, false);
+    observeBottom({ intersectionRatio: 0 });
+    t.mock.timers.tick(1);
+    assert.equal(page.data.readReady, false);
+    finishReading();
+    page.dismissAgreement();
     page.changePhone({ detail: { value: "" } });
     checks.length = 0;
     agreementReads = 0;
@@ -214,6 +242,7 @@ test("a rejected application prefills its accounts and lets the owner reuse both
     assert.equal(page.data.agreementOpen, true);
     assert.equal(page.data.agreement.id, "agreement-one");
     assert.equal(submissions.length, 0);
+    finishReading();
     page.dismissAgreement();
     assert.equal(page.data.agreementOpen, false);
     assert.equal(submissions.length, 0);
@@ -221,19 +250,24 @@ test("a rejected application prefills its accounts and lets the owner reuse both
 
     await page.submit();
     lateIssues = [{ platform: "xhs", index: 0, message: "该平台账号已经绑定" }];
+    finishReading();
     await page.confirmEnrollment();
     assert.equal(page.data.agreementOpen, false);
     assert.equal(page.data.accountErrors.xhs[0], lateIssues[0].message);
     lateIssues = null;
     await page.submit();
     agreement = { ...agreement, id: "agreement-two", body: "新版协议正文" };
+    finishReading();
     await page.confirmEnrollment();
     assert.equal(submissions.length, 1);
     assert.equal(submissions[0].agreement_id, "agreement-one");
     assert.equal(page.data.user.status, "rejected");
     assert.equal(page.data.agreement.body, "新版协议正文");
     assert.match(page.data.agreementError, /协议已更新/);
+    await page.confirmEnrollment();
+    assert.equal(submissions.length, 1);
 
+    finishReading();
     await page.confirmEnrollment();
     assert.deepEqual(submissions[1], {
       phone: "13800000000",

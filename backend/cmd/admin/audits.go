@@ -135,14 +135,29 @@ func (admin *admin) loadAudits(ctx *gin.Context) (*auditPage, error) {
 		page.Pager.Search = "&" + values.Encode()
 	}
 
+	var ids []string
 	for _, row := range result.Rows {
+		ids = append(ids, row.ActorID, row.ReferenceID)
+	}
+
+	names, err := admin.creatorIdentities(request, ids)
+	if err != nil {
+		return nil, err
+	}
+
+	for _, row := range result.Rows {
+		actor := label(names[row.ActorID], row.ActorName)
+		if row.Platform == enum.AuditPlatformMiniapp {
+			actor = label(names[row.ActorID], "— · —")
+		}
+
 		page.Rows = append(page.Rows, auditRow{
 			HTTPStatus: row.HTTPStatus,
 			Platform:   label(auditPlatformLabels[row.Platform], "未记录"),
 			Action:     label(auditLabels[row.Action], string(row.Action)),
-			Actor:      row.ActorName,
+			Actor:      actor,
 			Reason:     label(row.Reason, "—"),
-			Ref:        label(row.ReferenceID, "—"),
+			Ref:        label(names[row.ReferenceID], label(row.ReferenceID, "—")),
 			Date:       dateText(row.CreatedAt),
 		})
 	}

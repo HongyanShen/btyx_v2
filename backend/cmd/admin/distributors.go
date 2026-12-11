@@ -118,7 +118,7 @@ func (admin *admin) loadDistributors(ctx *gin.Context) (*distributorsPage, error
 	search := strings.TrimSpace(ctx.Query("q"))
 	filtered := make([]identity.UserDTO, 0, len(users))
 	for _, user := range users {
-		for _, value := range []string{user.Name, user.Nickname, user.Phone, user.Douyin, user.XHS} {
+		for _, value := range []string{creatorIdentity(user), user.Name, user.Nickname, user.Phone, user.Douyin, user.XHS} {
 			if strings.Contains(strings.ToLower(value), strings.ToLower(search)) {
 				filtered = append(filtered, user)
 				break
@@ -246,7 +246,7 @@ func (admin *admin) loadDistributors(ctx *gin.Context) (*distributorsPage, error
 func distributorRow(user identity.UserDTO) distributorView {
 	row := distributorView{
 		UserDTO:     user,
-		DisplayName: label(user.Name, label(user.Nickname, "分发员")),
+		DisplayName: creatorIdentity(user),
 		DouyinLink:  playerAccount(user.Douyin, enum.PlatformDouyin),
 		XHSLink:     playerAccount(user.XHS, enum.PlatformXiaohongshu),
 	}

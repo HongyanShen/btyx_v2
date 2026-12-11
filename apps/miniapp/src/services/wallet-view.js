@@ -26,6 +26,9 @@ function presentWallet(wallet) {
   const frozenFen = wallet.frozen_fen || "0";
   return {
     earned: formatFen(wallet.earned_fen),
+    creatorPending: formatFen(wallet.creator_pending_fen || "0"),
+    creatorCredited: formatFen(wallet.creator_credited_fen || "0"),
+    hasCreatorReward: (wallet.creator_pending_fen || "0") !== "0" || (wallet.creator_credited_fen || "0") !== "0",
     pending: formatFen(wallet.pending_fen),
     monthEarned: formatFen(wallet.month_earned_fen),
     available: formatFen(availableFen),
@@ -33,6 +36,8 @@ function presentWallet(wallet) {
     hasFrozen: frozenFen !== "0",
     announcement: wallet.announcement || (wallet.withdrawal_window ? "提现到微信零钱：" + wallet.withdrawal_window : ""),
     withdrawalWindow: wallet.withdrawal_window,
+    withdrawalDays: wallet.withdrawal_days,
+    withdrawalHint: wallet.withdrawal_hint,
     closed: wallet.withdrawal_open === false,
     availableFen,
     minFen,

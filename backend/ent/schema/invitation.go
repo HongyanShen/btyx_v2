@@ -15,7 +15,7 @@ func (Invitation) Mixin() []ent.Mixin {
 }
 
 func (Invitation) Fields() []ent.Field {
-	return []ent.Field{field.String("inviter_id").Immutable(), field.String("invitee_id").Unique().Immutable(), field.Bool("enrolled").Default(false), field.JSON("commissions", map[string]incentive.Commission{}).Optional()}
+	return []ent.Field{field.String("inviter_id").Immutable(), field.String("invitee_id").Unique().Immutable(), field.Bool("first_order_completed").Default(false), field.Bool("enrolled").Default(false), field.JSON("commissions", map[string]incentive.Commission{}).Optional()}
 }
 
 func (Invitation) Indexes() []ent.Index {

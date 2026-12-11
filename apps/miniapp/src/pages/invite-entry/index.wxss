@@ -1,0 +1,2 @@
+.entry { padding: 120rpx 48rpx; text-align: center; color: #51496a; }
+.entry button { margin-top: 32rpx; }

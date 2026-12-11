@@ -36,7 +36,7 @@ func (s *Service) Cancel(ctx context.Context, uid, id string) error {
 		}
 
 		day := s.Day()
-		if err := task.CheckAccountCancellation(ctx, tx, day, row.PublishingAccounts, row.PublishingHandles); err != nil {
+		if err := task.CheckCancellationEnabled(ctx, tx); err != nil {
 			return false, err
 		}
 

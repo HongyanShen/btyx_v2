@@ -1,30 +1,38 @@
-<import src="/templates/loading.wxml" />
 <view class="wallet-hero">
   <view class="wallet-hero-label">累计收益（元）</view>
-  <view class="wallet-total wallet-number">{{wallet ? wallet.earned : '—'}}</view>
+  <view wx:if="{{loading && !wallet}}" class="wallet-skeleton wallet-skeleton-amount" aria-label="正在加载收益" />
+  <view wx:else class="wallet-total wallet-number">{{wallet ? wallet.earned : '—'}}</view>
   <view class="wallet-stats">
-    <view>待结算<text class="wallet-number">{{wallet ? wallet.pending : '—'}}</text></view>
-    <view>本月<text class="wallet-number">{{wallet ? wallet.monthEarned : '—'}}</text></view>
-    <view>营销奖励<text class="wallet-number">{{wallet ? wallet.earned : '—'}}</text></view>
+    <view>待结算<view wx:if="{{loading && !wallet}}" class="wallet-skeleton wallet-skeleton-stat" /><text wx:else class="wallet-number">{{wallet ? wallet.pending : '—'}}</text></view>
+    <view>本月<view wx:if="{{loading && !wallet}}" class="wallet-skeleton wallet-skeleton-stat" /><text wx:else class="wallet-number">{{wallet ? wallet.monthEarned : '—'}}</text></view>
+    <view>营销奖励<view wx:if="{{loading && !wallet}}" class="wallet-skeleton wallet-skeleton-stat" /><text wx:else class="wallet-number">{{wallet ? wallet.earned : '—'}}</text></view>
   </view>
 <view wx:if="{{wallet.announcement}}" class="wallet-announcement" aria-label="{{wallet.announcement}}"><text>{{wallet.announcement}}</text></view>
 </view>
 <view class="wallet-content">
-  <template wx:if="{{loading}}" is="loading-card" />
+  <view wx:if="{{loading && !wallet}}" aria-label="正在加载钱包">
+    <view class="wallet-note"><view class="wallet-skeleton wallet-skeleton-line" /></view>
+    <view class="wallet-card wallet-balance wallet-skeleton-balance">
+      <view class="grow"><view class="wallet-skeleton wallet-skeleton-line" /><view class="wallet-skeleton wallet-skeleton-value" /></view>
+      <view class="wallet-skeleton wallet-skeleton-button" />
+    </view>
+    <view class="wallet-sources"><view wx:for="{{[1,2,3]}}" wx:key="*this" class="wallet-source"><view class="wallet-skeleton wallet-skeleton-line" /></view></view>
+    <view wx:for="{{[1,2,3]}}" wx:key="*this" class="wallet-row wallet-skeleton-row"><view class="wallet-skeleton wallet-skeleton-line" /></view>
+  </view>
   <view wx:elif="{{!signedIn}}" class="wallet-card wallet-empty">
     <view class="wallet-empty-title">登录后查看营销收益</view>
     <button class="wallet-action wallet-small" bindtap="openLogin">登录</button>
   </view>
   <button wx:elif="{{error}}" class="error wallet-retry" bindtap="load">{{error}} · 点击重试</button>
   <block wx:else>
-    <view class="wallet-note">营销奖励按任务约定结算，入账后进入下面的余额，可提现到微信零钱。</view>
+    <view class="wallet-note">营销奖励按任务约定结算，入账后进入下面的余额，每{{wallet.withdrawalDays}}可提现到微信零钱。</view>
     <view wx:if="{{playback}}" class="wallet-banner {{playback.pending ? '' : 'wallet-banner-success'}}">
       <text>{{playback.message}}</text>
       <button wx:if="{{playback.pending}}" class="wallet-inline" bindtap="openPlayback">去交 ›</button>
     </view>
     <view class="wallet-card wallet-balance">
       <view class="grow">
-        <view class="wallet-balance-label">营销奖励余额（可提现）</view>
+        <view class="wallet-balance-label">营销奖励余额（{{wallet.withdrawalDays}}可提现）</view>
         <view class="wallet-balance-value wallet-number">¥{{wallet.available}}</view>
         <view class="wallet-caption">提现到微信零钱</view>
         <view wx:if="{{wallet.hasFrozen}}" class="wallet-caption wallet-frozen">提现冻结中 ¥{{wallet.frozen}}</view>
@@ -36,6 +44,7 @@
       <view class="wallet-caption">领一个营销任务，发完交链接，审核通过就记一笔奖励</view>
       <button class="wallet-action wallet-small" bindtap="openTasks">去领任务</button>
     </view>
+    <view wx:if="{{wallet.hasCreatorReward}}" class="wallet-note">创作者现金激励 · 待结算 ¥{{wallet.creatorPending}} · 已入账 ¥{{wallet.creatorCredited}}</view>
     <view class="wallet-sources">
       <view class="wallet-source wallet-future"><text>带货佣金</text><text class="wallet-caption">即将上线</text></view>
       <view class="wallet-source"><text>营销奖励</text><text class="wallet-source-value wallet-number">¥{{wallet.earned}}</text><text class="wallet-caption">结算后进余额</text></view>

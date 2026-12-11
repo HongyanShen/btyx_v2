@@ -1,3 +1,4 @@
+import { verifyCreatorRewards } from "./verify-creator-rewards.mjs";
 import { verifyStatistics } from "./verify-statistics.mjs";
 import { verifyCreativeTasks } from "./verify-creative-tasks.mjs";
 import assert from "node:assert/strict";
@@ -55,6 +56,7 @@ const destinations = [
   ["分发员管理", "营销分发 · 分发员管理"],
   ["发布链接审核", reviews],
   ["分发结算", "营销分发 · 分发结算"],
+  ["创作者激励管理", "创作者激励管理"],
   ["营销设置", "营销分发 · 营销设置"],
   ["财务劳务报表", "每周应付劳务报表"],
   ["数据统计", "营销分发 · 数据统计"],
@@ -270,6 +272,8 @@ try {
   await page.locator("#login-form [role=alert]").waitFor();
   assert.equal(await page.locator("#password").inputValue(), "");
   await login(username, password);
+  await verifyCreatorRewards(page, base, screenshot);
+  await page.goto(base + "/tasks");
   await page.getByRole("heading", { name: tasks, exact: true }).waitFor();
   await verifyPageWatermark(page.locator("body"), username);
   await page.locator(".marketing-content-row").first().waitFor();
@@ -354,7 +358,7 @@ try {
       .waitFor({ state: "hidden" });
     await enrollment.getByRole("link", { name: "清除标签筛选" }).click();
     await enrollment
-      .getByRole("button", { name: "报名回归用户", exact: true })
+      .getByRole("button", { name: "— · 13800009003", exact: true })
       .waitFor();
     await verifyEnrollment(enrollment, screenshot);
   } finally {
@@ -406,6 +410,7 @@ try {
     "财务劳务报表",
     "数据统计",
     "提现记录",
+    "创作者激励管理",
     "营销设置",
   ]);
   assert.deepEqual(
@@ -437,7 +442,7 @@ try {
   const distributionEditor = page.getByRole("dialog", { name: /新建任务/ });
   const recipients = distributionEditor.locator("[data-recipient-picker]");
   await recipients.locator("summary").click();
-  const dyOnly = recipients.getByRole("checkbox", { name: /仅抖音指派验收/ });
+  const dyOnly = recipients.getByRole("checkbox", { name: /9002/ });
   assert.equal(await dyOnly.isDisabled(), true);
   await distributionEditor.getByRole("radio", { name: "只发抖音" }).check();
   await recipients.locator("summary").click();
@@ -449,7 +454,7 @@ try {
   assert.equal(await recipients.locator("ol input").count(), 0);
   await recipients
     .getByRole("status")
-    .filter({ hasText: /已移除.*仅抖音/ })
+    .filter({ hasText: /已移除.*9002/ })
     .waitFor();
   await distributionEditor.getByRole("radio", { name: "只发抖音" }).check();
   await recipients.locator("summary").click();
@@ -521,8 +526,8 @@ try {
   await screenshot("1126-settings");
   const rewards = page.locator("#reward-settings");
   assert.equal(
-    await rewards.getByLabel("爆款门槛（赞＋评＋藏）").inputValue(),
-    "1000",
+    await rewards.locator('[name="hot0_type"]').inputValue(),
+    "physical",
   );
   assert.equal(
     await rewards.getByLabel("首次报名通过（元）").inputValue(),
@@ -535,7 +540,7 @@ try {
   await screenshot("reward-policy-mobile", rewards);
   await page.setViewportSize(settingsViewport);
   const mixedClaims = page.getByRole("checkbox", {
-    name: /允许同日领取分发和创作任务/,
+    name: /允许同一发布账号同日领取分发和创作任务/,
   });
   assert.equal(await mixedClaims.isChecked(), true);
   await mixedClaims.uncheck();
@@ -1033,11 +1038,9 @@ try {
       () => !document.querySelector(".htmx-request, .htmx-settling"),
     );
     await screenshot("settlement-overview");
-    await week
-      .getByRole("button", { name: "结算验收分发员", exact: true })
-      .click();
+    await week.getByRole("button", { name: /^结算验收分发员 · / }).click();
     const person = page.getByRole("dialog", { name: "分发员详情" });
-    await person.getByText("微信昵称", { exact: true }).waitFor();
+    await person.getByText("创作者", { exact: true }).waitFor();
     await screenshot("settlement-distributor", person);
     await person.getByRole("button", { name: "关闭" }).click();
 
@@ -1089,7 +1092,7 @@ try {
     await detail.getByRole("button", { name: "关闭", exact: true }).click();
     await week.getByRole("button", { name: /核对无误，确认入账/ }).click();
     const settlement = page.getByRole("dialog", { name: "确认入账" });
-    await settlement.getByText(/2 条平台记录/).waitFor();
+    await settlement.getByText(/2 条结算明细/).waitFor();
     await screenshot("settlement-confirm", settlement);
     await settlement.getByRole("button", { name: "取消" }).click();
     await settlement.waitFor({ state: "hidden" });
@@ -1221,11 +1224,9 @@ try {
     name: `手动指派 · ${assignTitle}`,
   });
   await dispatch.getByText("选择分发员", { exact: true }).click();
-  await dispatch
-    .getByRole("searchbox", { name: "搜索分发员" })
-    .fill("指派验收");
+  await dispatch.getByRole("searchbox", { name: "搜索分发员" }).fill("9001");
   const branch = dispatch.getByRole("button", {
-    name: "指派验收分发员",
+    name: "— · 13800009001",
     exact: true,
   });
   await branch.click();
@@ -1238,7 +1239,7 @@ try {
   await secondAccount.check();
   assert.equal(
     await dispatch
-      .getByRole("checkbox", { name: "指派验收分发员" })
+      .getByRole("checkbox", { name: "— · 13800009001" })
       .isChecked(),
     true,
   );
@@ -1374,18 +1375,18 @@ try {
   await poolRow.getByRole("button", { name: "手动指派" }).waitFor();
 
   await visit("分发员管理", "营销分发 · 分发员管理");
-  const member = page.getByRole("row").filter({ hasText: "指派验收分发员" });
+  const member = page.getByRole("row").filter({ hasText: "— · 13800009001" });
   const searchMember = page.getByRole("searchbox", { name: "搜索分发员" });
-  await searchMember.fill("指派验收分发员");
+  await searchMember.fill("— · 13800009001");
   await page.waitForURL(
-    (url) => url.searchParams.get("q") === "指派验收分发员",
+    (url) => url.searchParams.get("q") === "— · 13800009001",
   );
   assert.equal(await page.locator(".distributor-table tbody tr").count(), 1);
   await page.getByRole("button", { name: "清除", exact: true }).click();
   await page.waitForURL((url) => !url.searchParams.get("q"));
   await member.waitFor();
   await member
-    .getByRole("button", { name: "指派验收分发员", exact: true })
+    .getByRole("button", { name: "— · 13800009001", exact: true })
     .click();
   const profile = page.getByRole("dialog", { name: "分发员详情" });
   const taskTypes = profile.getByRole("radiogroup", { name: "任务类型" });
@@ -1415,7 +1416,7 @@ try {
     .getByRole("dialog", { name: "分发员详情" })
     .getByRole("button", { name: "拉黑", exact: true })
     .click();
-  const block = page.getByRole("dialog", { name: "拉黑 指派验收分发员" });
+  const block = page.getByRole("dialog", { name: "拉黑 — · 13800009001" });
   await block.getByRole("button", { name: "确认拉黑" }).click();
   await block.getByText("请填写拉黑原因").waitFor();
   await block.getByLabel("拉黑原因").fill("验收暂停领取资格");
@@ -1423,13 +1424,15 @@ try {
   await block.waitFor({ state: "hidden" });
   await member.getByText("已拉黑", { exact: true }).waitFor();
   await member
-    .getByRole("button", { name: "指派验收分发员", exact: true })
+    .getByRole("button", { name: "— · 13800009001", exact: true })
     .click();
   await page
     .getByRole("dialog", { name: "分发员详情" })
     .getByRole("button", { name: "取消拉黑", exact: true })
     .click();
-  const unblock = page.getByRole("dialog", { name: "取消拉黑 指派验收分发员" });
+  const unblock = page.getByRole("dialog", {
+    name: "取消拉黑 — · 13800009001",
+  });
   await unblock.getByRole("button", { name: "确认取消拉黑" }).click();
   await unblock.waitFor({ state: "hidden" });
   await member.getByText("正常", { exact: true }).waitFor();
@@ -1574,6 +1577,10 @@ try {
   await page.getByRole("heading", { name: "欢迎回来" }).waitFor();
 
   await login(reviewer, password);
+  assert.equal(
+    (await page.request.get(base + "/creator-rewards")).status(),
+    403,
+  );
   await page.getByRole("heading", { name: "反馈与咨询" }).waitFor();
   await visit("分发任务", tasks, true);
   await page.getByRole("heading", { name: tasks, exact: true }).waitFor();

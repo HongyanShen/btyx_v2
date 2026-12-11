@@ -38,7 +38,11 @@ function todaysAssignment(assignments, now = Date.now()) {
 }
 
 function distributionPreviews(groups = []) {
-  return groups.filter(group => group.redacted).map(group => ({
+  return groups.filter(group => group.redacted).map(distributionCard);
+}
+
+function distributionCard(group) {
+  return {
     id: group.id,
     title: group.title || "分发任务",
     price: formatFen(group.price_fen),
@@ -47,17 +51,19 @@ function distributionPreviews(groups = []) {
     deadline: group.deadline || "",
     kind: mediaTypeLabel(group.media_type),
     url: "/subpackages/task/today/index?group=" + encodeURIComponent(group.id),
-  }));
+  };
 }
 
-function loadGroupPage({ after, groupID, previewFileID } = {}) {
+function loadGroupPage({ after, groupID, previewFileID, home, homeAfter } = {}) {
   const data = groupID ? { group_id: groupID } : { group_page: "1" };
   if (after) data.after = after;
+  if (home) data.home = "1";
+  if (homeAfter) data.home_after = homeAfter;
   if (groupID && previewFileID) data.preview_file_id = previewFileID;
   return request("/tasks/today", { data });
 }
 
-async function loadMarketingTasks({ includeCreative = false, groupID } = {}) {
+async function loadMarketingTasks({ includeCreative = false, groupID, home = false } = {}) {
   await pendingSession();
   const token = wx.getStorageSync(tokenKey);
   if (!token) {
@@ -67,7 +73,7 @@ async function loadMarketingTasks({ includeCreative = false, groupID } = {}) {
   let creativeError = "";
   const [user, availability, assignments, creativeCatalog] = await Promise.all([
     request("/me"),
-    loadGroupPage({ groupID }),
+    loadGroupPage({ groupID, home }),
     request("/assignments"),
     includeCreative ? request("/creative/catalog").catch((error) => {
       creativeError = error.message;
@@ -80,7 +86,9 @@ async function loadMarketingTasks({ includeCreative = false, groupID } = {}) {
   const dailyLimit = availability.daily_limit || 1;
   const used = availability.used ?? (today ? 1 : 0);
   const allowMixedClaims = availability.allow_mixed_claims !== false;
-  const claimedCreativeToday = !!availability.claimed_creative_today;
+  const options = availability.account_options || [];
+  const unavailable = options.length > 0 && options.every(option => option.remaining === 0);
+  const claimReason = unavailable ? options.find(option => option.disabled_reason)?.disabled_reason || "" : "";
 
   return {
     user,
@@ -88,12 +96,16 @@ async function loadMarketingTasks({ includeCreative = false, groupID } = {}) {
     today: today ? presentAssignment(today) : null,
     groups: availability.groups || [],
     nextCursor: availability.next_group_cursor || "",
+    homeGroups: availability.home_groups || [],
+    homeCursor: availability.home_cursor || "",
     accountOptions: availability.account_options || [],
     nextPlatforms: availability.next_platforms || [],
     dailyLimit,
     used,
     allowMixedClaims,
-    distributionBlocked: !allowMixedClaims && claimedCreativeToday,
+    distributionBlocked: unavailable && !allowMixedClaims && options.every(option => option.disabled_reason?.includes("已领创作任务")),
+    claimReason: availability.claim_unavailable_reason || claimReason,
+    recommendedGroup: availability.recommended_group_id ? { id: availability.recommended_group_id, title: availability.recommended_title, price: formatFen(availability.recommended_price_fen) } : null,
     creativeOnline: !!availability.creative_online,
     creativeLimit: availability.creative_limit || 1,
     hasContent: availability.has_content,
@@ -112,6 +124,7 @@ function presentAssignment(assignment) {
 }
 
 module.exports = {
+  distributionCard,
   distributionPreviews,
   taskSnapshotMaxAgeMs,
   rememberClaimedAssignment,

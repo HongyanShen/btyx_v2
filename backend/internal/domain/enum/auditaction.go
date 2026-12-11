@@ -50,6 +50,8 @@ const (
 	AuditSubmissionApproved       AuditAction = "submission.approved"
 	AuditSubmissionRejected       AuditAction = "submission.rejected"
 	AuditSubmissionWaive          AuditAction = "submission.waive"
+	AuditCreatorPublish           AuditAction = "creator.publish"
+	AuditCreatorFulfill           AuditAction = "creator.fulfill"
 	AuditSettlementCredit         AuditAction = "settlement.credit"
 	AuditWithdrawalRequest        AuditAction = "withdrawal.request"
 	AuditLedgerAdjust             AuditAction = "ledger.adjust"
@@ -108,6 +110,8 @@ func (AuditAction) Values() []string {
 		string(AuditSubmissionApproved),
 		string(AuditSubmissionRejected),
 		string(AuditSubmissionWaive),
+		string(AuditCreatorPublish),
+		string(AuditCreatorFulfill),
 		string(AuditSettlementCredit),
 		string(AuditWithdrawalRequest),
 		string(AuditLedgerAdjust),

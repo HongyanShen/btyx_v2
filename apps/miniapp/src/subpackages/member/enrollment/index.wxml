@@ -199,7 +199,9 @@
         <view class="enrollment-agreement-title">{{agreement.title}}</view>
         <template is="agreement-body" data="{{agreement: agreement}}" />
       </view>
+      <view class="agreement-end" />
     </scroll-view>
+    <block wx:if="{{agreement}}"><template is="agreement-read-hint" data="{{readReady: readReady, readSeconds: readSeconds}}" /></block>
     <view wx:elif="{{agreementLoading}}" class="enrollment-agreement-state"
       >正在加载协议…</view
     >
@@ -215,7 +217,7 @@
     </button>
     <button
       class="identity-submit"
-      disabled="{{!agreement || agreementLoading || submitting}}"
+      disabled="{{!agreement || !readReady || agreementLoading || submitting}}"
       loading="{{submitting}}"
       bindtap="confirmEnrollment"
     >
@@ -223,7 +225,7 @@
     </button>
     <button
       class="enrollment-agreement-decline"
-      disabled="{{submitting}}"
+      disabled="{{submitting || (agreement && !readReady)}}"
       bindtap="dismissAgreement"
     >
       不同意

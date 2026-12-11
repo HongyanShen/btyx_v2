@@ -177,4 +177,4 @@ async function saveMaterial(id, onRetry) {
   }
 }
 
-module.exports = { downloadFile, saveMaterial };
+module.exports = { downloadFile, saveMaterial, saveToAlbum };

@@ -40,14 +40,19 @@ func newAdminRouter(services *business.Service, secureCookies bool) (*gin.Engine
 	}
 
 	templates, err := template.New("admin").Funcs(template.FuncMap{
-		"inc":           func(i int) int { return i + 1 },
-		"rewardYuan":    rewardYuan,
-		"rewardPercent": func(i int) string { return decimal.NewFromInt(int64(i)).Shift(-2).String() },
-		"monthRanks": func(b incentive.Board) map[string][]incentive.Rank {
-			return map[string][]incentive.Rank{
-				"月度爆款": b.Hot,
-				"持续接单": b.Volume,
-				"优质内容": b.Quality,
+		"inc":        func(i int) int { return i + 1 },
+		"rewardYuan": rewardYuan,
+		"monthRanks": func(b incentive.Board, r incentive.Rules) []struct {
+			Title string
+			Rows  []incentive.Rank
+		} {
+			return []struct {
+				Title string
+				Rows  []incentive.Rank
+			}{
+				{r.HotName, b.Hot},
+				{r.VolumeName, b.Volume},
+				{r.QualityName, b.Quality},
 			}
 		},
 		"previousPage":         func(page int) int { return page - 1 },
@@ -57,6 +62,7 @@ func newAdminRouter(services *business.Service, secureCookies bool) (*gin.Engine
 		"creativeTime":         func(t time.Time) string { return t.In(beijing).Format("2006-01-02 15:04") },
 		"creativeStatus":       creativeStatus,
 		"creativePlatform":     func(p enum.Platform) string { return platformNames[p] },
+		"reminderKey":          business.NewID,
 		"creativeFen":          func(fen string) string { v, _ := decimal.NewFromString(fen); return v.Shift(-2).StringFixed(2) },
 		"distributorLink":      distributorLink,
 		"enrollmentLink":       enrollmentLink,
@@ -115,7 +121,8 @@ func newAdminRouter(services *business.Service, secureCookies bool) (*gin.Engine
 	protected.POST("/reviews/:id/:action", admin.saveReview)
 	protected.POST("/settlements", admin.confirmSettlement)
 	protected.POST(distributionSettingsPath+"/rewards", admin.saveRewardPolicy)
-	protected.POST(distributionSettingsPath+"/publish", admin.publishCreatorMonth)
+	protected.POST(creatorRewardsPath+"/publish", admin.publishCreatorMonth)
+	protected.POST(creatorRewardsPath+"/fulfill", admin.fulfillCreatorPrize)
 	protected.POST(distributionSettingsPath+"/marketing", admin.saveDispatchControls)
 	protected.POST(distributionSettingsPath, admin.saveDistributionSettings)
 	protected.POST("/tasks", admin.saveMarketingTask)

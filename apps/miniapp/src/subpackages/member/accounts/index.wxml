@@ -20,7 +20,7 @@
         <view class="row-main">
           <view class="brand-circle {{group.key}}"><image class="platform-mark" src="../enrollment/{{group.key}}-icon.png" mode="aspectFit" /></view>
           <view class="identifier"><view class="handle">{{item.handle || item.nickname || '—'}}</view>
-            <view class="row-status"><text class="badge {{item.status}}">{{item.status === 'approved' ? '已通过' : item.status === 'pending' ? '审核中' : '已拒绝'}}</text><text wx:if="{{item.status === 'approved'}}">今日 {{item.today_used}}/{{dailyLimit}}</text><text wx:if="{{item.enrollment_id}}">报名时填的</text></view>
+            <view class="row-status"><text class="badge {{item.status}}">{{item.status === 'approved' ? '已通过' : item.status === 'pending' ? '审核中' : item.status === 'rejected' ? '已拒绝' : '状态未知'}}</text><text wx:if="{{item.status === 'approved'}}">今日 {{item.today_used}}/{{dailyLimit}}</text><text wx:if="{{item.enrollment_id}}">报名时填的</text></view>
           </view>
           <text wx:if="{{item.status === 'pending'}}" class="waiting">等运营审核</text>
           <button wx:else size="mini" class="remove {{item.remove_reason ? 'blocked' : ''}}" data-id="{{item.id}}" bindtap="remove">删除</button>

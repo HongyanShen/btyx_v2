@@ -250,7 +250,7 @@ func enrollmentRow(user identity.UserDTO, photos *identity.EnrollmentPhotoPrevie
 		StatusText:      enrollmentStatusText[user.Status],
 		Date:            "—",
 	}
-	row.DisplayName = label(user.Name, label(user.Nickname, "报名人"))
+	row.DisplayName = creatorIdentity(user)
 	if user.EnrollmentSubmittedAt != nil {
 		row.Date = user.EnrollmentSubmittedAt.In(beijing).Format(time.DateOnly)
 	}

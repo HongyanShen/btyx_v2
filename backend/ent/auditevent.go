@@ -40,6 +40,12 @@ type AuditEvent struct {
 	SubmittedPhone string `json:"submitted_phone,omitempty"`
 	// SubmittedWechatCipher holds the value of the "submitted_wechat_cipher" field.
 	SubmittedWechatCipher string `json:"-"`
+	// SubmittedNameCipher holds the value of the "submitted_name_cipher" field.
+	SubmittedNameCipher string `json:"-"`
+	// SubmittedIdentityCipher holds the value of the "submitted_identity_cipher" field.
+	SubmittedIdentityCipher string `json:"-"`
+	// SubmittedPhoneCipher holds the value of the "submitted_phone_cipher" field.
+	SubmittedPhoneCipher string `json:"-"`
 	// SubmittedMaskedName holds the value of the "submitted_masked_name" field.
 	SubmittedMaskedName string `json:"submitted_masked_name,omitempty"`
 	// SubmittedMaskedIdentity holds the value of the "submitted_masked_identity" field.
@@ -56,7 +62,7 @@ func (*AuditEvent) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case auditevent.FieldID, auditevent.FieldActorID, auditevent.FieldAction, auditevent.FieldReferenceID, auditevent.FieldReason, auditevent.FieldEndpoint, auditevent.FieldRequestID, auditevent.FieldPlatform, auditevent.FieldParameters, auditevent.FieldSubmittedPhone, auditevent.FieldSubmittedWechatCipher, auditevent.FieldSubmittedMaskedName, auditevent.FieldSubmittedMaskedIdentity, auditevent.FieldSubmittedFrontFileID, auditevent.FieldSubmittedBackFileID:
+		case auditevent.FieldID, auditevent.FieldActorID, auditevent.FieldAction, auditevent.FieldReferenceID, auditevent.FieldReason, auditevent.FieldEndpoint, auditevent.FieldRequestID, auditevent.FieldPlatform, auditevent.FieldParameters, auditevent.FieldSubmittedPhone, auditevent.FieldSubmittedWechatCipher, auditevent.FieldSubmittedNameCipher, auditevent.FieldSubmittedIdentityCipher, auditevent.FieldSubmittedPhoneCipher, auditevent.FieldSubmittedMaskedName, auditevent.FieldSubmittedMaskedIdentity, auditevent.FieldSubmittedFrontFileID, auditevent.FieldSubmittedBackFileID:
 			values[i] = new(sql.NullString)
 		case auditevent.FieldCreatedAt:
 			values[i] = new(sql.NullTime)
@@ -146,6 +152,24 @@ func (_m *AuditEvent) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field submitted_wechat_cipher", values[i])
 			} else if value.Valid {
 				_m.SubmittedWechatCipher = value.String
+			}
+		case auditevent.FieldSubmittedNameCipher:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field submitted_name_cipher", values[i])
+			} else if value.Valid {
+				_m.SubmittedNameCipher = value.String
+			}
+		case auditevent.FieldSubmittedIdentityCipher:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field submitted_identity_cipher", values[i])
+			} else if value.Valid {
+				_m.SubmittedIdentityCipher = value.String
+			}
+		case auditevent.FieldSubmittedPhoneCipher:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field submitted_phone_cipher", values[i])
+			} else if value.Valid {
+				_m.SubmittedPhoneCipher = value.String
 			}
 		case auditevent.FieldSubmittedMaskedName:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -238,6 +262,12 @@ func (_m *AuditEvent) String() string {
 	builder.WriteString(_m.SubmittedPhone)
 	builder.WriteString(", ")
 	builder.WriteString("submitted_wechat_cipher=<sensitive>")
+	builder.WriteString(", ")
+	builder.WriteString("submitted_name_cipher=<sensitive>")
+	builder.WriteString(", ")
+	builder.WriteString("submitted_identity_cipher=<sensitive>")
+	builder.WriteString(", ")
+	builder.WriteString("submitted_phone_cipher=<sensitive>")
 	builder.WriteString(", ")
 	builder.WriteString("submitted_masked_name=")
 	builder.WriteString(_m.SubmittedMaskedName)

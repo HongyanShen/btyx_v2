@@ -189,6 +189,42 @@ func TestMixedClaimsPolicy(t *testing.T) {
 	_, err = s.Assign(ctx, "operator", first, nextTask.TaskID, "mixed-after-enable")
 	must(err)
 
+	// Each account chooses independently even when one member owns all three.
+	multiple := userID("three-douyin-accounts")
+	allow = false
+	_, err = s.UpdateMarketingSettings(ctx, "operator", task.MarketingSettingsInput{AllowMixedClaims: &allow})
+	must(err)
+	for range 2 {
+		err = s.Client.DistributionAccount.Create().SetUserID(multiple).SetPlatform(enum.PlatformDouyin).SetAccountID(NewID()).SetReviewStatus(enum.EnrollmentApproved).Exec(ctx)
+		must(err)
+	}
+
+	availability, err = s.UserTodayAvailability(ctx, multiple)
+	must(err)
+	var choices []map[enum.Platform]string
+	for _, option := range availability.AccountOptions {
+		if option.Platform == enum.PlatformDouyin {
+			choices = append(choices, map[enum.Platform]string{option.Platform: option.ID})
+		}
+	}
+
+	if len(choices) != 3 {
+		t.Fatal("预期三个已审抖音号")
+	}
+
+	_, err = s.Creative.ClaimAccounts(ctx, multiple, secondTask, NewID(), choices[0])
+	must(err)
+	item, err := s.CreateTask(ctx, "operator", distributionInput)
+	must(err)
+	_, err = s.AssignAccounts(ctx, "operator", multiple, item.TaskID, NewID(), choices[0])
+	blocked(err)
+	_, err = s.AssignAccounts(ctx, "operator", multiple, item.TaskID, NewID(), choices[1])
+	must(err)
+	_, err = s.Creative.ClaimAccounts(ctx, multiple, secondTask, NewID(), choices[1])
+	blocked(err)
+	_, err = s.Creative.ClaimAccounts(ctx, multiple, secondTask, NewID(), choices[2])
+	must(err)
+
 	now = now.Add(time.Minute)
 	next, err := s.UserTodayAvailability(ctx, first)
 	must(err)
@@ -214,6 +250,16 @@ func TestMemberCancelReleasesQuotaTwicePerAccount(t *testing.T) {
 	reclaim := true
 	_, err = s.UpdateMarketingSettings(ctx, "operator", task.MarketingSettingsInput{ReclaimSame: &reclaim})
 	must(err)
+	dailyLimit := 3
+	_, err = s.UpdateMarketingSettings(ctx, "operator", task.MarketingSettingsInput{DailyLimit: &dailyLimit})
+	must(err)
+	spare, err := s.CreateTask(ctx, "operator", TaskInput{
+		Title:     "已领取的存量任务",
+		Body:      "保留",
+		PriceFen:  "750",
+		Platforms: []enum.Platform{enum.PlatformDouyin},
+	})
+	must(err)
 	version, err := s.CreateTask(ctx, "operator", TaskInput{
 		Title:     "双平台名额",
 		Body:      "发布",
@@ -234,11 +280,53 @@ func TestMemberCancelReleasesQuotaTwicePerAccount(t *testing.T) {
 
 	second, err := s.Assign(ctx, "operator", member.UserID, version.TaskID, "after-first")
 	must(err)
-	must(s.CancelAssignment(ctx, member.UserID, second.ID))
-	third, err := s.Claim(ctx, member.UserID, version.TaskID, "after-second")
+	if !strings.Contains(second.CancelWarning, "当日取消任务达2次，今日将不再有名额") || !strings.Contains(second.CancelWarning, "小红书") {
+		t.Fatalf("第二次取消缺少账号提示：%s", second.CancelWarning)
+	}
+
+	held, err := s.Claim(ctx, member.UserID, spare.TaskID, "held-before-limit")
 	must(err)
-	if err := s.CancelAssignment(ctx, member.UserID, third.ID); err == nil {
-		t.Fatal("第三次取消应拒绝")
+	racingTask, err := s.CreateTask(ctx, "operator", TaskInput{
+		Title:     "取消同时领取",
+		Body:      "发布",
+		PriceFen:  "750",
+		Platforms: []enum.Platform{enum.PlatformDouyin},
+	})
+	must(err)
+	start := make(chan struct{})
+	cancelled := make(chan error, 2)
+	for range 2 {
+		go func() {
+			<-start
+			cancelled <- s.CancelAssignment(ctx, member.UserID, second.ID)
+		}()
+	}
+
+	type claimResult struct {
+		work task.AssignmentDTO
+		err  error
+	}
+
+	racing := make(chan claimResult, 1)
+	go func() {
+		<-start
+		assigned, err := s.Claim(ctx, member.UserID, racingTask.TaskID, "racing-claim")
+		racing <- claimResult{assigned, err}
+	}()
+
+	close(start)
+	must(<-cancelled)
+	must(<-cancelled)
+	result := <-racing
+	if result.err == nil {
+		must(s.CancelAssignment(ctx, member.UserID, result.work.ID))
+	} else if result.err.Error() != "已取消两次任务，今日不可再领" {
+		t.Fatalf("并发领取：%v", result.err)
+	}
+
+	_, err = s.Claim(ctx, member.UserID, version.TaskID, "after-second")
+	if err == nil || err.Error() != "已取消两次任务，今日不可再领" {
+		t.Fatalf("达到取消上限后不应再领：%v", err)
 	}
 
 	id, err := s.Creative.Create(ctx, "operator", creative.TaskInput{
@@ -251,13 +339,18 @@ func TestMemberCancelReleasesQuotaTwicePerAccount(t *testing.T) {
 		EndsAt:       now.Add(time.Hour),
 	})
 	must(err)
-	creativeWork, err := s.Creative.Claim(ctx, member.UserID, id, "creative-cross-quota")
-	must(err)
-	if err := s.Creative.Cancel(ctx, member.UserID, creativeWork); err == nil {
-		t.Fatal("分发用完同一抖音号的次数后，创作任务不得再取消")
+	_, err = s.Creative.Claim(ctx, member.UserID, id, "creative-cross-quota")
+	if err == nil || err.Error() != "已取消两次任务，今日不可再领" {
+		t.Fatalf("创作应共用取消计数：%v", err)
 	}
 
+	must(s.CancelAssignment(ctx, member.UserID, held.ID))
+
 	now = now.Add(time.Minute)
+	third, err := s.Claim(ctx, member.UserID, version.TaskID, "after-midnight")
+	must(err)
 	must(s.CancelAssignment(ctx, member.UserID, third.ID))
+	creativeWork, err := s.Creative.Claim(ctx, member.UserID, id, "creative-after-midnight")
+	must(err)
 	must(s.Creative.Cancel(ctx, member.UserID, creativeWork))
 }

@@ -7,12 +7,14 @@
       <a href="/settlements?month={{.Month}}" {{if not .Category}}aria-current="page"{{end}}>全部</a>
       <a href="/settlements?month={{.Month}}&amp;category=distribution" {{if eq .Category "distribution"}}aria-current="page"{{end}}>分发任务</a>
       <a href="/settlements?month={{.Month}}&amp;category=creative" {{if eq .Category "creative"}}aria-current="page"{{end}}>创作任务</a>
+      <a href="/settlements?month={{.Month}}&amp;category=invite" {{if eq .Category "invite"}}aria-current="page"{{end}}>邀请奖励</a>
+      <a href="/settlements?month={{.Month}}&amp;category=incentive" {{if eq .Category "incentive"}}aria-current="page"{{end}}>创作者激励</a>
       {{if .CanExceptions}}<a href="/settlements?month={{.Month}}&amp;category=exceptions" {{if eq .Category "exceptions"}}aria-current="page"{{end}}>结算异常{{if .PendingAppeals}} <strong class="settlement-exception-count">{{.PendingAppeals}}</strong>{{end}}</a>{{end}}
     </div>
   </nav>
   {{if .Exceptions}}{{template "traffic-appeals" .Exceptions}}{{else}}
-  {{if or (eq .Category "distribution") (eq .Category "creative")}}
-  <p class="settlement-category-note">这里只看{{if eq .Category "creative"}}创作任务{{else}}分发任务{{end}}的钱。分发和创作一起确认入账，请在「全部」中操作。</p>
+  {{if .Category}}
+  <p class="settlement-category-note">这里只看{{if eq .Category "invite"}}邀请奖励{{else if eq .Category "incentive"}}创作者激励{{else if eq .Category "creative"}}创作任务{{else}}分发任务{{end}}的钱。请到「全部」核对同一期的任务报酬和现金奖励，一起确认入账。</p>
   {{end}}
   <form class="settlement-months" action="/settlements" method="get" hx-get="/settlements" hx-target="#admin-workspace" hx-indicator="#admin-loading" hx-push-url="true" hx-sync="#admin-workspace:replace">
     <input type="hidden" name="category" value="{{.Category}}">{{template "settlement-months" .}}

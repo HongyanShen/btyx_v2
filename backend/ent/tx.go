@@ -36,6 +36,8 @@ type Tx struct {
 	CreativeTier *CreativeTierClient
 	// CreativeWork is the client for interacting with the CreativeWork builders.
 	CreativeWork *CreativeWorkClient
+	// CreatorFulfillment is the client for interacting with the CreatorFulfillment builders.
+	CreatorFulfillment *CreatorFulfillmentClient
 	// CreatorMonth is the client for interacting with the CreatorMonth builders.
 	CreatorMonth *CreatorMonthClient
 	// DistributionAccount is the client for interacting with the DistributionAccount builders.
@@ -62,6 +64,8 @@ type Tx struct {
 	Notification *NotificationClient
 	// Operator is the client for interacting with the Operator builders.
 	Operator *OperatorClient
+	// RewardEarning is the client for interacting with the RewardEarning builders.
+	RewardEarning *RewardEarningClient
 	// RewardPolicy is the client for interacting with the RewardPolicy builders.
 	RewardPolicy *RewardPolicyClient
 	// Session is the client for interacting with the Session builders.
@@ -86,6 +90,8 @@ type Tx struct {
 	User *UserClient
 	// UserEnrollment is the client for interacting with the UserEnrollment builders.
 	UserEnrollment *UserEnrollmentClient
+	// UserInviteCode is the client for interacting with the UserInviteCode builders.
+	UserInviteCode *UserInviteCodeClient
 	// UserPlatformProfile is the client for interacting with the UserPlatformProfile builders.
 	UserPlatformProfile *UserPlatformProfileClient
 	// UserVerification is the client for interacting with the UserVerification builders.
@@ -238,6 +244,7 @@ func (tx *Tx) init() {
 	tx.CreativeTask = NewCreativeTaskClient(tx.config)
 	tx.CreativeTier = NewCreativeTierClient(tx.config)
 	tx.CreativeWork = NewCreativeWorkClient(tx.config)
+	tx.CreatorFulfillment = NewCreatorFulfillmentClient(tx.config)
 	tx.CreatorMonth = NewCreatorMonthClient(tx.config)
 	tx.DistributionAccount = NewDistributionAccountClient(tx.config)
 	tx.Feedback = NewFeedbackClient(tx.config)
@@ -251,6 +258,7 @@ func (tx *Tx) init() {
 	tx.MarketingTagDeletion = NewMarketingTagDeletionClient(tx.config)
 	tx.Notification = NewNotificationClient(tx.config)
 	tx.Operator = NewOperatorClient(tx.config)
+	tx.RewardEarning = NewRewardEarningClient(tx.config)
 	tx.RewardPolicy = NewRewardPolicyClient(tx.config)
 	tx.Session = NewSessionClient(tx.config)
 	tx.SettlementBatch = NewSettlementBatchClient(tx.config)
@@ -263,6 +271,7 @@ func (tx *Tx) init() {
 	tx.TrafficAppeal = NewTrafficAppealClient(tx.config)
 	tx.User = NewUserClient(tx.config)
 	tx.UserEnrollment = NewUserEnrollmentClient(tx.config)
+	tx.UserInviteCode = NewUserInviteCodeClient(tx.config)
 	tx.UserPlatformProfile = NewUserPlatformProfileClient(tx.config)
 	tx.UserVerification = NewUserVerificationClient(tx.config)
 	tx.Wallet = NewWalletClient(tx.config)

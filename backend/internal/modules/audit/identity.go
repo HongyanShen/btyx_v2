@@ -1,6 +1,7 @@
 package audit
 
 import (
+	"cmp"
 	"context"
 	"slices"
 	"time"
@@ -192,9 +193,9 @@ func (s *Service) identityRecords(ctx context.Context, before, after string, pag
 			front, frontFailed := s.signIdentityPhoto(ctx, photos[event.SubmittedFrontFileID], event.ReferenceID)
 			back, backFailed := s.signIdentityPhoto(ctx, photos[event.SubmittedBackFileID], event.ReferenceID)
 			recordDetails = &IdentityRecordDetailsDTO{
-				Name:     event.SubmittedMaskedName,
-				Identity: event.SubmittedMaskedIdentity,
-				Phone:    event.SubmittedPhone,
+				Name:     cmp.Or(s.Decrypt(event.SubmittedNameCipher), event.SubmittedMaskedName),
+				Identity: cmp.Or(s.Decrypt(event.SubmittedIdentityCipher), event.SubmittedMaskedIdentity),
+				Phone:    cmp.Or(s.Decrypt(event.SubmittedPhoneCipher), event.SubmittedPhone),
 				Wechat:   s.Decrypt(event.SubmittedWechatCipher),
 				FrontURL: front,
 				BackURL:  back,

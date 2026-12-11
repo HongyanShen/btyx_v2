@@ -77,6 +77,7 @@ func TestApplicantProfileOpensSelectedEnrollment(t *testing.T) {
 		SetIsCurrent(false).
 		SetStatus(enum.EnrollmentRejected).
 		SetApplicantNickname("历史报名人").
+		SetNameCipher(browserCipher(t, service, "历史姓名")).
 		SetPlatformAccounts(map[enum.Platform][]string{enum.PlatformDouyin: {"first", "second"}}).
 		Save(ctx)
 	if err != nil {
@@ -108,7 +109,7 @@ func TestApplicantProfileOpensSelectedEnrollment(t *testing.T) {
 		t.Fatalf("打开报名人详情返回 %d", response.Code)
 	}
 
-	for _, want := range []string{"历史报名人", "实名信息", "分发账号", "first", "second", "报名时间", "分发任务", "创作任务"} {
+	for _, want := range []string{"历史姓名 · —", "实名信息", "分发账号", "first", "second", "报名时间", "分发任务", "创作任务"} {
 		if !strings.Contains(response.Body.String(), want) {
 			t.Errorf("报名人详情缺少 %s", want)
 		}
@@ -138,11 +139,11 @@ func TestApplicantProfileOpensSelectedEnrollment(t *testing.T) {
 	response = httptest.NewRecorder()
 	router.ServeHTTP(response, restricted)
 	body := response.Body.String()
-	if response.Code != 200 || !strings.Contains(body, "历史报名人") {
+	if response.Code != 200 || !strings.Contains(body, "历史姓名 · —") || strings.Contains(body, "历史报名人") {
 		t.Fatal("只读运营应能查看报名快照")
 	}
 
-	for _, private := range []string{"身份证号", "身份证照片", "分发任务", "创作任务", "138****1234"} {
+	for _, private := range []string{"身份证号", "身份证照片", "分发任务", "创作任务", "13800001234"} {
 		if strings.Contains(body, private) {
 			t.Errorf("只读历史报名详情意外包含 %s", private)
 		}
@@ -179,6 +180,7 @@ func TestReapplicationReviewShowsPreviousDecision(t *testing.T) {
 	pending, err := service.Client.UserEnrollment.Create().
 		SetUserID(member.ID).
 		SetApplicantNickname("周周爱分享").
+		SetNameCipher(browserCipher(t, service, "周丽")).
 		SetStatus(enum.EnrollmentPending).
 		Save(ctx)
 	if err != nil {
@@ -194,7 +196,7 @@ func TestReapplicationReviewShowsPreviousDecision(t *testing.T) {
 	router := testAdminRouter(t, service)
 	router.ServeHTTP(response, request)
 	body := response.Body.String()
-	for _, want := range []string{"重新复核 周周爱分享", "上次拒绝的原因", "小红书号近 30 天没有更新", `name="age_group" value="25_30" checked`} {
+	for _, want := range []string{"重新复核 周丽 · —", "上次拒绝的原因", "小红书号近 30 天没有更新", `name="age_group" value="25_30" checked`} {
 		if response.Code != 200 || !strings.Contains(body, want) {
 			t.Errorf("重报复核缺少 %s", want)
 		}

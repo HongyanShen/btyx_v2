@@ -8,6 +8,7 @@ import (
 
 	"baituber.cn/yanxuan/v2/internal/business"
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
+	marketing "baituber.cn/yanxuan/v2/internal/modules/task"
 	"baituber.cn/yanxuan/v2/internal/platform/transfer"
 	"baituber.cn/yanxuan/v2/internal/testkit"
 	"github.com/shopspring/decimal"
@@ -26,9 +27,25 @@ func (gateway testGateway) Query(ctx context.Context, id string) (transfer.Resul
 	return gateway.query(ctx, id)
 }
 
-func fundedWithdrawal(t *testing.T) (*business.Service, business.WithdrawalDTO, string) {
+// Transfer recovery tests advance the worker clock independently of the withdrawal window.
+func transferTestService(t *testing.T) *business.Service {
 	t.Helper()
 	services := testkit.Service(t, "../../../..")
+	start, end := 1, 7
+	_, err := services.UpdateMarketingSettings(t.Context(), "operator", marketing.MarketingSettingsInput{
+		WithdrawalStart: &start,
+		WithdrawalEnd:   &end,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return services
+}
+
+func fundedWithdrawal(t *testing.T) (*business.Service, business.WithdrawalDTO, string) {
+	t.Helper()
+	services := transferTestService(t)
 	ctx := context.Background()
 	login, err := services.DemoLogin(ctx, "recovery-user")
 	if err != nil {

@@ -115,6 +115,7 @@ func TestAdminBrowser(t *testing.T) {
 	if err := services.Client.UserEnrollment.Create().
 		SetUserID(member.UserID).
 		SetApplicantNickname("指派验收分发员").
+		SetContactPhoneCipher(browserCipher(t, services, "13800009001")).
 		SetStatus(enum.EnrollmentApproved).
 		SetRecentPost(true).
 		SetNewAccount(false).
@@ -151,7 +152,7 @@ func TestAdminBrowser(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := services.Client.UserEnrollment.Create().SetUserID(dyOnly.UserID).SetApplicantNickname(dyName).SetStatus(enum.EnrollmentApproved).Exec(ctx); err != nil {
+	if err := services.Client.UserEnrollment.Create().SetUserID(dyOnly.UserID).SetApplicantNickname(dyName).SetContactPhoneCipher(browserCipher(t, services, "13800009002")).SetStatus(enum.EnrollmentApproved).Exec(ctx); err != nil {
 		t.Fatal(err)
 	}
 
@@ -279,6 +280,16 @@ func TestAdminBrowser(t *testing.T) {
 	}
 }
 
+func browserCipher(t *testing.T, services *business.Service, value string) string {
+	t.Helper()
+	ciphertext, err := services.Encrypt(value)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return ciphertext
+}
+
 func browserEnrollmentFixture(t *testing.T, ctx context.Context, services *business.Service) {
 	t.Helper()
 	member := browserIdentityMember(t, ctx, services, "报名回归用户")
@@ -287,6 +298,7 @@ func browserEnrollmentFixture(t *testing.T, ctx context.Context, services *busin
 	record, err := services.Client.UserEnrollment.Create().
 		SetUserID(member).
 		SetApplicantNickname("报名回归用户").
+		SetContactPhoneCipher(browserCipher(t, services, "13800009003")).
 		SetStatus(enum.EnrollmentPending).
 		SetDouyin("dy-fixture").
 		SetXhs("xhs-fixture").

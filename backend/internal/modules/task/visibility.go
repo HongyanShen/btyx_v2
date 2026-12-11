@@ -18,11 +18,20 @@ func (s *Service) SetOnline(ctx context.Context, actorID, taskID string, online 
 	}
 
 	_, err := app.Transaction(ctx, s.Runtime, func(tx *ent.Tx) (bool, error) {
-		_, err := tx.Task.UpdateOneID(taskID).
-			SetOnline(online).
-			Save(ctx)
+		row, err := tx.Task.Query().
+			Where(task.IDEQ(taskID)).
+			ForUpdate().
+			Only(ctx)
 		if err != nil {
 			return false, app.WrapMissing(err)
+		}
+
+		if row.Online {
+			return true, nil
+		}
+
+		if err := tx.Task.UpdateOne(row).SetOnline(true).Exec(ctx); err != nil {
+			return false, err
 		}
 
 		return true, app.Audit(ctx, tx, actorID, enum.AuditTaskVisibility, taskID, "", app.AuditFlag("上架", online))

@@ -8,6 +8,7 @@ import (
 	"baituber.cn/yanxuan/v2/ent"
 	"baituber.cn/yanxuan/v2/ent/creativeearning"
 	"baituber.cn/yanxuan/v2/ent/marketingsettings"
+	"baituber.cn/yanxuan/v2/ent/rewardearning"
 	"baituber.cn/yanxuan/v2/ent/submission"
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
 	"baituber.cn/yanxuan/v2/internal/platform/app"
@@ -113,6 +114,24 @@ func reschedulePending(ctx context.Context, tx *ent.Tx, schedule MarketingSchedu
 		}
 
 		count += changed
+	}
+
+	earnings, err := tx.RewardEarning.Query().Where(rewardearning.BatchIDEQ("")).All(ctx)
+	if err != nil {
+		return 0, err
+	}
+
+	for _, row := range earnings {
+		opens := schedule.CreativeEligibleAt(row.CreatedAt, row.CreatedAt)
+		if row.EligibleAt.Equal(opens) {
+			continue
+		}
+
+		if err := tx.RewardEarning.UpdateOne(row).SetEligibleAt(opens).Exec(ctx); err != nil {
+			return 0, err
+		}
+
+		count++
 	}
 
 	return count, nil

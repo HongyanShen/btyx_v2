@@ -1,3 +1,4 @@
+const { CreativeWorkStatus } = require("./generated/enums");
 const { formatFen } = require("./money");
 const { beijingDateTime } = require("./task-progress");
 const { platformLabels, mediaTypeLabel } = require("./labels");
@@ -43,10 +44,12 @@ function catalogCard(task, work, state = work && creativeWorkStatus(work), optio
     maxReward: task.maxReward,
     hasRewardTiers: task.hasRewardTiers,
     perPlatformReward: task.perPlatformReward,
+    claimReason: options?.find(option => option.disabled_reason && task.platforms.includes(option.platform) && !options.some(other => other.platform === option.platform && other.remaining > 0))?.disabled_reason || "",
     noAccount: task.platforms.some(platform => !options?.some(option => option.platform === platform && option.remaining > 0)),
     claim_limit: task.claim_limit,
     claimed: task.claimed,
     workId: work?.id || "",
+    publishingHandles: task.platforms.map(platform => work?.publishing_handles?.[platform]).filter(Boolean).join(" / "),
     workLabel: state?.label || "",
     workButton: state?.button || "",
     url: "/subpackages/task/creative/index?" + (work ? "work=" + encodeURIComponent(work.id) : "task=" + encodeURIComponent(task.id)),
@@ -56,17 +59,17 @@ function catalogCard(task, work, state = work && creativeWorkStatus(work), optio
 function creativeWorkStatus(work, now = Date.now()) {
   const deadline = work.task.ends_at;
   switch (work.status) {
-    case "cancelled":
+    case CreativeWorkStatus.CreativeCancelled:
       return { label: "已取消", button: "查看记录" };
-    case "draft":
+    case CreativeWorkStatus.CreativeDraft:
       return { label: "已领取", button: "去交作品", actionable: true, deadline };
-    case "rejected":
+    case CreativeWorkStatus.CreativeRejected:
       return { label: "作品被驳回", button: "去修改", actionable: true, deadline };
-    case "approved":
+    case CreativeWorkStatus.CreativeApproved:
       return { label: "审核通过", button: "交发布链接", actionable: true, deadline };
-    case "pending":
+    case CreativeWorkStatus.CreativePending:
       return { label: "作品审核中", button: "看审核进度" };
-    case "linked": {
+    case CreativeWorkStatus.CreativeLinked: {
       if (Array.isArray(work.task.tiers) && !work.task.tiers.length || work.task.tiers === null) {
         const paid = (work.earnings || []).some((entry) => !!entry.batch_id);
         return {paid, label: paid ? "已结算" : "创作费待结算", button: "查看进度"};
@@ -74,12 +77,12 @@ function creativeWorkStatus(work, now = Date.now()) {
       const beforeReward = now < Date.parse(work.task.reward_at);
       return { label: beforeReward ? "等待兑奖" : "点赞待核实", button: "查看进度" };
     }
-    case "rewarded": {
-      const paid = (work.earnings || []).every((entry) => entry.amount_fen === "0" || entry.batch_id);
+    case CreativeWorkStatus.CreativeRewarded: {
+      const paid = !!work.earnings?.length && work.earnings.every((entry) => entry.amount_fen === "0" || entry.batch_id);
       return { paid, label: paid ? "已结算" : "奖励待结算", button: "查看奖励" };
     }
     default:
-      return { label: "已领取", button: "查看进度" };
+      return { label: "状态未知", button: "查看记录" };
   }
 }
 

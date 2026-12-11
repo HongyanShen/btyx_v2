@@ -120,6 +120,18 @@ func Migrate(ctx context.Context, c config.Config) error {
 		return err
 	}
 
+	// Disabled or percentage-only rules have no fixed award to carry forward.
+	if _, err := schemaDB.ExecContext(ctx, `
+		UPDATE invitations i SET first_order_completed=true WHERE NOT first_order_completed AND EXISTS
+		 (SELECT 1 FROM ledger_entries e WHERE e.reference_id=i.invitee_id AND e.user_id=i.inviter_id
+		  AND e.business_key LIKE 'invite:video:%' AND e.amount_fen>0);
+		UPDATE reward_policies SET rules=(rules - ARRAY['videos','fixed_fen','percent','basis_points','invitee_pays'])
+		 || jsonb_build_object('first_order_fen',CASE WHEN (rules->>'videos')::int>0 AND NOT coalesce((rules->>'percent')::boolean,false)
+		 THEN coalesce(rules->>'fixed_fen','0') ELSE '0' END) WHERE NOT rules ? 'first_order_fen'
+	`); err != nil {
+		return err
+	}
+
 	// Historical cancellations used the claim date for quotas. The audit stores the actual cancellation instant.
 	if _, err := schemaDB.ExecContext(ctx, `
 		UPDATE assignments a SET cancel_date = to_char(e.cancelled AT TIME ZONE 'Asia/Shanghai','YYYY-MM-DD'), quota_key = NULL
@@ -143,6 +155,10 @@ func Migrate(ctx context.Context, c config.Config) error {
 	}
 
 	if err := backfillProjectCodes(ctx, client); err != nil {
+		return err
+	}
+
+	if err := backfillInviteCodes(ctx, client); err != nil {
 		return err
 	}
 
@@ -196,6 +212,16 @@ FOR EACH ROW EXECUTE FUNCTION %[1]s.reject_record_change();
 		}
 	}
 
+	rewardConstraint := fmt.Sprintf(`
+DROP TRIGGER IF EXISTS immutable_credited_reward ON %[1]s.reward_earnings;
+CREATE TRIGGER immutable_credited_reward
+BEFORE UPDATE OR DELETE ON %[1]s.reward_earnings
+FOR EACH ROW WHEN (OLD.batch_id <> '') EXECUTE FUNCTION %[1]s.reject_record_change();
+`, c.Schema)
+	if _, err := conn.ExecContext(ctx, rewardConstraint); err != nil {
+		return err
+	}
+
 	walletConstraint := fmt.Sprintf(`
 ALTER TABLE %[1]s.wallets DROP CONSTRAINT IF EXISTS wallet_nonnegative;
 
@@ -240,7 +266,8 @@ func keepUnrelatedIndexes(next schema.Differ) schema.Differ {
 }
 
 func retiredIndex(table, name string) bool {
-	return table == "user_enrollments" && name == "user_enrollments_user_id_key" ||
+	return table == "creative_works" && name == "creativework_user_id_task_id" ||
+		table == "user_enrollments" && name == "user_enrollments_user_id_key" ||
 		table == "marketing_tags" && (name == "marketing_tags_name_key" || name == "marketing_tags_key_key") ||
 		table == "submissions" && name == "submission_platform_work_key"
 }

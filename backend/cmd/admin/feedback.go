@@ -56,7 +56,7 @@ func (admin *admin) loadFeedback(ctx *gin.Context) (*feedbackPage, error) {
 		}
 
 		for _, user := range users {
-			names[user.ID] = label(user.Name, user.Douyin)
+			names[user.ID] = creatorIdentity(user)
 		}
 	}
 

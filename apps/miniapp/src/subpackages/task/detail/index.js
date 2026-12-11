@@ -90,7 +90,7 @@ Page({
 
   async cancelTask() {
     if (this.data.saving) return;
-    const answer = await wx.showModal({ title: "放弃这条任务？", content: "放弃后会释放领取名额，本次任务不予结算", confirmText: "确认放弃" });
+    const answer = await wx.showModal({ title: "放弃这条任务？", content: ["放弃后会释放领取名额，本次任务不予结算", this.data.task?.cancel_warning].filter(Boolean).join("\n"), confirmText: "确认放弃" });
     if (!answer.confirm) return;
     this.setData({ saving: true });
     try {

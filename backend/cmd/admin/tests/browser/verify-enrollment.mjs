@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 
 export async function verifyEnrollment(page, screenshot) {
-  const applicant = page.getByRole("row").filter({ hasText: "报名回归用户" });
+  const applicant = page
+    .getByRole("row")
+    .filter({ hasText: "— · 13800009003" });
   const xhs = applicant.getByRole("link", { name: "xhs-fixture" });
   assert.equal(await xhs.getAttribute("target"), "_blank");
   const search = new URL(await xhs.getAttribute("href"), page.url());
@@ -26,9 +28,9 @@ export async function verifyEnrollment(page, screenshot) {
   );
   assert.equal(search.searchParams.get("handle"), "xhs-fixture");
 
-  const name = applicant.getByRole("button", { name: "报名回归用户" });
+  const name = applicant.getByRole("button", { name: "— · 13800009003" });
   await name.click();
-  const profile = page.getByRole("dialog", { name: "报名回归用户" });
+  const profile = page.getByRole("dialog", { name: "— · 13800009003" });
   await profile.getByRole("heading", { name: "实名信息" }).waitFor();
   await profile.getByRole("link", { name: "dy-fixture" }).waitFor();
   await profile.getByRole("link", { name: "xhs-fixture" }).waitFor();
@@ -70,7 +72,7 @@ export async function verifyEnrollment(page, screenshot) {
     await photo.waitFor({ state: "hidden" });
   }
 
-  const approved = page.getByRole("row").filter({ hasText: "指派验收分发员" });
+  const approved = page.getByRole("row").filter({ hasText: "— · 13800009001" });
   const edit = approved.getByRole("button", { name: "改画像 / 标签" });
   await edit.click();
   const portrait = page.getByRole("dialog", { name: /画像 \/ 标签/ });
@@ -109,7 +111,7 @@ export async function verifyEnrollment(page, screenshot) {
   const review = applicant.getByRole("button", { name: "去复核" });
   await review.click();
   const decision = page.getByRole("dialog", {
-    name: "复核 报名回归用户 的报名",
+    name: "复核 — · 13800009003 的报名",
   });
   for (const [question, answer] of [
     [/^① 性别/, "男"],

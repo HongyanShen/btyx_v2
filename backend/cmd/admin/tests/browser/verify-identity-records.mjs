@@ -46,7 +46,6 @@ export async function verifyIdentityRecords(
       0,
     );
     assert.deepEqual(await table.getByRole("columnheader").allTextContents(), [
-      "用户",
       "姓名",
       "身份证号",
       "手机号",
@@ -57,7 +56,7 @@ export async function verifyIdentityRecords(
       "状态",
       "失败原因",
     ]);
-    const recent = table.getByRole("row", { name: /新核验分发员/ });
+    const recent = table.getByRole("row", { name: /138\*\*\*\*8888/ });
     for (const text of [
       "张**",
       "5101**********1234",
@@ -72,7 +71,7 @@ export async function verifyIdentityRecords(
     await failed.getByText("分发员报名", { exact: true }).waitFor();
     const failedCells = await failed.getByRole("cell").allTextContents();
     assert.deepEqual(
-      [1, 2, 5].map((index) => failedCells[index]),
+      [0, 1, 4].map((index) => failedCells[index]),
       ["—", "—", "—"],
     );
     assert.equal(

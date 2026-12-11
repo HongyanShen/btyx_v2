@@ -62,6 +62,7 @@ func TestConcurrentFirstLoginsCreateOneUserAndWallet(t *testing.T) {
 
 func TestConcurrentWithdrawalRetriesAndTransferCallbacksAreIdempotent(t *testing.T) {
 	service := testService(t)
+	service.Now = func() time.Time { return time.Date(2026, 12, 11, 4, 0, 0, 0, time.UTC) }
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	login, err := service.DemoLogin(ctx, "concurrent-wallet")

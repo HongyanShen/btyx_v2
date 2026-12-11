@@ -30,6 +30,7 @@ type ledgerPage struct {
 }
 
 type ledgerViewRow struct {
+	Creator  string
 	ID       string
 	UserID   string
 	Kind     string
@@ -72,6 +73,16 @@ func (admin *admin) loadLedger(ctx *gin.Context) (*ledgerPage, error) {
 		Pager:     pager,
 		CanAdjust: canCall(account, ledgerAdjustPermission),
 	}
+	var ids []string
+	for _, entry := range ledger[start:end] {
+		ids = append(ids, entry.UserID)
+	}
+
+	names, err := admin.creatorIdentities(ctx.Request.Context(), ids)
+	if err != nil {
+		return nil, err
+	}
+
 	for _, entry := range ledger[start:end] {
 		amount, err := decimal.NewFromString(entry.AmountFen)
 		if err != nil {
@@ -84,6 +95,7 @@ func (admin *admin) loadLedger(ctx *gin.Context) (*ledgerPage, error) {
 		}
 
 		page.Rows = append(page.Rows, ledgerViewRow{
+			Creator:  label(names[entry.UserID], "— · —"),
 			ID:       entry.ID,
 			UserID:   entry.UserID,
 			Kind:     label(ledgerKinds[entry.Kind], string(entry.Kind)),

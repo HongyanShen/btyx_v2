@@ -3,7 +3,8 @@ package rewards
 import (
 	"baituber.cn/yanxuan/v2/ent"
 	"baituber.cn/yanxuan/v2/ent/creatormonth"
-	"baituber.cn/yanxuan/v2/ent/wallet"
+	"baituber.cn/yanxuan/v2/ent/user"
+
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
 	"baituber.cn/yanxuan/v2/internal/domain/incentive"
 	"baituber.cn/yanxuan/v2/internal/platform/app"
@@ -19,12 +20,12 @@ import (
 type Candidate struct {
 	ID        string
 	Name      string
-	Hits      int
 	Completed int
 }
 type MonthReview struct {
 	Month      string
 	Candidates []Candidate
+	Nominees   []Candidate
 	Rules      incentive.Rules
 	Board      incentive.Board
 	Published  bool
@@ -38,19 +39,16 @@ func PreviousMonth(now time.Time) string {
 
 // Aggregate platforms before filtering by month so a cross-month posting occupies one slot.
 const candidateSQL = `WITH publications AS (
- SELECT a.user_id,a.task_id AS work,COALESCE(s.published_at,s.created_at) AS published,
- COALESCE(s.observed_likes,0)+COALESCE(s.observed_comments,0)+COALESCE(s.observed_favorites,0) AS engagement,
- EXISTS(SELECT 1 FROM file_objects f WHERE v.files ? f.id AND f.media_type='video/mp4') AS video
- FROM submissions s JOIN assignments a ON a.id=s.assignment_id JOIN task_versions v ON a.version_id=v.id
+ SELECT a.user_id,a.id AS work,COALESCE(s.published_at,s.created_at) AS published
+ FROM submissions s JOIN assignments a ON a.id=s.assignment_id
  WHERE a.status='settled' AND NOT a.member_cancelled AND s.settlement_id<>''
  UNION ALL
- SELECT w.user_id,w.task_id,COALESCE(l.published_at,l.created_at),
- COALESCE(l.observed_likes,0)+COALESCE(l.observed_comments,0)+COALESCE(l.observed_favorites,0),t.media_type='video/mp4'
- FROM creative_links l JOIN creative_works w ON w.id=l.work_id JOIN creative_tasks t ON t.id=w.task_id
+ SELECT w.user_id,w.id,COALESCE(l.published_at,l.created_at)
+ FROM creative_links l JOIN creative_works w ON w.id=l.work_id
  WHERE EXISTS (SELECT 1 FROM creative_earnings e WHERE e.work_id=w.id AND NOT e.likes_reward AND e.batch_id<>'')
- ), works AS (SELECT user_id,work,min(published) AS day,max(engagement) FILTER (WHERE video) AS score
+ ), works AS (SELECT user_id,work,min(published) AS day
  FROM publications GROUP BY user_id,work)
- SELECT u.id,u.nickname,count(*) FILTER(WHERE score >= $3),count(*) FROM works JOIN users u ON u.id=user_id AND NOT u.deleted
+ SELECT u.id,u.nickname,count(*) FROM works JOIN users u ON u.id=user_id AND NOT u.deleted
  WHERE day >= $1 AND day < $2 GROUP BY u.id,u.nickname ORDER BY count(*) DESC,u.id`
 
 func ReviewMonth(ctx context.Context, db *ent.Client, month string, now time.Time) (MonthReview, error) {
@@ -62,7 +60,7 @@ func ReviewMonth(ctx context.Context, db *ent.Client, month string, now time.Tim
 
 	saved, err := db.CreatorMonth.Query().Where(creatormonth.MonthEQ(month)).Only(ctx)
 	if err == nil {
-		out.Rules = saved.Rules
+		out.Rules = saved.Rules.WithLegacyPrizes()
 		out.Board = saved.Board
 		out.Published = true
 		return out, nil
@@ -77,7 +75,7 @@ func ReviewMonth(ctx context.Context, db *ent.Client, month string, now time.Tim
 		return out, err
 	}
 
-	rows, err := db.QueryContext(ctx, candidateSQL, from, from.AddDate(0, 1, 0), out.Rules.HotThreshold)
+	rows, err := db.QueryContext(ctx, candidateSQL, from, from.AddDate(0, 1, 0))
 	if err != nil {
 		return out, err
 	}
@@ -85,7 +83,7 @@ func ReviewMonth(ctx context.Context, db *ent.Client, month string, now time.Tim
 	defer rows.Close()
 	for rows.Next() {
 		var c Candidate
-		if err := rows.Scan(&c.ID, &c.Name, &c.Hits, &c.Completed); err != nil {
+		if err := rows.Scan(&c.ID, &c.Name, &c.Completed); err != nil {
 			return out, err
 		}
 
@@ -94,6 +92,20 @@ func ReviewMonth(ctx context.Context, db *ent.Client, month string, now time.Tim
 
 	if err := rows.Err(); err != nil {
 		return out, err
+	}
+
+	if out.Rules.Hot || out.Rules.Quality {
+		people, err := db.User.Query().Where(user.BlockedEQ(false)).Order(ent.Asc(user.FieldID)).Select(user.FieldID, user.FieldNickname).All(ctx)
+		if err != nil {
+			return out, err
+		}
+
+		for _, person := range people {
+			out.Nominees = append(out.Nominees, Candidate{
+				ID:   person.ID,
+				Name: person.Nickname,
+			})
+		}
 	}
 
 	raw, err := json.Marshal(out)
@@ -128,23 +140,24 @@ func ranking(cs []Candidate, places map[string]int, mode string, r incentive.Rul
 		}
 		switch mode {
 		case "hot":
-			if c.Hits == 0 {
-				return nil, app.Invalid("没有达标爆款的创作者不能进入爆款榜")
-			}
-			item.Count = c.Hits
-			if pos <= 3 {
-				item.AwardFen = r.HotFen[pos-1]
+			if pos <= len(r.HotPrizes) {
+				item.Prize = r.HotPrizes[pos-1]
 			}
 		case "volume":
 			item.Count = c.Completed
-			item.AwardFen = r.VolumeAward(c.Completed)
+			item.Prize = r.VolumePrize(c.Completed)
 		case "quality":
-			if pos <= 3 {
-				item.AwardFen = r.QualityFen[pos-1]
+			if pos <= len(r.QualityPrizes) {
+				item.Prize = r.QualityPrizes[pos-1]
 			}
 		}
 
+		item.AwardFen = item.Prize.CashFen()
 		rows = append(rows, ranked{pos, item})
+	}
+
+	if len(rows) != len(places) {
+		return nil, app.Conflict("所选创作者已变化，请刷新重选")
 	}
 
 	sort.Slice(rows, func(i, j int) bool { return rows[i].pos < rows[j].pos })
@@ -182,13 +195,20 @@ func Publish(ctx context.Context, runtime *app.Runtime, actor, month, token stri
 		r := review.Rules
 		var board incentive.Board
 		if r.Hot {
-			board.Hot, err = ranking(review.Candidates, places.Hot, "hot", r)
+			board.Hot, err = ranking(review.Nominees, places.Hot, "hot", r)
 			if err != nil {
 				return false, err
 			}
 		}
 
 		if r.Volume {
+			if len(places.Volume) == 0 {
+				places.Volume = make(map[string]int)
+				for i, c := range review.Candidates[:min(r.TopN, len(review.Candidates))] {
+					places.Volume[c.ID] = i + 1
+				}
+			}
+
 			board.Volume, err = ranking(review.Candidates, places.Volume, "volume", r)
 			if err != nil {
 				return false, err
@@ -196,7 +216,7 @@ func Publish(ctx context.Context, runtime *app.Runtime, actor, month, token stri
 		}
 
 		if r.Quality {
-			board.Quality, err = ranking(review.Candidates, places.Quality, "quality", r)
+			board.Quality, err = ranking(review.Nominees, places.Quality, "quality", r)
 			if err != nil {
 				return false, err
 			}
@@ -211,48 +231,51 @@ func Publish(ctx context.Context, runtime *app.Runtime, actor, month, token stri
 			return false, err
 		}
 
-		ids := make([]string, 0, len(review.Candidates))
-		for _, c := range review.Candidates {
-			ids = append(ids, c.ID)
-		}
+		pay := func(key, mode, uid, name string, prize incentive.Prize) error {
+			if prize.Kind == enum.PrizePhysical {
+				return tx.CreatorFulfillment.Create().
+					SetMonth(month).
+					SetMode(key).
+					SetUserID(uid).
+					SetNickname(name).
+					SetPrize(prize).
+					Exec(ctx)
+			}
 
-		if _, err := tx.Wallet.Query().Where(wallet.UserIDIn(ids...)).Order(ent.Asc(wallet.FieldID)).ForUpdate().All(ctx); err != nil {
-			return false, err
-		}
-
-		pay := func(mode, uid, fen string) error {
-			return post(ctx, tx, uid, "month:"+month+":"+mode+":"+uid, saved.ID, month+" "+mode, enum.LedgerCreatorReward, decimal.RequireFromString(fen))
+			fen := prize.CashFen()
+			return accrue(ctx, tx, uid, "month:"+month+":"+key+":"+uid, saved.ID, month+" "+mode, enum.LedgerCreatorReward, decimal.RequireFromString(fen), runtime.Now())
 		}
 		for _, v := range board.Hot {
-			if err := pay("爆款创作者", v.UserID, v.AwardFen); err != nil {
+			if err := pay("hot", r.HotName, v.UserID, v.Nickname, v.Prize); err != nil {
 				return false, err
 			}
 		}
 
 		for _, v := range board.Quality {
-			if err := pay("优质内容创作者", v.UserID, v.AwardFen); err != nil {
+			if err := pay("quality", r.QualityName, v.UserID, v.Nickname, v.Prize); err != nil {
 				return false, err
 			}
 		}
 
 		if r.Volume {
 			for _, c := range review.Candidates {
-				if err := pay("持续接单", c.ID, r.VolumeAward(c.Completed)); err != nil {
+				if err := pay("volume", r.VolumeName, c.ID, c.Name, r.VolumePrize(c.Completed)); err != nil {
 					return false, err
 				}
 			}
 		}
 
-		return true, app.Audit(ctx, tx, actor, enum.AuditSettlementCredit, saved.ID, month+" 创作者月榜发布入账")
+		return true, app.Audit(ctx, tx, actor, enum.AuditCreatorPublish, saved.ID, month+" 创作者月榜发布")
 	})
 	return err
 }
 
 type Display struct {
-	Rules     incentive.Rules `json:"rules"`
-	Month     string          `json:"month"`
-	Board     incentive.Board `json:"board"`
-	Published bool            `json:"published"`
+	BoardRules *incentive.Rules `json:"board_rules,omitempty"`
+	Rules      incentive.Rules  `json:"rules"`
+	Month      string           `json:"month"`
+	Board      incentive.Board  `json:"board"`
+	Published  bool             `json:"published"`
 }
 
 func Incentives(ctx context.Context, db *ent.Client, now time.Time) (Display, error) {
@@ -274,6 +297,8 @@ func Incentives(ctx context.Context, db *ent.Client, now time.Time) (Display, er
 		return out, err
 	}
 
+	snapshot := saved.Rules.WithLegacyPrizes()
+	out.BoardRules = &snapshot
 	out.Board = saved.Board
 	out.Published = true
 	return out, nil

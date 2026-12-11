@@ -19,6 +19,8 @@ const (
 	FieldInviterID = "inviter_id"
 	// FieldInviteeID holds the string denoting the invitee_id field in the database.
 	FieldInviteeID = "invitee_id"
+	// FieldFirstOrderCompleted holds the string denoting the first_order_completed field in the database.
+	FieldFirstOrderCompleted = "first_order_completed"
 	// FieldEnrolled holds the string denoting the enrolled field in the database.
 	FieldEnrolled = "enrolled"
 	// FieldCommissions holds the string denoting the commissions field in the database.
@@ -33,6 +35,7 @@ var Columns = []string{
 	FieldCreatedAt,
 	FieldInviterID,
 	FieldInviteeID,
+	FieldFirstOrderCompleted,
 	FieldEnrolled,
 	FieldCommissions,
 }
@@ -50,6 +53,8 @@ func ValidColumn(column string) bool {
 var (
 	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
 	DefaultCreatedAt func() time.Time
+	// DefaultFirstOrderCompleted holds the default value on creation for the "first_order_completed" field.
+	DefaultFirstOrderCompleted bool
 	// DefaultEnrolled holds the default value on creation for the "enrolled" field.
 	DefaultEnrolled bool
 	// DefaultID holds the default value on creation for the "id" field.
@@ -79,6 +84,11 @@ func ByInviterID(opts ...sql.OrderTermOption) OrderOption {
 // ByInviteeID orders the results by the invitee_id field.
 func ByInviteeID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldInviteeID, opts...).ToFunc()
+}
+
+// ByFirstOrderCompleted orders the results by the first_order_completed field.
+func ByFirstOrderCompleted(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldFirstOrderCompleted, opts...).ToFunc()
 }
 
 // ByEnrolled orders the results by the enrolled field.

@@ -9,13 +9,13 @@
     <view wx:if="{{creativeLoading}}" class="loading-card">正在加载…</view>
     <view wx:elif="{{creativeError}}" class="card" aria-role="alert">{{creativeError}}<button class="secondary-button spaced" bindtap="load">重试</button></view>
     <block wx:else>
-      <view wx:if="{{online}}" class="catalog-hint">自己创作内容，发到自己的号。<text class="catalog-quota">每个发布账号每天可领创作任务 {{limit}} 个</text>{{used ? '（今天已领 ' + used + ' 个）' : ''}}，{{allowMixedClaims ? '和分发任务分开算' : '分发和创作当天只能选一类'}}。</view>
+      <view wx:if="{{online}}" class="catalog-hint">自己创作内容，发到自己的号。<text class="catalog-quota">每个发布账号每天可领创作任务 {{limit}} 个</text>{{used ? '（今天已领 ' + used + ' 个）' : ''}}，{{allowMixedClaims ? '和分发任务分开算' : '每个发布账号当天只能选分发或创作其中一类'}}。</view>
       <view wx:if="{{hasMine}}" class="heading">我在做的</view>
       <navigator wx:for="{{mine}}" wx:key="workId" class="catalog-work" url="{{item.url}}">
         <text class="catalog-work-title">{{item.title}}</text><text class="catalog-work-status">{{item.workLabel}} ›</text>
       </navigator>
       <block wx:if="{{online}}">
-        <template wx:for="{{tasks}}" wx:key="id" is="creative-card" data="{{item, creativeBlocked, used, limit}}" />
+        <template wx:for="{{tasks}}" wx:key="id" is="creative-card" data="{{item, used, limit}}" />
         <view wx:if="{{showCreativeEmpty}}" class="catalog-empty">{{keyword ? '没有找到匹配的创作任务' : '暂无可领取的创作任务'}}</view>
       </block>
       <view wx:else class="catalog-empty">创作任务暂未开放</view>

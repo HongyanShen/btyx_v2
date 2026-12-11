@@ -20,6 +20,7 @@ import (
 	"baituber.cn/yanxuan/v2/ent/creativetask"
 	"baituber.cn/yanxuan/v2/ent/creativetier"
 	"baituber.cn/yanxuan/v2/ent/creativework"
+	"baituber.cn/yanxuan/v2/ent/creatorfulfillment"
 	"baituber.cn/yanxuan/v2/ent/creatormonth"
 	"baituber.cn/yanxuan/v2/ent/distributionaccount"
 	"baituber.cn/yanxuan/v2/ent/feedback"
@@ -33,6 +34,7 @@ import (
 	"baituber.cn/yanxuan/v2/ent/marketingtagdeletion"
 	"baituber.cn/yanxuan/v2/ent/notification"
 	"baituber.cn/yanxuan/v2/ent/operator"
+	"baituber.cn/yanxuan/v2/ent/rewardearning"
 	"baituber.cn/yanxuan/v2/ent/rewardpolicy"
 	"baituber.cn/yanxuan/v2/ent/session"
 	"baituber.cn/yanxuan/v2/ent/settlementbatch"
@@ -45,6 +47,7 @@ import (
 	"baituber.cn/yanxuan/v2/ent/trafficappeal"
 	"baituber.cn/yanxuan/v2/ent/user"
 	"baituber.cn/yanxuan/v2/ent/userenrollment"
+	"baituber.cn/yanxuan/v2/ent/userinvitecode"
 	"baituber.cn/yanxuan/v2/ent/userplatformprofile"
 	"baituber.cn/yanxuan/v2/ent/userverification"
 	"baituber.cn/yanxuan/v2/ent/wallet"
@@ -124,6 +127,7 @@ func checkColumn(t, c string) error {
 			creativetask.Table:         creativetask.ValidColumn,
 			creativetier.Table:         creativetier.ValidColumn,
 			creativework.Table:         creativework.ValidColumn,
+			creatorfulfillment.Table:   creatorfulfillment.ValidColumn,
 			creatormonth.Table:         creatormonth.ValidColumn,
 			distributionaccount.Table:  distributionaccount.ValidColumn,
 			feedback.Table:             feedback.ValidColumn,
@@ -137,6 +141,7 @@ func checkColumn(t, c string) error {
 			marketingtagdeletion.Table: marketingtagdeletion.ValidColumn,
 			notification.Table:         notification.ValidColumn,
 			operator.Table:             operator.ValidColumn,
+			rewardearning.Table:        rewardearning.ValidColumn,
 			rewardpolicy.Table:         rewardpolicy.ValidColumn,
 			session.Table:              session.ValidColumn,
 			settlementbatch.Table:      settlementbatch.ValidColumn,
@@ -149,6 +154,7 @@ func checkColumn(t, c string) error {
 			trafficappeal.Table:        trafficappeal.ValidColumn,
 			user.Table:                 user.ValidColumn,
 			userenrollment.Table:       userenrollment.ValidColumn,
+			userinvitecode.Table:       userinvitecode.ValidColumn,
 			userplatformprofile.Table:  userplatformprofile.ValidColumn,
 			userverification.Table:     userverification.ValidColumn,
 			wallet.Table:               wallet.ValidColumn,

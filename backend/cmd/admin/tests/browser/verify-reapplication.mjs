@@ -17,7 +17,7 @@ try {
   await page.getByRole("button", { name: "进入运营后台" }).click();
   await page.waitForURL((url) => url.pathname !== "/login");
   await page.goto(base + "/#/admin/mktapps");
-  const multi = page.getByRole("row").filter({ hasText: "报名回归用户" });
+  const multi = page.getByRole("row").filter({ hasText: "— · 13800009003" });
   const multiTags = [
     ["dy-fixture", ["#舞蹈"]],
     ["dy-second", ["#音乐"]],
@@ -46,8 +46,8 @@ try {
   }
   await multi.waitFor();
   await checkAccountTags(multi);
-  await multi.getByRole("button", { name: "报名回归用户" }).click();
-  const multiProfile = page.getByRole("dialog", { name: "报名回归用户" });
+  await multi.getByRole("button", { name: "— · 13800009003" }).click();
+  const multiProfile = page.getByRole("dialog", { name: "— · 13800009003" });
   await multiProfile.waitFor();
   await checkAccountTags(multiProfile);
   await multiProfile.getByRole("button", { name: "关闭" }).click();
@@ -56,15 +56,15 @@ try {
     "../../../../../artifacts/screenshots",
   );
   await mkdir(directory, { recursive: true });
-  const applicant = page.getByRole("row").filter({ hasText: "周周爱分享" });
-  await applicant.getByRole("button", { name: "周周爱分享" }).click();
-  const profile = page.getByRole("dialog", { name: "周周爱分享" });
+  const applicant = page.getByRole("row").filter({ hasText: "周丽 · —" });
+  await applicant.getByRole("button", { name: "周丽 · —" }).click();
+  const profile = page.getByRole("dialog", { name: "周丽 · —" });
   await profile.getByRole("radio", { name: /创作任务/ }).check();
   await profile.getByText("还没领过创作任务").waitFor();
   await profile.getByRole("radio", { name: /分发任务/ }).check();
   await profile.getByRole("button", { name: "关闭" }).click();
   await applicant.getByRole("button", { name: "去复核" }).click();
-  const review = page.getByRole("dialog", { name: /重新复核 周周爱分享/ });
+  const review = page.getByRole("dialog", { name: /重新复核 周丽 · —/ });
   await review.getByText(/上次拒绝的原因：小红书号近 30 天没有更新/).waitFor();
   assert.ok(await review.getByRole("radio", { name: "25–30 岁" }).isChecked());
   assert.equal(
@@ -86,7 +86,7 @@ try {
   await review.waitFor({ state: "hidden" });
   await applicant.getByText("已通过", { exact: true }).waitFor();
   await multi.getByRole("button", { name: "去复核" }).click();
-  const form = page.getByRole("dialog", { name: /复核 报名回归用户/ });
+  const form = page.getByRole("dialog", { name: /复核 .*9003/ });
   assert.equal(
     await form
       .locator(

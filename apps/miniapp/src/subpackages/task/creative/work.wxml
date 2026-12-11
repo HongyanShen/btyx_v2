@@ -2,9 +2,10 @@
   <view class="work-row"><text class="work-title">{{task.title}}</text><text class="work-more">看要求 ›</text></view>
   <view class="brief-copy">{{task.kind}} · 发 {{task.platformNames}} · 领取于 {{work.business_date}}</view>
   <view wx:if="{{work.publishing_handles.dy || work.publishing_handles.xhs}}" class="brief-copy"><text wx:if="{{work.publishing_handles.dy}}">抖音 · {{work.publishing_handles.dy}}　</text><text wx:if="{{work.publishing_handles.xhs}}">小红书 · {{work.publishing_handles.xhs}}</text></view>
-  <text wx:if="{{stage < 4}}" class="work-deadline">投稿截止 {{task.endsAt}}，截止前要交作品并发布、交链接</text>
+  <text wx:if="{{work.status !== 'cancelled' && stage < 4}}" class="work-deadline">投稿截止 {{task.endsAt}}，截止前要交作品并发布、交链接</text>
 </view>
-<view class="work-steps">
+<view wx:if="{{work.status === 'cancelled'}}" class="work-panel" id="work-current"><view class="work-title">已取消</view></view>
+<view wx:else class="work-steps">
   <view wx:for="{{steps}}" wx:key="*this" class="work-step {{settlementException && index === 5 ? 'rejected' : index < stage ? 'done' : index === stage ? (work.status === 'rejected' ? 'rejected' : 'active') : ''}}">
     <text>{{index < stage ? '✓' : index + 1}}</text>{{item}}
   </view>
@@ -34,7 +35,7 @@
   <button class="work-primary submit-links" loading="{{busy === 'links'}}" disabled="{{!!busy}}" bindtap="submitLinks">{{busy === 'links' ? '提交中…' : '交链接'}}</button>
 </view>
 <block wx:for="{{work.links}}" wx:key="id">
-  <settlement-appeal class="settlement-appeal" wx:if="{{item.exception_at}}" submission-id="{{item.id}}" work-id="{{work.id}}" revision="{{work.revision}}"
+  <settlement-appeal class="settlement-appeal" wx:if="{{work.status !== 'cancelled' && item.exception_at}}" submission-id="{{item.id}}" work-id="{{work.id}}" revision="{{work.revision}}"
     platform="{{item.platform === 'dy' ? '抖音' : '小红书'}}" unavailable="{{item.visibility === 'unavailable'}}"
     amount="{{work.heldAmount}}" tip="{{settlementExceptionTip}}" days="{{appealDays}}" />
 </block>

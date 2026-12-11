@@ -28,7 +28,7 @@
       {{$details := distributorLink $page.Pager.Current $page.Search .ID "details"}}
       {{$mode := "block"}}{{if .Blocked}}{{$mode = "unblock"}}{{end}}
       <tr{{if .Pending}} class="pending-accounts-row"{{end}}>
-        <td><div><a class="server-link distributor-name" role="button" href="{{$details}}" hx-get="{{$details}}" hx-target="#distributor-dialog-slot" data-open-server-dialog><span>{{.DisplayName}}</span></a><span class="distributor-note">{{if .Nickname}}<span>{{.Nickname}} · </span>{{end}}微信号 <span>{{if .Wechat}}{{.Wechat}}{{else}}未填写{{end}}</span></span>{{with .UnassignedTagLabels}}<small class="distributor-note">未关联账号的报名标签</small>{{template "enrollment-account-tags" .}}{{end}}</div></td>
+        <td><div><a class="server-link distributor-name" role="button" href="{{$details}}" hx-get="{{$details}}" hx-target="#distributor-dialog-slot" data-open-server-dialog><span>{{.DisplayName}}</span></a><span class="distributor-note">微信号 <span>{{if .Wechat}}{{.Wechat}}{{else}}未填写{{end}}</span></span>{{with .UnassignedTagLabels}}<small class="distributor-note">未关联账号的报名标签</small>{{template "enrollment-account-tags" .}}{{end}}</div></td>
         {{template "platform-account-cells" .AccountGroups}}<td>{{if .Phone}}{{.Phone}}{{else}}—{{end}}</td>
         <td>{{template "distributor-status" .}}{{with .BlockInfo}}{{if .Reason}}<span class="server-secondary distributor-note">原因：{{.Reason}}</span>{{end}}{{end}}</td>
         <td><div class="distributor-cell-actions"><a class="server-button" role="button" href="{{$details}}" hx-get="{{$details}}" hx-target="#distributor-dialog-slot" data-open-server-dialog><span>{{if .Pending}}审核新号（{{.Pending}}）{{else}}详情{{end}}</span></a>
@@ -59,7 +59,7 @@
       <dt>微信号</dt><dd>{{or $profile.Wechat "未填写"}}</dd>
     </dl></section>
     <section><h4>账号</h4><dl>
-      <dt>微信昵称</dt><dd>{{or $profile.Nickname "—"}}</dd>
+      <dt>创作者</dt><dd>{{$profile.DisplayName}}</dd>
       <dt>分发账号</dt><dd>
         {{range .Groups}}
           <strong class="applicant-platform"><img src="/assets/modules/users/{{.Platform}}.svg" alt="">{{creativePlatform .Platform}}号</strong>
@@ -83,7 +83,7 @@
       <dt>当前协议</dt><dd>{{if $profile.Consented}}已同意{{else}}待同意{{end}}</dd>
     </dl></section>
     {{template "profile-tasks" .}}
-    <p class="applicant-source">实名姓名和身份证号来自实名资料，身份证号已脱敏。联系电话可手动填写或通过微信授权获取。微信号由分发员填写，微信昵称随个人资料更新。</p>
+    <p class="applicant-source">实名姓名和身份证号来自实名资料。联系电话可手动填写或通过微信授权获取。微信号由分发员填写。</p>
   </div>
   <footer>
     {{if .CanBlock}}{{$mode := "block"}}{{if $profile.Blocked}}{{$mode = "unblock"}}{{end}}{{$url := distributorLink .Page .Search $profile.ID $mode}}<a class="server-button {{if not $profile.Blocked}}server-button-danger{{end}}" role="button" href="{{$url}}" hx-get="{{$url}}" hx-target="#distributor-dialog-slot">{{if $profile.Blocked}}取消拉黑{{else}}拉黑{{end}}</a>{{end}}

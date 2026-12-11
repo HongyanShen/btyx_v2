@@ -28,6 +28,20 @@ func (_u *InvitationUpdate) Where(ps ...predicate.Invitation) *InvitationUpdate 
 	return _u
 }
 
+// SetFirstOrderCompleted sets the "first_order_completed" field.
+func (_u *InvitationUpdate) SetFirstOrderCompleted(v bool) *InvitationUpdate {
+	_u.mutation.SetFirstOrderCompleted(v)
+	return _u
+}
+
+// SetNillableFirstOrderCompleted sets the "first_order_completed" field if the given value is not nil.
+func (_u *InvitationUpdate) SetNillableFirstOrderCompleted(v *bool) *InvitationUpdate {
+	if v != nil {
+		_u.SetFirstOrderCompleted(*v)
+	}
+	return _u
+}
+
 // SetEnrolled sets the "enrolled" field.
 func (_u *InvitationUpdate) SetEnrolled(v bool) *InvitationUpdate {
 	_u.mutation.SetEnrolled(v)
@@ -95,6 +109,9 @@ func (_u *InvitationUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 			}
 		}
 	}
+	if value, ok := _u.mutation.FirstOrderCompleted(); ok {
+		_spec.SetField(invitation.FieldFirstOrderCompleted, field.TypeBool, value)
+	}
 	if value, ok := _u.mutation.Enrolled(); ok {
 		_spec.SetField(invitation.FieldEnrolled, field.TypeBool, value)
 	}
@@ -122,6 +139,20 @@ type InvitationUpdateOne struct {
 	fields   []string
 	hooks    []Hook
 	mutation *InvitationMutation
+}
+
+// SetFirstOrderCompleted sets the "first_order_completed" field.
+func (_u *InvitationUpdateOne) SetFirstOrderCompleted(v bool) *InvitationUpdateOne {
+	_u.mutation.SetFirstOrderCompleted(v)
+	return _u
+}
+
+// SetNillableFirstOrderCompleted sets the "first_order_completed" field if the given value is not nil.
+func (_u *InvitationUpdateOne) SetNillableFirstOrderCompleted(v *bool) *InvitationUpdateOne {
+	if v != nil {
+		_u.SetFirstOrderCompleted(*v)
+	}
+	return _u
 }
 
 // SetEnrolled sets the "enrolled" field.
@@ -220,6 +251,9 @@ func (_u *InvitationUpdateOne) sqlSave(ctx context.Context) (_node *Invitation, 
 				ps[i](selector)
 			}
 		}
+	}
+	if value, ok := _u.mutation.FirstOrderCompleted(); ok {
+		_spec.SetField(invitation.FieldFirstOrderCompleted, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.Enrolled(); ok {
 		_spec.SetField(invitation.FieldEnrolled, field.TypeBool, value)

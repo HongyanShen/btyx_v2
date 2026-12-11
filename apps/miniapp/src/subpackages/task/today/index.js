@@ -26,7 +26,7 @@ function claimAction(user, ready, today, hasContent, dailyLimit, used, distribut
 
   const more = used < dailyLimit;
   if (dailyLimit > 1 && !more) {
-    return { action: "", actionLabel: "今天 " + dailyLimit + " 条已领满" };
+    return { action: "", actionLabel: "今日已无领取名额" };
   }
 
   if (today && !(ready && !user?.blocked && hasContent && more)) {
@@ -148,7 +148,7 @@ Page({
         hasContent,
         priceFen,
         settlementLabel,
-        accountOptions = [], nextPlatforms = [], groups = [], nextCursor = "",
+        claimReason = "", accountOptions = [], nextPlatforms = [], groups = [], nextCursor = "",
         dailyLimit = 1,
         used = today ? 1 : 0,
         allowMixedClaims = true,
@@ -173,15 +173,17 @@ Page({
       const publishingGroups = accountGroups(platforms, accountOptions);
       let inspectAccounts = false;
       const action = claimAction(user, ready, today, hasContent, dailyLimit, used, distributionBlocked);
+      if (ready && claimReason) Object.assign(action, { action: "", actionLabel: claimReason });
       if (this.groupID && user && !group) Object.assign(action, {action: "", actionLabel: "任务已下架"});
-      else if (group && !group.redacted && !group.remaining) Object.assign(action, {action: "", actionLabel: "任务已领满"});
+      else if (group && group.remaining === 0) Object.assign(action, {action: "", actionLabel: "今日已无领取名额"});
       else if (group && ready && publishingGroups.some(item => item.required && item.empty)) {
         inspectAccounts = true;
         Object.assign(action, { action: "", actionLabel: "所需平台缺少可用账号" });
       } else if (group && ready && publishingGroups.some(item => item.required && item.options.every(option => option.remaining <= 0))) {
         inspectAccounts = true;
-        const unapproved = publishingGroups.some(group => group.required && group.options.every(option => option.disabled_reason));
-        Object.assign(action, { action: "", actionLabel: unapproved ? "所需平台缺少可用账号" : "所需发布账号今日名额已满" });
+        const unavailable = publishingGroups.find(group => group.required && group.options.every(option => option.remaining <= 0));
+        const reason = unavailable.options.find(option => option.disabled_reason)?.disabled_reason;
+        Object.assign(action, { action: "", actionLabel: reason || "今日已无领取名额" });
       }
       let cursor = nextCursor;
       let pagesLoaded = 1;

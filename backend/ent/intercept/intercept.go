@@ -18,6 +18,7 @@ import (
 	"baituber.cn/yanxuan/v2/ent/creativetask"
 	"baituber.cn/yanxuan/v2/ent/creativetier"
 	"baituber.cn/yanxuan/v2/ent/creativework"
+	"baituber.cn/yanxuan/v2/ent/creatorfulfillment"
 	"baituber.cn/yanxuan/v2/ent/creatormonth"
 	"baituber.cn/yanxuan/v2/ent/distributionaccount"
 	"baituber.cn/yanxuan/v2/ent/feedback"
@@ -32,6 +33,7 @@ import (
 	"baituber.cn/yanxuan/v2/ent/notification"
 	"baituber.cn/yanxuan/v2/ent/operator"
 	"baituber.cn/yanxuan/v2/ent/predicate"
+	"baituber.cn/yanxuan/v2/ent/rewardearning"
 	"baituber.cn/yanxuan/v2/ent/rewardpolicy"
 	"baituber.cn/yanxuan/v2/ent/session"
 	"baituber.cn/yanxuan/v2/ent/settlementbatch"
@@ -44,6 +46,7 @@ import (
 	"baituber.cn/yanxuan/v2/ent/trafficappeal"
 	"baituber.cn/yanxuan/v2/ent/user"
 	"baituber.cn/yanxuan/v2/ent/userenrollment"
+	"baituber.cn/yanxuan/v2/ent/userinvitecode"
 	"baituber.cn/yanxuan/v2/ent/userplatformprofile"
 	"baituber.cn/yanxuan/v2/ent/userverification"
 	"baituber.cn/yanxuan/v2/ent/wallet"
@@ -405,6 +408,33 @@ func (f TraverseCreativeWork) Traverse(ctx context.Context, q ent.Query) error {
 	return fmt.Errorf("unexpected query type %T. expect *ent.CreativeWorkQuery", q)
 }
 
+// The CreatorFulfillmentFunc type is an adapter to allow the use of ordinary function as a Querier.
+type CreatorFulfillmentFunc func(context.Context, *ent.CreatorFulfillmentQuery) (ent.Value, error)
+
+// Query calls f(ctx, q).
+func (f CreatorFulfillmentFunc) Query(ctx context.Context, q ent.Query) (ent.Value, error) {
+	if q, ok := q.(*ent.CreatorFulfillmentQuery); ok {
+		return f(ctx, q)
+	}
+	return nil, fmt.Errorf("unexpected query type %T. expect *ent.CreatorFulfillmentQuery", q)
+}
+
+// The TraverseCreatorFulfillment type is an adapter to allow the use of ordinary function as Traverser.
+type TraverseCreatorFulfillment func(context.Context, *ent.CreatorFulfillmentQuery) error
+
+// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
+func (f TraverseCreatorFulfillment) Intercept(next ent.Querier) ent.Querier {
+	return next
+}
+
+// Traverse calls f(ctx, q).
+func (f TraverseCreatorFulfillment) Traverse(ctx context.Context, q ent.Query) error {
+	if q, ok := q.(*ent.CreatorFulfillmentQuery); ok {
+		return f(ctx, q)
+	}
+	return fmt.Errorf("unexpected query type %T. expect *ent.CreatorFulfillmentQuery", q)
+}
+
 // The CreatorMonthFunc type is an adapter to allow the use of ordinary function as a Querier.
 type CreatorMonthFunc func(context.Context, *ent.CreatorMonthQuery) (ent.Value, error)
 
@@ -756,6 +786,33 @@ func (f TraverseOperator) Traverse(ctx context.Context, q ent.Query) error {
 	return fmt.Errorf("unexpected query type %T. expect *ent.OperatorQuery", q)
 }
 
+// The RewardEarningFunc type is an adapter to allow the use of ordinary function as a Querier.
+type RewardEarningFunc func(context.Context, *ent.RewardEarningQuery) (ent.Value, error)
+
+// Query calls f(ctx, q).
+func (f RewardEarningFunc) Query(ctx context.Context, q ent.Query) (ent.Value, error) {
+	if q, ok := q.(*ent.RewardEarningQuery); ok {
+		return f(ctx, q)
+	}
+	return nil, fmt.Errorf("unexpected query type %T. expect *ent.RewardEarningQuery", q)
+}
+
+// The TraverseRewardEarning type is an adapter to allow the use of ordinary function as Traverser.
+type TraverseRewardEarning func(context.Context, *ent.RewardEarningQuery) error
+
+// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
+func (f TraverseRewardEarning) Intercept(next ent.Querier) ent.Querier {
+	return next
+}
+
+// Traverse calls f(ctx, q).
+func (f TraverseRewardEarning) Traverse(ctx context.Context, q ent.Query) error {
+	if q, ok := q.(*ent.RewardEarningQuery); ok {
+		return f(ctx, q)
+	}
+	return fmt.Errorf("unexpected query type %T. expect *ent.RewardEarningQuery", q)
+}
+
 // The RewardPolicyFunc type is an adapter to allow the use of ordinary function as a Querier.
 type RewardPolicyFunc func(context.Context, *ent.RewardPolicyQuery) (ent.Value, error)
 
@@ -1080,6 +1137,33 @@ func (f TraverseUserEnrollment) Traverse(ctx context.Context, q ent.Query) error
 	return fmt.Errorf("unexpected query type %T. expect *ent.UserEnrollmentQuery", q)
 }
 
+// The UserInviteCodeFunc type is an adapter to allow the use of ordinary function as a Querier.
+type UserInviteCodeFunc func(context.Context, *ent.UserInviteCodeQuery) (ent.Value, error)
+
+// Query calls f(ctx, q).
+func (f UserInviteCodeFunc) Query(ctx context.Context, q ent.Query) (ent.Value, error) {
+	if q, ok := q.(*ent.UserInviteCodeQuery); ok {
+		return f(ctx, q)
+	}
+	return nil, fmt.Errorf("unexpected query type %T. expect *ent.UserInviteCodeQuery", q)
+}
+
+// The TraverseUserInviteCode type is an adapter to allow the use of ordinary function as Traverser.
+type TraverseUserInviteCode func(context.Context, *ent.UserInviteCodeQuery) error
+
+// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
+func (f TraverseUserInviteCode) Intercept(next ent.Querier) ent.Querier {
+	return next
+}
+
+// Traverse calls f(ctx, q).
+func (f TraverseUserInviteCode) Traverse(ctx context.Context, q ent.Query) error {
+	if q, ok := q.(*ent.UserInviteCodeQuery); ok {
+		return f(ctx, q)
+	}
+	return fmt.Errorf("unexpected query type %T. expect *ent.UserInviteCodeQuery", q)
+}
+
 // The UserPlatformProfileFunc type is an adapter to allow the use of ordinary function as a Querier.
 type UserPlatformProfileFunc func(context.Context, *ent.UserPlatformProfileQuery) (ent.Value, error)
 
@@ -1240,6 +1324,8 @@ func NewQuery(q ent.Query) (Query, error) {
 		return &query[*ent.CreativeTierQuery, predicate.CreativeTier, creativetier.OrderOption]{typ: ent.TypeCreativeTier, tq: q}, nil
 	case *ent.CreativeWorkQuery:
 		return &query[*ent.CreativeWorkQuery, predicate.CreativeWork, creativework.OrderOption]{typ: ent.TypeCreativeWork, tq: q}, nil
+	case *ent.CreatorFulfillmentQuery:
+		return &query[*ent.CreatorFulfillmentQuery, predicate.CreatorFulfillment, creatorfulfillment.OrderOption]{typ: ent.TypeCreatorFulfillment, tq: q}, nil
 	case *ent.CreatorMonthQuery:
 		return &query[*ent.CreatorMonthQuery, predicate.CreatorMonth, creatormonth.OrderOption]{typ: ent.TypeCreatorMonth, tq: q}, nil
 	case *ent.DistributionAccountQuery:
@@ -1266,6 +1352,8 @@ func NewQuery(q ent.Query) (Query, error) {
 		return &query[*ent.NotificationQuery, predicate.Notification, notification.OrderOption]{typ: ent.TypeNotification, tq: q}, nil
 	case *ent.OperatorQuery:
 		return &query[*ent.OperatorQuery, predicate.Operator, operator.OrderOption]{typ: ent.TypeOperator, tq: q}, nil
+	case *ent.RewardEarningQuery:
+		return &query[*ent.RewardEarningQuery, predicate.RewardEarning, rewardearning.OrderOption]{typ: ent.TypeRewardEarning, tq: q}, nil
 	case *ent.RewardPolicyQuery:
 		return &query[*ent.RewardPolicyQuery, predicate.RewardPolicy, rewardpolicy.OrderOption]{typ: ent.TypeRewardPolicy, tq: q}, nil
 	case *ent.SessionQuery:
@@ -1290,6 +1378,8 @@ func NewQuery(q ent.Query) (Query, error) {
 		return &query[*ent.UserQuery, predicate.User, user.OrderOption]{typ: ent.TypeUser, tq: q}, nil
 	case *ent.UserEnrollmentQuery:
 		return &query[*ent.UserEnrollmentQuery, predicate.UserEnrollment, userenrollment.OrderOption]{typ: ent.TypeUserEnrollment, tq: q}, nil
+	case *ent.UserInviteCodeQuery:
+		return &query[*ent.UserInviteCodeQuery, predicate.UserInviteCode, userinvitecode.OrderOption]{typ: ent.TypeUserInviteCode, tq: q}, nil
 	case *ent.UserPlatformProfileQuery:
 		return &query[*ent.UserPlatformProfileQuery, predicate.UserPlatformProfile, userplatformprofile.OrderOption]{typ: ent.TypeUserPlatformProfile, tq: q}, nil
 	case *ent.UserVerificationQuery:

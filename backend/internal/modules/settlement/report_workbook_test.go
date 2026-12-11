@@ -39,7 +39,7 @@ func TestLaborExportMatchesFinanceTemplate(t *testing.T) {
 	reward := next
 	reward.kind = "点赞奖励"
 	reward.amount = decimal.RequireFromString("125")
-	data, err := ReportWorkbook(laborTable([]laborEntry{fee, next, reward}))
+	data, err := ReportWorkbook(laborTable([]laborEntry{fee, next, reward}, "2026-11-23", "2026-11-29"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -68,6 +68,7 @@ func TestLaborExportMatchesFinanceTemplate(t *testing.T) {
 		"Z1":  "金额",
 		"AA1": "总条数",
 		"AB1": "本周总金额",
+		"AC1": "账期",
 		"B2":  fee.project,
 		"C2":  "1",
 		"E2":  fee.document,
@@ -123,7 +124,7 @@ func TestLaborExportExtendsDateAndLinkColumns(t *testing.T) {
 		})
 	}
 
-	data, err := ReportWorkbook(laborTable(fees))
+	data, err := ReportWorkbook(laborTable(fees, "2026-11-23", "2026-11-29"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -142,6 +143,72 @@ func TestLaborExportExtendsDateAndLinkColumns(t *testing.T) {
 		"AF1": "总条数\n（单条7.5元）",
 		"AF2": "14",
 		"AG3": "105.00",
+		"AH2": "20261123-20261129",
+	} {
+		value, err := book.GetCellValue(laborSheet, cell)
+		if err != nil || value != want {
+			t.Errorf("%s: got %q, want %q (%v)", cell, value, want, err)
+		}
+	}
+}
+
+func TestLaborExportWritesSelectedWeekForEveryPayee(t *testing.T) {
+	first := laborEntry{
+		member:  "member-a",
+		name:    "甲",
+		day:     "2026-12-10",
+		work:    "work-a",
+		links:   []laborPublication{{"2026-12-10", "https://example.com/work-a"}},
+		kind:    "创作费",
+		posting: "已入账",
+		amount:  decimal.NewFromInt(125),
+	}
+	reward := first
+	reward.kind = "点赞奖励"
+	reward.posting = "待入账"
+	second := laborEntry{
+		member:  "member-b",
+		name:    "乙",
+		day:     "2026-12-12",
+		work:    "work-b",
+		links:   []laborPublication{{"2026-12-12", "https://example.com/work-b"}},
+		kind:    "分发费",
+		posting: "待入账",
+		amount:  decimal.NewFromInt(250),
+	}
+	report := laborTable([]laborEntry{first, reward, second}, "2026-12-07", "2026-12-13")
+	data, err := ReportWorkbook(report)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	book, err := excelize.OpenReader(bytes.NewReader(data))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	defer book.Close()
+	dimension, err := book.GetSheetDimension(laborSheet)
+	if err != nil || dimension != "A1:AC4" {
+		t.Fatalf("表格范围遗漏账期或合计行: %q (%v)", dimension, err)
+	}
+
+	for cell, want := range map[string]string{
+		"AC1": "账期",
+		"D2":  "甲",
+		"AC2": "20261207-20261213",
+		"AA2": "1",
+		"AB2": "2.50",
+		"G2":  first.day,
+		"H2":  first.links[0].URL,
+		"D3":  "乙",
+		"AC3": "20261207-20261213",
+		"AA3": "1",
+		"AB3": "2.50",
+		"S3":  second.day,
+		"T3":  second.links[0].URL,
+		"AB4": "5.00",
+		"AC4": "",
 	} {
 		value, err := book.GetCellValue(laborSheet, cell)
 		if err != nil || value != want {

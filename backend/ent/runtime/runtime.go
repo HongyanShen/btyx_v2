@@ -16,6 +16,7 @@ import (
 	"baituber.cn/yanxuan/v2/ent/creativetask"
 	"baituber.cn/yanxuan/v2/ent/creativetier"
 	"baituber.cn/yanxuan/v2/ent/creativework"
+	"baituber.cn/yanxuan/v2/ent/creatorfulfillment"
 	"baituber.cn/yanxuan/v2/ent/creatormonth"
 	"baituber.cn/yanxuan/v2/ent/distributionaccount"
 	"baituber.cn/yanxuan/v2/ent/feedback"
@@ -29,6 +30,7 @@ import (
 	"baituber.cn/yanxuan/v2/ent/marketingtagdeletion"
 	"baituber.cn/yanxuan/v2/ent/notification"
 	"baituber.cn/yanxuan/v2/ent/operator"
+	"baituber.cn/yanxuan/v2/ent/rewardearning"
 	"baituber.cn/yanxuan/v2/ent/rewardpolicy"
 	"baituber.cn/yanxuan/v2/ent/schema"
 	"baituber.cn/yanxuan/v2/ent/session"
@@ -42,6 +44,7 @@ import (
 	"baituber.cn/yanxuan/v2/ent/trafficappeal"
 	"baituber.cn/yanxuan/v2/ent/user"
 	"baituber.cn/yanxuan/v2/ent/userenrollment"
+	"baituber.cn/yanxuan/v2/ent/userinvitecode"
 	"baituber.cn/yanxuan/v2/ent/userplatformprofile"
 	"baituber.cn/yanxuan/v2/ent/userverification"
 	"baituber.cn/yanxuan/v2/ent/wallet"
@@ -136,20 +139,32 @@ func init() {
 	auditeventDescSubmittedWechatCipher := auditeventFields[9].Descriptor()
 	// auditevent.DefaultSubmittedWechatCipher holds the default value on creation for the submitted_wechat_cipher field.
 	auditevent.DefaultSubmittedWechatCipher = auditeventDescSubmittedWechatCipher.Default.(string)
+	// auditeventDescSubmittedNameCipher is the schema descriptor for submitted_name_cipher field.
+	auditeventDescSubmittedNameCipher := auditeventFields[10].Descriptor()
+	// auditevent.DefaultSubmittedNameCipher holds the default value on creation for the submitted_name_cipher field.
+	auditevent.DefaultSubmittedNameCipher = auditeventDescSubmittedNameCipher.Default.(string)
+	// auditeventDescSubmittedIdentityCipher is the schema descriptor for submitted_identity_cipher field.
+	auditeventDescSubmittedIdentityCipher := auditeventFields[11].Descriptor()
+	// auditevent.DefaultSubmittedIdentityCipher holds the default value on creation for the submitted_identity_cipher field.
+	auditevent.DefaultSubmittedIdentityCipher = auditeventDescSubmittedIdentityCipher.Default.(string)
+	// auditeventDescSubmittedPhoneCipher is the schema descriptor for submitted_phone_cipher field.
+	auditeventDescSubmittedPhoneCipher := auditeventFields[12].Descriptor()
+	// auditevent.DefaultSubmittedPhoneCipher holds the default value on creation for the submitted_phone_cipher field.
+	auditevent.DefaultSubmittedPhoneCipher = auditeventDescSubmittedPhoneCipher.Default.(string)
 	// auditeventDescSubmittedMaskedName is the schema descriptor for submitted_masked_name field.
-	auditeventDescSubmittedMaskedName := auditeventFields[10].Descriptor()
+	auditeventDescSubmittedMaskedName := auditeventFields[13].Descriptor()
 	// auditevent.DefaultSubmittedMaskedName holds the default value on creation for the submitted_masked_name field.
 	auditevent.DefaultSubmittedMaskedName = auditeventDescSubmittedMaskedName.Default.(string)
 	// auditeventDescSubmittedMaskedIdentity is the schema descriptor for submitted_masked_identity field.
-	auditeventDescSubmittedMaskedIdentity := auditeventFields[11].Descriptor()
+	auditeventDescSubmittedMaskedIdentity := auditeventFields[14].Descriptor()
 	// auditevent.DefaultSubmittedMaskedIdentity holds the default value on creation for the submitted_masked_identity field.
 	auditevent.DefaultSubmittedMaskedIdentity = auditeventDescSubmittedMaskedIdentity.Default.(string)
 	// auditeventDescSubmittedFrontFileID is the schema descriptor for submitted_front_file_id field.
-	auditeventDescSubmittedFrontFileID := auditeventFields[12].Descriptor()
+	auditeventDescSubmittedFrontFileID := auditeventFields[15].Descriptor()
 	// auditevent.DefaultSubmittedFrontFileID holds the default value on creation for the submitted_front_file_id field.
 	auditevent.DefaultSubmittedFrontFileID = auditeventDescSubmittedFrontFileID.Default.(string)
 	// auditeventDescSubmittedBackFileID is the schema descriptor for submitted_back_file_id field.
-	auditeventDescSubmittedBackFileID := auditeventFields[13].Descriptor()
+	auditeventDescSubmittedBackFileID := auditeventFields[16].Descriptor()
 	// auditevent.DefaultSubmittedBackFileID holds the default value on creation for the submitted_back_file_id field.
 	auditevent.DefaultSubmittedBackFileID = auditeventDescSubmittedBackFileID.Default.(string)
 	// auditeventDescID is the schema descriptor for id field.
@@ -412,6 +427,25 @@ func init() {
 	creativework.DefaultID = creativeworkDescID.Default.(func() string)
 	// creativework.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	creativework.IDValidator = creativeworkDescID.Validators[0].(func(string) error)
+	creatorfulfillmentMixin := schema.CreatorFulfillment{}.Mixin()
+	creatorfulfillmentMixinFields0 := creatorfulfillmentMixin[0].Fields()
+	_ = creatorfulfillmentMixinFields0
+	creatorfulfillmentFields := schema.CreatorFulfillment{}.Fields()
+	_ = creatorfulfillmentFields
+	// creatorfulfillmentDescCreatedAt is the schema descriptor for created_at field.
+	creatorfulfillmentDescCreatedAt := creatorfulfillmentMixinFields0[1].Descriptor()
+	// creatorfulfillment.DefaultCreatedAt holds the default value on creation for the created_at field.
+	creatorfulfillment.DefaultCreatedAt = creatorfulfillmentDescCreatedAt.Default.(func() time.Time)
+	// creatorfulfillmentDescOperatorID is the schema descriptor for operator_id field.
+	creatorfulfillmentDescOperatorID := creatorfulfillmentFields[6].Descriptor()
+	// creatorfulfillment.DefaultOperatorID holds the default value on creation for the operator_id field.
+	creatorfulfillment.DefaultOperatorID = creatorfulfillmentDescOperatorID.Default.(string)
+	// creatorfulfillmentDescID is the schema descriptor for id field.
+	creatorfulfillmentDescID := creatorfulfillmentMixinFields0[0].Descriptor()
+	// creatorfulfillment.DefaultID holds the default value on creation for the id field.
+	creatorfulfillment.DefaultID = creatorfulfillmentDescID.Default.(func() string)
+	// creatorfulfillment.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	creatorfulfillment.IDValidator = creatorfulfillmentDescID.Validators[0].(func(string) error)
 	creatormonthMixin := schema.CreatorMonth{}.Mixin()
 	creatormonthMixinFields0 := creatormonthMixin[0].Fields()
 	_ = creatormonthMixinFields0
@@ -602,8 +636,12 @@ func init() {
 	invitationDescCreatedAt := invitationMixinFields0[1].Descriptor()
 	// invitation.DefaultCreatedAt holds the default value on creation for the created_at field.
 	invitation.DefaultCreatedAt = invitationDescCreatedAt.Default.(func() time.Time)
+	// invitationDescFirstOrderCompleted is the schema descriptor for first_order_completed field.
+	invitationDescFirstOrderCompleted := invitationFields[2].Descriptor()
+	// invitation.DefaultFirstOrderCompleted holds the default value on creation for the first_order_completed field.
+	invitation.DefaultFirstOrderCompleted = invitationDescFirstOrderCompleted.Default.(bool)
 	// invitationDescEnrolled is the schema descriptor for enrolled field.
-	invitationDescEnrolled := invitationFields[2].Descriptor()
+	invitationDescEnrolled := invitationFields[3].Descriptor()
 	// invitation.DefaultEnrolled holds the default value on creation for the enrolled field.
 	invitation.DefaultEnrolled = invitationDescEnrolled.Default.(bool)
 	// invitationDescID is the schema descriptor for id field.
@@ -1011,6 +1049,33 @@ func init() {
 	operator.DefaultID = operatorDescID.Default.(func() string)
 	// operator.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	operator.IDValidator = operatorDescID.Validators[0].(func(string) error)
+	rewardearningMixin := schema.RewardEarning{}.Mixin()
+	rewardearningMixinFields0 := rewardearningMixin[0].Fields()
+	_ = rewardearningMixinFields0
+	rewardearningMixinFields1 := rewardearningMixin[1].Fields()
+	_ = rewardearningMixinFields1
+	rewardearningFields := schema.RewardEarning{}.Fields()
+	_ = rewardearningFields
+	// rewardearningDescCreatedAt is the schema descriptor for created_at field.
+	rewardearningDescCreatedAt := rewardearningMixinFields0[1].Descriptor()
+	// rewardearning.DefaultCreatedAt holds the default value on creation for the created_at field.
+	rewardearning.DefaultCreatedAt = rewardearningDescCreatedAt.Default.(func() time.Time)
+	// rewardearningDescUpdatedAt is the schema descriptor for updated_at field.
+	rewardearningDescUpdatedAt := rewardearningMixinFields1[0].Descriptor()
+	// rewardearning.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	rewardearning.DefaultUpdatedAt = rewardearningDescUpdatedAt.Default.(func() time.Time)
+	// rewardearning.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	rewardearning.UpdateDefaultUpdatedAt = rewardearningDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// rewardearningDescBatchID is the schema descriptor for batch_id field.
+	rewardearningDescBatchID := rewardearningFields[7].Descriptor()
+	// rewardearning.DefaultBatchID holds the default value on creation for the batch_id field.
+	rewardearning.DefaultBatchID = rewardearningDescBatchID.Default.(string)
+	// rewardearningDescID is the schema descriptor for id field.
+	rewardearningDescID := rewardearningMixinFields0[0].Descriptor()
+	// rewardearning.DefaultID holds the default value on creation for the id field.
+	rewardearning.DefaultID = rewardearningDescID.Default.(func() string)
+	// rewardearning.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	rewardearning.IDValidator = rewardearningDescID.Validators[0].(func(string) error)
 	rewardpolicyMixin := schema.RewardPolicy{}.Mixin()
 	rewardpolicyMixinFields0 := rewardpolicyMixin[0].Fields()
 	_ = rewardpolicyMixinFields0
@@ -1423,6 +1488,39 @@ func init() {
 	userenrollment.DefaultID = userenrollmentDescID.Default.(func() string)
 	// userenrollment.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	userenrollment.IDValidator = userenrollmentDescID.Validators[0].(func(string) error)
+	userinvitecodeMixin := schema.UserInviteCode{}.Mixin()
+	userinvitecodeMixinFields0 := userinvitecodeMixin[0].Fields()
+	_ = userinvitecodeMixinFields0
+	userinvitecodeFields := schema.UserInviteCode{}.Fields()
+	_ = userinvitecodeFields
+	// userinvitecodeDescCreatedAt is the schema descriptor for created_at field.
+	userinvitecodeDescCreatedAt := userinvitecodeMixinFields0[1].Descriptor()
+	// userinvitecode.DefaultCreatedAt holds the default value on creation for the created_at field.
+	userinvitecode.DefaultCreatedAt = userinvitecodeDescCreatedAt.Default.(func() time.Time)
+	// userinvitecodeDescCode is the schema descriptor for code field.
+	userinvitecodeDescCode := userinvitecodeFields[0].Descriptor()
+	// userinvitecode.CodeValidator is a validator for the "code" field. It is called by the builders before save.
+	userinvitecode.CodeValidator = func() func(string) error {
+		validators := userinvitecodeDescCode.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(code string) error {
+			for _, fn := range fns {
+				if err := fn(code); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// userinvitecodeDescID is the schema descriptor for id field.
+	userinvitecodeDescID := userinvitecodeMixinFields0[0].Descriptor()
+	// userinvitecode.DefaultID holds the default value on creation for the id field.
+	userinvitecode.DefaultID = userinvitecodeDescID.Default.(func() string)
+	// userinvitecode.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	userinvitecode.IDValidator = userinvitecodeDescID.Validators[0].(func(string) error)
 	userplatformprofileMixin := schema.UserPlatformProfile{}.Mixin()
 	userplatformprofileMixinFields0 := userplatformprofileMixin[0].Fields()
 	_ = userplatformprofileMixinFields0

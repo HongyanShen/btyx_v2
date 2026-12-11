@@ -69,7 +69,7 @@ var (
 		{Name: "id", Type: field.TypeString, Size: 27},
 		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
 		{Name: "actor_id", Type: field.TypeString},
-		{Name: "action", Type: field.TypeEnum, Enums: []string{"request.failed", "creative.create", "creative.visibility", "creative.claim", "creative.submit", "creative.remind", "creative.review", "creative.link", "creative.evidence", "creative.reward", "enrollment.apply", "enrollment.approved", "enrollment.rejected", "enrollment.portrait_updated", "marketing_tag.create", "marketing_tag.rename", "marketing_tag.delete", "user.block", "user.profile_update", "task.member_cancel", "submission.traffic_appeal", "submission.traffic_decision", "submission.playback_record", "account.bind", "account.unbind", "user.phone_verify", "user.identity_verify", "user.identity_verify_failed", "enrollment.identity_verify", "enrollment.identity_verify_failed", "agreement.consent", "agreement.publish", "task.create", "task.publish_version", "task.visibility", "task.claim", "task.assigned", "task.revoke", "task.reissue", "task.expire", "marketing.settings", "submission.submit", "submission.approved", "submission.rejected", "submission.waive", "settlement.credit", "withdrawal.request", "ledger.adjust", "content.create", "content.tags_updated", "feedback.reply", "operator.create", "operator.update"}},
+		{Name: "action", Type: field.TypeEnum, Enums: []string{"request.failed", "creative.create", "creative.visibility", "creative.claim", "creative.submit", "creative.remind", "creative.review", "creative.link", "creative.evidence", "creative.reward", "enrollment.apply", "enrollment.approved", "enrollment.rejected", "enrollment.portrait_updated", "marketing_tag.create", "marketing_tag.rename", "marketing_tag.delete", "user.block", "user.profile_update", "task.member_cancel", "submission.traffic_appeal", "submission.traffic_decision", "submission.playback_record", "account.bind", "account.unbind", "user.phone_verify", "user.identity_verify", "user.identity_verify_failed", "enrollment.identity_verify", "enrollment.identity_verify_failed", "agreement.consent", "agreement.publish", "task.create", "task.publish_version", "task.visibility", "task.claim", "task.assigned", "task.revoke", "task.reissue", "task.expire", "marketing.settings", "submission.submit", "submission.approved", "submission.rejected", "submission.waive", "creator.publish", "creator.fulfill", "settlement.credit", "withdrawal.request", "ledger.adjust", "content.create", "content.tags_updated", "feedback.reply", "operator.create", "operator.update"}},
 		{Name: "reference_id", Type: field.TypeString},
 		{Name: "reason", Type: field.TypeString, Default: ""},
 		{Name: "endpoint", Type: field.TypeString, Default: ""},
@@ -78,6 +78,9 @@ var (
 		{Name: "parameters", Type: field.TypeString, Default: ""},
 		{Name: "submitted_phone", Type: field.TypeString, Default: ""},
 		{Name: "submitted_wechat_cipher", Type: field.TypeString, Default: ""},
+		{Name: "submitted_name_cipher", Type: field.TypeString, Default: ""},
+		{Name: "submitted_identity_cipher", Type: field.TypeString, Default: ""},
+		{Name: "submitted_phone_cipher", Type: field.TypeString, Default: ""},
 		{Name: "submitted_masked_name", Type: field.TypeString, Default: ""},
 		{Name: "submitted_masked_identity", Type: field.TypeString, Default: ""},
 		{Name: "submitted_front_file_id", Type: field.TypeString, Default: ""},
@@ -110,7 +113,7 @@ var (
 			{
 				Name:    "auditevent_submitted_front_file_id",
 				Unique:  false,
-				Columns: []*schema.Column{AuditEventsColumns[14]},
+				Columns: []*schema.Column{AuditEventsColumns[17]},
 				Annotation: &entsql.IndexAnnotation{
 					Where: "submitted_front_file_id <> ''",
 				},
@@ -118,7 +121,7 @@ var (
 			{
 				Name:    "auditevent_submitted_back_file_id",
 				Unique:  false,
-				Columns: []*schema.Column{AuditEventsColumns[15]},
+				Columns: []*schema.Column{AuditEventsColumns[18]},
 				Annotation: &entsql.IndexAnnotation{
 					Where: "submitted_back_file_id <> ''",
 				},
@@ -336,17 +339,39 @@ var (
 		PrimaryKey: []*schema.Column{CreativeWorksColumns[0]},
 		Indexes: []*schema.Index{
 			{
-				Name:    "creativework_user_id_task_id",
-				Unique:  true,
-				Columns: []*schema.Column{CreativeWorksColumns[6], CreativeWorksColumns[3]},
-				Annotation: &entsql.IndexAnnotation{
-					Where: "status <> 'cancelled'",
-				},
+				Name:    "creativework_task_id_user_id",
+				Unique:  false,
+				Columns: []*schema.Column{CreativeWorksColumns[3], CreativeWorksColumns[6]},
 			},
 			{
 				Name:    "creativework_user_id_business_date",
 				Unique:  false,
 				Columns: []*schema.Column{CreativeWorksColumns[6], CreativeWorksColumns[7]},
+			},
+		},
+	}
+	// CreatorFulfillmentsColumns holds the columns for the "creator_fulfillments" table.
+	CreatorFulfillmentsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Size: 27},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "month", Type: field.TypeString},
+		{Name: "mode", Type: field.TypeString},
+		{Name: "user_id", Type: field.TypeString},
+		{Name: "nickname", Type: field.TypeString},
+		{Name: "prize", Type: field.TypeJSON},
+		{Name: "fulfilled_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "operator_id", Type: field.TypeString, Default: ""},
+	}
+	// CreatorFulfillmentsTable holds the schema information for the "creator_fulfillments" table.
+	CreatorFulfillmentsTable = &schema.Table{
+		Name:       "creator_fulfillments",
+		Columns:    CreatorFulfillmentsColumns,
+		PrimaryKey: []*schema.Column{CreatorFulfillmentsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "creatorfulfillment_month_mode_user_id",
+				Unique:  true,
+				Columns: []*schema.Column{CreatorFulfillmentsColumns[2], CreatorFulfillmentsColumns[3], CreatorFulfillmentsColumns[4]},
 			},
 		},
 	}
@@ -467,6 +492,7 @@ var (
 		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
 		{Name: "inviter_id", Type: field.TypeString},
 		{Name: "invitee_id", Type: field.TypeString, Unique: true},
+		{Name: "first_order_completed", Type: field.TypeBool, Default: false},
 		{Name: "enrolled", Type: field.TypeBool, Default: false},
 		{Name: "commissions", Type: field.TypeJSON, Nullable: true},
 	}
@@ -554,7 +580,7 @@ var (
 		{Name: "link_reminder_minutes", Type: field.TypeInt, Default: 30},
 		{Name: "cancel_limit", Type: field.TypeInt, Default: 0},
 		{Name: "account_limit", Type: field.TypeInt, Default: 3},
-		{Name: "withdrawal_start", Type: field.TypeInt, Default: 1},
+		{Name: "withdrawal_start", Type: field.TypeInt, Default: 5},
 		{Name: "withdrawal_end", Type: field.TypeInt, Default: 7},
 		{Name: "allow_mixed_claims", Type: field.TypeBool, Default: true},
 		{Name: "creative_online", Type: field.TypeBool, Default: true},
@@ -669,6 +695,38 @@ var (
 				Annotation: &entsql.IndexAnnotation{
 					Where: "super_admin",
 				},
+			},
+		},
+	}
+	// RewardEarningsColumns holds the columns for the "reward_earnings" table.
+	RewardEarningsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Size: 27},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "business_key", Type: field.TypeString, Unique: true},
+		{Name: "reference_id", Type: field.TypeString},
+		{Name: "reason", Type: field.TypeString},
+		{Name: "user_id", Type: field.TypeString},
+		{Name: "kind", Type: field.TypeEnum, Enums: []string{"invite_reward", "invite_commission", "creator_reward", "settlement_credit", "withdrawal_freeze", "withdrawal_success", "withdrawal_refund", "adjustment"}},
+		{Name: "amount_fen", Type: field.TypeOther, SchemaType: map[string]string{"postgres": "numeric(24,0)"}},
+		{Name: "eligible_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "batch_id", Type: field.TypeString, Default: ""},
+	}
+	// RewardEarningsTable holds the schema information for the "reward_earnings" table.
+	RewardEarningsTable = &schema.Table{
+		Name:       "reward_earnings",
+		Columns:    RewardEarningsColumns,
+		PrimaryKey: []*schema.Column{RewardEarningsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "rewardearning_batch_id_eligible_at",
+				Unique:  false,
+				Columns: []*schema.Column{RewardEarningsColumns[10], RewardEarningsColumns[9]},
+			},
+			{
+				Name:    "rewardearning_user_id_kind",
+				Unique:  false,
+				Columns: []*schema.Column{RewardEarningsColumns[6], RewardEarningsColumns[7]},
 			},
 		},
 	}
@@ -1012,6 +1070,18 @@ var (
 			},
 		},
 	}
+	// UserInviteCodesColumns holds the columns for the "user_invite_codes" table.
+	UserInviteCodesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Size: 27},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "code", Type: field.TypeString, Unique: true, Size: 4},
+	}
+	// UserInviteCodesTable holds the schema information for the "user_invite_codes" table.
+	UserInviteCodesTable = &schema.Table{
+		Name:       "user_invite_codes",
+		Columns:    UserInviteCodesColumns,
+		PrimaryKey: []*schema.Column{UserInviteCodesColumns[0]},
+	}
 	// UserPlatformProfilesColumns holds the columns for the "user_platform_profiles" table.
 	UserPlatformProfilesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeString, Size: 27},
@@ -1133,6 +1203,7 @@ var (
 		CreativeTasksTable,
 		CreativeTiersTable,
 		CreativeWorksTable,
+		CreatorFulfillmentsTable,
 		CreatorMonthsTable,
 		DistributionAccountsTable,
 		FeedbacksTable,
@@ -1146,6 +1217,7 @@ var (
 		MarketingTagDeletionsTable,
 		NotificationsTable,
 		OperatorsTable,
+		RewardEarningsTable,
 		RewardPoliciesTable,
 		SessionsTable,
 		SettlementBatchesTable,
@@ -1158,6 +1230,7 @@ var (
 		TrafficAppealsTable,
 		UsersTable,
 		UserEnrollmentsTable,
+		UserInviteCodesTable,
 		UserPlatformProfilesTable,
 		UserVerificationsTable,
 		WalletsTable,
@@ -1176,8 +1249,8 @@ func init() {
 	}
 	AuditEventsTable.Annotation = &entsql.Annotation{}
 	AuditEventsTable.Annotation.Checks = map[string]string{
-		"audit_action_enum_v8": "\"action\" IN ('request.failed', 'creative.create', 'creative.visibility', 'creative.claim', 'creative.submit', 'creative.remind', 'creative.review', 'creative.link', 'creative.evidence', 'creative.reward', 'enrollment.apply', 'enrollment.approved', 'enrollment.rejected', 'enrollment.portrait_updated', 'marketing_tag.create', 'marketing_tag.rename', 'marketing_tag.delete', 'user.block', 'user.profile_update', 'task.member_cancel', 'submission.traffic_appeal', 'submission.traffic_decision', 'submission.playback_record', 'account.bind', 'account.unbind', 'user.phone_verify', 'user.identity_verify', 'user.identity_verify_failed', 'enrollment.identity_verify', 'enrollment.identity_verify_failed', 'agreement.consent', 'agreement.publish', 'task.create', 'task.publish_version', 'task.visibility', 'task.claim', 'task.assigned', 'task.revoke', 'task.reissue', 'task.expire', 'marketing.settings', 'submission.submit', 'submission.approved', 'submission.rejected', 'submission.waive', 'settlement.credit', 'withdrawal.request', 'ledger.adjust', 'content.create', 'content.tags_updated', 'feedback.reply', 'operator.create', 'operator.update')",
-		"platform_enum":        "\"platform\" IN ('admin', 'miniapp')",
+		"audit_action_enum_v10": "\"action\" IN ('request.failed', 'creative.create', 'creative.visibility', 'creative.claim', 'creative.submit', 'creative.remind', 'creative.review', 'creative.link', 'creative.evidence', 'creative.reward', 'enrollment.apply', 'enrollment.approved', 'enrollment.rejected', 'enrollment.portrait_updated', 'marketing_tag.create', 'marketing_tag.rename', 'marketing_tag.delete', 'user.block', 'user.profile_update', 'task.member_cancel', 'submission.traffic_appeal', 'submission.traffic_decision', 'submission.playback_record', 'account.bind', 'account.unbind', 'user.phone_verify', 'user.identity_verify', 'user.identity_verify_failed', 'enrollment.identity_verify', 'enrollment.identity_verify_failed', 'agreement.consent', 'agreement.publish', 'task.create', 'task.publish_version', 'task.visibility', 'task.claim', 'task.assigned', 'task.revoke', 'task.reissue', 'task.expire', 'marketing.settings', 'submission.submit', 'submission.approved', 'submission.rejected', 'submission.waive', 'creator.publish', 'creator.fulfill', 'settlement.credit', 'withdrawal.request', 'ledger.adjust', 'content.create', 'content.tags_updated', 'feedback.reply', 'operator.create', 'operator.update')",
+		"platform_enum":         "\"platform\" IN ('admin', 'miniapp')",
 	}
 	CreativeLinksTable.Annotation = &entsql.Annotation{}
 	CreativeLinksTable.Annotation.Checks = map[string]string{

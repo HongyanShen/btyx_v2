@@ -15,6 +15,8 @@ type completeStepInput struct {
 
 func (handler *Handler) todayAvailability(ctx *gin.Context) (task.TodayAvailabilityDTO, error) {
 	query := task.GroupQuery{
+		IncludeHome:   ctx.Query("home") == "1",
+		HomeAfter:     ctx.Query("home_after"),
 		Paged:         ctx.Query("group_page") == "1",
 		After:         ctx.Query("after"),
 		ID:            ctx.Query("group_id"),

@@ -57,7 +57,7 @@ func (MarketingSettings) Fields() []ent.Field {
 
 		field.Int("account_limit").Positive().Default(3),
 
-		field.Int("withdrawal_start").Range(1, 7).Default(1),
+		field.Int("withdrawal_start").Range(1, 7).Default(5),
 
 		field.Int("withdrawal_end").Range(1, 7).Default(7),
 

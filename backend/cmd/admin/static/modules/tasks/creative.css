@@ -21,10 +21,14 @@
   font-size: 12px;
   vertical-align: middle;
 }
-.creative-tasks-table td:not(:nth-child(2)) {
+.creative-tasks-table td:not(.creative-task-title, .creative-task-project) {
   white-space: nowrap;
 }
-.creative-tasks-table td:nth-child(2) {
+.creative-tasks-table .creative-task-project {
+  max-width: 14em;
+  overflow-wrap: anywhere;
+}
+.creative-tasks-table .creative-task-title {
   min-width: 130px;
 }
 .creative-tasks-table strong {
@@ -43,6 +47,42 @@
 .creative-roster-body {
   padding: 18px 20px;
   overflow-y: auto;
+}
+.server-dialog.creative-reminder {
+  box-sizing: border-box;
+  width: min(440px, calc(100% - 24px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+}
+.creative-reminder form,
+.creative-reminder fieldset {
+  display: grid;
+  gap: 10px;
+}
+.creative-reminder h3,
+.creative-reminder p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.creative-reminder fieldset {
+  margin: 0 0 12px;
+}
+.creative-reminder textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+}
+.creative-reminder [data-reminder-body] {
+  margin-top: 8px;
+  white-space: pre-wrap;
+}
+.creative-reminder footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.creative-reminder [hidden] {
+  display: none;
 }
 .creative-roster-body header {
   display: flex;

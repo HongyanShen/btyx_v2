@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 
 	"baituber.cn/yanxuan/v2/ent"
 	"baituber.cn/yanxuan/v2/ent/assignment"
@@ -144,24 +145,32 @@ func (s *Service) TodayGroupPage(ctx context.Context, userID string, query Group
 		}
 	}
 
+	if query.IncludeHome && userID != "" {
+		result.HomeGroups, result.HomeCursor, err = s.distributionGroups(ctx, result.AccountOptions, GroupQuery{
+			Paged:    true,
+			After:    query.HomeAfter,
+			homeUser: userID,
+		}, false, policy)
+		if err != nil {
+			return result, err
+		}
+
+		if !canViewDetails {
+			redactGroups(result.HomeGroups)
+		}
+
+		if query.HomeAfter != "" {
+			return result, nil
+		}
+	}
+
 	result.Groups, result.NextGroupCursor, err = s.distributionGroups(ctx, result.AccountOptions, query, previewAllowed, policy)
 	if err != nil {
 		return result, err
 	}
 
 	if !canViewDetails {
-		for i, group := range result.Groups {
-			result.Groups[i] = DistributionGroup{
-				Redacted:  true,
-				ID:        group.ID,
-				Title:     MaskTaskTitle(group.Title),
-				PriceFen:  group.PriceFen,
-				Platforms: group.Platforms,
-				MediaType: group.MediaType,
-				Remaining: group.Remaining,
-				Deadline:  group.Deadline,
-			}
-		}
+		redactGroups(result.Groups)
 	}
 
 	if query.PreviewFileID != "" && previewAllowed && len(result.Groups) == 1 {
@@ -172,6 +181,7 @@ func (s *Service) TodayGroupPage(ctx context.Context, userID string, query Group
 		candidate, err := bestUnallocatedVersion(ctx, s.Client, day, userID, policy.ReclaimSame, result.AccountOptions)
 		if err != nil {
 			if appErr, ok := err.(*app.Error); ok && appErr.Status == 409 {
+				result.ClaimUnavailableReason = appErr.Error()
 				return result, nil
 			}
 
@@ -180,6 +190,20 @@ func (s *Service) TodayGroupPage(ctx context.Context, userID string, query Group
 
 		if canViewDetails {
 			result.NextPlatforms = candidate.Platforms
+			if previewAllowed {
+				record, err := s.Client.Task.Get(ctx, candidate.TaskID)
+				if err != nil {
+					return result, err
+				}
+
+				result.RecommendedGroupID = record.DistributionGroup
+				if result.RecommendedGroupID == "" {
+					result.RecommendedGroupID = record.ID
+				}
+
+				result.RecommendedTitle = candidate.Title
+				result.RecommendedPriceFen = policy.AllocationPrice(candidate.PriceFen).String()
+			}
 		}
 
 		result.HasContent = true
@@ -190,9 +214,25 @@ func (s *Service) TodayGroupPage(ctx context.Context, userID string, query Group
 		return result, nil
 	}
 
-	available, err := availableToMember(s.Client, day, userID, policy.ReclaimSame).Exist(ctx)
+	available, err := unallocatedVersions(s.Client, day).Exist(ctx)
 	result.HasContent = available
 	return result, err
+}
+
+func redactGroups(groups []DistributionGroup) {
+	for i, group := range groups {
+		groups[i] = DistributionGroup{
+			ListedAt:  group.ListedAt,
+			Redacted:  true,
+			ID:        group.ID,
+			Title:     MaskTaskTitle(group.Title),
+			PriceFen:  group.PriceFen,
+			Platforms: group.Platforms,
+			MediaType: group.MediaType,
+			Remaining: group.Remaining,
+			Deadline:  group.Deadline,
+		}
+	}
 }
 
 func (s *Service) ClaimToday(ctx context.Context, userID, key string) (AssignmentDTO, error) {
@@ -239,25 +279,61 @@ func unallocatedVersions(client *ent.Client, day string) *ent.TaskVersionQuery {
 		)
 }
 
-func availableToMember(client *ent.Client, day, uid string, reclaim bool) *ent.TaskVersionQuery {
-	query := unallocatedVersions(client, day)
+func cancelledAccounts(ctx context.Context, client *ent.Client, uid string, reclaim bool) (map[string][]publishingUse, error) {
+	result := make(map[string][]publishingUse)
 	if reclaim || uid == "" {
-		return query
+		return result, nil
 	}
 
-	return query.Where(func(version *sql.Selector) {
-		previous := sql.Table(assignment.Table)
-		cancelled := sql.Select(previous.C(assignment.FieldID)).From(previous).Where(sql.And(
-			sql.ColumnsEQ(previous.C(assignment.FieldTaskID), version.C(taskversion.FieldTaskID)),
-			sql.EQ(previous.C(assignment.FieldUserID), uid),
-			sql.EQ(previous.C(assignment.FieldMemberCancelled), true),
-		))
-		version.Where(sql.Not(sql.Exists(cancelled)))
-	})
+	rows, err := client.Assignment.Query().Where(assignment.UserIDEQ(uid), assignment.MemberCancelledEQ(true)).
+		Select(assignment.FieldTaskID, assignment.FieldPublishingAccounts, assignment.FieldPublishingHandles).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	for _, row := range rows {
+		result[row.TaskID] = append(result[row.TaskID], publishingUse{row.PublishingAccounts, row.PublishingHandles})
+	}
+
+	return result, nil
+}
+
+func usableOptions(options []PublishingOption, previous []publishingUse, choices map[enum.Platform]string) []PublishingOption {
+	var available []PublishingOption
+	for _, option := range options {
+		if option.Remaining == 0 || choices != nil && choices[option.Platform] != option.ID {
+			continue
+		}
+
+		blocked := slices.ContainsFunc(previous, func(use publishingUse) bool {
+			id, handle := use.ids[option.Platform], use.handles[option.Platform]
+			return id == "" && handle == "" || id != "" && id == option.AccountID || handle != "" && strings.EqualFold(handle, option.Handle)
+		})
+		if !blocked {
+			available = append(available, option)
+		}
+	}
+
+	return available
+}
+
+func coversPlatforms(required []enum.Platform, options []PublishingOption) bool {
+	for _, platform := range required {
+		if !slices.ContainsFunc(options, func(option PublishingOption) bool { return option.Platform == platform && option.Remaining > 0 }) {
+			return false
+		}
+	}
+
+	return true
 }
 
 func bestUnallocatedVersion(ctx context.Context, client *ent.Client, day, uid string, reclaim bool, options []PublishingOption) (*ent.TaskVersion, error) {
-	versions, err := availableToMember(client, day, uid, reclaim).
+	cancelled, err := cancelledAccounts(ctx, client, uid, reclaim)
+	if err != nil {
+		return nil, err
+	}
+
+	versions, err := unallocatedVersions(client, day).
 		Order(ent.Asc(taskversion.FieldCreatedAt), ent.Asc(taskversion.FieldID)).
 		All(ctx)
 	if err != nil {
@@ -271,17 +347,14 @@ func bestUnallocatedVersion(ctx context.Context, client *ent.Client, day, uid st
 	var best *ent.TaskVersion
 	bestScore := -1
 	for _, version := range versions {
-		if slices.ContainsFunc(version.Platforms, func(platform enum.Platform) bool {
-			return !slices.ContainsFunc(options, func(opt PublishingOption) bool {
-				return opt.Platform == platform && opt.Remaining > 0
-			})
-		}) {
+		available := usableOptions(options, cancelled[version.TaskID], nil)
+		if !coversPlatforms(version.Platforms, available) {
 			continue
 		}
 
 		score := 0
 		for _, tag := range version.Tags {
-			if slices.ContainsFunc(options, func(option PublishingOption) bool {
+			if slices.ContainsFunc(available, func(option PublishingOption) bool {
 				return option.Remaining > 0 && slices.Contains(version.Platforms, option.Platform) && slices.Contains(option.Tags, tag)
 			}) {
 				score++
@@ -294,6 +367,12 @@ func bestUnallocatedVersion(ctx context.Context, client *ent.Client, day, uid st
 	}
 
 	if best == nil {
+		for _, version := range versions {
+			if err := checkClaimOptions(options, nil, version.Platforms); err != nil {
+				return nil, err
+			}
+		}
+
 		return nil, app.Conflict("暂无与你可用发布账号匹配的任务")
 	}
 

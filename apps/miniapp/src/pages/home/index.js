@@ -6,16 +6,15 @@ const {
   tokenKey,
 } = require("../../services/session");
 const {
-  distributionPreviews,
+  loadGroupPage,
   loadMarketingTasks,
   marketingBusinessDate,
   taskSnapshotMaxAgeMs,
 } = require("../../services/marketing-tasks");
-const { formatFen } = require("../../services/money");
 const { homeGuide, marketingTaskStatus } = require("./guide");
 const { homeTasks } = require("./tasks");
+const { distributionCards, feedPage, pageSize } = require("./recommendations");
 const { EnrollmentStatus } = require("../../services/generated/enums");
-const config = require("../../services/config");
 
 const { openTaskCard, promptTaskEnrollment } = require("../../services/task-preview");
 
@@ -30,17 +29,15 @@ Page({
     user: null,
     guide: homeGuide(null),
     distributionGuide: homeGuide(null),
-    previewGroups: [],
-    morePreviews: false,
+    recommendations: [],
+    moreRecommendations: false,
     previewMode: false,
-    showPreviewEmpty: false,
-    groups: [],
-    claimed: [],
-    available: [],
+    showRecent: false,
+    recent: [], groups: [],
+
     expanded: "",
     creativeError: "",
     today: null,
-    referencePrice: formatFen(config.marketingReferencePriceFen),
     localDemo: false,
     entries: [
       { key: "ai", label: "AI选品带货", soon: true },
@@ -51,6 +48,9 @@ Page({
     ],
   },
 
+  onLoad(query) {
+    if (query?.invite || query?.scene) require("../../services/invite-entry").pageEntry(query);
+  },
   onShow() {
     if (this.data.incentiveTab) this.loadIncentives();
     require("../../services/notification-badge").refreshBadge();
@@ -67,6 +67,7 @@ Page({
 
   onUnload() {
     this.onHide();
+    this.feed = null;
     this.overview = null;
   },
 
@@ -98,52 +99,66 @@ Page({
         today: null,
         guide: homeGuide(null),
         distributionGuide: homeGuide(null),
-        previewGroups: [], morePreviews: false, previewMode: false, showPreviewEmpty: false,
-        groups: [], claimed: [], available: [], expanded: "", creativeError: "",
+        recommendations: [], moreRecommendations: false, previewMode: false, showRecent: false,
+        recent: [], groups: [], expanded: "", creativeError: "",
       });
     }
     this.setData({ error: "" });
     const overview = {
       token: wx.getStorageSync(tokenKey) || "",
       date: marketingBusinessDate(),
-      pending: loadMarketingTasks({ includeCreative: true }),
+      pending: loadMarketingTasks({ includeCreative: true, home: true }),
     };
     this.overview = overview;
+    this.feed = null;
 
     try {
-      const { user, hasContent, today, priceFen, dailyLimit = 1, used = today ? 1 : 0,
-        groups: distributionGroups, nextCursor, creativeOnline, distributionBlocked = false, assignments, creativeCatalog, creativeError } = await overview.pending;
+      const { user, hasContent, today, dailyLimit = 1, used = today ? 1 : 0,
+        homeGroups = [], homeCursor = "", accountOptions = [], creativeOnline, distributionBlocked = false, assignments, creativeCatalog, creativeError } = await overview.pending;
       if (this.overview !== overview) return;
 
       overview.token = wx.getStorageSync(tokenKey) || "";
       overview.completedAt = Date.now();
-      const { groups, claimed, available } = homeTasks(assignments, creativeCatalog);
+      const { groups, recent, available: offers } = homeTasks(assignments, creativeCatalog);
       const previewMode = !!user && user.status !== EnrollmentStatus.EnrollmentApproved;
-      const previewGroups = previewMode ? distributionPreviews(distributionGroups) : [];
+      const eligible = !!user?.consented && !user.blocked && user.status === EnrollmentStatus.EnrollmentApproved;
+      const memberReason = user?.blocked ? "账号已暂停领取" : !previewMode && !user?.consented ? "待确认分发协议" : "";
+      const feed = {
+        cursor: homeCursor,
+        limit: pageSize,
+        accountOptions,
+        memberReason,
+        distribution: new Map(distributionCards(homeGroups, accountOptions, memberReason).map(card => [card.id, card])),
+        creative: offers.map(card => ({
+          ...card,
+          reason: card.claim_limit && card.claimed >= card.claim_limit ? "今日已无领取名额" :
+            !card.redacted ? memberReason || (card.noAccount ? card.claimReason || "所需平台没有可用名额" : "") : "",
+        })),
+      };
+      this.feed = feed;
       this.setData({
         loading: false,
         confirmingGuide: false,
         user,
-        previewGroups,
         previewMode,
-        morePreviews: previewMode && !!nextCursor,
-        showPreviewEmpty: previewMode && !previewGroups.length && !available.length && !claimed.length && !creativeError,
+        ...feedPage(feed),
+        loadingMore: false,
+        moreError: "",
         dailyLimit, used, creativeOnline,
         distributionBlocked,
         distributionGuide: homeGuide(user, today, distributionBlocked),
         guide: homeGuide(user, today, distributionBlocked, groups),
-        groups, claimed, available,
+        groups, recent: eligible ? recent : [],
         expanded: groups.some((group) => group.kind === this.data.expanded && group.rows.length > 1) ? this.data.expanded : "",
         creativeError: creativeError || "",
         creativeUsed: creativeCatalog?.used || 0,
         creativeLimit: creativeCatalog?.limit ?? 1,
-        creativeBlocked: creativeCatalog?.allow_mixed_claims === false && !!creativeCatalog.claimed_distribution_today,
+
         today: today
           ? { ...today, cardStatus: marketingTaskStatus(today) }
           : null,
         localDemo: !user && canUseLocalDemo(),
         hasContent,
-        referencePrice: formatFen(priceFen || config.marketingReferencePriceFen),
       });
       if (this.data.guidePending) {
         this.setData({ guidePending: false });
@@ -160,12 +175,33 @@ Page({
         user: null,
         guide: homeGuide(null),
         distributionGuide: homeGuide(null),
-        previewGroups: [], morePreviews: false, previewMode: false, showPreviewEmpty: false,
-        groups: [], claimed: [], available: [], expanded: "", creativeError: "",
+        recommendations: [], moreRecommendations: false, previewMode: false, showRecent: false,
+        recent: [], groups: [], expanded: "", creativeError: "",
         today: null,
         hasContent: false,
         localDemo: canUseLocalDemo(),
       });
+    }
+  },
+
+  async moreTasks() {
+    const feed = this.feed;
+    if (!feed || this.data.loadingMore || !this.data.moreRecommendations) return;
+    this.setData({ loadingMore: true, moreError: "" });
+    try {
+      if (feed.cursor) {
+        const next = await loadGroupPage({ home: true, homeAfter: feed.cursor });
+        if (this.feed !== feed) return;
+        const cards = distributionCards(next.home_groups || [], feed.accountOptions, feed.memberReason);
+        for (const card of cards) feed.distribution.set(card.id, card);
+        feed.cursor = next.home_cursor || "";
+      }
+      feed.limit += pageSize;
+      this.setData(feedPage(feed));
+    } catch (error) {
+      if (this.feed === feed) this.setData({ moreError: error.message });
+    } finally {
+      if (this.feed === feed) this.setData({ loadingMore: false });
     }
   },
 
@@ -211,9 +247,10 @@ Page({
     this.setData({ incentiveTab });
     if (incentiveTab) this.loadIncentives();
   },
-  openTodayTask() {
+  openTodayTask(event) {
+    const group = event?.currentTarget?.dataset?.group;
     wx.navigateTo({
-      url: "/subpackages/task/today/index",
+      url: "/subpackages/task/today/index" + (group ? "?group=" + encodeURIComponent(group) : ""),
       fail: () => wx.showToast({ title: "任务详情打开失败，请重试", icon: "none" }),
     });
   },

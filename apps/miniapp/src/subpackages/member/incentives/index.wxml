@@ -1,1 +1,37 @@
-<view class="reward-page"><view wx:if="{{error}}" class="reward-empty" bindtap="load">{{error}} · 点击重试</view><view wx:elif="{{loading}}" class="reward-empty">正在加载…</view><block wx:elif="{{mode}}"><view class="invite-hero"><text class="hero-title">{{mode.title}}</text><text class="hero-copy">{{mode.description}}</text></view><view class="reward-card"><view class="reward-title">奖励标准</view><view class="reward-row" wx:for="{{mode.tiers}}" wx:key="label"><text>{{item.label}}</text><text class="award">¥{{item.amount}}</text></view></view><view class="reward-card"><view class="reward-title">{{mode.month}} 月榜</view><view wx:for="{{mode.ranks}}" wx:key="user_id" class="reward-row"><text class="rank-num">{{item.place}}</text><text class="grow">{{item.nickname}}</text><text class="muted" wx:if="{{mode.key!=='quality'}}">{{item.count}} 条</text><text class="award">¥{{item.award}}</text></view><view wx:if="{{!mode.ranks.length}}" class="reward-empty">{{mode.published?'本模式暂无排名':'上月榜单尚未发布'}}</view></view></block><view wx:else class="reward-empty">本模式当前未启用</view></view><page-watermark id="page-watermark"/>
+<view class="reward-page">
+  <view wx:if="{{error}}" class="reward-empty" bindtap="load">{{error}} · 点击重试</view>
+  <view wx:elif="{{loading}}" class="reward-empty">正在加载…</view>
+  <block wx:elif="{{mode}}">
+    <view class="invite-hero">
+      <text class="invite-title">{{mode.title}}</text>
+      <text class="invite-copy">{{mode.description}}</text>
+    </view>
+    <view class="card">
+      <view class="card-title">奖励标准</view>
+      <view class="tier-list">
+        <view class="reward-row" wx:for="{{visibleTiers}}" wx:key="label">
+          <text class="tier-label">{{item.label}}</text><text class="award tier-award">{{item.reward}}</text>
+        </view>
+      </view>
+      <button wx:if="{{totalTiers > 4}}" class="tier-toggle" bindtap="toggleTiers">
+        {{showAllTiers ? '收起档位' : '查看全部 ' + totalTiers + ' 档'}}
+      </button>
+      <view class="reward-terms">最终解释权归平台所有</view>
+    </view>
+    <view class="card rank-panel {{total > 5 ? 'rank-panel-paged' : ''}}">
+      <view class="rank-header">
+        <view class="rank-title"><text>{{mode.month}} 月榜{{mode.published ? " · " + mode.boardTitle : ""}}</text><text class="rank-total">{{mode.preview ? '本机预览 · ' : ''}}共 {{total}} 人</text></view>
+        <view wx:if="{{total}}" class="rank-line rank-columns"><text>名次</text><text>创作者</text><text wx:if="{{mode.key === 'volume'}}">完成数</text><text>奖励</text></view>
+      </view>
+      <view wx:for="{{visibleRanks}}" wx:key="user_id" class="rank-line rank-entry">
+        <text class="rank-place rank-place-{{item.place}}">{{item.place}}</text><view class="rank-name"><view>{{item.maskedName}}</view><text class="rank-phone">{{item.maskedPhone}}</text></view>
+        <text wx:if="{{mode.key === 'volume'}}" class="rank-count">{{item.count}} 条</text><text class="rank-award">{{item.award}}</text>
+      </view>
+      <view wx:if="{{!total}}" class="reward-empty">{{mode.published ? '本模式暂无排名' : '上月榜单尚未发布'}}</view>
+      <button wx:elif="{{hasMore}}" class="rank-more" bindtap="loadMore">上滑加载更多 · {{visibleRanks.length}} / {{total}}</button>
+      <view wx:else class="rank-end">已显示全部 {{total}} 名</view>
+    </view>
+  </block>
+  <view wx:else class="reward-empty">本模式当前未启用</view>
+</view>
+<page-watermark id="page-watermark"/>

@@ -14,6 +14,7 @@ import (
 	"baituber.cn/yanxuan/v2/internal/modules/task"
 	"baituber.cn/yanxuan/v2/internal/platform/app"
 	"baituber.cn/yanxuan/v2/internal/platform/money"
+	"baituber.cn/yanxuan/v2/internal/transport/httpapi"
 	"github.com/gin-gonic/gin"
 	"github.com/shopspring/decimal"
 )
@@ -41,8 +42,7 @@ var submissionStateLabels = map[enum.SubmissionStatus]string{
 type reviewsPage struct {
 	Rows         []reviewRow
 	Pager        pagination
-	Statuses     []contentTagChoice
-	Platforms    []contentTagChoice
+	Filters      tableFilters
 	Drawer       *reviewDrawer
 	Dialog       *reviewDialog
 	Person       *distributorDialog
@@ -105,16 +105,15 @@ func (admin *admin) loadReviews(ctx *gin.Context) (*reviewsPage, error) {
 	account := currentOperator(ctx)
 	number, _ := strconv.Atoi(ctx.Query("page"))
 	number = max(number, 1)
-	status := ctx.Query("status")
-	platform := ctx.Query("platform")
-	records, total, err := admin.services.ReviewPage(request, number, enum.AssignmentStatus(status), enum.Platform(platform))
+	filter := httpapi.ReviewFilters(ctx.Request.URL.Query())
+	records, total, err := admin.services.FilteredReviewPage(request, number, filter)
 	if err != nil {
 		return nil, err
 	}
 
 	if number > 1 && len(records) == 0 {
 		number = max(1, (total+11)/12)
-		records, total, err = admin.services.ReviewPage(request, number, enum.AssignmentStatus(status), enum.Platform(platform))
+		records, total, err = admin.services.FilteredReviewPage(request, number, filter)
 		if err != nil {
 			return nil, err
 		}
@@ -132,27 +131,18 @@ func (admin *admin) loadReviews(ctx *gin.Context) (*reviewsPage, error) {
 		}
 	}
 
+	choices, err := admin.publishTaskChoices(request)
+	if err != nil {
+		return nil, err
+	}
+
+	filters := publishFilters(account.ID, ctx.Request.URL.RawQuery != "", filter, choices)
 	page := &reviewsPage{
-		Pager:        reviewPager(number, total, status, platform),
+		Filters:      filters,
+		Pager:        reviewPager(number, total, filters.Parameters()),
 		Username:     account.Username,
 		CanReadLocal: canCall(account, "GET /files/:id"),
 	}
-	for _, value := range []enum.AssignmentStatus{enum.AssignmentInProgress, enum.AssignmentPendingReview, enum.AssignmentRejected, enum.AssignmentPendingSettlement, enum.AssignmentSettled, enum.AssignmentRevoked, enum.AssignmentExpired, enum.AssignmentNotPayable} {
-		page.Statuses = append(page.Statuses, contentTagChoice{
-			Key:      string(value),
-			Label:    assignmentStateLabels[value],
-			Selected: status == string(value),
-		})
-	}
-
-	for _, value := range []enum.Platform{enum.PlatformDouyin, enum.PlatformXiaohongshu} {
-		page.Platforms = append(page.Platforms, contentTagChoice{
-			Key:      string(value),
-			Label:    platformNames[value],
-			Selected: platform == string(value),
-		})
-	}
-
 	for _, assignment := range records {
 		row := makeReviewRow(assignment, users[assignment.UserID], account)
 		page.Rows = append(page.Rows, row)
@@ -165,14 +155,14 @@ func (admin *admin) loadReviews(ctx *gin.Context) (*reviewsPage, error) {
 	return page, nil
 }
 
-func reviewPager(number, total int, status, platform string) pagination {
+func reviewPager(number, total int, parameters string) pagination {
 	last := max(1, (total+11)/12)
 	pager := pagination{
 		Current:    number,
 		Path:       reviewsRoute.Path,
 		Label:      "发布链接审核分页",
 		TotalLabel: "共 " + strconv.Itoa(total) + " 条",
-		Search:     "&status=" + url.QueryEscape(status) + "&platform=" + url.QueryEscape(platform),
+		Search:     "&" + parameters,
 		Prev:       number - 1,
 	}
 	if number < last {
@@ -195,7 +185,7 @@ func makeReviewRow(assignment task.AssignmentDTO, user *identity.UserDTO, accoun
 		Uniform:       true,
 	}
 	if user != nil {
-		row.OwnerName = label(user.Name, label(user.Nickname, "分发员"))
+		row.OwnerName = creatorIdentity(*user)
 	}
 
 	var latest time.Time

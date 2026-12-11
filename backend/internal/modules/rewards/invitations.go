@@ -4,33 +4,63 @@ import (
 	"baituber.cn/yanxuan/v2/ent"
 	"baituber.cn/yanxuan/v2/ent/invitation"
 	"baituber.cn/yanxuan/v2/ent/ledgerentry"
+	"baituber.cn/yanxuan/v2/ent/rewardearning"
 	"baituber.cn/yanxuan/v2/ent/user"
-	"baituber.cn/yanxuan/v2/ent/wallet"
+	"baituber.cn/yanxuan/v2/ent/userinvitecode"
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
 	"baituber.cn/yanxuan/v2/internal/domain/incentive"
+	"baituber.cn/yanxuan/v2/internal/modules/task"
+	"baituber.cn/yanxuan/v2/internal/platform/invitecode"
+	"baituber.cn/yanxuan/v2/internal/platform/logging"
 	"context"
+	"database/sql"
 	"github.com/shopspring/decimal"
+	"time"
 )
 
-func post(ctx context.Context, tx *ent.Tx, uid, key, ref, reason string, kind enum.LedgerKind, amount decimal.Decimal) error {
+func accrue(ctx context.Context, tx *ent.Tx, uid, key, ref, reason string, kind enum.LedgerKind, amount decimal.Decimal, now time.Time) error {
 	if amount.IsZero() {
 		return nil
 	}
 
-	account, err := tx.Wallet.Query().Where(wallet.UserIDEQ(uid)).ForUpdate().Only(ctx)
+	if err := task.LockSettlementSchedule(ctx, tx); err != nil {
+		return err
+	}
+
+	policy, err := task.LoadMarketingPolicy(ctx, tx.Client())
 	if err != nil {
 		return err
 	}
 
-	if err := tx.LedgerEntry.Create().SetUserID(uid).SetBusinessKey(key).SetReferenceID(ref).SetReason(reason).SetKind(kind).SetAmountFen(amount).Exec(ctx); err != nil {
-		return err
-	}
-
-	return tx.Wallet.UpdateOne(account).SetAvailableFen(account.AvailableFen.Add(amount)).Exec(ctx)
+	return tx.RewardEarning.Create().
+		SetUserID(uid).
+		SetBusinessKey(key).
+		SetReferenceID(ref).
+		SetReason(reason).
+		SetKind(kind).
+		SetCreatedAt(now).
+		SetEligibleAt(policy.Schedule.CreativeEligibleAt(now, now)).
+		SetAmountFen(amount).
+		Exec(ctx)
 }
 
-func Register(ctx context.Context, tx *ent.Tx, uid, inviter string) error {
+func Register(ctx context.Context, tx *ent.Tx, uid, inviter string, now time.Time) error {
+	if len(inviter) == 4 {
+		owner, err := tx.UserInviteCode.Query().Where(userinvitecode.CodeEQ(inviter)).OnlyID(ctx)
+		if ent.IsNotFound(err) {
+			logging.Info(ctx).Str("outcome", "unknown_code").Msg("invitation lookup")
+			return nil
+		}
+
+		if err != nil {
+			return err
+		}
+
+		inviter = owner
+	}
+
 	if inviter == "" || inviter == uid {
+		logging.Info(ctx).Str("outcome", "missing_or_self").Msg("invitation lookup")
 		return nil
 	}
 
@@ -43,15 +73,17 @@ func Register(ctx context.Context, tx *ent.Tx, uid, inviter string) error {
 		return err
 	}
 
+	logging.Info(ctx).Str("outcome", "matched").Msg("invitation lookup")
+
 	rules, err := Policy(ctx, tx.Client())
 	if err != nil {
 		return err
 	}
 
-	return post(ctx, tx, inviter, "invite:register:"+uid, uid, "邀请新用户", enum.LedgerInviteReward, decimal.RequireFromString(rules.InviteFen))
+	return accrue(ctx, tx, inviter, "invite:register:"+uid, uid, "邀请新用户", enum.LedgerInviteReward, decimal.RequireFromString(rules.InviteFen), now)
 }
 
-func Enroll(ctx context.Context, tx *ent.Tx, uid string) error {
+func Enroll(ctx context.Context, tx *ent.Tx, uid string, now time.Time) error {
 	row, err := tx.Invitation.Query().Where(invitation.InviteeIDEQ(uid)).ForUpdate().Only(ctx)
 	if ent.IsNotFound(err) {
 		return nil
@@ -74,7 +106,7 @@ func Enroll(ctx context.Context, tx *ent.Tx, uid string) error {
 		return err
 	}
 
-	return post(ctx, tx, row.InviterID, "invite:enroll:"+uid, uid, "好友报名通过", enum.LedgerInviteReward, decimal.RequireFromString(rules.EnrollmentFen))
+	return accrue(ctx, tx, row.InviterID, "invite:enroll:"+uid, uid, "好友报名通过", enum.LedgerInviteReward, decimal.RequireFromString(rules.EnrollmentFen), now)
 }
 
 // Lock invitees before wallets so two batches sharing an inviter take the same lock order.
@@ -91,68 +123,26 @@ func LockRecipients(ctx context.Context, tx *ent.Tx, ids []string) ([]string, er
 	return ids, nil
 }
 
-func Commission(ctx context.Context, tx *ent.Tx, uid, work, line string, gross decimal.Decimal) (decimal.Decimal, error) {
-	row, err := tx.Invitation.Query().Where(invitation.InviteeIDEQ(uid)).Only(ctx)
+func FirstOrder(ctx context.Context, tx *ent.Tx, uid string, now time.Time) error {
+	row, err := tx.Invitation.Query().Where(invitation.InviteeIDEQ(uid)).ForUpdate().Only(ctx)
 	if ent.IsNotFound(err) {
-		return decimal.Zero, nil
+		return nil
 	}
 
+	if err != nil || row.FirstOrderCompleted {
+		return err
+	}
+
+	if err := tx.Invitation.UpdateOne(row).SetFirstOrderCompleted(true).Exec(ctx); err != nil {
+		return err
+	}
+
+	rules, err := Policy(ctx, tx.Client())
 	if err != nil {
-		return decimal.Zero, err
+		return err
 	}
 
-	state, ok := row.Commissions[work]
-	if !ok {
-		r, err := Policy(ctx, tx.Client())
-		if err != nil {
-			return decimal.Zero, err
-		}
-
-		if len(row.Commissions) >= r.Videos {
-			return decimal.Zero, nil
-		}
-
-		state = incentive.Commission{
-			FixedFen:    r.FixedFen,
-			Percent:     r.Percent,
-			BasisPoints: r.BasisPoints,
-			InviteePays: r.InviteePays,
-			GrossFen:    "0",
-			PaidFen:     "0",
-		}
-	}
-
-	total := decimal.RequireFromString(state.GrossFen).Add(gross)
-	target := decimal.RequireFromString(state.FixedFen)
-	if state.Percent {
-		target = total.Mul(decimal.NewFromInt(int64(state.BasisPoints))).Shift(-4).Round(0)
-	}
-
-	if state.InviteePays {
-		target = decimal.Min(target, total)
-	}
-
-	due := target.Sub(decimal.RequireFromString(state.PaidFen))
-	state.GrossFen = total.String()
-	state.PaidFen = target.String()
-	if row.Commissions == nil {
-		row.Commissions = make(map[string]incentive.Commission)
-	}
-
-	row.Commissions[work] = state
-	if err := tx.Invitation.UpdateOne(row).SetCommissions(row.Commissions).Exec(ctx); err != nil {
-		return decimal.Zero, err
-	}
-
-	if err := post(ctx, tx, row.InviterID, "invite:video:"+line, uid, "好友视频结算奖励", enum.LedgerInviteReward, due); err != nil {
-		return decimal.Zero, err
-	}
-
-	if !state.InviteePays {
-		return decimal.Zero, nil
-	}
-
-	return due, post(ctx, tx, uid, "commission:"+line, work, "视频结算支付邀请佣金", enum.LedgerInviteCommission, due.Neg())
+	return accrue(ctx, tx, row.InviterID, "invite:first:"+uid, uid, "好友完成首单", enum.LedgerInviteReward, decimal.RequireFromString(rules.FirstOrderFen), now)
 }
 
 type Friend struct {
@@ -161,12 +151,14 @@ type Friend struct {
 	Enrolled bool   `json:"enrolled"`
 }
 type Receipt struct {
-	ID     string `json:"id"`
-	Name   string `json:"name"`
-	Reason string `json:"reason"`
-	Amount string `json:"amount_fen"`
+	Pending bool   `json:"pending"`
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	Reason  string `json:"reason"`
+	Amount  string `json:"amount_fen"`
 }
 type Overview struct {
+	Pending  string          `json:"pending_fen"`
 	Code     string          `json:"code"`
 	Friends  []Friend        `json:"friends"`
 	Receipts []Receipt       `json:"receipts"`
@@ -176,8 +168,23 @@ type Overview struct {
 }
 
 func Invitations(ctx context.Context, db *ent.Client, uid string) (Overview, error) {
-	out := Overview{Code: uid}
-	var err error
+	var out Overview
+	code, err := invitecode.Ensure(ctx, db, uid)
+	if err != nil {
+		return out, err
+	}
+
+	tx, err := db.BeginTx(ctx, &sql.TxOptions{
+		Isolation: sql.LevelRepeatableRead,
+		ReadOnly:  true,
+	})
+	if err != nil {
+		return out, err
+	}
+
+	defer tx.Rollback()
+	db = tx.Client()
+	out.Code = code
 	out.Rules, err = Policy(ctx, db)
 	if err != nil {
 		return out, err
@@ -214,6 +221,24 @@ func Invitations(ctx context.Context, db *ent.Client, uid string) (Overview, err
 		}
 	}
 
+	pending, err := db.RewardEarning.Query().Where(rewardearning.UserIDEQ(uid), rewardearning.KindEQ(enum.LedgerInviteReward), rewardearning.BatchIDEQ("")).Order(ent.Desc(rewardearning.FieldCreatedAt)).All(ctx)
+	if err != nil {
+		return out, err
+	}
+
+	sumPending := decimal.Zero
+	for _, row := range pending {
+		sumPending = sumPending.Add(row.AmountFen)
+		out.Receipts = append(out.Receipts, Receipt{
+			ID:      row.ID,
+			Name:    names[row.ReferenceID],
+			Reason:  row.Reason,
+			Amount:  row.AmountFen.String(),
+			Pending: true,
+		})
+	}
+
+	out.Pending = sumPending.String()
 	entries, err := db.LedgerEntry.Query().Where(ledgerentry.UserIDEQ(uid), ledgerentry.KindEQ(enum.LedgerInviteReward)).Order(ent.Desc(ledgerentry.FieldCreatedAt)).All(ctx)
 	if err != nil {
 		return out, err
@@ -231,5 +256,5 @@ func Invitations(ctx context.Context, db *ent.Client, uid string) (Overview, err
 	}
 
 	out.Total = sum.String()
-	return out, nil
+	return out, tx.Commit()
 }

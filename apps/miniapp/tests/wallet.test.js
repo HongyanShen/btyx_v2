@@ -60,3 +60,51 @@ test("提现默认金额受单笔限额约束，校验余额和最小金额", ()
     false,
   );
 });
+
+test("收益页首次加载使用不可操作的金额、余额卡和明细骨架", () => {
+  const {readFileSync} = require("node:fs");
+  const template = readFileSync(require.resolve("../src/pages/wallet/index.wxml"), "utf8");
+  assert.match(template, /loading && !wallet/);
+  assert.match(template, /wallet-skeleton-amount/);
+  assert.match(template, /wallet-skeleton-balance/);
+  assert.match(template, /wallet-skeleton-row/);
+});
+
+test("点击提现重新读取开放日期，关闭时提示，下次开放后进入提现页", async (t) => {
+  const originalPage = global.Page;
+  const originalWx = global.wx;
+  t.after(() => {
+    global.Page = originalPage;
+    global.wx = originalWx;
+  });
+  const notices = [];
+  const routes = [];
+  let page;
+  let open = false;
+  global.Page = (definition) => {
+    page = { ...definition, setData(update) { Object.assign(this.data, update); } };
+  };
+  global.wx = {
+    getStorageSync: () => "wallet-session",
+    showToast: ({ title }) => notices.push(title),
+    navigateTo: ({ url, complete }) => { routes.push(url); complete(); },
+    request({ url, success }) {
+      assert.ok(url.endsWith("/wallet"));
+      const data = {
+        available_fen: "100", earned_fen: "100", pending_fen: "0", month_earned_fen: "100",
+        min_withdrawal_fen: "10", max_withdrawal_fen: "1000",
+        withdrawal_open: open, withdrawal_days: "周五至周日", withdrawal_hint: "本周五可提现",
+      };
+      success({ statusCode: 200, data: { code: 0, data } });
+    },
+  };
+  require("../src/pages/wallet/index");
+  await page.openWithdrawals();
+  assert.deepEqual(notices, ["本周五可提现"]);
+  assert.deepEqual(routes, []);
+  assert.equal(page.data.wallet.withdrawalDays, "周五至周日");
+  open = true;
+  await page.openWithdrawals();
+  assert.deepEqual(routes, ["/subpackages/member/withdrawal/index"]);
+  assert.deepEqual(notices, ["本周五可提现"]);
+});

@@ -25,6 +25,21 @@ func RecordIdentityCheck(ctx context.Context, runtime *app.Runtime, tx *ent.Tx, 
 		maskedName = MaskIdentityName(name)
 	}
 
+	nameCipher, err := runtime.Encrypt(strings.TrimSpace(submission.Name))
+	if err != nil {
+		return err
+	}
+
+	identityCipher, err := runtime.Encrypt(strings.ToUpper(strings.TrimSpace(submission.Identity)))
+	if err != nil {
+		return err
+	}
+
+	phoneCipher, err := runtime.Encrypt(submission.Phone)
+	if err != nil {
+		return err
+	}
+
 	var wechatCipher string
 	if submission.Wechat != "" {
 		var err error
@@ -40,6 +55,9 @@ func RecordIdentityCheck(ctx context.Context, runtime *app.Runtime, tx *ent.Tx, 
 		SetReferenceID(userID).
 		SetReason(reason).
 		SetParameters(app.AuditFlag("提交联系电话", submission.Phone != "") + "；" + app.AuditFlag("提交微信号", submission.Wechat != "")).
+		SetSubmittedNameCipher(nameCipher).
+		SetSubmittedIdentityCipher(identityCipher).
+		SetSubmittedPhoneCipher(phoneCipher).
 		SetSubmittedPhone(MaskPhone(submission.Phone)).
 		SetSubmittedWechatCipher(wechatCipher).
 		SetSubmittedMaskedName(maskedName).

@@ -99,8 +99,9 @@
           {{range $platform := $.AccountPlatforms}}<fieldset data-account-platform="{{$platform}}">
             <legend>{{if eq $platform "dy"}}抖音号{{else}}小红书号{{end}}</legend>
             {{range $person.Options}}{{if eq .Platform $platform}}<label><input type="radio" name="account_{{$person.Key}}_{{$platform}}" value="{{.ID}}" data-handle="{{or .Handle .AccountID}}" {{if not .Remaining}}disabled{{end}} {{if eq (index $person.SelectedAccounts $platform) .ID}}checked{{end}}>
-              <span>{{or .Handle .AccountID}}</span><small>剩余 {{.Remaining}}</small></label>{{end}}{{end}}
+              <span>{{or .Handle .AccountID}}</span><small>{{if .DisabledReason}}{{.DisabledReason}}{{else}}剩余 {{.Remaining}}{{end}}</small></label>{{end}}{{end}}
           </fieldset>{{end}}
+          <button type="button" data-add-recipient-account>再选此人的其他账号</button>
         </div>
       </div>{{else}}<small>暂无可指派的分发员</small>{{end}}</div>
       <small data-recipient-empty hidden>没有匹配的分发员</small>

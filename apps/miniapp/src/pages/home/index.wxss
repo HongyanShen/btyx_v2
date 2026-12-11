@@ -385,7 +385,7 @@ button.marketing-pill {
   font-weight: 650;
 }
 
-.incentive-title text,.incentive-copy,.incentive-top {
+.incentive-title text,.incentive-copy {
   font-size: 24rpx;
   font-weight: 400;
   color: #746d80;
@@ -404,6 +404,8 @@ button.marketing-pill {
 
 .incentive-tiers view {
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
   border-radius: 16rpx;
   padding: 15rpx;
   background: #f6f2f8;
@@ -415,20 +417,83 @@ button.marketing-pill {
   color: #716477;
 }
 
+.incentive-tiers .tier-name {
+  margin-top: 4rpx;
+}
+
 .incentive-tiers .tier-money {
-  margin-top: 6rpx;
+  margin-top: 4rpx;
   color: #563b68;
   font-weight: 700;
-  font-size: 33rpx;
+  font-size: 27rpx;
+}
+
+.incentive-tier-more {
+  margin-top: 10rpx;
+  color: #746d80;
+  font-size: 23rpx;
+  text-align: right;
 }
 
 .incentive-top {
-  border-top: 1rpx solid #e9e5ef;
   margin-top: 20rpx;
   padding-top: 16rpx;
+  border-top: 1rpx solid #eeecf2;
 }
 
-.incentive-top view {
-  margin-top: 8rpx;
-  color: #3e354c;
+.podium-heading {
+  color: #706c7b;
+  font-size: 22rpx;
+  line-height: 1.4;
 }
+
+.podium {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 8rpx;
+  margin-top: 8rpx;
+}
+
+.podium-place {
+  grid-row: 1;
+  min-width: 0;
+  text-align: center;
+}
+
+.place-2 { grid-column: 1; }
+.place-1 { grid-column: 2; }
+.place-3 { grid-column: 3; }
+
+.podium-name {
+  display: block;
+  margin-bottom: 5rpx;
+  overflow: hidden;
+  color: #575364;
+  font-size: 23rpx;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.podium-step {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 39rpx;
+  border-radius: 8rpx 8rpx 0 0;
+  background: #f2f1f6;
+  color: #666176;
+  font-size: 22rpx;
+  font-weight: 600;
+}
+
+.place-1 .podium-step {
+  height: 52rpx;
+  background: #f6f2e8;
+  color: #846b36;
+}
+
+.place-3 .podium-step { height: 28rpx; }
+
+.podium-phone { display: block; font-size: 22rpx; color: #655c75; overflow-wrap: anywhere; }

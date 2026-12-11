@@ -40,8 +40,10 @@ type TaskInput struct {
 }
 
 type TaskDTO struct {
-	Redacted bool `json:"redacted,omitempty"`
-	Claimed  int  `json:"claimed"`
+	ListedAt       time.Time               `json:"listed_at"`
+	AccountOptions []task.PublishingOption `json:"account_options,omitempty"`
+	Redacted       bool                    `json:"redacted,omitempty"`
+	Claimed        int                     `json:"claimed"`
 	TaskInput
 	TaskCode   string `json:"task_code"`
 	ID         string `json:"id"`
@@ -80,20 +82,22 @@ type Earning struct {
 }
 
 type WorkDTO struct {
-	PublishingHandles map[enum.Platform]string `json:"publishing_handles,omitempty"`
-	CancelRemaining   *int                     `json:"cancel_remaining,omitempty"`
-	CanCancel         bool                     `json:"can_cancel"`
-	ID                string                   `json:"id"`
-	UserID            string                   `json:"user_id"`
-	Task              TaskDTO                  `json:"task"`
-	Status            enum.CreativeWorkStatus  `json:"status"`
-	Revision          int                      `json:"revision"`
-	CopyText          string                   `json:"copy_text"`
-	Files             []string                 `json:"files"`
-	Reason            string                   `json:"reason"`
-	Links             []Link                   `json:"links"`
-	Earnings          []Earning                `json:"earnings"`
-	BusinessDate      string                   `json:"business_date"`
+	publishingAccounts map[enum.Platform]string
+	PublishingHandles  map[enum.Platform]string `json:"publishing_handles,omitempty"`
+	CancelRemaining    *int                     `json:"cancel_remaining,omitempty"`
+	CancelWarning      string                   `json:"cancel_warning,omitempty"`
+	CanCancel          bool                     `json:"can_cancel"`
+	ID                 string                   `json:"id"`
+	UserID             string                   `json:"user_id"`
+	Task               TaskDTO                  `json:"task"`
+	Status             enum.CreativeWorkStatus  `json:"status"`
+	Revision           int                      `json:"revision"`
+	CopyText           string                   `json:"copy_text"`
+	Files              []string                 `json:"files"`
+	Reason             string                   `json:"reason"`
+	Links              []Link                   `json:"links"`
+	Earnings           []Earning                `json:"earnings"`
+	BusinessDate       string                   `json:"business_date"`
 }
 
 type SubmitInput struct {

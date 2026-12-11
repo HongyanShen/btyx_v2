@@ -3,7 +3,6 @@ package task
 import (
 	"context"
 
-	"baituber.cn/yanxuan/v2/ent/creativework"
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
 )
 
@@ -38,20 +37,7 @@ func (s *Service) RecipientAvailability(ctx context.Context, ids []string) (map[
 		return result, nil
 	}
 
-	if !policy.AllowMixedClaims {
-		creativeIDs, err := s.Client.CreativeWork.Query().Where(creativework.UserIDIn(ids...), creativework.BusinessDateEQ(day)).Unique(true).Select(creativework.FieldUserID).Strings(ctx)
-		if err != nil {
-			return nil, err
-		}
-
-		for _, id := range creativeIDs {
-			state := result[id]
-			state.CommonReason = "今天已领创作任务"
-			result[id] = state
-		}
-	}
-
-	options, err := distributionOptions(ctx, s.Client, ids, day, policy.DailyLimit)
+	options, err := claimOptions(ctx, s.Client, ids, day, policy, false)
 	if err != nil {
 		return nil, err
 	}
@@ -71,6 +57,9 @@ func (s *Service) RecipientAvailability(ctx context.Context, ids []string) (map[
 				*reason = ""
 			} else if *reason != "" {
 				*reason = full
+				if account.DisabledReason != "" {
+					*reason = account.DisabledReason
+				}
 			}
 		}
 

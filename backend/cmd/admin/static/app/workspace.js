@@ -1,4 +1,5 @@
 import "../components/project-picker.js";
+import { initTableFilters } from "../components/table-filters.js";
 import "../modules/tasks/recipient-picker.js";
 import "../modules/tasks/creative.js";
 import "../components/date-time-picker.js";
@@ -52,7 +53,11 @@ document.addEventListener(
   },
   true,
 );
-function initializePage(focusWorkspace = false, openDialogs = true) {
+function initializePage(
+  focusWorkspace = false,
+  openDialogs = true,
+  rememberFilters = true,
+) {
   const workspace = document.querySelector("#admin-workspace");
   if (workspace && workspace !== activeWorkspace) {
     activeWorkspace = workspace;
@@ -69,6 +74,7 @@ function initializePage(focusWorkspace = false, openDialogs = true) {
     link.title = link.href;
   }
   if (!openDialogs) return;
+  initTableFilters(workspace, rememberFilters);
   for (const group of document.querySelectorAll(".operator-choices")) {
     initOperatorPermissions(group);
   }
@@ -217,7 +223,9 @@ document.addEventListener("htmx:beforeSwap", (event) => {
   }
 });
 document.addEventListener("htmx:afterSwap", () => initializePage(true, false));
-document.addEventListener("htmx:afterSettle", () => initializePage());
+document.addEventListener("htmx:afterSettle", (event) =>
+  initializePage(false, true, event.detail.xhr !== tableRefreshRequest),
+);
 document.addEventListener("htmx:historyRestore", () => initializePage(true));
 document.addEventListener("htmx:beforeRequest", (event) => {
   const source = event.detail.elt;
@@ -517,6 +525,20 @@ document.addEventListener(
     const trigger = dialogTriggers.get(dialog);
     if (dialog.id === "mobile-menu")
       trigger?.setAttribute("aria-expanded", "false");
+    if (
+      dialog.matches("[data-server-dialog]") &&
+      dialog.closest("#review-drawer-slot, #review-dialog-slot") &&
+      !document.querySelector(
+        "#review-drawer-slot dialog[open], #review-dialog-slot dialog[open]",
+      )
+    ) {
+      const url = new URL(location.href);
+      const transient = ["drawer", "assignment", "action", "selected_platform"];
+      if (transient.some((key) => url.searchParams.has(key))) {
+        for (const key of transient) url.searchParams.delete(key);
+        history.replaceState(history.state, "", url);
+      }
+    }
     if (dialog.matches("[data-feedback-dialog], [data-server-dialog]")) {
       releaseMarketingCovers(dialog);
       dialog.remove();
@@ -569,6 +591,12 @@ function canRefreshTables() {
   if (
     content.contains(document.activeElement) &&
     document.activeElement.matches("input, textarea, select, button, a")
+  )
+    return false;
+  if (
+    Array.from(content.querySelectorAll(".server-table-scroll")).some(
+      (table) => table.scrollLeft !== 0,
+    )
   )
     return false;
   return !Array.from(content.querySelectorAll("form")).some(

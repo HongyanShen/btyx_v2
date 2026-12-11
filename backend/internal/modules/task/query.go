@@ -302,7 +302,16 @@ func (s *Service) assignment(ctx context.Context, userID, id string, role enum.R
 
 	detail.SettlementExceptionTip = policy.SettlementExceptionTip
 	detail.AppealDays = policy.AppealDays
-	detail.CanCancel = detail.mayCancel()
+	detail.CanCancel = policy.AccountCancelLimit > 0 && detail.mayCancel()
+	if detail.CanCancel {
+		history, err := LoadCancellations(ctx, s.Client, s.Day())
+		if err != nil {
+			return AssignmentDTO{}, err
+		}
+
+		detail.CancelWarning = history.Warning(policy.AccountCancelLimit, assignmentRecord.PublishingAccounts, assignmentRecord.PublishingHandles)
+	}
+
 	detail.setPlaybackTiming(policy.Schedule, assignmentRecord.CreatedAt, s.Now())
 	return detail, nil
 }
@@ -469,7 +478,7 @@ func (s *Service) Assignments(ctx context.Context, userID string, role enum.Role
 		if role != enum.RoleAdmin {
 			detail.SettlementExceptionTip = policy.SettlementExceptionTip
 			detail.AppealDays = policy.AppealDays
-			detail.CanCancel = detail.mayCancel()
+			detail.CanCancel = policy.AccountCancelLimit > 0 && detail.mayCancel()
 			detail.setPlaybackTiming(policy.Schedule, record.CreatedAt, now)
 		}
 

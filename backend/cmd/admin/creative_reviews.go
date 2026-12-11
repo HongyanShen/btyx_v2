@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"slices"
 	"sort"
 	"time"
 
@@ -11,6 +12,8 @@ import (
 	"baituber.cn/yanxuan/v2/ent/creativework"
 	"baituber.cn/yanxuan/v2/ent/fileobject"
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
+	"baituber.cn/yanxuan/v2/internal/platform/app"
+	"entgo.io/ent/dialect/sql"
 )
 
 type creativeReviewRow struct {
@@ -34,8 +37,24 @@ func (admin *admin) loadCreativeReviews(ctx context.Context, page *creativePage,
 		Status enum.CreativeWorkStatus `json:"status"`
 		Count  int                     `json:"count"`
 	}
-	err := db.CreativeWork.Query().
-		Where(creativework.StatusNEQ(enum.CreativeDraft)).
+	query := db.CreativeWork.Query().Where(creativework.StatusNEQ(enum.CreativeDraft))
+	var taskIDs []string
+	if len(page.TaskFilter.Values) > 0 || len(page.ProjectFilter.Values) > 0 {
+		taskIDs = []string{}
+		for _, choice := range page.TaskChoices {
+			if page.matchesTask(choice.ID, choice.Project) {
+				taskIDs = append(taskIDs, choice.ID)
+			}
+		}
+
+		query.Where(creativework.TaskIDIn(taskIDs...))
+	}
+
+	if err := page.filterSubmittedDate(query); err != nil {
+		return err
+	}
+
+	err := query.Clone().
 		GroupBy(creativework.FieldStatus).
 		Aggregate(ent.Count()).
 		Scan(ctx, &totals)
@@ -50,41 +69,70 @@ func (admin *admin) loadCreativeReviews(ctx context.Context, page *creativePage,
 	}
 
 	page.Counts["approved"] += page.Counts["linked"] + page.Counts["rewarded"]
-	query := db.CreativeWork.Query()
-	switch filter {
-	case "linked", "rewarded":
-		page.Evidence = true
-		page.Filter = filter
-		page.Works, err = admin.services.Creative.WorksByStatus(ctx, enum.CreativeWorkStatus(filter))
-		return err
-	case "approved":
-		query.Where(creativework.StatusIn(enum.CreativeApproved, enum.CreativeLinked, enum.CreativeRewarded))
-	case "rejected":
-		query.Where(creativework.StatusEQ(enum.CreativeRejected))
-	case "all":
-		query.Where(creativework.StatusNEQ(enum.CreativeDraft))
-	default:
-		filter = "pending"
-		query.Where(creativework.StatusEQ(enum.CreativePending))
+	if len(page.StateFilter.Values) == 0 && filter != "all" {
+		if filter == "" {
+			filter = "pending"
+		}
+
+		page.StateFilter.Values = []string{filter}
 	}
 
-	page.Filter = filter
+	var states []enum.CreativeWorkStatus
+	for _, value := range page.StateFilter.Values {
+		state := enum.CreativeWorkStatus(value)
+		if !state.Valid() || state == enum.CreativeDraft {
+			return app.Invalid("创作审核状态无效")
+		}
+
+		states = append(states, state)
+		if state == enum.CreativeApproved {
+			states = append(states, enum.CreativeLinked, enum.CreativeRewarded)
+		}
+	}
+
+	page.Filter = "all"
+	if len(states) > 0 {
+		page.Filter = "multiple"
+		if page.StateFilter.Exclude {
+			query.Where(creativework.StatusNotIn(states...))
+		} else {
+			query.Where(creativework.StatusIn(states...))
+			if len(page.StateFilter.Values) == 1 {
+				page.Filter = page.StateFilter.Values[0]
+			}
+
+			page.Evidence = !slices.ContainsFunc(page.StateFilter.Values, func(value string) bool {
+				return value != "linked" && value != "rewarded"
+			})
+		}
+	}
+
+	if page.Evidence {
+		ids, err := query.IDs(ctx)
+		if err != nil || len(ids) == 0 {
+			return err
+		}
+
+		page.Works, err = admin.services.Creative.WorksByIDs(ctx, ids)
+		return err
+	}
+
 	works, err := query.Order(ent.Desc(creativework.FieldID)).All(ctx)
 	if err != nil || len(works) == 0 {
 		return err
 	}
 
-	var workIDs, taskIDs, memberIDs, fileIDs []string
+	var workIDs, rowTaskIDs, memberIDs, fileIDs []string
 	for _, work := range works {
 		workIDs = append(workIDs, work.ID)
-		taskIDs = append(taskIDs, work.TaskID)
+		rowTaskIDs = append(rowTaskIDs, work.TaskID)
 		memberIDs = append(memberIDs, work.UserID)
 		if len(work.Files) == 1 && page.CanFiles {
 			fileIDs = append(fileIDs, work.Files[0])
 		}
 	}
 
-	tasks, err := db.CreativeTask.Query().Where(creativetask.IDIn(taskIDs...)).
+	tasks, err := db.CreativeTask.Query().Where(creativetask.IDIn(rowTaskIDs...)).
 		Select(creativetask.FieldID, creativetask.FieldTitle, creativetask.FieldProject, creativetask.FieldMediaType).All(ctx)
 	if err != nil {
 		return err
@@ -102,7 +150,7 @@ func (admin *admin) loadCreativeReviews(ctx context.Context, page *creativePage,
 
 	names := make(map[string]string, len(members))
 	for _, member := range members {
-		names[member.ID] = member.Name
+		names[member.ID] = creatorIdentity(member)
 	}
 
 	files := make(map[string]string, len(fileIDs))
@@ -162,6 +210,43 @@ func (admin *admin) loadCreativeReviews(ctx context.Context, page *creativePage,
 
 	sort.SliceStable(page.ReviewRows, func(i, j int) bool {
 		return page.ReviewRows[i].SubmittedAt.After(page.ReviewRows[j].SubmittedAt)
+	})
+	return nil
+}
+
+func (page *creativePage) filterSubmittedDate(query *ent.CreativeWorkQuery) error {
+	if page.SubmittedFrom == "" && page.SubmittedTo == "" {
+		return nil
+	}
+
+	var bounds []*sql.Predicate
+	lastSubmit := sql.Max(auditevent.FieldCreatedAt)
+	if page.SubmittedFrom != "" {
+		from, err := time.ParseInLocation(time.DateOnly, page.SubmittedFrom, beijing)
+		if err != nil {
+			return app.Invalid("提交开始日期无效")
+		}
+
+		bounds = append(bounds, sql.GTE(lastSubmit, from))
+	}
+
+	if page.SubmittedTo != "" {
+		to, err := time.ParseInLocation(time.DateOnly, page.SubmittedTo, beijing)
+		if err != nil || page.SubmittedFrom > page.SubmittedTo {
+			return app.Invalid("提交结束日期无效或早于开始日期")
+		}
+
+		bounds = append(bounds, sql.LT(lastSubmit, to.AddDate(0, 0, 1)))
+	}
+
+	query.Where(func(selector *sql.Selector) {
+		events := sql.Table(auditevent.Table)
+		reference := events.C(auditevent.FieldReferenceID)
+		latest := sql.Select(reference).From(events).
+			Where(sql.EQ(events.C(auditevent.FieldAction), enum.AuditCreativeSubmit)).
+			GroupBy(reference).
+			Having(sql.And(bounds...))
+		selector.Where(sql.In(selector.C(creativework.FieldID), latest))
 	})
 	return nil
 }

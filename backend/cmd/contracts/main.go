@@ -183,6 +183,7 @@ func writeModels() {
 		"CreativeWorkDTO":           reflect.TypeOf(creative.WorkDTO{}),
 		"CreativeSubmitInput":       reflect.TypeOf(creative.SubmitInput{}),
 		"CreativeReviewInput":       reflect.TypeOf(creative.ReviewInput{}),
+		"CreativeReminderInput":     reflect.TypeOf(creative.ReminderInput{}),
 		"CreativeLinksInput":        reflect.TypeOf(creative.LinksInput{}),
 		"CreativeCatalog":           reflect.TypeOf(creative.Catalog{}),
 		"DistributionSettings":      reflect.TypeOf(task.DistributionSettings{}),

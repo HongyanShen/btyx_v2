@@ -37,7 +37,6 @@ func (p *laborPayee) day(date string) *laborDay {
 }
 
 // A creative fee and its likes reward can cover the same published work.
-// Both are payable, but each of that work's links occupies only one cell.
 func laborPayees(fees []laborEntry) ([]laborPayee, map[string]int, string) {
 	groups := make(map[string][]laborEntry)
 	var members []string
@@ -55,11 +54,11 @@ func laborPayees(fees []laborEntry) ([]laborPayee, map[string]int, string) {
 	uniform := true
 	for _, member := range members {
 		entries := groups[member]
+		listed := make(map[[2]string]bool)
 		payee := laborPayee{
 			profile: entries[0],
 			days:    make(map[string]*laborDay),
 		}
-		seen := make(map[[2]string]bool)
 		for _, entry := range entries {
 			if entry.project != "" && !slices.Contains(payee.artists, entry.project) {
 				payee.artists = append(payee.artists, entry.project)
@@ -79,13 +78,13 @@ func laborPayees(fees []laborEntry) ([]laborPayee, map[string]int, string) {
 			}
 
 			for _, link := range entry.links {
-				key := [2]string{entry.work, link.URL}
-				if seen[key] || link.URL == "" {
+				workLink := [2]string{entry.work, link.URL}
+				if listed[workLink] || link.URL == "" {
 					uniform = false
 					continue
 				}
 
-				seen[key] = true
+				listed[workLink] = true
 				published := payee.day(link.Day)
 				published.links = append(published.links, link.URL)
 				widths[link.Day] = max(widths[link.Day], len(published.links))
@@ -143,7 +142,7 @@ func laborWorkbook(report WeeklyReport) ([]byte, error) {
 			block.links = max(block.links, widths[block.date])
 		}
 
-		if len(columns)+block.links+4 > excelize.MaxColumns {
+		if len(columns)+block.links+5 > excelize.MaxColumns {
 			return nil, fmt.Errorf("劳务报表超过 Excel 最大列数")
 		}
 
@@ -163,6 +162,8 @@ func laborWorkbook(report WeeklyReport) ([]byte, error) {
 	}
 
 	columns = append(columns, laborColumn{countHeader, 18, 4}, laborColumn{"本周总金额", 15, 4})
+	totalColumn := len(columns)
+	columns = append(columns, laborColumn{"账期", 22, 4})
 	if err := laborSheetHeader(book, columns, blocks); err != nil {
 		return nil, err
 	}
@@ -197,18 +198,27 @@ func laborWorkbook(report WeeklyReport) ([]byte, error) {
 		return nil, err
 	}
 
+	period := strings.ReplaceAll(report.Start, "-", "") + "-" + strings.ReplaceAll(report.End, "-", "")
 	for index, payee := range payees {
 		row := index + 2
 		if err := book.SetCellStyle(laborSheet, laborCell(1, row), laborCell(len(columns), row), bodyStyle); err != nil {
 			return nil, err
 		}
 
-		if err := writeLaborPayee(book, row, payee, blocks, len(columns), moneyStyle, dateStyle); err != nil {
+		if err := writeLaborPayee(book, row, payee, blocks, totalColumn, moneyStyle, dateStyle); err != nil {
+			return nil, err
+		}
+
+		if err := book.SetCellStr(laborSheet, laborCell(totalColumn+1, row), period); err != nil {
 			return nil, err
 		}
 	}
 
-	if err := writeLaborMoney(book, laborCell(len(columns), len(payees)+2), report.Total, moneyStyle); err != nil {
+	if err := writeLaborMoney(book, laborCell(totalColumn, len(payees)+2), report.Total, moneyStyle); err != nil {
+		return nil, err
+	}
+
+	if err := book.SetSheetDimension(laborSheet, "A1:"+laborCell(len(columns), len(payees)+2)); err != nil {
 		return nil, err
 	}
 

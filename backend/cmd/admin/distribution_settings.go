@@ -25,9 +25,7 @@ var distributionSettingsRoute = workspacePage{
 type distributionSettingsPage struct {
 	task.DistributionSettings
 	Rewards           incentive.Rules
-	Review            rewards.MonthReview
-	LastMonth         string
-	CanPublish        bool
+	PrizeGroups       []prizeTierGroup
 	CanManageCreative bool
 	Marketing         *marketingSettingsView
 	History           []task.SettingsChange
@@ -155,14 +153,7 @@ func (admin *admin) addMarketingControls(ctx *gin.Context, page *distributionSet
 		return err
 	}
 
-	page.LastMonth = rewards.PreviousMonth(admin.services.Now())
-	month := ctx.DefaultQuery("month", page.LastMonth)
-	page.Review, err = rewards.ReviewMonth(ctx.Request.Context(), admin.services.Client, month, admin.services.Now())
-	if err != nil {
-		return err
-	}
-
-	page.CanPublish = canCall(account, "POST /settlements")
+	page.PrizeGroups = creatorPrizeGroups(page.Rewards)
 	page.HistoryPage, _ = strconv.Atoi(ctx.Query("history_page"))
 	page.HistoryPage = max(1, min(page.HistoryPage, 1000000))
 	page.History, page.HasMore, err = admin.services.MarketingHistory(ctx.Request.Context(), page.HistoryPage)

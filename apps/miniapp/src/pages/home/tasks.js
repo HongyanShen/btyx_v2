@@ -1,4 +1,5 @@
 const { catalogCard, creativeWorkStatus, taskView } = require("../../services/creative-catalog");
+const { accountReason } = require("./recommendations");
 const { marketingTaskStatus } = require("../../services/marketing-task-status");
 const { AssignmentStatus, TaskStep } = require("../../services/generated/enums");
 
@@ -33,18 +34,30 @@ function homeTasks(assignments = [], catalog) {
     const state = creativeWorkStatus(work);
     const card = catalogCard(taskView(work.task), work, state);
     card.url += "&focus=action";
-    return { ...state, id: work.id, title: card.title, message: state.label, url: card.url, card };
+    return { ...state, id: work.id, date: work.created_at || work.business_date, title: card.title, message: state.label, url: card.url };
   }).sort(priority);
-  const claimed = works.map((work) => work.card);
-  const owned = new Set(history.map((work) => work.task.id));
+  const hidden = new Set(history.filter(work =>
+    work.status === "cancelled" || !creativeWorkStatus(work).paid
+  ).map(work => work.task.id));
   const available = catalog?.online
-    ? catalog.tasks.filter((task) => !owned.has(task.id)).map((task) => catalogCard(taskView(task), null, null, catalog.account_options))
+    ? catalog.tasks.filter(task => !hidden.has(task.id)).map(task => {
+        const options = task.account_options || catalog.account_options || [];
+        const card = catalogCard(taskView(task), null, null, options);
+        return { ...card, claimReason: accountReason(task.platforms, options), listedAt: task.listed_at, feedKey: "creative-" + task.id };
+      })
     : [];
+  const distribution = assignments
+    .filter(task => task.status === AssignmentStatus.AssignmentSettled || !ended.has(task.status))
+    .map(task => ({ ...distributionRow(task), date: task.date, status: task.status, kindLabel: "分发任务" }));
   const groups = [
-    { kind: "creative", label: "创作任务", rows: works.filter((work) => !work.paid).map(({ card, ...row }) => row) },
-    { kind: "distribution", label: "分发任务", rows: assignments.filter((task) => !ended.has(task.status)).map(distributionRow).sort(priority) },
-  ].filter((group) => group.rows.length).sort((a, b) => priority(a.rows[0], b.rows[0]));
-  return { claimed, available, groups };
+    { kind: "creative", label: "创作任务", rows: works.filter(work => !work.paid) },
+    { kind: "distribution", label: "分发任务", rows: distribution.filter(row => row.status !== AssignmentStatus.AssignmentSettled).sort(priority) },
+  ].filter(group => group.rows.length).sort((a, b) => priority(a.rows[0], b.rows[0]));
+  const recent = [
+    ...distribution,
+    ...works.map(work => ({ ...work, kindLabel: "创作任务" })),
+  ].sort((a, b) => (b.date || "").localeCompare(a.date || "")).slice(0, 3);
+  return { available, groups, recent };
 }
 
 module.exports = { homeTasks };

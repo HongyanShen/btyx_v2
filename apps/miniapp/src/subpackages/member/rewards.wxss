@@ -5,42 +5,8 @@ page {
 .reward-page {
   padding: 28rpx 28rpx calc(44rpx + env(safe-area-inset-bottom));
 }
-.invite-hero {
-  background: linear-gradient(118deg, #31264e, #584277);
-  border-radius: 28rpx;
-  padding: 38rpx 32rpx;
-  color: #fff;
-}
-.hero-title,
-.hero-copy,
 .sub {
   display: block;
-}
-.hero-title {
-  font-size: 44rpx;
-  font-weight: 700;
-}
-.hero-copy {
-  margin-top: 15rpx;
-  font-size: 26rpx;
-  line-height: 1.65;
-  color: #ede6f8;
-}
-.code-line {
-  margin-top: 28rpx;
-  padding: 18rpx 16rpx;
-  border-radius: 16rpx;
-  background: rgba(255, 255, 255, 0.12);
-  display: flex;
-  gap: 12rpx;
-  align-items: center;
-  font-size: 22rpx;
-}
-.code {
-  flex: 1;
-  min-width: 0;
-  word-break: break-all;
-  font-family: monospace;
 }
 .invite-actions {
   display: flex;

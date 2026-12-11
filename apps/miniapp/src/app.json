@@ -4,6 +4,7 @@
   },
   "pages": [
     "pages/home/index",
+    "pages/invite-entry/index",
     "pages/work/index",
     "pages/wallet/index",
     "pages/me/index"

@@ -112,17 +112,18 @@ type settlementDetailRow struct {
 }
 
 type settlementConfirmation struct {
-	Month   string
-	Through string
-	Token   string
-	Key     string
-	CSRF    string
-	Label   string
-	Total   string
-	Count   int
-	Waiting bool
-	Stale   bool
-	Error   string
+	RewardTotals []string
+	Month        string
+	Through      string
+	Token        string
+	Key          string
+	CSRF         string
+	Label        string
+	Total        string
+	Count        int
+	Waiting      bool
+	Stale        bool
+	Error        string
 }
 
 func (admin *admin) loadSettlement(ctx *gin.Context) (*settlementPage, error) {
@@ -215,10 +216,10 @@ func (admin *admin) loadSettlement(ctx *gin.Context) (*settlementPage, error) {
 	canCredit := access.Pending && canCall(account, "POST /settlements")
 	for _, week := range report.Weeks {
 		category := page.Category
-		if category == "creative" || category == "distribution" {
+		if category == "creative" || category == "distribution" || category == "invite" || category == "incentive" {
 			var filtered []settlement.WeekLineDTO
 			for _, line := range week.Lines {
-				if line.Creative == (category == "creative") {
+				if settlementCategoryMatches(category, line) {
 					filtered = append(filtered, line)
 				}
 			}
@@ -281,15 +282,16 @@ func (admin *admin) loadSettlement(ctx *gin.Context) (*settlementPage, error) {
 		} else if mode == "confirm" && week.Credit != "" {
 			pending := settlementReady(week.Lines)
 			page.Confirm = &settlementConfirmation{
-				Month:   month,
-				Through: week.Through,
-				Token:   week.ReviewToken,
-				Key:     business.NewID(),
-				CSRF:    csrfToken(sessionToken(ctx)),
-				Label:   week.Label,
-				Total:   fmt.Sprintf("%d 人 · %s", settlementPeople(pending), settlementYuan(settlementAmount(pending))),
-				Count:   len(pending),
-				Waiting: week.Waiting > 0,
+				Month:        month,
+				Through:      week.Through,
+				Token:        week.ReviewToken,
+				Key:          business.NewID(),
+				CSRF:         csrfToken(sessionToken(ctx)),
+				Label:        week.Label,
+				Total:        fmt.Sprintf("%d 人 · %s", settlementPeople(pending), settlementYuan(settlementAmount(pending))),
+				Count:        len(pending),
+				RewardTotals: settlementRewardTotals(pending),
+				Waiting:      week.Waiting > 0,
 			}
 		}
 	}
@@ -425,4 +427,19 @@ func settlementYuan(value decimal.Decimal) string {
 	}
 
 	return "¥" + whole + "." + cents
+}
+
+func settlementCategoryMatches(category string, line settlement.WeekLineDTO) bool {
+	switch category {
+	case "distribution":
+		return !line.Creative && !line.Reward
+	case "creative":
+		return line.Creative
+	case "invite":
+		return line.RewardKind == enum.LedgerInviteReward
+	case "incentive":
+		return line.RewardKind == enum.LedgerCreatorReward
+	default:
+		return false
+	}
 }

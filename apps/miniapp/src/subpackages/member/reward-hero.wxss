@@ -1,0 +1,25 @@
+.invite-hero {
+  padding: 36rpx 32rpx;
+  border-radius: 32rpx;
+  background: linear-gradient(135deg, #d4a8c0, #8b82be);
+  color: #fff;
+}
+.invite-title {
+  display: block;
+  font-size: 36rpx;
+  font-weight: 700;
+}
+.invite-copy {
+  display: block;
+  margin-top: 6rpx;
+  font-size: 25rpx;
+  font-weight: 500;
+  line-height: 1.6;
+}
+
+.reward-terms {
+  margin-top: 20rpx;
+  color: #746d80;
+  font-size: 23rpx;
+  line-height: 1.6;
+}

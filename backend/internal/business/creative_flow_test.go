@@ -77,6 +77,41 @@ func TestCreativeOperatorRewardAndCredit(t *testing.T) {
 		}
 	}
 	checkParticipant("领取", "已领取", 2)
+	remindAndCheck := func(kind enum.CreativeReminder, note, message string) {
+		t.Helper()
+		key := NewID()
+		input := creative.ReminderInput{
+			Kind:    kind,
+			Note:    note,
+			Preview: in.Title + "：" + message,
+		}
+		must(s.Creative.Remind(ctx, "operator", work, key, input))
+		must(s.Creative.Remind(ctx, "operator", work, key, input))
+		notices, err := s.Notifications(ctx, uid)
+		must(err)
+		count := 0
+		for _, notice := range notices {
+			if notice.Title == "创作任务催办" && notice.Body == input.Preview && notice.TaskPath == "/subpackages/task/creative/index?work="+work {
+				count++
+			}
+		}
+
+		if count != 1 {
+			t.Fatalf("预期一次指向当前任务的催办通知，实际 %d：%s", count, message)
+		}
+	}
+	remindAndCheck(enum.RemindSubmit, "附上发布文案", "请按任务要求提交作品和发布文案，方便运营审核。\n补充说明：附上发布文案")
+	claimedAt := now
+	now = in.EndsAt
+	roster, err := s.Creative.Participants(ctx, id)
+	must(err)
+	if !roster.Rows[0].CanRemind {
+		t.Fatal("投稿截止、尚未结算时应可发送自定义催办")
+	}
+
+	remindAndCheck(enum.RemindCustom, "请联系运营核对进度", "请联系运营核对进度")
+
+	now = claimedAt
 	other, err := s.DemoLogin(ctx, "creative-second-claimant")
 	must(err)
 	must(s.PrepareTestUser(ctx, other.UserID))
@@ -123,11 +158,22 @@ func TestCreativeOperatorRewardAndCredit(t *testing.T) {
 		CopyText: "创作文案",
 	}
 	must(s.Creative.Submit(ctx, uid, work, draft))
+	stale := creative.ReminderInput{
+		Kind:    enum.RemindSubmit,
+		Preview: in.Title + "：请按任务要求提交作品和发布文案，方便运营审核。",
+	}
+	if err := s.Creative.Remind(ctx, "operator", work, NewID(), stale); err == nil {
+		t.Fatal("作品待审核时仍能发送旧的交稿提醒")
+	}
+
+	remindAndCheck(enum.RemindCustom, "运营正在审核作品", "运营正在审核作品")
+
 	must(s.Creative.Review(ctx, "operator", work, creative.ReviewInput{
 		Revision: 1,
 		Reason:   "补充话题",
 	}))
 	draft.Revision = 1
+	remindAndCheck(enum.RemindRevise, "", "请按审核意见修改后重新提交。上次驳回原因：补充话题")
 	must(s.Creative.Submit(ctx, uid, work, draft))
 	must(s.Creative.Review(ctx, "operator", work, creative.ReviewInput{
 		Revision: 2,
@@ -152,19 +198,7 @@ func TestCreativeOperatorRewardAndCredit(t *testing.T) {
 	must(s.Creative.Submit(ctx, uid, work, draft))
 	must(s.Creative.Review(ctx, "operator", work, creative.ReviewInput{Revision: 3,
 		Approve: true}))
-	must(s.Creative.Remind(ctx, "operator", work))
-	notices, err := s.Notifications(ctx, uid)
-	must(err)
-	found := false
-	for _, notice := range notices {
-		if notice.Title == "创作任务催办" && notice.TaskPath == "/subpackages/task/creative/index?work="+work {
-			found = true
-		}
-	}
-
-	if !found {
-		t.Fatalf("催办通知应打开本次创作任务：%+v", notices)
-	}
+	remindAndCheck(enum.RemindLinks, "", "请提交抖音、小红书的作品链接。")
 
 	beforeLinks, err := s.Wallet(ctx, uid)
 	must(err)
@@ -202,9 +236,7 @@ func TestCreativeOperatorRewardAndCredit(t *testing.T) {
 
 	must(s.Creative.Links(ctx, uid, work, links))
 	checkParticipant("交链接", "已交链接", 2)
-	if err := s.Creative.Remind(ctx, "operator", work); err == nil {
-		t.Fatal("已交链接应拒绝催办")
-	}
+	remindAndCheck(enum.RemindVisible, "", "请将抖音、小红书作品保持公开至北京时间2026-11-03 10:00，以便核验。")
 
 	first := 6800
 	second := 1200
@@ -279,6 +311,7 @@ func TestCreativeOperatorRewardAndCredit(t *testing.T) {
 	exception, err := s.Client.CreativeLink.Query().Where(creativelink.VisibilityEQ(enum.VisibilityUnavailable)).Only(ctx)
 	must(err)
 	appeal.LinkID = exception.ID
+	remindAndCheck(enum.RemindException, "", "小红书作品链接当前不可见。如需申诉，请填写原因并上传平台违规或下架通知截图。")
 	appeal.Revision = 3
 	if err := s.Creative.SubmitAppeal(ctx, other.UserID, work, appeal); err == nil {
 		t.Fatal("跨账号申诉成功")
@@ -318,6 +351,17 @@ func TestCreativeOperatorRewardAndCredit(t *testing.T) {
 	balance, err = s.Wallet(ctx, uid)
 	must(err)
 	checkParticipant("结算", "已结算", 2)
+	roster, err = s.Creative.Participants(ctx, id)
+	must(err)
+	afterCredit := creative.ReminderInput{
+		Kind:    enum.RemindCustom,
+		Note:    "状态核对",
+		Preview: in.Title + "：状态核对",
+	}
+	if roster.Rows[0].CanRemind || s.Creative.Remind(ctx, "operator", work, NewID(), afterCredit) == nil {
+		t.Fatal("结算完成后仍可发起催办")
+	}
+
 	if balance.AvailableFen != "30600" || balance.PendingFen != "0" {
 		t.Fatalf("入账后资金错误 %+v", balance)
 	}
@@ -363,6 +407,7 @@ func TestCreativeQuotaFollowsSelectedAccount(t *testing.T) {
 		t.Helper()
 		id, err := s.Creative.Create(ctx, "operator", creative.TaskInput{
 			Title:        "按号领取",
+			ClaimLimit:   2,
 			Requirements: "提交作品",
 			CreationFen:  "100",
 			MediaType:    enum.FilePNG,
@@ -393,12 +438,16 @@ func TestCreativeQuotaFollowsSelectedAccount(t *testing.T) {
 		t.Fatal("同一账号不能超过每日创作名额")
 	}
 
-	if _, err := claim(second, ids[1], "second-account"); err != nil {
+	if secondWork, err := claim(first, ids[1], "second-account"); err != nil || secondWork == work {
 		t.Fatal(err)
 	}
 
 	if err := s.Creative.Cancel(ctx, uid, work); err != nil {
 		t.Fatal(err)
+	}
+
+	if _, err := claim(first, ids[0], "same-cancelled-account"); err == nil {
+		t.Fatal("关闭重领时原账号仍能领取")
 	}
 
 	if _, err := claim(makeTask(), ids[0], "cancelled-account"); err != nil {
@@ -407,7 +456,7 @@ func TestCreativeQuotaFollowsSelectedAccount(t *testing.T) {
 
 	catalog, err = s.Creative.Catalog(ctx, uid)
 	if err != nil || catalog.Used != 2 {
-		t.Fatalf("创作名额应包含放弃的领取记录：%d，%v", catalog.Used, err)
+		t.Fatalf("创作名额应统计当前有效领取记录：%d，%v", catalog.Used, err)
 	}
 }
 

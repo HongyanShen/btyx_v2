@@ -65,6 +65,8 @@ type OperatorPermissionCatalog struct {
 }
 
 type UserDTO struct {
+	CreatorName                  string                     `json:"-"`
+	CreatorPhone                 string                     `json:"-"`
 	ID                           string                     `json:"id"`
 	Name                         string                     `json:"name"`
 	Phone                        string                     `json:"phone"`

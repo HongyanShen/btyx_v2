@@ -194,3 +194,9 @@ test("marketing card distinguishes review, resubmission and payout", () => {
     "已结算 · 奖励已入账",
   );
 });
+
+test("已撤回的分发任务不再提示继续执行", () => {
+  const card = marketingTaskStatus({status:"revoked", platforms:["dy"], steps:[]});
+  assert.equal(card.message, "已撤回");
+  assert.equal(card.button, "查看记录");
+});

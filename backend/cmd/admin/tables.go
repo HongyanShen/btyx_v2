@@ -24,6 +24,10 @@ type pagination struct {
 	Next       int
 }
 
+func (pager pagination) URL(number int) string {
+	return pager.Path + "?page=" + strconv.Itoa(number) + pager.Search
+}
+
 func pageBounds(ctx *gin.Context, path string, length, size int) (int, int, pagination) {
 	lastPage := max(1, (length+size-1)/size)
 	page, _ := strconv.Atoi(ctx.Query("page"))
@@ -81,6 +85,7 @@ func listPageBounds(ctx *gin.Context, path string, length, size int) (int, int, 
 }
 
 type withdrawalRow struct {
+	Creator string
 	wallet.WithdrawalDTO
 	Amount string
 	Label  string
@@ -130,6 +135,16 @@ func (admin *admin) loadWithdrawals(ctx *gin.Context) (*withdrawalPage, error) {
 		}
 	}
 
+	var ids []string
+	for _, row := range rows[start:end] {
+		ids = append(ids, row.UserID)
+	}
+
+	names, err := admin.creatorIdentities(ctx.Request.Context(), ids)
+	if err != nil {
+		return nil, err
+	}
+
 	for _, row := range rows[start:end] {
 		amount, err := money.ParseFen(row.AmountFen)
 		if err != nil {
@@ -137,6 +152,7 @@ func (admin *admin) loadWithdrawals(ctx *gin.Context) (*withdrawalPage, error) {
 		}
 
 		page.Rows = append(page.Rows, withdrawalRow{
+			Creator:       label(names[row.UserID], "— · —"),
 			WithdrawalDTO: row,
 			Amount:        amount.Shift(-2).StringFixed(2),
 			Label:         label(withdrawalLabels[row.Status], string(row.Status)),

@@ -22,6 +22,7 @@ import (
 	"baituber.cn/yanxuan/v2/ent/creativetask"
 	"baituber.cn/yanxuan/v2/ent/creativetier"
 	"baituber.cn/yanxuan/v2/ent/creativework"
+	"baituber.cn/yanxuan/v2/ent/creatorfulfillment"
 	"baituber.cn/yanxuan/v2/ent/creatormonth"
 	"baituber.cn/yanxuan/v2/ent/distributionaccount"
 	"baituber.cn/yanxuan/v2/ent/feedback"
@@ -35,6 +36,7 @@ import (
 	"baituber.cn/yanxuan/v2/ent/marketingtagdeletion"
 	"baituber.cn/yanxuan/v2/ent/notification"
 	"baituber.cn/yanxuan/v2/ent/operator"
+	"baituber.cn/yanxuan/v2/ent/rewardearning"
 	"baituber.cn/yanxuan/v2/ent/rewardpolicy"
 	"baituber.cn/yanxuan/v2/ent/session"
 	"baituber.cn/yanxuan/v2/ent/settlementbatch"
@@ -47,6 +49,7 @@ import (
 	"baituber.cn/yanxuan/v2/ent/trafficappeal"
 	"baituber.cn/yanxuan/v2/ent/user"
 	"baituber.cn/yanxuan/v2/ent/userenrollment"
+	"baituber.cn/yanxuan/v2/ent/userinvitecode"
 	"baituber.cn/yanxuan/v2/ent/userplatformprofile"
 	"baituber.cn/yanxuan/v2/ent/userverification"
 	"baituber.cn/yanxuan/v2/ent/wallet"
@@ -87,6 +90,8 @@ type Client struct {
 	CreativeTier *CreativeTierClient
 	// CreativeWork is the client for interacting with the CreativeWork builders.
 	CreativeWork *CreativeWorkClient
+	// CreatorFulfillment is the client for interacting with the CreatorFulfillment builders.
+	CreatorFulfillment *CreatorFulfillmentClient
 	// CreatorMonth is the client for interacting with the CreatorMonth builders.
 	CreatorMonth *CreatorMonthClient
 	// DistributionAccount is the client for interacting with the DistributionAccount builders.
@@ -113,6 +118,8 @@ type Client struct {
 	Notification *NotificationClient
 	// Operator is the client for interacting with the Operator builders.
 	Operator *OperatorClient
+	// RewardEarning is the client for interacting with the RewardEarning builders.
+	RewardEarning *RewardEarningClient
 	// RewardPolicy is the client for interacting with the RewardPolicy builders.
 	RewardPolicy *RewardPolicyClient
 	// Session is the client for interacting with the Session builders.
@@ -137,6 +144,8 @@ type Client struct {
 	User *UserClient
 	// UserEnrollment is the client for interacting with the UserEnrollment builders.
 	UserEnrollment *UserEnrollmentClient
+	// UserInviteCode is the client for interacting with the UserInviteCode builders.
+	UserInviteCode *UserInviteCodeClient
 	// UserPlatformProfile is the client for interacting with the UserPlatformProfile builders.
 	UserPlatformProfile *UserPlatformProfileClient
 	// UserVerification is the client for interacting with the UserVerification builders.
@@ -169,6 +178,7 @@ func (c *Client) init() {
 	c.CreativeTask = NewCreativeTaskClient(c.config)
 	c.CreativeTier = NewCreativeTierClient(c.config)
 	c.CreativeWork = NewCreativeWorkClient(c.config)
+	c.CreatorFulfillment = NewCreatorFulfillmentClient(c.config)
 	c.CreatorMonth = NewCreatorMonthClient(c.config)
 	c.DistributionAccount = NewDistributionAccountClient(c.config)
 	c.Feedback = NewFeedbackClient(c.config)
@@ -182,6 +192,7 @@ func (c *Client) init() {
 	c.MarketingTagDeletion = NewMarketingTagDeletionClient(c.config)
 	c.Notification = NewNotificationClient(c.config)
 	c.Operator = NewOperatorClient(c.config)
+	c.RewardEarning = NewRewardEarningClient(c.config)
 	c.RewardPolicy = NewRewardPolicyClient(c.config)
 	c.Session = NewSessionClient(c.config)
 	c.SettlementBatch = NewSettlementBatchClient(c.config)
@@ -194,6 +205,7 @@ func (c *Client) init() {
 	c.TrafficAppeal = NewTrafficAppealClient(c.config)
 	c.User = NewUserClient(c.config)
 	c.UserEnrollment = NewUserEnrollmentClient(c.config)
+	c.UserInviteCode = NewUserInviteCodeClient(c.config)
 	c.UserPlatformProfile = NewUserPlatformProfileClient(c.config)
 	c.UserVerification = NewUserVerificationClient(c.config)
 	c.Wallet = NewWalletClient(c.config)
@@ -302,6 +314,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		CreativeTask:         NewCreativeTaskClient(cfg),
 		CreativeTier:         NewCreativeTierClient(cfg),
 		CreativeWork:         NewCreativeWorkClient(cfg),
+		CreatorFulfillment:   NewCreatorFulfillmentClient(cfg),
 		CreatorMonth:         NewCreatorMonthClient(cfg),
 		DistributionAccount:  NewDistributionAccountClient(cfg),
 		Feedback:             NewFeedbackClient(cfg),
@@ -315,6 +328,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		MarketingTagDeletion: NewMarketingTagDeletionClient(cfg),
 		Notification:         NewNotificationClient(cfg),
 		Operator:             NewOperatorClient(cfg),
+		RewardEarning:        NewRewardEarningClient(cfg),
 		RewardPolicy:         NewRewardPolicyClient(cfg),
 		Session:              NewSessionClient(cfg),
 		SettlementBatch:      NewSettlementBatchClient(cfg),
@@ -327,6 +341,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		TrafficAppeal:        NewTrafficAppealClient(cfg),
 		User:                 NewUserClient(cfg),
 		UserEnrollment:       NewUserEnrollmentClient(cfg),
+		UserInviteCode:       NewUserInviteCodeClient(cfg),
 		UserPlatformProfile:  NewUserPlatformProfileClient(cfg),
 		UserVerification:     NewUserVerificationClient(cfg),
 		Wallet:               NewWalletClient(cfg),
@@ -362,6 +377,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		CreativeTask:         NewCreativeTaskClient(cfg),
 		CreativeTier:         NewCreativeTierClient(cfg),
 		CreativeWork:         NewCreativeWorkClient(cfg),
+		CreatorFulfillment:   NewCreatorFulfillmentClient(cfg),
 		CreatorMonth:         NewCreatorMonthClient(cfg),
 		DistributionAccount:  NewDistributionAccountClient(cfg),
 		Feedback:             NewFeedbackClient(cfg),
@@ -375,6 +391,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		MarketingTagDeletion: NewMarketingTagDeletionClient(cfg),
 		Notification:         NewNotificationClient(cfg),
 		Operator:             NewOperatorClient(cfg),
+		RewardEarning:        NewRewardEarningClient(cfg),
 		RewardPolicy:         NewRewardPolicyClient(cfg),
 		Session:              NewSessionClient(cfg),
 		SettlementBatch:      NewSettlementBatchClient(cfg),
@@ -387,6 +404,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		TrafficAppeal:        NewTrafficAppealClient(cfg),
 		User:                 NewUserClient(cfg),
 		UserEnrollment:       NewUserEnrollmentClient(cfg),
+		UserInviteCode:       NewUserInviteCodeClient(cfg),
 		UserPlatformProfile:  NewUserPlatformProfileClient(cfg),
 		UserVerification:     NewUserVerificationClient(cfg),
 		Wallet:               NewWalletClient(cfg),
@@ -423,13 +441,14 @@ func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
 		c.Agreement, c.Assignment, c.AuditEvent, c.AuditHTTPResponse, c.Consent,
 		c.Content, c.CreativeEarning, c.CreativeLink, c.CreativeTask, c.CreativeTier,
-		c.CreativeWork, c.CreatorMonth, c.DistributionAccount, c.Feedback,
-		c.FileObject, c.IdentityReservation, c.Invitation, c.Job, c.LedgerEntry,
-		c.MarketingSettings, c.MarketingTag, c.MarketingTagDeletion, c.Notification,
-		c.Operator, c.RewardPolicy, c.Session, c.SettlementBatch, c.SettlementLine,
-		c.Submission, c.SubscriptionChoice, c.Task, c.TaskNumberCounter, c.TaskVersion,
-		c.TrafficAppeal, c.User, c.UserEnrollment, c.UserPlatformProfile,
-		c.UserVerification, c.Wallet, c.WechatIdentity, c.Withdrawal,
+		c.CreativeWork, c.CreatorFulfillment, c.CreatorMonth, c.DistributionAccount,
+		c.Feedback, c.FileObject, c.IdentityReservation, c.Invitation, c.Job,
+		c.LedgerEntry, c.MarketingSettings, c.MarketingTag, c.MarketingTagDeletion,
+		c.Notification, c.Operator, c.RewardEarning, c.RewardPolicy, c.Session,
+		c.SettlementBatch, c.SettlementLine, c.Submission, c.SubscriptionChoice,
+		c.Task, c.TaskNumberCounter, c.TaskVersion, c.TrafficAppeal, c.User,
+		c.UserEnrollment, c.UserInviteCode, c.UserPlatformProfile, c.UserVerification,
+		c.Wallet, c.WechatIdentity, c.Withdrawal,
 	} {
 		n.Use(hooks...)
 	}
@@ -441,13 +460,14 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
 		c.Agreement, c.Assignment, c.AuditEvent, c.AuditHTTPResponse, c.Consent,
 		c.Content, c.CreativeEarning, c.CreativeLink, c.CreativeTask, c.CreativeTier,
-		c.CreativeWork, c.CreatorMonth, c.DistributionAccount, c.Feedback,
-		c.FileObject, c.IdentityReservation, c.Invitation, c.Job, c.LedgerEntry,
-		c.MarketingSettings, c.MarketingTag, c.MarketingTagDeletion, c.Notification,
-		c.Operator, c.RewardPolicy, c.Session, c.SettlementBatch, c.SettlementLine,
-		c.Submission, c.SubscriptionChoice, c.Task, c.TaskNumberCounter, c.TaskVersion,
-		c.TrafficAppeal, c.User, c.UserEnrollment, c.UserPlatformProfile,
-		c.UserVerification, c.Wallet, c.WechatIdentity, c.Withdrawal,
+		c.CreativeWork, c.CreatorFulfillment, c.CreatorMonth, c.DistributionAccount,
+		c.Feedback, c.FileObject, c.IdentityReservation, c.Invitation, c.Job,
+		c.LedgerEntry, c.MarketingSettings, c.MarketingTag, c.MarketingTagDeletion,
+		c.Notification, c.Operator, c.RewardEarning, c.RewardPolicy, c.Session,
+		c.SettlementBatch, c.SettlementLine, c.Submission, c.SubscriptionChoice,
+		c.Task, c.TaskNumberCounter, c.TaskVersion, c.TrafficAppeal, c.User,
+		c.UserEnrollment, c.UserInviteCode, c.UserPlatformProfile, c.UserVerification,
+		c.Wallet, c.WechatIdentity, c.Withdrawal,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -478,6 +498,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.CreativeTier.mutate(ctx, m)
 	case *CreativeWorkMutation:
 		return c.CreativeWork.mutate(ctx, m)
+	case *CreatorFulfillmentMutation:
+		return c.CreatorFulfillment.mutate(ctx, m)
 	case *CreatorMonthMutation:
 		return c.CreatorMonth.mutate(ctx, m)
 	case *DistributionAccountMutation:
@@ -504,6 +526,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.Notification.mutate(ctx, m)
 	case *OperatorMutation:
 		return c.Operator.mutate(ctx, m)
+	case *RewardEarningMutation:
+		return c.RewardEarning.mutate(ctx, m)
 	case *RewardPolicyMutation:
 		return c.RewardPolicy.mutate(ctx, m)
 	case *SessionMutation:
@@ -528,6 +552,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.User.mutate(ctx, m)
 	case *UserEnrollmentMutation:
 		return c.UserEnrollment.mutate(ctx, m)
+	case *UserInviteCodeMutation:
+		return c.UserInviteCode.mutate(ctx, m)
 	case *UserPlatformProfileMutation:
 		return c.UserPlatformProfile.mutate(ctx, m)
 	case *UserVerificationMutation:
@@ -2005,6 +2031,139 @@ func (c *CreativeWorkClient) mutate(ctx context.Context, m *CreativeWorkMutation
 		return (&CreativeWorkDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown CreativeWork mutation op: %q", m.Op())
+	}
+}
+
+// CreatorFulfillmentClient is a client for the CreatorFulfillment schema.
+type CreatorFulfillmentClient struct {
+	config
+}
+
+// NewCreatorFulfillmentClient returns a client for the CreatorFulfillment from the given config.
+func NewCreatorFulfillmentClient(c config) *CreatorFulfillmentClient {
+	return &CreatorFulfillmentClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `creatorfulfillment.Hooks(f(g(h())))`.
+func (c *CreatorFulfillmentClient) Use(hooks ...Hook) {
+	c.hooks.CreatorFulfillment = append(c.hooks.CreatorFulfillment, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `creatorfulfillment.Intercept(f(g(h())))`.
+func (c *CreatorFulfillmentClient) Intercept(interceptors ...Interceptor) {
+	c.inters.CreatorFulfillment = append(c.inters.CreatorFulfillment, interceptors...)
+}
+
+// Create returns a builder for creating a CreatorFulfillment entity.
+func (c *CreatorFulfillmentClient) Create() *CreatorFulfillmentCreate {
+	mutation := newCreatorFulfillmentMutation(c.config, OpCreate)
+	return &CreatorFulfillmentCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of CreatorFulfillment entities.
+func (c *CreatorFulfillmentClient) CreateBulk(builders ...*CreatorFulfillmentCreate) *CreatorFulfillmentCreateBulk {
+	return &CreatorFulfillmentCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *CreatorFulfillmentClient) MapCreateBulk(slice any, setFunc func(*CreatorFulfillmentCreate, int)) *CreatorFulfillmentCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &CreatorFulfillmentCreateBulk{err: fmt.Errorf("calling to CreatorFulfillmentClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*CreatorFulfillmentCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &CreatorFulfillmentCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for CreatorFulfillment.
+func (c *CreatorFulfillmentClient) Update() *CreatorFulfillmentUpdate {
+	mutation := newCreatorFulfillmentMutation(c.config, OpUpdate)
+	return &CreatorFulfillmentUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *CreatorFulfillmentClient) UpdateOne(_m *CreatorFulfillment) *CreatorFulfillmentUpdateOne {
+	mutation := newCreatorFulfillmentMutation(c.config, OpUpdateOne, withCreatorFulfillment(_m))
+	return &CreatorFulfillmentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *CreatorFulfillmentClient) UpdateOneID(id string) *CreatorFulfillmentUpdateOne {
+	mutation := newCreatorFulfillmentMutation(c.config, OpUpdateOne, withCreatorFulfillmentID(id))
+	return &CreatorFulfillmentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for CreatorFulfillment.
+func (c *CreatorFulfillmentClient) Delete() *CreatorFulfillmentDelete {
+	mutation := newCreatorFulfillmentMutation(c.config, OpDelete)
+	return &CreatorFulfillmentDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *CreatorFulfillmentClient) DeleteOne(_m *CreatorFulfillment) *CreatorFulfillmentDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *CreatorFulfillmentClient) DeleteOneID(id string) *CreatorFulfillmentDeleteOne {
+	builder := c.Delete().Where(creatorfulfillment.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &CreatorFulfillmentDeleteOne{builder}
+}
+
+// Query returns a query builder for CreatorFulfillment.
+func (c *CreatorFulfillmentClient) Query() *CreatorFulfillmentQuery {
+	return &CreatorFulfillmentQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeCreatorFulfillment},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a CreatorFulfillment entity by its id.
+func (c *CreatorFulfillmentClient) Get(ctx context.Context, id string) (*CreatorFulfillment, error) {
+	return c.Query().Where(creatorfulfillment.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *CreatorFulfillmentClient) GetX(ctx context.Context, id string) *CreatorFulfillment {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *CreatorFulfillmentClient) Hooks() []Hook {
+	return c.hooks.CreatorFulfillment
+}
+
+// Interceptors returns the client interceptors.
+func (c *CreatorFulfillmentClient) Interceptors() []Interceptor {
+	return c.inters.CreatorFulfillment
+}
+
+func (c *CreatorFulfillmentClient) mutate(ctx context.Context, m *CreatorFulfillmentMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&CreatorFulfillmentCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&CreatorFulfillmentUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&CreatorFulfillmentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&CreatorFulfillmentDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown CreatorFulfillment mutation op: %q", m.Op())
 	}
 }
 
@@ -3741,6 +3900,139 @@ func (c *OperatorClient) mutate(ctx context.Context, m *OperatorMutation) (Value
 	}
 }
 
+// RewardEarningClient is a client for the RewardEarning schema.
+type RewardEarningClient struct {
+	config
+}
+
+// NewRewardEarningClient returns a client for the RewardEarning from the given config.
+func NewRewardEarningClient(c config) *RewardEarningClient {
+	return &RewardEarningClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `rewardearning.Hooks(f(g(h())))`.
+func (c *RewardEarningClient) Use(hooks ...Hook) {
+	c.hooks.RewardEarning = append(c.hooks.RewardEarning, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `rewardearning.Intercept(f(g(h())))`.
+func (c *RewardEarningClient) Intercept(interceptors ...Interceptor) {
+	c.inters.RewardEarning = append(c.inters.RewardEarning, interceptors...)
+}
+
+// Create returns a builder for creating a RewardEarning entity.
+func (c *RewardEarningClient) Create() *RewardEarningCreate {
+	mutation := newRewardEarningMutation(c.config, OpCreate)
+	return &RewardEarningCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of RewardEarning entities.
+func (c *RewardEarningClient) CreateBulk(builders ...*RewardEarningCreate) *RewardEarningCreateBulk {
+	return &RewardEarningCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *RewardEarningClient) MapCreateBulk(slice any, setFunc func(*RewardEarningCreate, int)) *RewardEarningCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &RewardEarningCreateBulk{err: fmt.Errorf("calling to RewardEarningClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*RewardEarningCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &RewardEarningCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for RewardEarning.
+func (c *RewardEarningClient) Update() *RewardEarningUpdate {
+	mutation := newRewardEarningMutation(c.config, OpUpdate)
+	return &RewardEarningUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *RewardEarningClient) UpdateOne(_m *RewardEarning) *RewardEarningUpdateOne {
+	mutation := newRewardEarningMutation(c.config, OpUpdateOne, withRewardEarning(_m))
+	return &RewardEarningUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *RewardEarningClient) UpdateOneID(id string) *RewardEarningUpdateOne {
+	mutation := newRewardEarningMutation(c.config, OpUpdateOne, withRewardEarningID(id))
+	return &RewardEarningUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for RewardEarning.
+func (c *RewardEarningClient) Delete() *RewardEarningDelete {
+	mutation := newRewardEarningMutation(c.config, OpDelete)
+	return &RewardEarningDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *RewardEarningClient) DeleteOne(_m *RewardEarning) *RewardEarningDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *RewardEarningClient) DeleteOneID(id string) *RewardEarningDeleteOne {
+	builder := c.Delete().Where(rewardearning.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &RewardEarningDeleteOne{builder}
+}
+
+// Query returns a query builder for RewardEarning.
+func (c *RewardEarningClient) Query() *RewardEarningQuery {
+	return &RewardEarningQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeRewardEarning},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a RewardEarning entity by its id.
+func (c *RewardEarningClient) Get(ctx context.Context, id string) (*RewardEarning, error) {
+	return c.Query().Where(rewardearning.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *RewardEarningClient) GetX(ctx context.Context, id string) *RewardEarning {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *RewardEarningClient) Hooks() []Hook {
+	return c.hooks.RewardEarning
+}
+
+// Interceptors returns the client interceptors.
+func (c *RewardEarningClient) Interceptors() []Interceptor {
+	return c.inters.RewardEarning
+}
+
+func (c *RewardEarningClient) mutate(ctx context.Context, m *RewardEarningMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&RewardEarningCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&RewardEarningUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&RewardEarningUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&RewardEarningDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown RewardEarning mutation op: %q", m.Op())
+	}
+}
+
 // RewardPolicyClient is a client for the RewardPolicy schema.
 type RewardPolicyClient struct {
 	config
@@ -5421,6 +5713,139 @@ func (c *UserEnrollmentClient) mutate(ctx context.Context, m *UserEnrollmentMuta
 	}
 }
 
+// UserInviteCodeClient is a client for the UserInviteCode schema.
+type UserInviteCodeClient struct {
+	config
+}
+
+// NewUserInviteCodeClient returns a client for the UserInviteCode from the given config.
+func NewUserInviteCodeClient(c config) *UserInviteCodeClient {
+	return &UserInviteCodeClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `userinvitecode.Hooks(f(g(h())))`.
+func (c *UserInviteCodeClient) Use(hooks ...Hook) {
+	c.hooks.UserInviteCode = append(c.hooks.UserInviteCode, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `userinvitecode.Intercept(f(g(h())))`.
+func (c *UserInviteCodeClient) Intercept(interceptors ...Interceptor) {
+	c.inters.UserInviteCode = append(c.inters.UserInviteCode, interceptors...)
+}
+
+// Create returns a builder for creating a UserInviteCode entity.
+func (c *UserInviteCodeClient) Create() *UserInviteCodeCreate {
+	mutation := newUserInviteCodeMutation(c.config, OpCreate)
+	return &UserInviteCodeCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of UserInviteCode entities.
+func (c *UserInviteCodeClient) CreateBulk(builders ...*UserInviteCodeCreate) *UserInviteCodeCreateBulk {
+	return &UserInviteCodeCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *UserInviteCodeClient) MapCreateBulk(slice any, setFunc func(*UserInviteCodeCreate, int)) *UserInviteCodeCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &UserInviteCodeCreateBulk{err: fmt.Errorf("calling to UserInviteCodeClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*UserInviteCodeCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &UserInviteCodeCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for UserInviteCode.
+func (c *UserInviteCodeClient) Update() *UserInviteCodeUpdate {
+	mutation := newUserInviteCodeMutation(c.config, OpUpdate)
+	return &UserInviteCodeUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *UserInviteCodeClient) UpdateOne(_m *UserInviteCode) *UserInviteCodeUpdateOne {
+	mutation := newUserInviteCodeMutation(c.config, OpUpdateOne, withUserInviteCode(_m))
+	return &UserInviteCodeUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *UserInviteCodeClient) UpdateOneID(id string) *UserInviteCodeUpdateOne {
+	mutation := newUserInviteCodeMutation(c.config, OpUpdateOne, withUserInviteCodeID(id))
+	return &UserInviteCodeUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for UserInviteCode.
+func (c *UserInviteCodeClient) Delete() *UserInviteCodeDelete {
+	mutation := newUserInviteCodeMutation(c.config, OpDelete)
+	return &UserInviteCodeDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *UserInviteCodeClient) DeleteOne(_m *UserInviteCode) *UserInviteCodeDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *UserInviteCodeClient) DeleteOneID(id string) *UserInviteCodeDeleteOne {
+	builder := c.Delete().Where(userinvitecode.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &UserInviteCodeDeleteOne{builder}
+}
+
+// Query returns a query builder for UserInviteCode.
+func (c *UserInviteCodeClient) Query() *UserInviteCodeQuery {
+	return &UserInviteCodeQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeUserInviteCode},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a UserInviteCode entity by its id.
+func (c *UserInviteCodeClient) Get(ctx context.Context, id string) (*UserInviteCode, error) {
+	return c.Query().Where(userinvitecode.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *UserInviteCodeClient) GetX(ctx context.Context, id string) *UserInviteCode {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *UserInviteCodeClient) Hooks() []Hook {
+	return c.hooks.UserInviteCode
+}
+
+// Interceptors returns the client interceptors.
+func (c *UserInviteCodeClient) Interceptors() []Interceptor {
+	return c.inters.UserInviteCode
+}
+
+func (c *UserInviteCodeClient) mutate(ctx context.Context, m *UserInviteCodeMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&UserInviteCodeCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&UserInviteCodeUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&UserInviteCodeUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&UserInviteCodeDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown UserInviteCode mutation op: %q", m.Op())
+	}
+}
+
 // UserPlatformProfileClient is a client for the UserPlatformProfile schema.
 type UserPlatformProfileClient struct {
 	config
@@ -6139,24 +6564,24 @@ type (
 	hooks struct {
 		Agreement, Assignment, AuditEvent, AuditHTTPResponse, Consent, Content,
 		CreativeEarning, CreativeLink, CreativeTask, CreativeTier, CreativeWork,
-		CreatorMonth, DistributionAccount, Feedback, FileObject, IdentityReservation,
-		Invitation, Job, LedgerEntry, MarketingSettings, MarketingTag,
-		MarketingTagDeletion, Notification, Operator, RewardPolicy, Session,
-		SettlementBatch, SettlementLine, Submission, SubscriptionChoice, Task,
-		TaskNumberCounter, TaskVersion, TrafficAppeal, User, UserEnrollment,
-		UserPlatformProfile, UserVerification, Wallet, WechatIdentity,
-		Withdrawal []ent.Hook
+		CreatorFulfillment, CreatorMonth, DistributionAccount, Feedback, FileObject,
+		IdentityReservation, Invitation, Job, LedgerEntry, MarketingSettings,
+		MarketingTag, MarketingTagDeletion, Notification, Operator, RewardEarning,
+		RewardPolicy, Session, SettlementBatch, SettlementLine, Submission,
+		SubscriptionChoice, Task, TaskNumberCounter, TaskVersion, TrafficAppeal, User,
+		UserEnrollment, UserInviteCode, UserPlatformProfile, UserVerification, Wallet,
+		WechatIdentity, Withdrawal []ent.Hook
 	}
 	inters struct {
 		Agreement, Assignment, AuditEvent, AuditHTTPResponse, Consent, Content,
 		CreativeEarning, CreativeLink, CreativeTask, CreativeTier, CreativeWork,
-		CreatorMonth, DistributionAccount, Feedback, FileObject, IdentityReservation,
-		Invitation, Job, LedgerEntry, MarketingSettings, MarketingTag,
-		MarketingTagDeletion, Notification, Operator, RewardPolicy, Session,
-		SettlementBatch, SettlementLine, Submission, SubscriptionChoice, Task,
-		TaskNumberCounter, TaskVersion, TrafficAppeal, User, UserEnrollment,
-		UserPlatformProfile, UserVerification, Wallet, WechatIdentity,
-		Withdrawal []ent.Interceptor
+		CreatorFulfillment, CreatorMonth, DistributionAccount, Feedback, FileObject,
+		IdentityReservation, Invitation, Job, LedgerEntry, MarketingSettings,
+		MarketingTag, MarketingTagDeletion, Notification, Operator, RewardEarning,
+		RewardPolicy, Session, SettlementBatch, SettlementLine, Submission,
+		SubscriptionChoice, Task, TaskNumberCounter, TaskVersion, TrafficAppeal, User,
+		UserEnrollment, UserInviteCode, UserPlatformProfile, UserVerification, Wallet,
+		WechatIdentity, Withdrawal []ent.Interceptor
 	}
 )
 

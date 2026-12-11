@@ -163,16 +163,16 @@ func TestMiniProfileReturnsCurrentIdentityOrResubmissionHint(t *testing.T) {
 		t.Fatal("expected the original and corrected verification records")
 	}
 
-	if details := history.Records[0].Details; details == nil || details.Phone != "137****1111" || details.Wechat != "" {
+	if details := history.Records[0].Details; details == nil || details.Phone != "13700001111" || details.Wechat != "" {
 		t.Fatal("correction borrowed contact details from another submission")
 	}
 
-	if details := history.Records[1].Details; details == nil || details.Phone != "137****1111" || details.Wechat != "submitted-wechat" {
+	if details := history.Records[1].Details; details == nil || details.Phone != "13700001111" || details.Wechat != "submitted-wechat" {
 		t.Fatal("original verification did not retain its explicitly submitted contacts")
 	}
 
-	if old, updated := history.Records[1].Details, history.Records[0].Details; old.Name != "测***" ||
-		updated.Name != "更*****" || old.Identity != saved.Document.Number || updated.Identity != saved.Document.Number {
+	if old, updated := history.Records[1].Details, history.Records[0].Details; old.Name != "测试实名" ||
+		updated.Name != "更正后的实名" || old.Identity != adultIdentity || updated.Identity != adultIdentity {
 		t.Fatal("history did not preserve the documents used by each verification")
 	}
 
@@ -222,7 +222,7 @@ func TestMiniProfileReturnsCurrentIdentityOrResubmissionHint(t *testing.T) {
 		http.StatusOK)
 	history, err = services.IdentityRecordsWithDocuments(ctx, "")
 	if err != nil || len(history.Records) == 0 ||
-		history.Records[0].Details == nil || history.Records[0].Details.Phone != "138****3333" ||
+		history.Records[0].Details == nil || history.Records[0].Details.Phone != "13800003333" ||
 		history.Records[0].Details.Wechat != "" {
 		t.Fatal("verification did not record exactly the number authorized for that submission")
 	}
@@ -321,14 +321,14 @@ func TestRealNameAndEnrollmentAreIndependent(t *testing.T) {
 	services.AuditService.Store = nil
 	submissions, err := services.IdentityRecordsWithDocuments(ctx, "")
 	if err != nil || len(submissions.Records) != 3 || submissions.Records[0].Details == nil ||
-		submissions.Records[0].Details.Phone != "136****1111" || submissions.Records[0].Details.Wechat != "" {
+		submissions.Records[0].Details.Phone != "13600001111" || submissions.Records[0].Details.Wechat != "" {
 		t.Fatal("enrollment verification did not record only the phone actually submitted")
 	}
 
 	failed := submissions.Records[1]
 	empty := submissions.Records[2]
 	if failed.Action != enum.AuditEnrollmentIdentityFailed || failed.Details == nil ||
-		failed.Details.Name != "独***" || failed.Details.Identity != "9900**********0017" ||
+		failed.Details.Name != "独立实名" || failed.Details.Identity != adultIdentity ||
 		empty.Details == nil || empty.Details.Name != "" || empty.Details.Identity != "" {
 		t.Fatal("enrollment failures did not preserve the available details from each submission")
 	}

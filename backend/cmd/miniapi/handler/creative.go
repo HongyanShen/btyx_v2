@@ -11,13 +11,7 @@ import (
 )
 
 func (handler *Handler) creativeCatalog(ctx *gin.Context) (creative.Catalog, error) {
-	uid := httpapi.CurrentUser(ctx)
-	result, err := handler.services.Creative.Catalog(ctx.Request.Context(), uid)
-	if err == nil {
-		result.AccountOptions, err = task.DisplayOptions(ctx.Request.Context(), handler.services.Client, uid, result.AccountOptions)
-	}
-
-	return result, err
+	return handler.services.Creative.Catalog(ctx.Request.Context(), httpapi.CurrentUser(ctx))
 }
 
 func (handler *Handler) creativeClaim(ctx *gin.Context, input task.PublishingSelection) (string, error) {

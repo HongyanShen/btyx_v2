@@ -3,7 +3,7 @@
   <div class="page-heading">
     <div>
       <h2>报名审核 · 实名认证记录</h2>
-      <span class="ant-typography-secondary">{{if .CanViewDetails}}查看每次核验留存的脱敏证件资料、照片及当次提交的联系方式。缺失字段显示「—」。{{else}}查看自动核验结果及失败原因。查看实名资料和照片需单独授权。{{end}}</span>
+      <span class="ant-typography-secondary">{{if .CanViewDetails}}查看每次核验留存的证件资料、照片及当次提交的联系方式。缺失字段显示「—」。{{else}}查看自动核验结果及失败原因。查看实名资料和照片需单独授权。{{end}}</span>
     </div>
     <a class="server-button" role="button" href="/admin/realname" hx-get="/admin/realname" hx-target="#admin-workspace" hx-push-url="true" hx-indicator="#admin-loading" hx-sync="#admin-workspace:replace">刷新</a>
   </div>
@@ -11,10 +11,10 @@
   <div class="server-table-frame">
   <div class="server-table-scroll" tabindex="0" role="region" aria-label="实名认证记录表格">
     <table class="server-table identity-records-table">
-      <colgroup><col style="width:10%"><col style="width:6%"><col style="width:12%"><col style="width:8.5%"><col style="width:11%"><col style="width:15%"><col style="width:8%"><col style="width:13%"><col style="width:5.5%"><col style="width:11%"></colgroup>
+      <colgroup><col style="width:16%"><col style="width:12%"><col style="width:8.5%"><col style="width:11%"><col style="width:15%"><col style="width:8%"><col style="width:13%"><col style="width:5.5%"><col style="width:11%"></colgroup>
       <thead>
         <tr>
-          <th scope="col">用户</th>
+          
           <th scope="col">姓名</th>
           <th scope="col">身份证号</th>
           <th scope="col">手机号</th>
@@ -29,7 +29,7 @@
       <tbody>
         {{range .Rows}}
         <tr>
-          <td>{{.Nickname}}</td>
+          
           <td>{{.Name}}</td>
           <td class="identity-record-value">{{.Identity}}</td>
           <td class="identity-record-value">{{.Phone}}</td>
@@ -51,7 +51,7 @@
           <td>{{if .Success}}<span class="server-tag ant-tag identity-result-success">成功</span>{{else}}<span class="server-tag ant-tag identity-result-failure">失败</span>{{end}}</td>
           <td>{{.Reason}}</td>
         </tr>
-        {{else}}<tr><td colspan="10" class="server-empty">暂无数据</td></tr>{{end}}
+        {{else}}<tr><td colspan="9" class="server-empty">暂无数据</td></tr>{{end}}
       </tbody>
     </table>
   </div></div>

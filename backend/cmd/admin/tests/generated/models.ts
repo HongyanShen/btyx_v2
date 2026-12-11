@@ -28,6 +28,7 @@ export interface Assignment {
   "settlement_exception_tip": string;
   "publishing_handles"?: Partial<Record<Enums.Platform, string>>;
   "cancel_remaining"?: number | null;
+  "cancel_warning"?: string;
   "can_cancel": boolean;
   "task_code"?: string;
   "id": string;
@@ -129,6 +130,12 @@ export interface CreativePublishedLink {
   "url": string;
 }
 
+export interface CreativeReminderInput {
+  "kind": Enums.CreativeReminder;
+  "note": string;
+  "preview": string;
+}
+
 export interface CreativeReviewInput {
   "revision": number;
   "approve": boolean;
@@ -142,6 +149,8 @@ export interface CreativeSubmitInput {
 }
 
 export interface CreativeTaskDTO {
+  "listed_at": string;
+  "account_options"?: PublishingOption[];
   "redacted"?: boolean;
   "claimed": number;
   "project": string;
@@ -210,6 +219,7 @@ export interface CreativeTier {
 export interface CreativeWorkDTO {
   "publishing_handles"?: Partial<Record<Enums.Platform, string>>;
   "cancel_remaining"?: number | null;
+  "cancel_warning"?: string;
   "can_cancel": boolean;
   "id": string;
   "user_id": string;
@@ -539,6 +549,7 @@ export interface SettlementBatch {
 }
 
 export interface SettlementLine {
+  "reward"?: boolean;
   "creative"?: boolean;
   "submission_id": string;
   "assignment_id": string;
@@ -574,6 +585,8 @@ export interface SettlementWeek {
 }
 
 export interface SettlementWeekLine {
+  "reward_kind"?: Enums.LedgerKind;
+  "reward"?: boolean;
   "settlement_exception"?: boolean;
   "appeal_status"?: Enums.AppealStatus;
   "creative"?: boolean;
@@ -734,8 +747,12 @@ export interface VerifiedIdentity {
 }
 
 export interface Wallet {
+  "creator_pending_fen": string;
+  "creator_credited_fen": string;
   "withdrawal_open": boolean;
   "announcement": string;
+  "withdrawal_days": string;
+  "withdrawal_hint"?: string;
   "withdrawal_window": string;
   "available_fen": string;
   "frozen_fen": string;

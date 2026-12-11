@@ -50,6 +50,7 @@ func NewRouter(services *business.Service, payments ...*wechatpay.Gateway) *gin.
 	}
 
 	protected := public.Group("")
+	protected.Use(traceInviteProfile)
 	protected.Use(httpapi.Authenticate(services.IdentityService, enum.RoleUser))
 	httpx.Register(protected, httpx.Route{
 		Method:  http.MethodGet,

@@ -6,3 +6,10 @@
   word-break: break-word;
 }
 .agreement-plain-body { white-space: pre-wrap; }
+.agreement-end { height: 2px; }
+.agreement-read-hint {
+  margin: 12rpx 0;
+  color: #635a76;
+  font-size: 25rpx;
+  text-align: center;
+}

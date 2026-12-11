@@ -110,6 +110,21 @@ func SubmittedWechatCipher(v string) predicate.AuditEvent {
 	return predicate.AuditEvent(sql.FieldEQ(FieldSubmittedWechatCipher, v))
 }
 
+// SubmittedNameCipher applies equality check predicate on the "submitted_name_cipher" field. It's identical to SubmittedNameCipherEQ.
+func SubmittedNameCipher(v string) predicate.AuditEvent {
+	return predicate.AuditEvent(sql.FieldEQ(FieldSubmittedNameCipher, v))
+}
+
+// SubmittedIdentityCipher applies equality check predicate on the "submitted_identity_cipher" field. It's identical to SubmittedIdentityCipherEQ.
+func SubmittedIdentityCipher(v string) predicate.AuditEvent {
+	return predicate.AuditEvent(sql.FieldEQ(FieldSubmittedIdentityCipher, v))
+}
+
+// SubmittedPhoneCipher applies equality check predicate on the "submitted_phone_cipher" field. It's identical to SubmittedPhoneCipherEQ.
+func SubmittedPhoneCipher(v string) predicate.AuditEvent {
+	return predicate.AuditEvent(sql.FieldEQ(FieldSubmittedPhoneCipher, v))
+}
+
 // SubmittedMaskedName applies equality check predicate on the "submitted_masked_name" field. It's identical to SubmittedMaskedNameEQ.
 func SubmittedMaskedName(v string) predicate.AuditEvent {
 	return predicate.AuditEvent(sql.FieldEQ(FieldSubmittedMaskedName, v))
@@ -768,6 +783,201 @@ func SubmittedWechatCipherEqualFold(v string) predicate.AuditEvent {
 // SubmittedWechatCipherContainsFold applies the ContainsFold predicate on the "submitted_wechat_cipher" field.
 func SubmittedWechatCipherContainsFold(v string) predicate.AuditEvent {
 	return predicate.AuditEvent(sql.FieldContainsFold(FieldSubmittedWechatCipher, v))
+}
+
+// SubmittedNameCipherEQ applies the EQ predicate on the "submitted_name_cipher" field.
+func SubmittedNameCipherEQ(v string) predicate.AuditEvent {
+	return predicate.AuditEvent(sql.FieldEQ(FieldSubmittedNameCipher, v))
+}
+
+// SubmittedNameCipherNEQ applies the NEQ predicate on the "submitted_name_cipher" field.
+func SubmittedNameCipherNEQ(v string) predicate.AuditEvent {
+	return predicate.AuditEvent(sql.FieldNEQ(FieldSubmittedNameCipher, v))
+}
+
+// SubmittedNameCipherIn applies the In predicate on the "submitted_name_cipher" field.
+func SubmittedNameCipherIn(vs ...string) predicate.AuditEvent {
+	return predicate.AuditEvent(sql.FieldIn(FieldSubmittedNameCipher, vs...))
+}
+
+// SubmittedNameCipherNotIn applies the NotIn predicate on the "submitted_name_cipher" field.
+func SubmittedNameCipherNotIn(vs ...string) predicate.AuditEvent {
+	return predicate.AuditEvent(sql.FieldNotIn(FieldSubmittedNameCipher, vs...))
+}
+
+// SubmittedNameCipherGT applies the GT predicate on the "submitted_name_cipher" field.
+func SubmittedNameCipherGT(v string) predicate.AuditEvent {
+	return predicate.AuditEvent(sql.FieldGT(FieldSubmittedNameCipher, v))
+}
+
+// SubmittedNameCipherGTE applies the GTE predicate on the "submitted_name_cipher" field.
+func SubmittedNameCipherGTE(v string) predicate.AuditEvent {
+	return predicate.AuditEvent(sql.FieldGTE(FieldSubmittedNameCipher, v))
+}
+
+// SubmittedNameCipherLT applies the LT predicate on the "submitted_name_cipher" field.
+func SubmittedNameCipherLT(v string) predicate.AuditEvent {
+	return predicate.AuditEvent(sql.FieldLT(FieldSubmittedNameCipher, v))
+}
+
+// SubmittedNameCipherLTE applies the LTE predicate on the "submitted_name_cipher" field.
+func SubmittedNameCipherLTE(v string) predicate.AuditEvent {
+	return predicate.AuditEvent(sql.FieldLTE(FieldSubmittedNameCipher, v))
+}
+
+// SubmittedNameCipherContains applies the Contains predicate on the "submitted_name_cipher" field.
+func SubmittedNameCipherContains(v string) predicate.AuditEvent {
+	return predicate.AuditEvent(sql.FieldContains(FieldSubmittedNameCipher, v))
+}
+
+// SubmittedNameCipherHasPrefix applies the HasPrefix predicate on the "submitted_name_cipher" field.
+func SubmittedNameCipherHasPrefix(v string) predicate.AuditEvent {
+	return predicate.AuditEvent(sql.FieldHasPrefix(FieldSubmittedNameCipher, v))
+}
+
+// SubmittedNameCipherHasSuffix applies the HasSuffix predicate on the "submitted_name_cipher" field.
+func SubmittedNameCipherHasSuffix(v string) predicate.AuditEvent {
+	return predicate.AuditEvent(sql.FieldHasSuffix(FieldSubmittedNameCipher, v))
+}
+
+// SubmittedNameCipherEqualFold applies the EqualFold predicate on the "submitted_name_cipher" field.
+func SubmittedNameCipherEqualFold(v string) predicate.AuditEvent {
+	return predicate.AuditEvent(sql.FieldEqualFold(FieldSubmittedNameCipher, v))
+}
+
+// SubmittedNameCipherContainsFold applies the ContainsFold predicate on the "submitted_name_cipher" field.
+func SubmittedNameCipherContainsFold(v string) predicate.AuditEvent {
+	return predicate.AuditEvent(sql.FieldContainsFold(FieldSubmittedNameCipher, v))
+}
+
+// SubmittedIdentityCipherEQ applies the EQ predicate on the "submitted_identity_cipher" field.
+func SubmittedIdentityCipherEQ(v string) predicate.AuditEvent {
+	return predicate.AuditEvent(sql.FieldEQ(FieldSubmittedIdentityCipher, v))
+}
+
+// SubmittedIdentityCipherNEQ applies the NEQ predicate on the "submitted_identity_cipher" field.
+func SubmittedIdentityCipherNEQ(v string) predicate.AuditEvent {
+	return predicate.AuditEvent(sql.FieldNEQ(FieldSubmittedIdentityCipher, v))
+}
+
+// SubmittedIdentityCipherIn applies the In predicate on the "submitted_identity_cipher" field.
+func SubmittedIdentityCipherIn(vs ...string) predicate.AuditEvent {
+	return predicate.AuditEvent(sql.FieldIn(FieldSubmittedIdentityCipher, vs...))
+}
+
+// SubmittedIdentityCipherNotIn applies the NotIn predicate on the "submitted_identity_cipher" field.
+func SubmittedIdentityCipherNotIn(vs ...string) predicate.AuditEvent {
+	return predicate.AuditEvent(sql.FieldNotIn(FieldSubmittedIdentityCipher, vs...))
+}
+
+// SubmittedIdentityCipherGT applies the GT predicate on the "submitted_identity_cipher" field.
+func SubmittedIdentityCipherGT(v string) predicate.AuditEvent {
+	return predicate.AuditEvent(sql.FieldGT(FieldSubmittedIdentityCipher, v))
+}
+
+// SubmittedIdentityCipherGTE applies the GTE predicate on the "submitted_identity_cipher" field.
+func SubmittedIdentityCipherGTE(v string) predicate.AuditEvent {
+	return predicate.AuditEvent(sql.FieldGTE(FieldSubmittedIdentityCipher, v))
+}
+
+// SubmittedIdentityCipherLT applies the LT predicate on the "submitted_identity_cipher" field.
+func SubmittedIdentityCipherLT(v string) predicate.AuditEvent {
+	return predicate.AuditEvent(sql.FieldLT(FieldSubmittedIdentityCipher, v))
+}
+
+// SubmittedIdentityCipherLTE applies the LTE predicate on the "submitted_identity_cipher" field.
+func SubmittedIdentityCipherLTE(v string) predicate.AuditEvent {
+	return predicate.AuditEvent(sql.FieldLTE(FieldSubmittedIdentityCipher, v))
+}
+
+// SubmittedIdentityCipherContains applies the Contains predicate on the "submitted_identity_cipher" field.
+func SubmittedIdentityCipherContains(v string) predicate.AuditEvent {
+	return predicate.AuditEvent(sql.FieldContains(FieldSubmittedIdentityCipher, v))
+}
+
+// SubmittedIdentityCipherHasPrefix applies the HasPrefix predicate on the "submitted_identity_cipher" field.
+func SubmittedIdentityCipherHasPrefix(v string) predicate.AuditEvent {
+	return predicate.AuditEvent(sql.FieldHasPrefix(FieldSubmittedIdentityCipher, v))
+}
+
+// SubmittedIdentityCipherHasSuffix applies the HasSuffix predicate on the "submitted_identity_cipher" field.
+func SubmittedIdentityCipherHasSuffix(v string) predicate.AuditEvent {
+	return predicate.AuditEvent(sql.FieldHasSuffix(FieldSubmittedIdentityCipher, v))
+}
+
+// SubmittedIdentityCipherEqualFold applies the EqualFold predicate on the "submitted_identity_cipher" field.
+func SubmittedIdentityCipherEqualFold(v string) predicate.AuditEvent {
+	return predicate.AuditEvent(sql.FieldEqualFold(FieldSubmittedIdentityCipher, v))
+}
+
+// SubmittedIdentityCipherContainsFold applies the ContainsFold predicate on the "submitted_identity_cipher" field.
+func SubmittedIdentityCipherContainsFold(v string) predicate.AuditEvent {
+	return predicate.AuditEvent(sql.FieldContainsFold(FieldSubmittedIdentityCipher, v))
+}
+
+// SubmittedPhoneCipherEQ applies the EQ predicate on the "submitted_phone_cipher" field.
+func SubmittedPhoneCipherEQ(v string) predicate.AuditEvent {
+	return predicate.AuditEvent(sql.FieldEQ(FieldSubmittedPhoneCipher, v))
+}
+
+// SubmittedPhoneCipherNEQ applies the NEQ predicate on the "submitted_phone_cipher" field.
+func SubmittedPhoneCipherNEQ(v string) predicate.AuditEvent {
+	return predicate.AuditEvent(sql.FieldNEQ(FieldSubmittedPhoneCipher, v))
+}
+
+// SubmittedPhoneCipherIn applies the In predicate on the "submitted_phone_cipher" field.
+func SubmittedPhoneCipherIn(vs ...string) predicate.AuditEvent {
+	return predicate.AuditEvent(sql.FieldIn(FieldSubmittedPhoneCipher, vs...))
+}
+
+// SubmittedPhoneCipherNotIn applies the NotIn predicate on the "submitted_phone_cipher" field.
+func SubmittedPhoneCipherNotIn(vs ...string) predicate.AuditEvent {
+	return predicate.AuditEvent(sql.FieldNotIn(FieldSubmittedPhoneCipher, vs...))
+}
+
+// SubmittedPhoneCipherGT applies the GT predicate on the "submitted_phone_cipher" field.
+func SubmittedPhoneCipherGT(v string) predicate.AuditEvent {
+	return predicate.AuditEvent(sql.FieldGT(FieldSubmittedPhoneCipher, v))
+}
+
+// SubmittedPhoneCipherGTE applies the GTE predicate on the "submitted_phone_cipher" field.
+func SubmittedPhoneCipherGTE(v string) predicate.AuditEvent {
+	return predicate.AuditEvent(sql.FieldGTE(FieldSubmittedPhoneCipher, v))
+}
+
+// SubmittedPhoneCipherLT applies the LT predicate on the "submitted_phone_cipher" field.
+func SubmittedPhoneCipherLT(v string) predicate.AuditEvent {
+	return predicate.AuditEvent(sql.FieldLT(FieldSubmittedPhoneCipher, v))
+}
+
+// SubmittedPhoneCipherLTE applies the LTE predicate on the "submitted_phone_cipher" field.
+func SubmittedPhoneCipherLTE(v string) predicate.AuditEvent {
+	return predicate.AuditEvent(sql.FieldLTE(FieldSubmittedPhoneCipher, v))
+}
+
+// SubmittedPhoneCipherContains applies the Contains predicate on the "submitted_phone_cipher" field.
+func SubmittedPhoneCipherContains(v string) predicate.AuditEvent {
+	return predicate.AuditEvent(sql.FieldContains(FieldSubmittedPhoneCipher, v))
+}
+
+// SubmittedPhoneCipherHasPrefix applies the HasPrefix predicate on the "submitted_phone_cipher" field.
+func SubmittedPhoneCipherHasPrefix(v string) predicate.AuditEvent {
+	return predicate.AuditEvent(sql.FieldHasPrefix(FieldSubmittedPhoneCipher, v))
+}
+
+// SubmittedPhoneCipherHasSuffix applies the HasSuffix predicate on the "submitted_phone_cipher" field.
+func SubmittedPhoneCipherHasSuffix(v string) predicate.AuditEvent {
+	return predicate.AuditEvent(sql.FieldHasSuffix(FieldSubmittedPhoneCipher, v))
+}
+
+// SubmittedPhoneCipherEqualFold applies the EqualFold predicate on the "submitted_phone_cipher" field.
+func SubmittedPhoneCipherEqualFold(v string) predicate.AuditEvent {
+	return predicate.AuditEvent(sql.FieldEqualFold(FieldSubmittedPhoneCipher, v))
+}
+
+// SubmittedPhoneCipherContainsFold applies the ContainsFold predicate on the "submitted_phone_cipher" field.
+func SubmittedPhoneCipherContainsFold(v string) predicate.AuditEvent {
+	return predicate.AuditEvent(sql.FieldContainsFold(FieldSubmittedPhoneCipher, v))
 }
 
 // SubmittedMaskedNameEQ applies the EQ predicate on the "submitted_masked_name" field.

@@ -37,7 +37,7 @@
       <section class="settings-group">
         <div class="settings-caption">
           <h3 id="settlement-title">{{template "settings-icon" "settlement"}}分发结算</h3>
-          <p>日结在当天指定时间开放，周结和月结分别覆盖上一自然周和上一自然月。保存后，分发和创作的未入账记录按新规则重新归期，由运营核对并确认入账。</p>
+          <p>日结在当天指定时间开放，周结和月结分别覆盖上一自然周和上一自然月。保存后，分发、创作及现金奖励的未入账记录按新规则重新归期，由运营核对并确认入账。</p>
         </div>
         <fieldset aria-labelledby="settlement-title"{{if not .CanEdit}} disabled{{end}}>
           <label>结算方式
@@ -100,7 +100,7 @@
           <h3 id="shared-quota-title">{{template "settings-icon" "dispatch"}}领取规则</h3>
         </div>
         <fieldset aria-labelledby="shared-quota-title" {{if not .CanEdit}}disabled{{end}}>
-          <label><span>允许同日领取分发和创作任务<small>关闭后，每人当天只能领其中一类，各类每日名额按下方设置。</small></span><input form="marketing-controls" type="checkbox" name="allow_mixed_claims" value="true" {{if .AllowMixedClaims}}checked{{end}}></label>
+          <label><span>允许同一发布账号同日领取分发和创作任务<small>关闭后，每个发布账号当天只能领其中一类，同一人的其他账号可分别选择。</small></span><input form="marketing-controls" type="checkbox" name="allow_mixed_claims" value="true" {{if .AllowMixedClaims}}checked{{end}}></label>
           <input form="marketing-controls" type="hidden" name="allow_mixed_claims" value="false">
 </fieldset></section>
 <section class="settings-group"><div class="settings-caption"><h3 id="account-settings">分发员账号</h3></div>
@@ -109,7 +109,7 @@
 </fieldset></section>
 <section class="settings-group"><div class="settings-caption"><h3 id="cancel-settings">取消和申诉</h3></div>
         <fieldset aria-labelledby="cancel-settings" {{if not .CanEdit}}disabled{{end}}>
-          <label>每个发布账号每日可取消次数（分发与创作共用）<input form="marketing-controls" type="number" min="0" name="account_cancel_limit" value="{{.AccountCancelLimit}}" required></label>
+          <label>每个发布账号每日取消达几次后停止领取<small>分发与创作共用。达限后仍可放弃已领任务；填 0 表示禁止取消。</small><input form="marketing-controls" type="number" min="0" name="account_cancel_limit" value="{{.AccountCancelLimit}}" required></label>
 
           <label>申诉处理时限（天）<input form="marketing-controls" type="number" name="appeal_days" min="1" max="365" value="{{.AppealDays}}" required></label>
           <label>允许取消后重新领取同一任务<select form="marketing-controls" name="reclaim_same"><option value="true" {{if .ReclaimSame}}selected{{end}}>是</option><option value="false" {{if not .ReclaimSame}}selected{{end}}>否</option></select></label>

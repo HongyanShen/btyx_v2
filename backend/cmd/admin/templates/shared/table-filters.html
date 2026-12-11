@@ -1,0 +1,46 @@
+{{define "table-filter-trigger"}}
+<button type="button" class="tf-trigger{{if .Summary}} tf-active{{end}}" disabled data-edit-filter="{{.Key}}" aria-label="筛选{{.Label}}" title="筛选{{.Label}}{{with .Summary}} · {{.}}{{end}}" aria-haspopup="dialog" aria-controls="filter-panel-{{.Key}}">
+  <svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M2 3h12l-4.6 5.4V13l-2.8-1.5V8.4z"/></svg>
+</button>{{end}}
+{{define "table-filter-heading"}}<span class="tf-heading">{{.Label}}{{template "table-filter-trigger" .}}</span>{{end}}
+
+{{define "table-filter-summary"}}
+<section class="tf-summary" aria-label="当前筛选" data-table-filters data-path="{{.Path}}" data-account="{{.Account}}" data-applied="{{.Parameters}}" data-explicit="{{.Explicit}}">
+  <strong>当前筛选</strong>
+  {{$active := false}}{{range .Fields}}{{if .Summary}}{{$active = true}}
+  <span class="tf-chip"><button type="button" disabled data-edit-filter="{{.Key}}" aria-haspopup="dialog" aria-label="{{.SummaryLabel}}：{{.Summary}}">
+    <b>{{.SummaryLabel}}</b>{{if .DateRange}}<span class="tf-tag-name">{{.Summary}}</span>{{else}}<span class="tf-relation">{{if .Exclude}}不属于{{else}}属于{{end}}</span>
+    {{range .SelectedLabels}}<span class="tf-tag-name">{{.}}</span>{{end}}{{end}}
+  </button><button type="button" disabled data-clear-filter="{{.Key}}" aria-label="移除{{.Label}}筛选" title="移除{{.Label}}筛选">×</button></span>
+  {{end}}{{end}}
+  {{if $active}}<button type="button" class="tf-clear" disabled data-clear-all>清除全部</button>{{else}}<span>当前显示全部记录</span>{{end}}
+</section>
+{{range .Fields}}{{$field := .}}
+<dialog class="tf-panel" id="filter-panel-{{.Key}}" aria-label="筛选{{.Label}}" data-filter-key="{{.Key}}" data-empty="{{.Empty}}" data-parent="{{.Parent}}">
+  <form>
+    <div class="tf-controls">
+      <strong class="tf-column">{{.Label}}</strong>
+      <span class="tf-operator"><select data-filter-op aria-label="操作符">{{if .DateRange}}
+        <option value="range">日期范围</option><option value="from" {{if and .From (not .To)}}selected{{end}}>不早于</option><option value="to" {{if and .To (not .From)}}selected{{end}}>不晚于</option>
+        {{else}}<option value="in">属于</option><option value="not_in" {{if .Exclude}}selected{{end}}>不属于</option>{{end}}</select></span>
+      <button type="button" class="tf-pick" data-filter-pick aria-label="选择筛选值" aria-controls="filter-values-{{.Key}}" aria-expanded="false"><span data-filter-caption>请选择</span></button>
+      <button type="submit" class="server-button server-primary">应用</button>
+      <button type="button" class="tf-dismiss" data-close-filter aria-label="取消" title="取消">×</button>
+    </div>
+    {{if not .DateRange}}<div class="tf-selected" role="group" aria-label="已选筛选值" hidden>
+      <span class="tf-count" data-filter-count></span>
+      <div class="tf-tags" data-filter-tags></div>
+    </div>{{end}}
+    <fieldset class="tf-values" id="filter-values-{{.Key}}" aria-label="筛选值" hidden>
+    {{if .DateRange}}
+      <label>开始日期<input name="from" type="date" value="{{.From}}"></label>
+      <label>结束日期<input name="to" type="date" value="{{.To}}"></label>
+    {{else}}
+      {{if .Searchable}}<input type="search" data-filter-search aria-label="搜索{{.Label}}" placeholder="搜索{{.Label}}">{{end}}
+      <div class="tf-options">{{range .Groups}}<div data-filter-group>{{if .Name}}<strong>{{.Name}}</strong>{{end}}
+        {{range .Choices}}{{$option := $field.Option .}}<label class="tf-option" data-search="{{.Keywords}}"><input type="checkbox" value="{{.Value}}" data-parent-value="{{.ParentValue}}" {{if $option.Selected}}checked{{end}}>{{.Label}}</label>{{end}}
+      </div>{{end}}</div><p data-filter-no-matches hidden>没有匹配的选项</p>
+    {{end}}</fieldset>
+  </form>
+</dialog>
+{{end}}{{end}}

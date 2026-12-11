@@ -154,6 +154,48 @@ func (_c *AuditEventCreate) SetNillableSubmittedWechatCipher(v *string) *AuditEv
 	return _c
 }
 
+// SetSubmittedNameCipher sets the "submitted_name_cipher" field.
+func (_c *AuditEventCreate) SetSubmittedNameCipher(v string) *AuditEventCreate {
+	_c.mutation.SetSubmittedNameCipher(v)
+	return _c
+}
+
+// SetNillableSubmittedNameCipher sets the "submitted_name_cipher" field if the given value is not nil.
+func (_c *AuditEventCreate) SetNillableSubmittedNameCipher(v *string) *AuditEventCreate {
+	if v != nil {
+		_c.SetSubmittedNameCipher(*v)
+	}
+	return _c
+}
+
+// SetSubmittedIdentityCipher sets the "submitted_identity_cipher" field.
+func (_c *AuditEventCreate) SetSubmittedIdentityCipher(v string) *AuditEventCreate {
+	_c.mutation.SetSubmittedIdentityCipher(v)
+	return _c
+}
+
+// SetNillableSubmittedIdentityCipher sets the "submitted_identity_cipher" field if the given value is not nil.
+func (_c *AuditEventCreate) SetNillableSubmittedIdentityCipher(v *string) *AuditEventCreate {
+	if v != nil {
+		_c.SetSubmittedIdentityCipher(*v)
+	}
+	return _c
+}
+
+// SetSubmittedPhoneCipher sets the "submitted_phone_cipher" field.
+func (_c *AuditEventCreate) SetSubmittedPhoneCipher(v string) *AuditEventCreate {
+	_c.mutation.SetSubmittedPhoneCipher(v)
+	return _c
+}
+
+// SetNillableSubmittedPhoneCipher sets the "submitted_phone_cipher" field if the given value is not nil.
+func (_c *AuditEventCreate) SetNillableSubmittedPhoneCipher(v *string) *AuditEventCreate {
+	if v != nil {
+		_c.SetSubmittedPhoneCipher(*v)
+	}
+	return _c
+}
+
 // SetSubmittedMaskedName sets the "submitted_masked_name" field.
 func (_c *AuditEventCreate) SetSubmittedMaskedName(v string) *AuditEventCreate {
 	_c.mutation.SetSubmittedMaskedName(v)
@@ -283,6 +325,18 @@ func (_c *AuditEventCreate) defaults() {
 		v := auditevent.DefaultSubmittedWechatCipher
 		_c.mutation.SetSubmittedWechatCipher(v)
 	}
+	if _, ok := _c.mutation.SubmittedNameCipher(); !ok {
+		v := auditevent.DefaultSubmittedNameCipher
+		_c.mutation.SetSubmittedNameCipher(v)
+	}
+	if _, ok := _c.mutation.SubmittedIdentityCipher(); !ok {
+		v := auditevent.DefaultSubmittedIdentityCipher
+		_c.mutation.SetSubmittedIdentityCipher(v)
+	}
+	if _, ok := _c.mutation.SubmittedPhoneCipher(); !ok {
+		v := auditevent.DefaultSubmittedPhoneCipher
+		_c.mutation.SetSubmittedPhoneCipher(v)
+	}
 	if _, ok := _c.mutation.SubmittedMaskedName(); !ok {
 		v := auditevent.DefaultSubmittedMaskedName
 		_c.mutation.SetSubmittedMaskedName(v)
@@ -348,6 +402,15 @@ func (_c *AuditEventCreate) check() error {
 	}
 	if _, ok := _c.mutation.SubmittedWechatCipher(); !ok {
 		return &ValidationError{Name: "submitted_wechat_cipher", err: errors.New(`ent: missing required field "AuditEvent.submitted_wechat_cipher"`)}
+	}
+	if _, ok := _c.mutation.SubmittedNameCipher(); !ok {
+		return &ValidationError{Name: "submitted_name_cipher", err: errors.New(`ent: missing required field "AuditEvent.submitted_name_cipher"`)}
+	}
+	if _, ok := _c.mutation.SubmittedIdentityCipher(); !ok {
+		return &ValidationError{Name: "submitted_identity_cipher", err: errors.New(`ent: missing required field "AuditEvent.submitted_identity_cipher"`)}
+	}
+	if _, ok := _c.mutation.SubmittedPhoneCipher(); !ok {
+		return &ValidationError{Name: "submitted_phone_cipher", err: errors.New(`ent: missing required field "AuditEvent.submitted_phone_cipher"`)}
 	}
 	if _, ok := _c.mutation.SubmittedMaskedName(); !ok {
 		return &ValidationError{Name: "submitted_masked_name", err: errors.New(`ent: missing required field "AuditEvent.submitted_masked_name"`)}
@@ -445,6 +508,18 @@ func (_c *AuditEventCreate) createSpec() (*AuditEvent, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.SubmittedWechatCipher(); ok {
 		_spec.SetField(auditevent.FieldSubmittedWechatCipher, field.TypeString, value)
 		_node.SubmittedWechatCipher = value
+	}
+	if value, ok := _c.mutation.SubmittedNameCipher(); ok {
+		_spec.SetField(auditevent.FieldSubmittedNameCipher, field.TypeString, value)
+		_node.SubmittedNameCipher = value
+	}
+	if value, ok := _c.mutation.SubmittedIdentityCipher(); ok {
+		_spec.SetField(auditevent.FieldSubmittedIdentityCipher, field.TypeString, value)
+		_node.SubmittedIdentityCipher = value
+	}
+	if value, ok := _c.mutation.SubmittedPhoneCipher(); ok {
+		_spec.SetField(auditevent.FieldSubmittedPhoneCipher, field.TypeString, value)
+		_node.SubmittedPhoneCipher = value
 	}
 	if value, ok := _c.mutation.SubmittedMaskedName(); ok {
 		_spec.SetField(auditevent.FieldSubmittedMaskedName, field.TypeString, value)
@@ -599,6 +674,15 @@ func (u *AuditEventUpsertOne) UpdateNewValues() *AuditEventUpsertOne {
 		}
 		if _, exists := u.create.mutation.SubmittedWechatCipher(); exists {
 			s.SetIgnore(auditevent.FieldSubmittedWechatCipher)
+		}
+		if _, exists := u.create.mutation.SubmittedNameCipher(); exists {
+			s.SetIgnore(auditevent.FieldSubmittedNameCipher)
+		}
+		if _, exists := u.create.mutation.SubmittedIdentityCipher(); exists {
+			s.SetIgnore(auditevent.FieldSubmittedIdentityCipher)
+		}
+		if _, exists := u.create.mutation.SubmittedPhoneCipher(); exists {
+			s.SetIgnore(auditevent.FieldSubmittedPhoneCipher)
 		}
 		if _, exists := u.create.mutation.SubmittedMaskedName(); exists {
 			s.SetIgnore(auditevent.FieldSubmittedMaskedName)
@@ -902,6 +986,15 @@ func (u *AuditEventUpsertBulk) UpdateNewValues() *AuditEventUpsertBulk {
 			}
 			if _, exists := b.mutation.SubmittedWechatCipher(); exists {
 				s.SetIgnore(auditevent.FieldSubmittedWechatCipher)
+			}
+			if _, exists := b.mutation.SubmittedNameCipher(); exists {
+				s.SetIgnore(auditevent.FieldSubmittedNameCipher)
+			}
+			if _, exists := b.mutation.SubmittedIdentityCipher(); exists {
+				s.SetIgnore(auditevent.FieldSubmittedIdentityCipher)
+			}
+			if _, exists := b.mutation.SubmittedPhoneCipher(); exists {
+				s.SetIgnore(auditevent.FieldSubmittedPhoneCipher)
 			}
 			if _, exists := b.mutation.SubmittedMaskedName(); exists {
 				s.SetIgnore(auditevent.FieldSubmittedMaskedName)

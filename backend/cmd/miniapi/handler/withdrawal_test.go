@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	minihandler "baituber.cn/yanxuan/v2/cmd/miniapi/handler"
 	"baituber.cn/yanxuan/v2/ent/auditevent"
@@ -20,6 +21,8 @@ import (
 func TestWithdrawalAPIReplaysFreezeAndIsolatesMemberRecords(t *testing.T) {
 	ctx := context.Background()
 	services := testkit.Service(t, "../../../..")
+	now := time.Date(2026, 12, 10, 15, 59, 59, 0, time.UTC)
+	services.Now = func() time.Time { return now }
 	member, err := services.DemoLogin(ctx, "withdrawal-owner")
 	if err != nil {
 		t.Fatal(err)
@@ -75,6 +78,13 @@ func TestWithdrawalAPIReplaysFreezeAndIsolatesMemberRecords(t *testing.T) {
 	const amount = `{"amount_fen":"1000"}`
 	var created, replayed wallet.WithdrawalDTO
 	call(http.MethodGet, "/withdrawals", "", "", "", http.StatusUnauthorized, nil)
+	var closed wallet.WalletDTO
+	call(http.MethodGet, "/wallet", member.Token, "", "", http.StatusOK, &closed)
+	if closed.WithdrawalOpen || closed.WithdrawalDays != "周五至周日" || closed.WithdrawalHint != "本周五可提现" {
+		t.Fatal("周四的钱包应显示本周五开放")
+	}
+
+	now = now.Add(time.Second)
 	call(http.MethodPost, "/withdrawals", member.Token, "same-withdrawal", amount, http.StatusOK, &created)
 	event, err := services.Client.AuditEvent.Query().
 		Where(auditevent.ReferenceIDEQ(created.ID), auditevent.ActionEQ(enum.AuditWithdrawalRequest)).

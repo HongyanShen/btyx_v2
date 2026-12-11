@@ -33,9 +33,9 @@ try {
   const people = task.getByRole("link", { name: /领取人执行详情/ });
   await people.click();
   const roster = page.getByRole("dialog", {
-    name: /双平台创作 · 点赞核实验收 · 已领 1 人/,
+    name: /双平台创作 · 点赞核实验收 · 已领 1 份/,
   });
-  await roster.getByText("实名：名单测试", { exact: true }).waitFor();
+  await roster.getByText("名单测试 · 13800009001", { exact: true }).waitFor();
   await roster.getByText("抖音：qc-douyin-1").waitFor();
   await roster.getByText("小红书：qc-xhs-1").waitFor();
   await roster.getByRole("cell", { name: "待兑奖", exact: true }).waitFor();

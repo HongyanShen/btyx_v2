@@ -141,6 +141,18 @@ func (f CreativeWorkFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CreativeWorkMutation", m)
 }
 
+// The CreatorFulfillmentFunc type is an adapter to allow the use of ordinary
+// function as CreatorFulfillment mutator.
+type CreatorFulfillmentFunc func(context.Context, *ent.CreatorFulfillmentMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f CreatorFulfillmentFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.CreatorFulfillmentMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CreatorFulfillmentMutation", m)
+}
+
 // The CreatorMonthFunc type is an adapter to allow the use of ordinary
 // function as CreatorMonth mutator.
 type CreatorMonthFunc func(context.Context, *ent.CreatorMonthMutation) (ent.Value, error)
@@ -297,6 +309,18 @@ func (f OperatorFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, er
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.OperatorMutation", m)
 }
 
+// The RewardEarningFunc type is an adapter to allow the use of ordinary
+// function as RewardEarning mutator.
+type RewardEarningFunc func(context.Context, *ent.RewardEarningMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f RewardEarningFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.RewardEarningMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.RewardEarningMutation", m)
+}
+
 // The RewardPolicyFunc type is an adapter to allow the use of ordinary
 // function as RewardPolicy mutator.
 type RewardPolicyFunc func(context.Context, *ent.RewardPolicyMutation) (ent.Value, error)
@@ -439,6 +463,18 @@ func (f UserEnrollmentFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Val
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.UserEnrollmentMutation", m)
+}
+
+// The UserInviteCodeFunc type is an adapter to allow the use of ordinary
+// function as UserInviteCode mutator.
+type UserInviteCodeFunc func(context.Context, *ent.UserInviteCodeMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f UserInviteCodeFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.UserInviteCodeMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.UserInviteCodeMutation", m)
 }
 
 // The UserPlatformProfileFunc type is an adapter to allow the use of ordinary

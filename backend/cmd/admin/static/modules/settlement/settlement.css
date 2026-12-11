@@ -660,3 +660,103 @@
   max-width: none;
   min-width: 0;
 }
+
+.creator-tiers {
+  min-width: 0;
+}
+.creator-tier-group + .creator-tier-group {
+  margin-top: 24px;
+  border-top: 1px solid var(--settings-border);
+  padding-top: 16px;
+}
+.creator-tier-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.creator-tier-heading h4 {
+  margin: 0;
+}
+.creator-tier-remove {
+  grid-column: 1 / -1;
+  justify-self: end;
+}
+.creator-tiers fieldset {
+  margin: 12px 0;
+}
+.creator-tiers legend {
+  padding: 0;
+  font-weight: 600;
+}
+.creator-tiers fieldset + fieldset {
+  border-top: 1px solid var(--settings-border);
+}
+
+.creator-tiers fieldset {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.creator-tiers fieldset label {
+  display: grid;
+  align-content: start;
+  border: 0;
+}
+.creator-tiers input:not([type="checkbox"]),
+.creator-tiers select {
+  width: 100%;
+}
+.creator-nominees {
+  max-height: 52vh;
+  overflow: auto;
+}
+.creator-nominees thead {
+  position: sticky;
+  top: 0;
+  background: white;
+  z-index: 1;
+}
+@media (max-width: 800px) {
+  .creator-tiers fieldset {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.creator-month-picker,
+.creator-month-picker label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+}
+.creator-month-picker input[type="month"] {
+  width: 150px;
+}
+.creator-boards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr));
+  gap: 12px;
+  align-items: start;
+}
+.creator-boards details {
+  background: #faf9fc;
+  border: 1px solid var(--settings-border);
+  padding: 12px 14px;
+  border-radius: 8px;
+}
+.creator-boards summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.creator-boards p {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 10px 0 0;
+  overflow-wrap: anywhere;
+}
+.creator-boards strong {
+  text-align: right;
+}

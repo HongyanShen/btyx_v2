@@ -8,6 +8,60 @@ global.Page = (options) => {
 require("../src/subpackages/member/agreement/index");
 delete global.Page;
 
+test("确认分发协议需要在当前版本底部连续阅读三秒", async (t) => {
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  const page = {
+    ...definition,
+    data: { ...definition.data },
+    setData(values, done) {
+      Object.assign(this.data, values);
+      done?.();
+    },
+  };
+  let version = "first";
+  let observed;
+  const confirmations = [];
+  global.wx = {
+    getStorageSync: () => "session",
+    createIntersectionObserver() {
+      return {
+        relativeToViewport() { return this; },
+        observe(selector, callback) { observed = callback; },
+        disconnect() {},
+      };
+    },
+    request({url, data, success}) {
+      if (url.endsWith("/consent")) confirmations.push(data.agreement_id);
+      success({statusCode: 200, data: {code: 0, data: url.endsWith("/agreement") ? {id: version} : {consented: false}}});
+    },
+    showToast() {},
+  };
+  t.after(() => delete global.wx);
+  const checked = { detail: { value: ["agree"] } };
+  await page.onShow();
+  page.toggle(checked);
+  await page.confirm();
+  assert.equal(page.data.checked, false);
+  assert.deepEqual(confirmations, []);
+  const oldObserver = observed;
+  observed({intersectionRatio: 1});
+  t.mock.timers.tick(2000);
+  page.onHide();
+  t.mock.timers.tick(5000);
+  assert.equal(page.data.readReady, false);
+  version = "second";
+  await page.onShow();
+  oldObserver({intersectionRatio: 1});
+  t.mock.timers.tick(3000);
+  assert.equal(page.data.readSeconds, 0);
+  observed({intersectionRatio: 1});
+  t.mock.timers.tick(3000);
+  assert.equal(page.data.readReady, true);
+  page.toggle(checked);
+  await page.confirm();
+  assert.deepEqual(confirmations, ["second"]);
+});
+
 test("the agreement page clears an older agreement and shows the empty state when none is published", async (t) => {
   const page = {
     ...definition,
