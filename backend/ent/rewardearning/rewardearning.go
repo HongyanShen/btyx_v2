@@ -19,6 +19,10 @@ const (
 	FieldCreatedAt = "created_at"
 	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
 	FieldUpdatedAt = "updated_at"
+	// FieldSettlementDeferred holds the string denoting the settlement_deferred field in the database.
+	FieldSettlementDeferred = "settlement_deferred"
+	// FieldSettlementRejection holds the string denoting the settlement_rejection field in the database.
+	FieldSettlementRejection = "settlement_rejection"
 	// FieldBusinessKey holds the string denoting the business_key field in the database.
 	FieldBusinessKey = "business_key"
 	// FieldReferenceID holds the string denoting the reference_id field in the database.
@@ -44,6 +48,8 @@ var Columns = []string{
 	FieldID,
 	FieldCreatedAt,
 	FieldUpdatedAt,
+	FieldSettlementDeferred,
+	FieldSettlementRejection,
 	FieldBusinessKey,
 	FieldReferenceID,
 	FieldReason,
@@ -71,6 +77,10 @@ var (
 	DefaultUpdatedAt func() time.Time
 	// UpdateDefaultUpdatedAt holds the default value on update for the "updated_at" field.
 	UpdateDefaultUpdatedAt func() time.Time
+	// DefaultSettlementDeferred holds the default value on creation for the "settlement_deferred" field.
+	DefaultSettlementDeferred bool
+	// DefaultSettlementRejection holds the default value on creation for the "settlement_rejection" field.
+	DefaultSettlementRejection string
 	// DefaultBatchID holds the default value on creation for the "batch_id" field.
 	DefaultBatchID string
 	// DefaultID holds the default value on creation for the "id" field.
@@ -82,7 +92,7 @@ var (
 // KindValidator is a validator for the "kind" field enum values. It is called by the builders before save.
 func KindValidator(k enum.LedgerKind) error {
 	switch k {
-	case "invite_reward", "invite_commission", "creator_reward", "settlement_credit", "withdrawal_freeze", "withdrawal_success", "withdrawal_refund", "adjustment":
+	case "invite_reward", "invite_commission", "creator_reward", "settlement_credit", "withdrawal_freeze", "withdrawal_success", "withdrawal_refund", "manual_credit", "adjustment":
 		return nil
 	default:
 		return fmt.Errorf("rewardearning: invalid enum value for kind field: %q", k)
@@ -105,6 +115,16 @@ func ByCreatedAt(opts ...sql.OrderTermOption) OrderOption {
 // ByUpdatedAt orders the results by the updated_at field.
 func ByUpdatedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUpdatedAt, opts...).ToFunc()
+}
+
+// BySettlementDeferred orders the results by the settlement_deferred field.
+func BySettlementDeferred(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSettlementDeferred, opts...).ToFunc()
+}
+
+// BySettlementRejection orders the results by the settlement_rejection field.
+func BySettlementRejection(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSettlementRejection, opts...).ToFunc()
 }
 
 // ByBusinessKey orders the results by the business_key field.

@@ -38,6 +38,20 @@ func (_c *SettlementBatchCreate) SetNillableCreatedAt(v *time.Time) *SettlementB
 	return _c
 }
 
+// SetDecisionHash sets the "decision_hash" field.
+func (_c *SettlementBatchCreate) SetDecisionHash(v string) *SettlementBatchCreate {
+	_c.mutation.SetDecisionHash(v)
+	return _c
+}
+
+// SetNillableDecisionHash sets the "decision_hash" field if the given value is not nil.
+func (_c *SettlementBatchCreate) SetNillableDecisionHash(v *string) *SettlementBatchCreate {
+	if v != nil {
+		_c.SetDecisionHash(*v)
+	}
+	return _c
+}
+
 // SetRequestKey sets the "request_key" field.
 func (_c *SettlementBatchCreate) SetRequestKey(v string) *SettlementBatchCreate {
 	_c.mutation.SetRequestKey(v)
@@ -121,6 +135,10 @@ func (_c *SettlementBatchCreate) defaults() {
 		v := settlementbatch.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
 	}
+	if _, ok := _c.mutation.DecisionHash(); !ok {
+		v := settlementbatch.DefaultDecisionHash
+		_c.mutation.SetDecisionHash(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := settlementbatch.DefaultID()
 		_c.mutation.SetID(v)
@@ -131,6 +149,9 @@ func (_c *SettlementBatchCreate) defaults() {
 func (_c *SettlementBatchCreate) check() error {
 	if _, ok := _c.mutation.CreatedAt(); !ok {
 		return &ValidationError{Name: "created_at", err: errors.New(`ent: missing required field "SettlementBatch.created_at"`)}
+	}
+	if _, ok := _c.mutation.DecisionHash(); !ok {
+		return &ValidationError{Name: "decision_hash", err: errors.New(`ent: missing required field "SettlementBatch.decision_hash"`)}
 	}
 	if _, ok := _c.mutation.RequestKey(); !ok {
 		return &ValidationError{Name: "request_key", err: errors.New(`ent: missing required field "SettlementBatch.request_key"`)}
@@ -191,6 +212,10 @@ func (_c *SettlementBatchCreate) createSpec() (*SettlementBatch, *sqlgraph.Creat
 	if value, ok := _c.mutation.CreatedAt(); ok {
 		_spec.SetField(settlementbatch.FieldCreatedAt, field.TypeTime, value)
 		_node.CreatedAt = value
+	}
+	if value, ok := _c.mutation.DecisionHash(); ok {
+		_spec.SetField(settlementbatch.FieldDecisionHash, field.TypeString, value)
+		_node.DecisionHash = value
 	}
 	if value, ok := _c.mutation.RequestKey(); ok {
 		_spec.SetField(settlementbatch.FieldRequestKey, field.TypeString, value)
@@ -263,6 +288,18 @@ type (
 		*sql.UpdateSet
 	}
 )
+
+// SetDecisionHash sets the "decision_hash" field.
+func (u *SettlementBatchUpsert) SetDecisionHash(v string) *SettlementBatchUpsert {
+	u.Set(settlementbatch.FieldDecisionHash, v)
+	return u
+}
+
+// UpdateDecisionHash sets the "decision_hash" field to the value that was provided on create.
+func (u *SettlementBatchUpsert) UpdateDecisionHash() *SettlementBatchUpsert {
+	u.SetExcluded(settlementbatch.FieldDecisionHash)
+	return u
+}
 
 // SetRequestKey sets the "request_key" field.
 func (u *SettlementBatchUpsert) SetRequestKey(v string) *SettlementBatchUpsert {
@@ -379,6 +416,20 @@ func (u *SettlementBatchUpsertOne) Update(set func(*SettlementBatchUpsert)) *Set
 		set(&SettlementBatchUpsert{UpdateSet: update})
 	}))
 	return u
+}
+
+// SetDecisionHash sets the "decision_hash" field.
+func (u *SettlementBatchUpsertOne) SetDecisionHash(v string) *SettlementBatchUpsertOne {
+	return u.Update(func(s *SettlementBatchUpsert) {
+		s.SetDecisionHash(v)
+	})
+}
+
+// UpdateDecisionHash sets the "decision_hash" field to the value that was provided on create.
+func (u *SettlementBatchUpsertOne) UpdateDecisionHash() *SettlementBatchUpsertOne {
+	return u.Update(func(s *SettlementBatchUpsert) {
+		s.UpdateDecisionHash()
+	})
 }
 
 // SetRequestKey sets the "request_key" field.
@@ -674,6 +725,20 @@ func (u *SettlementBatchUpsertBulk) Update(set func(*SettlementBatchUpsert)) *Se
 		set(&SettlementBatchUpsert{UpdateSet: update})
 	}))
 	return u
+}
+
+// SetDecisionHash sets the "decision_hash" field.
+func (u *SettlementBatchUpsertBulk) SetDecisionHash(v string) *SettlementBatchUpsertBulk {
+	return u.Update(func(s *SettlementBatchUpsert) {
+		s.SetDecisionHash(v)
+	})
+}
+
+// UpdateDecisionHash sets the "decision_hash" field to the value that was provided on create.
+func (u *SettlementBatchUpsertBulk) UpdateDecisionHash() *SettlementBatchUpsertBulk {
+	return u.Update(func(s *SettlementBatchUpsert) {
+		s.UpdateDecisionHash()
+	})
 }
 
 // SetRequestKey sets the "request_key" field.

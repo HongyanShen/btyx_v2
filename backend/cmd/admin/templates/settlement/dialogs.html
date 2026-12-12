@@ -1,16 +1,19 @@
 {{define "settlement-detail"}}
 <dialog class="server-dialog settlement-modal settlement-detail" data-server-dialog aria-labelledby="settlement-detail-title">
-  <header><h3 id="settlement-detail-title">{{.Title}} {{if .Account}}<span class="settlement-note">{{.Account}}</span>{{end}}</h3></header>
+  <header><h3 id="settlement-detail-title">{{.Title}}</h3></header>
   <div class="server-dialog-body">
     <p class="settlement-note settlement-dialog-intro">链接已经过「发布链接审核」。核对每条链接的检测结果和金额，合计对得上再「确认入账」。</p>
     <div class="settlement-scroll"><table class="settlement-table settlement-detail-table">
-      <thead><tr><th scope="col">发布日期</th><th scope="col">内容</th><th scope="col">平台</th><th scope="col">链接</th><th scope="col">历史附件</th><th scope="col">系统检测</th><th scope="col">这条算</th></tr></thead>
-      <tbody>{{range .Rows}}<tr>
-        <td>{{.Date}}</td><td>{{.Title}}</td><td>{{range .Links}}<div>{{creativePlatform .Platform}}</div>{{else}}{{.PlatformName}}{{end}}</td>
-        <td>{{range .Links}}<div>{{template "settlement-published-link" .}}</div>{{else}}{{if .URL}}{{template "settlement-published-link" .}}{{else}}—{{end}}{{end}}</td>
-        <td>{{if .Creative}}{{.Project}}{{else if .HasScreenshot}}已交{{if .Screenshot}} · <button class="settlement-link" type="button" data-playback-id="{{.Screenshot}}" data-playback-title="{{.PlatformName}}播放量截图" data-playback-note="{{.Date}} · {{.Title}}">看截图</button>{{end}}{{else}}—{{end}}</td>
-        <td{{if .Check.Danger}} class="settlement-danger"{{end}}>{{.Check.Text}}</td><td>{{if ne .AmountFen "0"}}{{.Amount}}{{else if .Waiting}}<span class="settlement-note">待结算</span>{{else}}<span class="settlement-danger">不结</span>{{end}}</td>
-      </tr>{{end}}</tbody>
+      <thead><tr><th>发布日期</th><th>任务编号 / 内容</th><th>平台 / 发布账号</th><th>作品链接</th><th>系统检测</th><th>申诉</th><th>历史附件</th><th>这条算</th></tr></thead>
+      <tbody>{{range .Rows}}{{$row := .}}
+      {{range $index,$link := .Links}}<tr>
+        {{if eq $index 0}}<td rowspan="{{len $row.Links}}">{{$row.Date}}</td><td rowspan="{{len $row.Links}}">{{or $row.TaskCode "—"}}<div>{{$row.Title}}</div>{{if $row.Reissued}}历史重派{{end}}</td>{{end}}
+        <td>{{creativePlatform .Platform}} · {{or .Handle "账号未记录"}}</td><td>{{template "settlement-published-link" .}}</td>
+        <td>{{template "link-check-status" .}}{{with .CheckedAt}}<div>{{creativeTime .}}</div>{{end}}</td>
+        <td>{{if eq .Appeal "approved"}}申诉通过{{else if eq .Appeal "rejected"}}申诉未通过{{else if eq .Appeal "pending"}}申诉中{{else if .Exception}}尚未申诉{{else}}—{{end}}</td>
+        {{if eq $index 0}}<td rowspan="{{len $row.Links}}">{{if $row.HasScreenshot}}已交{{with $row.Screenshot}} · <button class="settlement-link" type="button" data-playback-id="{{.}}" data-playback-title="{{$row.PlatformName}}播放量截图">看截图</button>{{end}}{{else}}—{{end}}</td>
+        <td rowspan="{{len $row.Links}}">{{if $row.Rejection}}不予结算 · {{$row.Rejection}}{{else}}{{$row.Amount}}{{if eq $row.Status "waived"}} · 照常结算{{else if $row.InvalidReason}} · {{$row.InvalidReason}}{{end}}{{end}}</td>{{end}}
+      </tr>{{else}}<tr><td>{{$row.Date}}</td><td>{{or $row.TaskCode "—"}} · {{$row.Title}}</td><td colspan="5">—</td><td>{{if $row.Rejection}}拒绝入账 · {{$row.Rejection}}{{else}}{{$row.Amount}}{{with $row.InvalidReason}} · {{.}}{{end}}{{end}}</td></tr>{{end}}{{end}}</tbody>
     </table></div>
     <div class="settlement-detail-total">合计 <strong>{{.Amount}}</strong> {{if .Waiting}}<span class="settlement-note">部分记录待结算</span>{{else}}<span class="settlement-success">✓ 和上面金额一致</span>{{end}}</div>
     <p data-copy-status role="status" hidden></p>
@@ -22,11 +25,19 @@
 {{define "settlement-confirm"}}
 <dialog class="server-dialog settlement-modal settlement-confirm" data-server-dialog aria-labelledby="settlement-confirm-title">
   <header><h3 id="settlement-confirm-title">确认入账</h3></header>
-  <form class="server-dialog-form" action="/settlements?month={{.Month}}" method="post" hx-post="/settlements?month={{.Month}}" hx-headers='{"Idempotency-Key":"{{.Key}}"}' hx-target="#settlement-dialog-slot" hx-sync="this:drop" hx-disabled-elt="find button[type=submit]">
+  <form class="server-dialog-form" data-settlement-review action="/settlements?month={{.Month}}" method="post" hx-post="/settlements?month={{.Month}}" hx-headers='{"Idempotency-Key":"{{.Key}}"}' hx-target="#settlement-dialog-slot" hx-sync="this:drop" hx-disabled-elt="find button[type=submit]">
     <input name="csrf" type="hidden" value="{{.CSRF}}"><input name="key" type="hidden" value="{{.Key}}"><input name="review_token" type="hidden" value="{{.Token}}"><input name="through" type="hidden" value="{{.Through}}">
     <div class="server-dialog-body">
       <div class="server-alert" data-request-error role="alert" hidden></div>
       <p>{{.Label}}，共 <strong>{{.Total}}</strong>（{{.Count}} 条结算明细）。</p>{{range .RewardTotals}}<p>其中包含{{.}}</p>{{end}}
+      <input type="hidden" name="reviewed" value="1">
+      <div class="settlement-scroll"><table class="settlement-table"><thead><tr><th>入账</th><th>分发员 / 明细</th><th>金额（元）</th><th>操作</th><th>调整或拒绝理由</th></tr></thead><tbody>
+      {{range .Rows}}<tr data-review-row><td><input type="hidden" name="row" value="{{.ID}}"><input type="checkbox" {{if .Checked}}checked{{end}} name="credit.{{.ID}}" aria-label="入账 {{.Member}} {{.Title}}"></td>
+      <td>{{.Member}}<br>{{.Title}} {{.Platform}}</td><td><input name="amount.{{.ID}}" aria-label="入账金额" data-original="{{rewardYuan .AmountFen}}" value="{{.Amount}}" inputmode="decimal" required></td>
+      <td><select name="action.{{.ID}}" aria-label="明细操作"><option value="credit">按勾选处理</option><option value="reject" {{if .Reject}}selected{{end}}>拒绝入账</option></select></td>
+      <td><input name="reason.{{.ID}}" value="{{.Reason}}" aria-label="调整或拒绝理由" maxlength="500"></td></tr>{{end}}</tbody></table></div>
+      <p aria-live="polite" data-review-summary>{{if .Error}}请复核保留的选择及金额。{{else}}默认全选 {{.Count}} 条，合计 {{.Total}}。{{end}}</p>
+      <p class="settlement-note">本次仅入账勾选的明细；选择拒绝的条目终止结算。其余条目从本期结算日期顺延七天。</p>
       <p class="settlement-note">确认后，本次金额锁定并计入分发员的「可提现余额」。分发员在小程序点提现时，系统通过微信商户号把钱转到他的零钱。</p>
       {{if .Stale}}<p role="alert" class="settlement-danger">可入账记录已变化，请关闭后重新核对。</p>{{else if .Error}}<p role="alert" class="settlement-danger">{{.Error}}</p>{{end}}
     </div>
@@ -34,3 +45,19 @@
   </form>
 </dialog>
 {{end}}
+
+{{define "settlement-manual"}}
+<dialog class="server-dialog settlement-modal" data-server-dialog aria-labelledby="manual-title">
+<header><h3 id="manual-title">新增人工补发</h3></header>
+<form class="server-dialog-form" method="post" action="/settlements" hx-post="/settlements" hx-target="#settlement-dialog-slot" hx-sync="this:drop" hx-disabled-elt="find button[type=submit]">
+<input type="hidden" name="manual" value="1"><input type="hidden" name="key" value="{{.Key}}"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<div class="server-dialog-body"><div data-request-error class="server-alert" role="alert" hidden></div>
+<label>分发员<select name="user_id" required><option value="">请选择</option>{{range .Members}}<option value="{{.Key}}">{{.Label}}</option>{{end}}</select></label>
+<label>结算日期<input type="date" name="through" value="{{.Through}}" required></label>
+<label>补发金额（元）<input name="amount" inputmode="decimal" required></label>
+<label>补发理由<textarea name="reason" maxlength="500" required></textarea></label>
+<p>保存后进入所选日期的待入账明细。</p></div>
+<footer><button type="button" class="server-button" data-close-dialog>取消</button><button class="server-button server-primary" type="submit">加入待入账</button></footer></form></dialog>
+{{end}}
+
+{{define "link-check-status"}}{{if eq .Visibility "unavailable"}}作品不可见{{else if eq .Visibility "visible"}}作品可见{{else if eq .Visibility "manual_verified"}}已人工确认可见{{else if eq .Visibility "unknown"}}检测未确定{{else}}待检测{{end}}{{end}}

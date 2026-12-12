@@ -85,6 +85,11 @@ func TestWithdrawalAPIReplaysFreezeAndIsolatesMemberRecords(t *testing.T) {
 	}
 
 	now = now.Add(time.Second)
+	call(http.MethodPost, "/withdrawals", other.Token, "before-identity", amount, http.StatusForbidden, nil)
+	if err := services.Client.UserVerification.Create().SetUserID(member.UserID).SetVerifiedAt(now).OnConflictColumns("user_id").UpdateVerifiedAt().Exec(ctx); err != nil {
+		t.Fatal(err)
+	}
+
 	call(http.MethodPost, "/withdrawals", member.Token, "same-withdrawal", amount, http.StatusOK, &created)
 	event, err := services.Client.AuditEvent.Query().
 		Where(auditevent.ReferenceIDEQ(created.ID), auditevent.ActionEQ(enum.AuditWithdrawalRequest)).

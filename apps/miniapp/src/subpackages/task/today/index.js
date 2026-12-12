@@ -106,12 +106,13 @@ Page({
   },
 
   onLoad(options = {}) {
-    this.groupID = options.group || "";
+    this.batchID = options.batch || "";
+    this.groupID = options.task || options.group || "";
     this.setData({ listMode: !this.groupID, detailMode: !!this.groupID });
     if (this.groupID) wx.setNavigationBarTitle({ title: "任务详情" });
     const pages = getCurrentPages();
     const previous = pages[pages.length - 2];
-    if (!this.groupID && previous?.route === "pages/home/index") {
+    if (!this.batchID && !this.groupID && previous?.route === "pages/home/index") {
       this.initialOverview = previous.recentOverview();
     }
   },
@@ -140,7 +141,7 @@ Page({
     this.setData({ loading: true, error: "", moreError: "", loadingMore: false });
 
     try {
-      const overview = this.initialOverview || loadMarketingTasks({ groupID: this.groupID });
+      const overview = this.initialOverview || loadMarketingTasks({ groupID: this.groupID, batchID: this.batchID });
       this.initialOverview = null;
       const {
         user,
@@ -162,7 +163,7 @@ Page({
         user?.status === EnrollmentStatus.EnrollmentApproved &&
         !!user.consented;
       let rows = groupCards(groups);
-      const detailGroupIndex = rows.findIndex(item => item.id === this.groupID);
+      const detailGroupIndex = this.batchID && this.groupID && rows.length ? 0 : rows.findIndex(item => item.id === this.groupID);
       const group = rows[detailGroupIndex] || null;
       const offerPrice = group?.price_fen ||
         ((used >= dailyLimit || distributionBlocked) && today?.price_fen) ||
@@ -175,7 +176,8 @@ Page({
       const action = claimAction(user, ready, today, hasContent, dailyLimit, used, distributionBlocked);
       if (ready && claimReason) Object.assign(action, { action: "", actionLabel: claimReason });
       if (this.groupID && user && !group) Object.assign(action, {action: "", actionLabel: "任务已下架"});
-      else if (group && group.remaining === 0) Object.assign(action, {action: "", actionLabel: "今日已无领取名额"});
+      else if (group?.unavailable_reason) Object.assign(action, {action:"", actionLabel:group.unavailable_reason});
+      else if (group && group.remaining === 0) Object.assign(action, {action: "", actionLabel: "该素材已被领取"});
       else if (group && ready && publishingGroups.some(item => item.required && item.empty)) {
         inspectAccounts = true;
         Object.assign(action, { action: "", actionLabel: "所需平台缺少可用账号" });
@@ -189,7 +191,7 @@ Page({
       let pagesLoaded = 1;
       const previousPages = !this.groupID && user ? this.pagesLoaded || 1 : 1;
       while (cursor && pagesLoaded < previousPages) {
-        const next = await loadGroupPage({ after: cursor });
+        const next = await loadGroupPage({ batchID: this.batchID, after: cursor });
         if (this.unloaded) return;
         rows = rows.concat(groupCards(next.groups || []));
         cursor = next.next_group_cursor || "";
@@ -243,7 +245,7 @@ Page({
     const token = wx.getStorageSync(tokenKey);
     this.setData({ loadingMore: true, moreError: "" });
     try {
-      const next = await loadGroupPage({ after: nextCursor });
+      const next = await loadGroupPage({ batchID: this.batchID, after: nextCursor });
       if (this.unloaded || revision !== this.listRevision || !isCurrentSession(token)) return;
       const seen = new Set(this.data.groups.map(group => group.id));
       const rows = groupCards(next.groups || []).filter(group => !seen.has(group.id));
@@ -324,7 +326,7 @@ Page({
   },
 
   openGroup(event) {
-    wx.navigateTo({url: "/subpackages/task/today/index?group=" + encodeURIComponent(event.currentTarget.dataset.id)});
+    wx.navigateTo({url: "/subpackages/task/today/index?task=" + encodeURIComponent(event.currentTarget.dataset.id)});
   },
 
   followAction() {
@@ -354,7 +356,7 @@ Page({
   selectAccount,
   closeAccounts,
   async claimToday() {
-    if (this.data.claiming || !this.data.choosing || !this.data.accountsReady) return;
+    if (!this.groupID || this.data.claiming || !this.data.choosing || !this.data.accountsReady) return;
     const choices = this.data.selected;
 
     const date = marketingBusinessDate();
@@ -367,7 +369,7 @@ Page({
     try {
       const token = wx.getStorageSync(tokenKey);
       if (wx.requestSubscribeMessage) await subscribe("claim");
-      const assignment = await post("/tasks/claim", { ...(Object.keys(choices).length ? {accounts: choices} : {}), ...(this.groupID ? {group_id: this.groupID} : {}) }, this.claimAttempt.key);
+      const assignment = await post("/tasks/claim", { ...(this.batchID ? {batch_id: this.batchID} : {task_id: this.groupID}), accounts: choices }, this.claimAttempt.key);
       if (this.unloaded) {
         return;
       }

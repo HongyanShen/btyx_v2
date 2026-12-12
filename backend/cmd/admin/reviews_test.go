@@ -4,6 +4,7 @@ import (
 	"baituber.cn/yanxuan/v2/internal/testkit/okdatafixture"
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -201,11 +202,11 @@ func TestReviewListUsesFilteredTotalsAndSubmissionTimes(t *testing.T) {
 	}
 }
 
-func TestMultiPlatformRejectionIsAtomicAndIdempotent(t *testing.T) {
+func TestSinglePlatformRejectionIsIsolatedAndIdempotent(t *testing.T) {
 	testMultiPlatformReview(t, false)
 }
 
-func TestMultiPlatformApprovalIsAtomicAndIdempotent(t *testing.T) {
+func TestSinglePlatformApprovalIsIsolatedAndIdempotent(t *testing.T) {
 	testMultiPlatformReview(t, true)
 }
 
@@ -281,45 +282,42 @@ func testMultiPlatformReview(t *testing.T, approved bool) {
 		}
 	}
 
+	requestReview(`{"approved":true,"submissions":[{"platform":"dy","revision":1},{"platform":"xhs","revision":1}]}`, http.StatusBadRequest)
+	requestReview(`{"approved":false,"submissions":[{"platform":"dy","revision":1},{"platform":"dy","revision":1}],"reason":"话题不符"}`, http.StatusBadRequest)
+	requestReview(`{"approved":false,"platform":"xhs","revision":2,"reason":"作品不符"}`, http.StatusConflict)
+	requestReview(`{"approved":false,"platform":"xhs","revision":1}`, http.StatusBadRequest)
+	assertReview(enum.SubmissionPending, enum.AssignmentPendingReview, "", 0)
+	resultStatus := enum.SubmissionRejected
 	if approved {
-		t.Run("approval dialog includes all pending links from a platform-specific URL", func(t *testing.T) {
-			req := httptest.NewRequest(http.MethodGet, "/reviews?assignment="+assignment.ID+"&action=approve&selected_platform=dy", nil)
-			req.Header.Set("HX-Request", "true")
-			req.Header.Set("HX-Target", "review-dialog-slot")
-			setAdminSession(req, operator.Token)
-			response := httptest.NewRecorder()
-			router.ServeHTTP(response, req)
-			for _, revision := range []string{"dy:1", "xhs:1"} {
-				if response.Code != http.StatusOK || !strings.Contains(response.Body.String(), `name="platforms" value="`+revision+`"`) {
-					t.Errorf("approval dialog missing %s (HTTP %d)", revision, response.Code)
-				}
-			}
-		})
-
-		requestReview(`{"platform":"dy","revision":1,"approved":true}`, http.StatusConflict)
-		assertReview(enum.SubmissionPending, enum.AssignmentPendingReview, "", 0)
-
-		requestReview(`{"approved":true,"submissions":[{"platform":"dy","revision":1}]}`, http.StatusConflict)
-		assertReview(enum.SubmissionPending, enum.AssignmentPendingReview, "", 0)
-
-		requestReview(`{"approved":true,"submissions":[{"platform":"dy","revision":1},{"platform":"xhs","revision":2}]}`, http.StatusConflict)
-		assertReview(enum.SubmissionPending, enum.AssignmentPendingReview, "", 0)
-
-		request := `{"approved":true,"submissions":[{"platform":"dy","revision":1},{"platform":"xhs","revision":1}]}`
-		requestReview(request, http.StatusOK)
-		requestReview(request, http.StatusOK)
-		assertReview(enum.SubmissionApproved, enum.AssignmentPendingSettlement, "", 2)
-		return
+		resultStatus = enum.SubmissionApproved
 	}
 
-	requestReview(`{"submissions":[{"platform":"dy","revision":1},{"platform":"xhs","revision":2}],"reason":"补齐必带话题"}`, http.StatusConflict)
-	assertReview(enum.SubmissionPending, enum.AssignmentPendingReview, "", 0)
+	for _, platform := range []string{"dy", "xhs"} {
+		reason := ""
+		if !approved {
+			reason = "补齐必带话题"
+		}
 
-	requestReview(`{"submissions":[{"platform":"dy","revision":1},{"platform":"dy","revision":1}],"reason":"补齐必带话题"}`, http.StatusBadRequest)
-	assertReview(enum.SubmissionPending, enum.AssignmentPendingReview, "", 0)
+		body := fmt.Sprintf(`{"approved":%t,"platform":%q,"revision":1,"reason":%q}`, approved, platform, reason)
+		requestReview(body, http.StatusOK)
+		requestReview(body, http.StatusOK)
+		if platform == "dy" {
+			current, err := service.AdminAssignment(ctx, assignment.ID)
+			if err != nil {
+				t.Fatal(err)
+			}
 
-	request := `{"submissions":[{"platform":"dy","revision":1},{"platform":"xhs","revision":1}],"reason":"补齐必带话题"}`
-	requestReview(request, http.StatusOK)
-	requestReview(request, http.StatusOK)
-	assertReview(enum.SubmissionRejected, enum.AssignmentRejected, "补齐必带话题", 2)
+			for _, r := range current.Submissions {
+				if r.Platform == enum.PlatformXiaohongshu && r.Status != enum.SubmissionPending || r.Platform == enum.PlatformDouyin && r.Status != resultStatus {
+					t.Fatalf("单平台审核修改错误：%+v", r)
+				}
+			}
+		}
+	}
+
+	if approved {
+		assertReview(enum.SubmissionApproved, enum.AssignmentPendingSettlement, "", 2)
+	} else {
+		assertReview(enum.SubmissionRejected, enum.AssignmentRejected, "补齐必带话题", 2)
+	}
 }

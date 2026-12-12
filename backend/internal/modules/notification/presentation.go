@@ -16,7 +16,7 @@ func noticeTaskPath(n *ent.Notification) string {
 
 	id := url.QueryEscape(n.ReferenceID)
 	switch n.Title {
-	case "创作任务催办", "作品已驳回", "作品已通过，可发布并提交链接", "点赞奖励已核定":
+	case "创作链接审核结果", "创作任务催办", "作品已驳回", "作品已通过，可发布并提交链接", "点赞奖励已核定":
 		return "/subpackages/task/creative/index?work=" + id
 	case "任务内容已更新":
 		if strings.HasPrefix(n.Card.Page, "subpackages/task/creative/index?work=") {

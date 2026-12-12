@@ -65,6 +65,8 @@ type MarketingSettings struct {
 	CancelLimit int `json:"cancel_limit,omitempty"`
 	// AccountLimit holds the value of the "account_limit" field.
 	AccountLimit int `json:"account_limit,omitempty"`
+	// MaxWithdrawalFen holds the value of the "max_withdrawal_fen" field.
+	MaxWithdrawalFen decimal.Decimal `json:"max_withdrawal_fen,omitempty"`
 	// WithdrawalStart holds the value of the "withdrawal_start" field.
 	WithdrawalStart int `json:"withdrawal_start,omitempty"`
 	// WithdrawalEnd holds the value of the "withdrawal_end" field.
@@ -101,7 +103,7 @@ func (*MarketingSettings) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case marketingsettings.FieldPriceFen:
+		case marketingsettings.FieldPriceFen, marketingsettings.FieldMaxWithdrawalFen:
 			values[i] = new(decimal.Decimal)
 		case marketingsettings.FieldQuotaPerMember, marketingsettings.FieldRepricePending, marketingsettings.FieldPriceOverridden, marketingsettings.FieldOnline, marketingsettings.FieldCancelAssigned, marketingsettings.FieldReclaimSame, marketingsettings.FieldRepeatAppeal, marketingsettings.FieldPayBoth, marketingsettings.FieldAllowMixedClaims, marketingsettings.FieldCreativeOnline:
 			values[i] = new(sql.NullBool)
@@ -269,6 +271,12 @@ func (_m *MarketingSettings) assignValues(columns []string, values []any) error 
 				return fmt.Errorf("unexpected type %T for field account_limit", values[i])
 			} else if value.Valid {
 				_m.AccountLimit = int(value.Int64)
+			}
+		case marketingsettings.FieldMaxWithdrawalFen:
+			if value, ok := values[i].(*decimal.Decimal); !ok {
+				return fmt.Errorf("unexpected type %T for field max_withdrawal_fen", values[i])
+			} else if value != nil {
+				_m.MaxWithdrawalFen = *value
 			}
 		case marketingsettings.FieldWithdrawalStart:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -458,6 +466,9 @@ func (_m *MarketingSettings) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("account_limit=")
 	builder.WriteString(fmt.Sprintf("%v", _m.AccountLimit))
+	builder.WriteString(", ")
+	builder.WriteString("max_withdrawal_fen=")
+	builder.WriteString(fmt.Sprintf("%v", _m.MaxWithdrawalFen))
 	builder.WriteString(", ")
 	builder.WriteString("withdrawal_start=")
 	builder.WriteString(fmt.Sprintf("%v", _m.WithdrawalStart))

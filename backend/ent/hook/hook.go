@@ -309,6 +309,18 @@ func (f OperatorFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, er
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.OperatorMutation", m)
 }
 
+// The PublicationMetricCallFunc type is an adapter to allow the use of ordinary
+// function as PublicationMetricCall mutator.
+type PublicationMetricCallFunc func(context.Context, *ent.PublicationMetricCallMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f PublicationMetricCallFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.PublicationMetricCallMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.PublicationMetricCallMutation", m)
+}
+
 // The RewardEarningFunc type is an adapter to allow the use of ordinary
 // function as RewardEarning mutator.
 type RewardEarningFunc func(context.Context, *ent.RewardEarningMutation) (ent.Value, error)

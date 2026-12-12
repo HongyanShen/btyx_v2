@@ -12,6 +12,7 @@ import (
 	"baituber.cn/yanxuan/v2/internal/testkit/okdatafixture"
 	"context"
 	"github.com/shopspring/decimal"
+	"strings"
 	"testing"
 	"time"
 )
@@ -228,14 +229,67 @@ func TestCreativeOperatorRewardAndCredit(t *testing.T) {
 	_, err = s.UpdateDistributionSettings(ctx, "operator", settings)
 	must(err)
 	must(s.Creative.Links(ctx, uid, work, links))
+	if count, err := s.Client.CreativeEarning.Query().Count(ctx); err != nil || count != 0 {
+		t.Fatalf("创作链接尚未审核就生成结算条目：%d, %v", count, err)
+	}
+
+	must(s.Creative.Review(ctx, "operator", work, creative.ReviewInput{
+		Platform: enum.PlatformDouyin,
+		Revision: 1,
+		Approve:  true,
+	}))
+	reject := creative.ReviewInput{
+		Platform: enum.PlatformXiaohongshu,
+		Revision: 1,
+		Reason:   "链接与作品不符",
+	}
+	if err := s.Creative.Review(ctx, "operator", work, creative.ReviewInput{
+		Platform: enum.PlatformXiaohongshu,
+		Revision: 1,
+	}); err == nil {
+		t.Fatal("空理由驳回了发布链接")
+	}
+
+	must(s.Creative.Review(ctx, "operator", work, reject))
+	must(s.Creative.Review(ctx, "operator", work, reject))
+	notices, err := s.Notifications(ctx, uid)
+	must(err)
+	var reviewNotices int
+	for _, notice := range notices {
+		if notice.Title == "创作链接审核结果" {
+			reviewNotices++
+			if !strings.Contains(notice.TaskPath, work) || (!strings.Contains(notice.Body, "抖音") && !strings.Contains(notice.Body, "链接与作品不符")) {
+				t.Fatal("审核消息缺少任务入口或审核结果", notice)
+			}
+		}
+	}
+
+	if reviewNotices != 2 {
+		t.Fatalf("审核结果应仅通知两次，实际 %d", reviewNotices)
+	}
+
+	resubmit := links.Links[1]
+	resubmit.Revision = 1
+	must(s.Creative.Links(ctx, uid, work, creative.LinksInput{Links: []creative.PublishedLink{resubmit}}))
+	if err := s.Creative.Review(ctx, "operator", work, reject); err == nil {
+		t.Fatal("旧版本审核覆盖了重交的链接")
+	}
+
+	approved := creative.ReviewInput{
+		Platform: enum.PlatformXiaohongshu,
+		Revision: 2,
+		Approve:  true,
+	}
+	must(s.Creative.Review(ctx, "operator", work, approved))
+	must(s.Creative.Review(ctx, "operator", work, approved))
 	earning, err := s.Client.CreativeEarning.Query().Only(ctx)
 	must(err)
 	if !earning.EligibleAt.Equal(time.Date(2026, 11, 2, 9, 55, 0, 0, time.UTC)) {
 		t.Fatalf("创作费未按日结开放：%v", earning.EligibleAt)
 	}
 
-	must(s.Creative.Links(ctx, uid, work, links))
-	checkParticipant("交链接", "已交链接", 2)
+	must(s.Creative.Links(ctx, uid, work, creative.LinksInput{Links: []creative.PublishedLink{resubmit}}))
+	checkParticipant("链接审核", "链接已通过", 2)
 	remindAndCheck(enum.RemindVisible, "", "请将抖音、小红书作品保持公开至北京时间2026-11-03 10:00，以便核验。")
 
 	first := 6800
@@ -289,7 +343,7 @@ func TestCreativeOperatorRewardAndCredit(t *testing.T) {
 
 	balance, err := s.Wallet(ctx, uid)
 	must(err)
-	if balance.PendingFen != "30600" || balance.AvailableFen != "0" {
+	if len(balance.PendingItems) != 2 || balance.PendingFen != "30600" || balance.AvailableFen != "0" {
 		t.Fatalf("入账前资金错误 %+v", balance)
 	}
 
@@ -301,6 +355,13 @@ func TestCreativeOperatorRewardAndCredit(t *testing.T) {
 
 		return okdata.Post{ID: "work"}, nil
 	}
+	// A manual visibility check before the fee became payable had no settlement exception to open.
+	_, err = s.Client.CreativeLink.Update().
+		Where(creativelink.WorkIDEQ(work), creativelink.PlatformEQ(enum.PlatformXiaohongshu)).
+		SetVisibility(enum.VisibilityUnavailable).
+		SetGuestCheckedAt(now.Add(-time.Hour)).
+		Save(ctx)
+	must(err)
 	must(s.CheckDueLinks(ctx, s.Day()))
 	preview, err := s.PreviewSettlement(ctx, s.Day())
 	must(err)

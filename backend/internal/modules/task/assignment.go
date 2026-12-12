@@ -30,12 +30,8 @@ func (s *Service) AssignAccounts(ctx context.Context, actorID, userID, taskID, k
 }
 
 func (s *Service) assign(ctx context.Context, actorID, userID, taskID, key string, source enum.AssignmentSource, choices map[enum.Platform]string) (AssignmentDTO, error) {
-	return s.assignGroup(ctx, actorID, userID, taskID, key, source, choices, "")
-}
-
-func (s *Service) assignGroup(ctx context.Context, actorID, userID, taskID, key string, source enum.AssignmentSource, choices map[enum.Platform]string, group string) (AssignmentDTO, error) {
 	id, err := app.Transaction(ctx, s.Runtime, func(tx *ent.Tx) (string, error) {
-		return s.allocate(ctx, tx, actorID, userID, taskID, key, source, choices, group, userID)
+		return s.allocate(ctx, tx, actorID, userID, taskID, key, source, choices, userID, "")
 	})
 	if err != nil {
 		return AssignmentDTO{}, err
@@ -44,7 +40,7 @@ func (s *Service) assignGroup(ctx context.Context, actorID, userID, taskID, key 
 	return s.Assignment(ctx, userID, id)
 }
 
-func (s *Service) allocate(ctx context.Context, tx *ent.Tx, actorID, userID, taskID, key string, source enum.AssignmentSource, choices map[enum.Platform]string, group, requestOwner string) (string, error) {
+func (s *Service) allocate(ctx context.Context, tx *ent.Tx, actorID, userID, taskID, key string, source enum.AssignmentSource, choices map[enum.Platform]string, requestOwner, batchID string) (string, error) {
 	if err := app.ValidateKey(key); err != nil {
 		return "", err
 	}
@@ -62,19 +58,19 @@ func (s *Service) allocate(ctx context.Context, tx *ent.Tx, actorID, userID, tas
 		Where(assignment.RequestKeyEQ(requestKey)).
 		Only(ctx)
 	if err == nil {
-		if taskID != "" && old.TaskID != taskID {
-			return "", app.Conflict("幂等键已用于另一任务")
-		}
-
-		if group != "" {
-			original, err := tx.Task.Get(ctx, old.TaskID)
+		if batchID != "" {
+			same, err := tx.Task.Query().Where(task.IDEQ(old.TaskID), task.DistributionGroupEQ(batchID)).Exist(ctx)
 			if err != nil {
 				return "", err
 			}
 
-			if original.DistributionGroup != group && original.ID != group {
-				return "", app.Conflict("幂等键已用于另一分发任务")
+			if !same {
+				return "", app.Conflict("幂等键已用于另一批任务")
 			}
+		}
+
+		if taskID != "" && old.TaskID != taskID {
+			return "", app.Conflict("幂等键已用于另一任务")
 		}
 
 		if err := ValidatePublishingReplay(ctx, tx, userID, old.PublishingAccounts, choices); err != nil {
@@ -125,8 +121,8 @@ func (s *Service) allocate(ctx context.Context, tx *ent.Tx, actorID, userID, tas
 			candidateOptions = usableOptions(options, nil, choices)
 		}
 
-		if group != "" {
-			candidate, err = nextGroupVideo(ctx, tx.Client(), group, day, userID, policy.ReclaimSame, candidateOptions)
+		if batchID != "" {
+			candidate, err = firstBatchVersion(ctx, tx.Client(), batchID, day, userID, policy.ReclaimSame, candidateOptions)
 		} else {
 			candidate, err = bestUnallocatedVersion(ctx, tx.Client(), day, userID, policy.ReclaimSame, candidateOptions)
 		}
@@ -311,7 +307,7 @@ func (s *Service) Revoke(ctx context.Context, actorID, id, reason string) error 
 			return false, err
 		}
 
-		codes, err := taskCodes(ctx, tx.Client(), []string{assignmentRecord.TaskID})
+		codes, err := TaskCodes(ctx, tx.Client(), []string{assignmentRecord.TaskID})
 		if err != nil {
 			return false, err
 		}

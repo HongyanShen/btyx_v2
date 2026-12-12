@@ -70,6 +70,10 @@ func TestConcurrentWithdrawalRetriesAndTransferCallbacksAreIdempotent(t *testing
 		t.Fatal(err)
 	}
 
+	if err := service.PrepareTestUser(ctx, login.UserID); err != nil {
+		t.Fatal(err)
+	}
+
 	if _, err := service.Client.Wallet.Update().
 		Where(wallet.UserIDEQ(login.UserID)).
 		SetAvailableFen(decimal.NewFromInt(10000)).

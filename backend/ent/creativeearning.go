@@ -22,6 +22,10 @@ type CreativeEarning struct {
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
+	// SettlementDeferred holds the value of the "settlement_deferred" field.
+	SettlementDeferred bool `json:"settlement_deferred,omitempty"`
+	// SettlementRejection holds the value of the "settlement_rejection" field.
+	SettlementRejection string `json:"settlement_rejection,omitempty"`
 	// WorkID holds the value of the "work_id" field.
 	WorkID string `json:"work_id,omitempty"`
 	// UserID holds the value of the "user_id" field.
@@ -44,9 +48,9 @@ func (*CreativeEarning) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case creativeearning.FieldAmountFen:
 			values[i] = new(decimal.Decimal)
-		case creativeearning.FieldLikesReward:
+		case creativeearning.FieldSettlementDeferred, creativeearning.FieldLikesReward:
 			values[i] = new(sql.NullBool)
-		case creativeearning.FieldID, creativeearning.FieldWorkID, creativeearning.FieldUserID, creativeearning.FieldBatchID:
+		case creativeearning.FieldID, creativeearning.FieldSettlementRejection, creativeearning.FieldWorkID, creativeearning.FieldUserID, creativeearning.FieldBatchID:
 			values[i] = new(sql.NullString)
 		case creativeearning.FieldCreatedAt, creativeearning.FieldUpdatedAt, creativeearning.FieldEligibleAt:
 			values[i] = new(sql.NullTime)
@@ -82,6 +86,18 @@ func (_m *CreativeEarning) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field updated_at", values[i])
 			} else if value.Valid {
 				_m.UpdatedAt = value.Time
+			}
+		case creativeearning.FieldSettlementDeferred:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field settlement_deferred", values[i])
+			} else if value.Valid {
+				_m.SettlementDeferred = value.Bool
+			}
+		case creativeearning.FieldSettlementRejection:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field settlement_rejection", values[i])
+			} else if value.Valid {
+				_m.SettlementRejection = value.String
 			}
 		case creativeearning.FieldWorkID:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -160,6 +176,12 @@ func (_m *CreativeEarning) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("updated_at=")
 	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
+	builder.WriteString(", ")
+	builder.WriteString("settlement_deferred=")
+	builder.WriteString(fmt.Sprintf("%v", _m.SettlementDeferred))
+	builder.WriteString(", ")
+	builder.WriteString("settlement_rejection=")
+	builder.WriteString(_m.SettlementRejection)
 	builder.WriteString(", ")
 	builder.WriteString("work_id=")
 	builder.WriteString(_m.WorkID)

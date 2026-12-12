@@ -35,6 +35,34 @@ func (_u *SubmissionUpdate) SetUpdatedAt(v time.Time) *SubmissionUpdate {
 	return _u
 }
 
+// SetSettlementDeferred sets the "settlement_deferred" field.
+func (_u *SubmissionUpdate) SetSettlementDeferred(v bool) *SubmissionUpdate {
+	_u.mutation.SetSettlementDeferred(v)
+	return _u
+}
+
+// SetNillableSettlementDeferred sets the "settlement_deferred" field if the given value is not nil.
+func (_u *SubmissionUpdate) SetNillableSettlementDeferred(v *bool) *SubmissionUpdate {
+	if v != nil {
+		_u.SetSettlementDeferred(*v)
+	}
+	return _u
+}
+
+// SetSettlementRejection sets the "settlement_rejection" field.
+func (_u *SubmissionUpdate) SetSettlementRejection(v string) *SubmissionUpdate {
+	_u.mutation.SetSettlementRejection(v)
+	return _u
+}
+
+// SetNillableSettlementRejection sets the "settlement_rejection" field if the given value is not nil.
+func (_u *SubmissionUpdate) SetNillableSettlementRejection(v *string) *SubmissionUpdate {
+	if v != nil {
+		_u.SetSettlementRejection(*v)
+	}
+	return _u
+}
+
 // SetAssignmentID sets the "assignment_id" field.
 func (_u *SubmissionUpdate) SetAssignmentID(v string) *SubmissionUpdate {
 	_u.mutation.SetAssignmentID(v)
@@ -567,6 +595,12 @@ func (_u *SubmissionUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(submission.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if value, ok := _u.mutation.SettlementDeferred(); ok {
+		_spec.SetField(submission.FieldSettlementDeferred, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.SettlementRejection(); ok {
+		_spec.SetField(submission.FieldSettlementRejection, field.TypeString, value)
+	}
 	if value, ok := _u.mutation.AssignmentID(); ok {
 		_spec.SetField(submission.FieldAssignmentID, field.TypeString, value)
 	}
@@ -713,6 +747,34 @@ type SubmissionUpdateOne struct {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *SubmissionUpdateOne) SetUpdatedAt(v time.Time) *SubmissionUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetSettlementDeferred sets the "settlement_deferred" field.
+func (_u *SubmissionUpdateOne) SetSettlementDeferred(v bool) *SubmissionUpdateOne {
+	_u.mutation.SetSettlementDeferred(v)
+	return _u
+}
+
+// SetNillableSettlementDeferred sets the "settlement_deferred" field if the given value is not nil.
+func (_u *SubmissionUpdateOne) SetNillableSettlementDeferred(v *bool) *SubmissionUpdateOne {
+	if v != nil {
+		_u.SetSettlementDeferred(*v)
+	}
+	return _u
+}
+
+// SetSettlementRejection sets the "settlement_rejection" field.
+func (_u *SubmissionUpdateOne) SetSettlementRejection(v string) *SubmissionUpdateOne {
+	_u.mutation.SetSettlementRejection(v)
+	return _u
+}
+
+// SetNillableSettlementRejection sets the "settlement_rejection" field if the given value is not nil.
+func (_u *SubmissionUpdateOne) SetNillableSettlementRejection(v *string) *SubmissionUpdateOne {
+	if v != nil {
+		_u.SetSettlementRejection(*v)
+	}
 	return _u
 }
 
@@ -1277,6 +1339,12 @@ func (_u *SubmissionUpdateOne) sqlSave(ctx context.Context) (_node *Submission, 
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(submission.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.SettlementDeferred(); ok {
+		_spec.SetField(submission.FieldSettlementDeferred, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.SettlementRejection(); ok {
+		_spec.SetField(submission.FieldSettlementRejection, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.AssignmentID(); ok {
 		_spec.SetField(submission.FieldAssignmentID, field.TypeString, value)

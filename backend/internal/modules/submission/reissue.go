@@ -274,3 +274,75 @@ func (s *Service) MarkPlatform(ctx context.Context, actorID, id string, flag Pla
 
 	return s.TaskQueries.AdminAssignment(ctx, newID)
 }
+
+// DecidePlatform records the operator's decision against the submitted link, without allocating content.
+func (s *Service) DecidePlatform(ctx context.Context, actor, id string, flag PlatformFlag) (tasks.AssignmentDTO, error) {
+	reason := strings.TrimSpace(flag.Reason)
+	if !flag.Platform.Valid() {
+		return tasks.AssignmentDTO{}, app.Invalid("请选择发布平台")
+	}
+
+	if !flag.KeepPay && reason == "" {
+		return tasks.AssignmentDTO{}, app.Invalid("请填写不予结算的理由")
+	}
+
+	_, err := app.Transaction(ctx, s.Runtime, func(tx *ent.Tx) (bool, error) {
+		if _, err := tx.Assignment.Query().Where(assignment.IDEQ(id)).ForUpdate().Only(ctx); err != nil {
+			return false, app.WrapMissing(err)
+		}
+
+		row, err := tx.Submission.Query().Where(submission.AssignmentIDEQ(id), submission.PlatformEQ(flag.Platform)).ForUpdate().Only(ctx)
+		if err != nil {
+			return false, app.WrapMissing(err)
+		}
+
+		if flag.Revision > 0 && row.Revision != flag.Revision {
+			return false, app.Conflict("平台提交已更新，请刷新后重试")
+		}
+
+		if row.SettlementID != "" {
+			return false, app.Conflict("该条款项已入账")
+		}
+
+		if row.ViolationFlagged && row.TrafficLimited == flag.Limited && row.Reason == reason && (flag.KeepPay && row.Status == enum.SubmissionWaived || !flag.KeepPay && row.SettlementRejection == reason) {
+			return true, nil
+		}
+
+		if row.Status != enum.SubmissionApproved || row.SettlementRejection != "" {
+			return false, app.Conflict("该平台已处理，请刷新")
+		}
+
+		if row.Visibility == enum.VisibilityUnavailable && row.ExceptionAt != nil {
+			pending, err := tx.TrafficAppeal.Query().Where(trafficappeal.SubmissionIDEQ(row.ID), trafficappeal.StatusEQ(enum.AppealPending)).Exist(ctx)
+			if err != nil {
+				return false, err
+			}
+
+			if pending || flag.KeepPay {
+				return false, app.Conflict("请先在结算异常中核对该平台")
+			}
+		}
+
+		change := tx.Submission.UpdateOne(row).SetReviewerID(actor).SetViolationFlagged(true).SetTrafficLimited(flag.Limited).SetReason(reason)
+		if flag.KeepPay {
+			change.SetStatus(enum.SubmissionWaived)
+		} else {
+			change.SetSettlementRejection(reason)
+		}
+
+		if err := change.Exec(ctx); err != nil {
+			return false, err
+		}
+
+		if err := tasks.RefreshAssignment(ctx, tx, id); err != nil {
+			return false, err
+		}
+
+		return true, app.Audit(ctx, tx, actor, enum.AuditSubmissionWaive, row.ID, reason, "平台："+string(flag.Platform), app.AuditFlag("照常结算", flag.KeepPay), app.AuditFlag("限流", flag.Limited))
+	})
+	if err != nil {
+		return tasks.AssignmentDTO{}, err
+	}
+
+	return s.TaskQueries.AdminAssignment(ctx, id)
+}

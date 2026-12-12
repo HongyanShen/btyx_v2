@@ -14,6 +14,7 @@
     {{if .Task.Tiers}}<p>兑奖时间　{{creativeTime .Task.RewardAt}}{{with .Task.RewardUntil}} 至 {{creativeTime .}}{{end}}（北京时间），作品须发布满 {{.Task.PublishDays}} 天。</p>{{end}}
     {{range .Links}}<div class="creative-platform">
       {{template "creative-platform-link" .}}
+      {{if and $.CanCheckLink (not .ExceptionAt) (ne .Visibility "manual_verified")}}<button type="button" class="server-button" data-check-work="{{$work.ID}}" data-check-link="{{.ID}}">重新检测</button>{{end}}
       {{if eq $work.Status "linked"}}
         <label>点赞数 <input type="number" min="0" max="2147483647" step="1" required data-platform="{{.Platform}}" {{with .Likes}}value="{{.}}"{{end}} {{if not (or $.CanSaveLikes (and $.CanAward $work.Task.Tiers))}}disabled{{end}}></label>
         {{if $.CanSaveLikes}}<button type="submit" class="server-button" data-save-likes="{{creativePlatform .Platform}}">保存点赞数</button>{{end}}
@@ -33,4 +34,4 @@
 {{range .Earnings}}<p>{{if .LikesReward}}点赞奖励{{else}}创作费{{end}}　¥{{creativeFen .AmountFen}} · {{if eq .AmountFen "0"}}未达奖励档{{else if .BatchID}}已入账{{else}}待结算{{end}}</p>{{end}}</article>
 {{else}}<p>暂无创作作品</p>{{end}}{{end}}
 
-{{define "creative-platform-link"}}<b>{{creativePlatform .Platform}}</b> {{with .AuthorAccountID}}发布账号 {{.}}{{end}} {{template "business-link" (businessLink .URL "发布链接" (printf "复制%s链接" (creativePlatform .Platform)))}}{{end}}
+{{define "creative-platform-link"}}<b>{{creativePlatform .Platform}}</b> · {{or .Handle .AuthorAccountID "账号未记录"}} · {{template "business-link" (businessLink .URL .URL (printf "复制%s链接" (creativePlatform .Platform)))}} · {{template "link-check-status" .}}{{with .CheckedAt}} · {{creativeTime .}}{{end}}{{end}}

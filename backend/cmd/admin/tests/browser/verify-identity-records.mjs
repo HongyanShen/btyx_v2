@@ -57,6 +57,31 @@ export async function verifyIdentityRecords(
       "失败原因",
     ]);
     const recent = table.getByRole("row", { name: /138\*\*\*\*8888/ });
+    const photos = recent.locator(".identity-photo-thumbnail img");
+    const originalPhotos = await photos.elementHandles();
+    assert.equal(originalPhotos.length, 2);
+    for (const photo of originalPhotos)
+      await photo.evaluate((image) => image.decode());
+    const originalTable = await table.elementHandle();
+    await page.waitForFunction(
+      (previous) => !previous.isConnected,
+      originalTable,
+      {
+        timeout: 12000,
+      },
+    );
+    for (const [index, previous] of originalPhotos.entries()) {
+      assert.ok(
+        await photos
+          .nth(index)
+          .evaluate(
+            (image, old) => image === old && image.naturalWidth > 0,
+            previous,
+          ),
+      );
+      await previous.dispose();
+    }
+    await originalTable.dispose();
     for (const text of [
       "张**",
       "5101**********1234",
@@ -152,8 +177,9 @@ export async function verifyIdentityRecords(
     const frontThumbnail = page.getByRole("button", {
       name: "查看身份证正面大图",
     });
-    await frontThumbnail.locator("img").evaluate((image) => {
-      image.src = "https://images.example.test/identity-expired";
+    await frontThumbnail.evaluate((button) => {
+      button.dataset.previewUrl =
+        "https://images.example.test/identity-expired";
     });
     await frontThumbnail.click();
     await page.getByText("照片加载失败，请重新获取预览。").waitFor();

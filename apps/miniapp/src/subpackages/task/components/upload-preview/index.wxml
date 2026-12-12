@@ -3,8 +3,10 @@
     <view wx:if="{{downloadable && item.video && item.src}}" class="material-clip"
       bindtap="openVideo" data-id="{{item.id}}" aria-role="button" aria-label="预览第 {{index + 1}} 项视频素材">
       <image wx:if="{{item.poster}}" class="media-image" src="{{item.poster}}" mode="aspectFill" />
-      <video wx:else class="media-image" src="{{item.src}}" object-fit="cover" controls="{{false}}" show-center-play-btn="{{false}}" />
-      <cover-view class="material-play">▶</cover-view>
+      <block wx:if="{{!obscured}}">
+        <video wx:if="{{!item.poster}}" class="media-image" src="{{item.src}}" object-fit="cover" controls="{{false}}" show-center-play-btn="{{false}}" />
+        <cover-view class="material-play">▶</cover-view>
+      </block>
     </view>
     <view wx:elif="{{item.video && item.src}}" class="media-video-item">
       <video id="clip-{{index}}" class="media-video" src="{{item.src}}" poster="{{item.poster || ''}}"

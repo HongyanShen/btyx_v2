@@ -127,7 +127,7 @@ test("提现响应丢失后重新打开仍复用原金额和幂等键", async (t
         created_at: "2026-11-25T18:00:00Z",
       };
       let data;
-      if (path === "/me") data = { id: user };
+      if (path === "/me") data = { id: user, identity_verified: true };
       if (path === "/wallet")
         data = {
           available_fen: available,

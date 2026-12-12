@@ -30,7 +30,7 @@
       <span data-expiry-fixed{{if and .Settings .Settings.EndOfDay}} hidden{{end}}>小时内未交发布链接，自动失效</span>
       <span data-expiry-day{{if or (not .Settings) (not .Settings.EndOfDay)}} hidden{{end}}>北京时间 24:00 前未交发布链接，自动失效</span>
     </div>
-    <span class="marketing-setting-label">失效以后</span><span>回到排队中，可以给其他分发员领取或指派。失效的任务仍算原分发员当天的 1 条。</span>
+    <span class="marketing-setting-label">失效以后</span><span>素材恢复为待领取，可由分发员自领或由运营指派。失效的任务仍算原分发员当天的 1 条。</span>
     {{if and .Settings .Settings.CanEdit}}<div class="marketing-setting-actions marketing-setting-inline"><button type="submit" class="server-button server-primary"><span>保存失效规则</span></button><span class="marketing-note">现在生效：{{if .Settings.EndOfDay}}当天（北京时间 24:00 截止）{{else}}指定时间内（{{.Settings.Expiry}} 小时）{{end}}</span></div>{{end}}
     <span class="marketing-setting-label">单价修改记录</span><div class="marketing-price-history">{{with .Settings}}{{range .History}}<span>{{.}}</span>{{else}}还没改过，现在是每个平台 ¥{{.Price}}{{end}}{{else}}—{{end}}</div>
   </form>

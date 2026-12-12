@@ -5,7 +5,7 @@
 {{template "creative-editor" .}}{{end}}
 {{template "table-filter-summary" .Filters}}
 <div class="creative-scroll"><table class="marketing-table creative-tasks-table">
-  <thead><tr><th>ID</th><th scope="col">{{template "table-filter-heading" (.Filters.Column "project")}}</th><th scope="col">{{template "table-filter-heading" (.Filters.Column "task_id")}}</th><th>平台</th><th>费用</th><th>点赞奖励</th><th>投稿 / 兑奖</th><th>已领</th><th>状态</th><th>操作</th></tr></thead>
+  <thead><tr><th scope="col">任务编号</th><th scope="col">{{template "table-filter-heading" (.Filters.Column "project")}}</th><th scope="col">{{template "table-filter-heading" (.Filters.Column "task_id")}}</th><th scope="col">平台</th><th>费用</th><th>点赞奖励</th><th>投稿 / 兑奖</th><th>已领</th><th>状态</th><th>操作</th></tr></thead>
   <tbody>{{range .Tasks}}
     <tr><td class="creative-code">{{.TaskCode}}</td>
       <td class="creative-task-project">{{or .Project "—"}}</td>

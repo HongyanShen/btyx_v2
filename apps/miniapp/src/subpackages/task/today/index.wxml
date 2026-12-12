@@ -13,14 +13,14 @@
       </view>
       <view class="group-copy">
         <view wx:if="{{group.project && group.project !== group.title}}" class="group-project">{{group.project}}</view>
-        <view class="group-title">{{group.title}}</view>
+        <view class="group-title">{{group.title}}</view><text wx:if="{{group.task_code}}" class="group-platform">{{group.task_code}}</text>
         <block wx:if="{{group.redacted}}"><include src="/templates/distribution-copy-lock.wxml" /></block>
         <view wx:elif="{{group.excerpt}}" class="group-excerpt">{{group.excerpt}}</view>
       </view>
     </view>
     <view class="group-bottom">
       <view class="group-platforms"><text wx:if="{{group.kind}}" class="group-platform">{{group.kind}}</text><text wx:for="{{group.platformLabels}}" wx:for-item="platform" wx:key="*this" class="group-platform">{{platform}}</text></view>
-      <view class="group-status"><block wx:if="{{group.redacted}}">¥{{group.price}}／平台 · {{group.remaining ? '剩余 ' + group.remaining + ' 条' : '今日已无领取名额'}}</block><block wx:elif="{{group.remaining}}">剩余 <text class="group-count">{{group.remaining}}</text> 条</block><block wx:else>今日已无领取名额</block><view class="group-chevron"></view></view>
+      <view class="group-status"><block wx:if="{{group.redacted}}">¥{{group.price}}／平台 · {{group.remaining ? '剩余 ' + group.remaining + ' 条' : '该素材已被领取'}}</block><block wx:elif="{{group.remaining}}">剩余 <text class="group-count">{{group.remaining}}</text> 条</block><block wx:else>该素材已被领取</block><view class="group-chevron"></view></view>
     </view>
     <button wx:if="{{group.redacted && group.remaining > 0}}" class="preview-claim-button" catchtap="promptTaskEnrollment">领取任务</button>
   </view>
@@ -41,17 +41,17 @@
       </view>
       <view class="offer-heading-text">
         <view wx:if="{{group.project && group.project !== group.title}}" class="task-project">{{group.project}}</view>
-        <view class="offer-title task-title">{{group.title}}</view>
+        <view class="offer-title task-title">{{group.title}}</view><text wx:if="{{group.task_code}}" class="group-platform">{{group.task_code}}</text>
       </view>
     </view>
     <view class="task-meta">
       <view class="group-platforms"><text wx:if="{{group.kind}}" class="group-platform">{{group.kind}}</text><text wx:for="{{group.platformLabels}}" wx:key="*this" class="group-platform">{{item}}</text></view>
-      <text class="task-remaining">{{group.remaining ? '剩余 ' + group.remaining + ' 条' : '今日已无领取名额'}}</text>
+      <text class="task-remaining">{{group.remaining ? '剩余 ' + group.remaining + ' 条' : '该素材已被领取'}}</text>
     </view>
     <view wx:if="{{group.deadline}}" class="task-deadline">领取截止　{{group.deadline}}</view>
     <view wx:if="{{group.redacted}}" class="task-copy"><view class="task-copy-label">发布文案</view><include src="/templates/distribution-copy-lock.wxml" /></view>
     <view wx:elif="{{group.body || group.excerpt}}" class="task-copy">
-      <view class="task-copy-label">分发文案示例</view>
+      <view class="task-copy-label">分发文案</view>
       <view class="task-copy-text">{{bodyOpen ? group.body : group.excerpt}}</view>
       <button wx:if="{{hasMoreBody}}" class="task-copy-toggle" bindtap="toggleBody">{{bodyOpen ? '收起文案' : '查看完整文案'}}</button>
     </view>
@@ -111,7 +111,7 @@
     <view class="offer-section-title">发布要求</view>
     <view class="offer-subheading">发布</view>
     <view class="offer-bullet">
-      <text><text class="offer-strong">素材由系统分配。</text>领取任务后，系统会分配一条视频或图文，按分到的素材发布即可。</text>
+      <text><text class="offer-strong">自行选择素材。</text>领取后请按所选视频或图文及其发布要求完成任务。</text>
     </view>
     <view class="offer-bullet">
       <text><text class="offer-strong">按时提交发布链接。</text>默认领取后 1 小时内提交，以任务显示的截止时间为准。逾期未交，任务失效，当天不能再领。</text>
@@ -151,7 +151,7 @@
 
 <view class="offer-footer">
   <view class="offer-footer-rate">
-    <button wx:if="{{today && dailyLimit > 1 && action !== 'open'}}" bindtap="openCurrent">继续已领任务</button>
+    <button wx:if="{{today && dailyLimit > 1 && action !== 'open'}}" class="offer-continue" bindtap="openCurrent">继续已领任务</button>
     <view wx:else>每个平台</view>
     <view wx:if="{{loading}}" class="skeleton-value" aria-label="正在加载单价"></view>
     <text wx:else class="offer-footer-price">¥{{price}}</text>

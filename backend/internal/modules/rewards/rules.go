@@ -59,6 +59,12 @@ func SavePolicy(ctx context.Context, runtime *app.Runtime, actor string, r incen
 		}
 	}
 
+	for _, description := range []string{r.HotDescription, r.QualityDescription, r.VolumeDescription} {
+		if utf8.RuneCountInString(description) > 1000 {
+			return app.Invalid("激励详情说明最多1000字")
+		}
+	}
+
 	if err := validateTiers(r); err != nil {
 		return err
 	}

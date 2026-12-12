@@ -7,6 +7,7 @@ import (
 	"baituber.cn/yanxuan/v2/ent/rewardearning"
 	"baituber.cn/yanxuan/v2/ent/user"
 	"baituber.cn/yanxuan/v2/ent/userinvitecode"
+	"baituber.cn/yanxuan/v2/internal/domain/enrollmentstate"
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
 	"baituber.cn/yanxuan/v2/internal/domain/incentive"
 	"baituber.cn/yanxuan/v2/internal/modules/task"
@@ -167,11 +168,27 @@ type Overview struct {
 	Rules    incentive.Rules `json:"rules"`
 }
 
+func CanShare(ctx context.Context, db *ent.Client, uid string) (bool, error) {
+	member, err := db.User.Query().Where(user.IDEQ(uid)).WithVerification().WithEnrollment(enrollmentstate.LoadCurrent).Only(ctx)
+	if err != nil {
+		return false, err
+	}
+
+	return enrollmentstate.IsVerified(member), nil
+}
+
 func Invitations(ctx context.Context, db *ent.Client, uid string) (Overview, error) {
 	var out Overview
-	code, err := invitecode.Ensure(ctx, db, uid)
+	verified, err := CanShare(ctx, db, uid)
 	if err != nil {
 		return out, err
+	}
+
+	if verified {
+		out.Code, err = invitecode.Ensure(ctx, db, uid)
+		if err != nil {
+			return out, err
+		}
 	}
 
 	tx, err := db.BeginTx(ctx, &sql.TxOptions{
@@ -184,7 +201,6 @@ func Invitations(ctx context.Context, db *ent.Client, uid string) (Overview, err
 
 	defer tx.Rollback()
 	db = tx.Client()
-	out.Code = code
 	out.Rules, err = Policy(ctx, db)
 	if err != nil {
 		return out, err
@@ -221,7 +237,7 @@ func Invitations(ctx context.Context, db *ent.Client, uid string) (Overview, err
 		}
 	}
 
-	pending, err := db.RewardEarning.Query().Where(rewardearning.UserIDEQ(uid), rewardearning.KindEQ(enum.LedgerInviteReward), rewardearning.BatchIDEQ("")).Order(ent.Desc(rewardearning.FieldCreatedAt)).All(ctx)
+	pending, err := db.RewardEarning.Query().Where(rewardearning.UserIDEQ(uid), rewardearning.KindEQ(enum.LedgerInviteReward), rewardearning.SettlementRejectionEQ(""), rewardearning.BatchIDEQ("")).Order(ent.Desc(rewardearning.FieldCreatedAt)).All(ctx)
 	if err != nil {
 		return out, err
 	}

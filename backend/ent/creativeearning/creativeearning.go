@@ -17,6 +17,10 @@ const (
 	FieldCreatedAt = "created_at"
 	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
 	FieldUpdatedAt = "updated_at"
+	// FieldSettlementDeferred holds the string denoting the settlement_deferred field in the database.
+	FieldSettlementDeferred = "settlement_deferred"
+	// FieldSettlementRejection holds the string denoting the settlement_rejection field in the database.
+	FieldSettlementRejection = "settlement_rejection"
 	// FieldWorkID holds the string denoting the work_id field in the database.
 	FieldWorkID = "work_id"
 	// FieldUserID holds the string denoting the user_id field in the database.
@@ -38,6 +42,8 @@ var Columns = []string{
 	FieldID,
 	FieldCreatedAt,
 	FieldUpdatedAt,
+	FieldSettlementDeferred,
+	FieldSettlementRejection,
 	FieldWorkID,
 	FieldUserID,
 	FieldLikesReward,
@@ -63,6 +69,10 @@ var (
 	DefaultUpdatedAt func() time.Time
 	// UpdateDefaultUpdatedAt holds the default value on update for the "updated_at" field.
 	UpdateDefaultUpdatedAt func() time.Time
+	// DefaultSettlementDeferred holds the default value on creation for the "settlement_deferred" field.
+	DefaultSettlementDeferred bool
+	// DefaultSettlementRejection holds the default value on creation for the "settlement_rejection" field.
+	DefaultSettlementRejection string
 	// DefaultBatchID holds the default value on creation for the "batch_id" field.
 	DefaultBatchID string
 	// DefaultID holds the default value on creation for the "id" field.
@@ -87,6 +97,16 @@ func ByCreatedAt(opts ...sql.OrderTermOption) OrderOption {
 // ByUpdatedAt orders the results by the updated_at field.
 func ByUpdatedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUpdatedAt, opts...).ToFunc()
+}
+
+// BySettlementDeferred orders the results by the settlement_deferred field.
+func BySettlementDeferred(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSettlementDeferred, opts...).ToFunc()
+}
+
+// BySettlementRejection orders the results by the settlement_rejection field.
+func BySettlementRejection(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSettlementRejection, opts...).ToFunc()
 }
 
 // ByWorkID orders the results by the work_id field.

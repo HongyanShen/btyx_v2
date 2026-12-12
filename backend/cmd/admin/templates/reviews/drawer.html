@@ -16,14 +16,13 @@
           {{else if not .Screenshot}}<span class="server-tag server-tag-gold">待补播放数据</span>{{end}}
           {{if .Reason}}<p class="server-alert server-alert-warning">{{.Reason}}</p>{{end}}
           <div class="publish-review-actions">
-            {{if and $row.CanReview (eq .Status "pending")}}{{$url := reviewLink $drawer.Pager $row.ID "reject" (printf "%s" .Platform) $row.ID}}<a class="server-button server-button-danger" role="button" href="{{$url}}" hx-get="{{$url}}" hx-target="#review-dialog-slot" data-open-server-dialog>驳回</a>{{end}}
-            {{if and $row.CanFlag (eq .Status "approved") (not .Settled)}}{{$url := reviewLink $drawer.Pager $row.ID "flag" (printf "%s" .Platform) $row.ID}}<a class="server-button publish-flag-button" role="button" href="{{$url}}" hx-get="{{$url}}" hx-target="#review-dialog-slot" data-open-server-dialog>违规 / 限流</a>{{end}}
+            {{if and $row.CanReview (eq .Status "pending")}}{{$url := reviewLink $drawer.Pager $row.ID "review" (printf "%s" .Platform) $row.ID}}<a class="server-button server-primary" role="button" href="{{$url}}" hx-get="{{$url}}" hx-target="#review-dialog-slot" data-open-server-dialog>审核链接</a>{{end}}
+            {{with .SettlementRejection}}<p class="settlement-danger">不予结算 · {{.}}</p>{{end}}{{if and $row.CanFlag (eq .Status "approved") (not .Settled) (not .SettlementRejection)}}{{$url := reviewLink $drawer.Pager $row.ID "flag" (printf "%s" .Platform) $row.ID}}<a class="server-button publish-flag-button" role="button" href="{{$url}}" hx-get="{{$url}}" hx-target="#review-dialog-slot" data-open-server-dialog>违规 / 限流</a>{{end}}
           </div>
         {{else}}<span class="review-note">尚未提交发布链接</span>{{end}}
       </div>
     </section>
     {{end}}
-    {{if $row.CanReview}}{{$url := reviewLink .Pager $row.ID "approve" "" $row.ID}}<a class="server-button server-primary" role="button" href="{{$url}}" hx-get="{{$url}}" hx-target="#review-dialog-slot" data-open-server-dialog>通过</a>{{end}}
     {{if .CanRevoke}}{{$url := reviewLink .Pager $row.ID "revoke" "" $row.ID}}<a class="server-button" role="button" href="{{$url}}" hx-get="{{$url}}" hx-target="#review-dialog-slot" data-open-server-dialog>撤回指派</a>{{end}}
   </div>
 </dialog>

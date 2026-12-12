@@ -92,6 +92,7 @@ type DistributorTaskDTO struct {
 }
 
 type AssignmentDTO struct {
+	MemberCancelled        bool                     `json:"member_cancelled,omitempty"`
 	AppealDays             int                      `json:"appeal_days,omitempty"`
 	SettlementExceptionTip string                   `json:"settlement_exception_tip"`
 	PublishingHandles      map[enum.Platform]string `json:"publishing_handles,omitempty"`
@@ -122,6 +123,7 @@ type AssignmentDTO struct {
 }
 
 type SubmissionDTO struct {
+	SettlementRejection  string                `json:"settlement_rejection,omitempty"`
 	ExceptionAt          *time.Time            `json:"exception_at,omitempty"`
 	ViolationFlagged     bool                  `json:"violation_flagged"`
 	TrafficLimited       bool                  `json:"traffic_limited"`

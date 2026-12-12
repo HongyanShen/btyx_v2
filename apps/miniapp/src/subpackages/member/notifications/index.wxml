@@ -20,6 +20,7 @@
     <view wx:if="{{detail.delivery}}" class="message-meta">{{detail.delivery}}</view>
     <view class="message-actions">
       <button bindtap="closeDetail">关闭</button>
+      <button wx:if="{{detail.title === '结算入账未通过'}}" type="primary" open-type="contact">联系客服申诉</button>
       <button wx:if="{{detail.task_path}}" type="primary" bindtap="viewTask">查看任务</button>
     </view>
   </view>

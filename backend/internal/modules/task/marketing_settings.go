@@ -32,6 +32,7 @@ type MarketingSettingsDTO struct {
 	LinkReminderMinutes    int              `json:"link_reminder_minutes"`
 	CancelLimit            int              `json:"cancel_limit"`
 	AccountLimit           int              `json:"account_limit"`
+	MaxWithdrawalFen       string           `json:"max_withdrawal_fen"`
 	WithdrawalStart        int              `json:"withdrawal_start"`
 	WithdrawalEnd          int              `json:"withdrawal_end"`
 	AllowMixedClaims       bool             `json:"allow_mixed_claims"`
@@ -61,6 +62,7 @@ type MarketingSettingsInput struct {
 	LinkReminderMinutes    *int              `json:"link_reminder_minutes,omitempty"`
 	CancelLimit            *int              `json:"cancel_limit,omitempty"`
 	AccountLimit           *int              `json:"account_limit,omitempty"`
+	MaxWithdrawalFen       *string           `json:"max_withdrawal_fen,omitempty"`
 	WithdrawalStart        *int              `json:"withdrawal_start,omitempty"`
 	WithdrawalEnd          *int              `json:"withdrawal_end,omitempty"`
 	AllowMixedClaims       *bool             `json:"allow_mixed_claims,omitempty"`
@@ -90,6 +92,7 @@ type MarketingPolicy struct {
 	LinkReminderMinutes    int
 	CancelLimit            int
 	AccountLimit           int
+	MaxWithdrawalFen       decimal.Decimal
 	WithdrawalStart        int
 	WithdrawalEnd          int
 	AllowMixedClaims       bool
@@ -121,6 +124,7 @@ func LoadMarketingPolicy(ctx context.Context, client *ent.Client) (MarketingPoli
 			AccountLimit:           3,
 			AccountCancelLimit:     2,
 			LinkReminderMinutes:    30,
+			MaxWithdrawalFen:       marketingsettings.DefaultMaxWithdrawalFen(),
 			WithdrawalStart:        marketingsettings.DefaultWithdrawalStart,
 			WithdrawalEnd:          7,
 			AllowMixedClaims:       true,
@@ -155,6 +159,7 @@ func LoadMarketingPolicy(ctx context.Context, client *ent.Client) (MarketingPoli
 		LinkReminderMinutes:    record.LinkReminderMinutes,
 		CancelLimit:            record.CancelLimit,
 		AccountLimit:           record.AccountLimit,
+		MaxWithdrawalFen:       record.MaxWithdrawalFen,
 		WithdrawalStart:        record.WithdrawalStart,
 		WithdrawalEnd:          record.WithdrawalEnd,
 		AllowMixedClaims:       record.AllowMixedClaims,
@@ -222,6 +227,7 @@ func marketingSettingsDTO(ctx context.Context, client *ent.Client, policy Market
 		LinkReminderMinutes:    policy.LinkReminderMinutes,
 		CancelLimit:            policy.CancelLimit,
 		AccountLimit:           policy.AccountLimit,
+		MaxWithdrawalFen:       policy.MaxWithdrawalFen.String(),
 		WithdrawalStart:        policy.WithdrawalStart,
 		WithdrawalEnd:          policy.WithdrawalEnd,
 		AllowMixedClaims:       policy.AllowMixedClaims,
@@ -259,7 +265,7 @@ func (s *Service) updateMarketingPolicy(ctx context.Context, actorID string, inp
 		return MarketingPolicy{}, app.Invalid("每日名额按发布账号计算")
 	}
 
-	if input.AccountCancelLimit == nil && input.LinkReminderMinutes == nil && input.QuotaPerMember == nil && input.RepricePending == nil && input.SettlementExceptionTip == nil && input.Announcement == nil && input.AppealDays == nil && input.CancelLimit == nil && input.PriceFen == nil && input.ExpiryMode == nil && input.ExpiryMinutes == nil && input.Online == nil && schedule == nil && input.DailyLimit == nil && input.CreativeLimit == nil && input.CreativeOnline == nil && input.AllowMixedClaims == nil && input.WithdrawalStart == nil && input.WithdrawalEnd == nil && input.AccountLimit == nil && input.DistributionCancel == nil && input.CreativeCancel == nil && input.CancelAssigned == nil && input.ReclaimSame == nil && input.RepeatAppeal == nil {
+	if input.AccountCancelLimit == nil && input.LinkReminderMinutes == nil && input.QuotaPerMember == nil && input.RepricePending == nil && input.SettlementExceptionTip == nil && input.Announcement == nil && input.AppealDays == nil && input.CancelLimit == nil && input.PriceFen == nil && input.ExpiryMode == nil && input.ExpiryMinutes == nil && input.Online == nil && schedule == nil && input.DailyLimit == nil && input.CreativeLimit == nil && input.CreativeOnline == nil && input.AllowMixedClaims == nil && input.MaxWithdrawalFen == nil && input.WithdrawalStart == nil && input.WithdrawalEnd == nil && input.AccountLimit == nil && input.DistributionCancel == nil && input.CreativeCancel == nil && input.CancelAssigned == nil && input.ReclaimSame == nil && input.RepeatAppeal == nil {
 		return MarketingPolicy{}, app.Invalid("请填写要修改的营销设置")
 	}
 
@@ -302,6 +308,16 @@ func (s *Service) updateMarketingPolicy(ctx context.Context, actorID string, inp
 	}
 
 	price := decimal.RequireFromString("750")
+	var maxWithdrawal *decimal.Decimal
+	if input.MaxWithdrawalFen != nil {
+		amount, err := money.ParseFen(*input.MaxWithdrawalFen)
+		if err != nil || amount.LessThan(decimal.RequireFromString(money.MinWithdrawalFen)) {
+			return MarketingPolicy{}, app.Invalid("单次提现限额须至少为 0.10 元，最多保留两位小数")
+		}
+
+		maxWithdrawal = &amount
+	}
+
 	var changes []string
 	if input.PriceFen != nil {
 		validated, err := money.ParseFen(*input.PriceFen)
@@ -480,6 +496,11 @@ func (s *Service) updateMarketingPolicy(ctx context.Context, actorID string, inp
 			SetNillableOnline(input.Online).
 			SetNillableExpiryMode(expiryMode).
 			SetNillableExpiryMinutes(input.ExpiryMinutes)
+		if maxWithdrawal != nil && !record.MaxWithdrawalFen.Equal(*maxWithdrawal) {
+			update.SetMaxWithdrawalFen(*maxWithdrawal)
+			changes = append(changes, fmt.Sprintf("单次提现限额 %s → %s 元", money.Yuan(record.MaxWithdrawalFen), money.Yuan(*maxWithdrawal)))
+		}
+
 		if schedule != nil && *schedule != marketingSchedule(record) {
 			update.SetSettlementFrequency(schedule.SettlementFrequency).
 				SetSettlementWeekday(schedule.SettlementWeekday).

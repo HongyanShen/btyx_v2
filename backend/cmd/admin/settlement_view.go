@@ -7,9 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"baituber.cn/yanxuan/v2/ent/creativelink"
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
-	"baituber.cn/yanxuan/v2/internal/modules/creative"
 	"baituber.cn/yanxuan/v2/internal/modules/identity"
 	"baituber.cn/yanxuan/v2/internal/modules/settlement"
 	"github.com/shopspring/decimal"
@@ -87,7 +85,6 @@ func newSettlementGroup(id string, owner *identity.UserDTO, lines []settlement.W
 		ID:          id,
 		Owner:       owner,
 		Name:        "分发员",
-		Projects:    settlementProjectTotals(qualified),
 		Qualified:   settlementTaskCount(qualified),
 		Prices:      settlementPrices(qualified),
 		Amount:      settlementYuan(settlementAmount(qualified)),
@@ -116,36 +113,16 @@ func newSettlementGroup(id string, owner *identity.UserDTO, lines []settlement.W
 			last = line
 		}
 
-		if line.Visibility == enum.VisibilityUnavailable || line.Status == enum.SubmissionInvalid || line.Status == enum.SubmissionWaived || line.AmountFen == "0" && line.HasScreenshot {
-			group.Checks = append(group.Checks, settlementCheck{
-				Text:   settlementShortDate(line.PublishedOn) + "《" + line.Title + "》" + platformNames[line.Platform] + "：" + settlementCheckText(*line),
-				Danger: line.Visibility == enum.VisibilityUnavailable,
-			})
-		}
 	}
 
 	group.Waiting, group.Late = len(wait), len(late)
-	if len(group.Projects) == 0 {
-		for _, line := range lines {
-			if line.Project != "" && !slices.Contains(group.Projects, line.Project) {
-				group.Projects = append(group.Projects, line.Project)
-			}
+	for _, line := range lines {
+		project := settlementProjectLabel(line)
+		if !slices.Contains(group.Projects, project) {
+			group.Projects = append(group.Projects, project)
 		}
 	}
-
-	if len(group.Checks) == 0 {
-		var checks []string
-		for _, line := range qualified {
-			text := settlementCheckText(line)
-			if !slices.Contains(checks, text) {
-				checks = append(checks, text)
-			}
-		}
-
-		if len(checks) > 0 {
-			group.Checks = []settlementCheck{{Text: strings.Join(checks, " · ")}}
-		}
-	}
+	group.Checks = settlementLinkSummary(lines)
 
 	if last != nil {
 		group.Posted = last.CreditedAt.In(beijing).Format("1/2 15:04")
@@ -158,45 +135,16 @@ func newSettlementGroup(id string, owner *identity.UserDTO, lines []settlement.W
 }
 
 func (admin *admin) loadSettlementDetail(ctx context.Context, week settlementWeek, group settlementGroup) (*settlementDetail, error) {
-	var workIDs []string
-	for _, line := range group.lines {
-		if line.Creative {
-			workIDs = append(workIDs, line.AssignmentID)
-		}
-	}
-
-	byWork := make(map[string][]creative.PublishedLink)
-	if len(workIDs) > 0 {
-		links, err := admin.services.Client.CreativeLink.Query().
-			Where(creativelink.WorkIDIn(workIDs...)).
-			Select(creativelink.FieldWorkID, creativelink.FieldPlatform, creativelink.FieldURL).
-			Order(creativelink.ByPlatform()).All(ctx)
-		if err != nil {
-			return nil, err
-		}
-
-		for _, link := range links {
-			byWork[link.WorkID] = append(byWork[link.WorkID], creative.PublishedLink{
-				Platform: link.Platform,
-				URL:      link.URL,
-			})
-		}
-	}
-
 	detail := &settlementDetail{
 		Title:   group.Name + " · " + week.Label + " 结算明细",
 		Amount:  group.Amount,
 		Waiting: group.Amount == "¥0.00" && group.Waiting > 0,
-	}
-	if group.Owner != nil {
-		detail.Account = group.Owner.Douyin
 	}
 
 	for _, line := range group.lines {
 		amount, _ := decimal.NewFromString(line.AmountFen)
 		detail.Rows = append(detail.Rows, settlementDetailRow{
 			WeekLineDTO:  line,
-			Links:        byWork[line.AssignmentID],
 			Date:         settlementShortDate(line.PublishedOn),
 			PlatformName: platformNames[line.Platform],
 			Amount:       settlementYuan(amount),
@@ -209,6 +157,41 @@ func (admin *admin) loadSettlementDetail(ctx context.Context, week settlementWee
 	}
 
 	return detail, nil
+}
+
+func settlementLinkSummary(lines []settlement.WeekLineDTO) []settlementCheck {
+	var count int
+	pending := false
+	for _, line := range lines {
+		links := line.Links
+		if len(links) == 0 && line.URL != "" {
+			links = []settlement.LinkCheck{{Visibility: line.Visibility}}
+		}
+
+		for _, link := range links {
+			count++
+			switch link.Visibility {
+			case enum.VisibilityUnavailable:
+				return []settlementCheck{{
+					Text:   "包含异常",
+					Danger: true,
+				}}
+			case enum.VisibilityVisible, enum.VisibilityManualVerified:
+			default:
+				pending = true
+			}
+		}
+	}
+
+	if pending {
+		return []settlementCheck{{Text: "待检测"}}
+	}
+
+	if count > 0 {
+		return []settlementCheck{{Text: "正常"}}
+	}
+
+	return nil
 }
 
 func settlementShortDate(value string) string {
@@ -273,8 +256,8 @@ func settlementCheckText(line settlement.WeekLineDTO) string {
 		return line.Project
 	}
 
-	if line.Status == enum.SubmissionInvalid && line.Visibility != enum.VisibilityUnavailable {
-		return "↻ 已重新派发，这条不结算"
+	if line.Status == enum.SubmissionInvalid {
+		return label(line.InvalidReason, "平台记录已失效") + "，这条不结算"
 	}
 
 	if line.Status == enum.SubmissionWaived {
@@ -377,6 +360,19 @@ func settlementProjectTotals(lines []settlement.WeekLineDTO) []string {
 	}
 
 	return result
+}
+
+func settlementProjectLabel(line settlement.WeekLineDTO) string {
+	switch {
+	case line.RewardKind == enum.LedgerManualCredit:
+		return "人工补发 · " + label(line.Title, "未记录补发事由")
+	case line.Reward:
+		return label(line.Project, "未命名奖励")
+	case line.Creative:
+		return "创作任务 · " + label(line.ProjectName, "未指定项目")
+	default:
+		return "分发任务 · " + label(line.Project, "未指定项目")
+	}
 }
 
 func settlementPrices(lines []settlement.WeekLineDTO) []string {

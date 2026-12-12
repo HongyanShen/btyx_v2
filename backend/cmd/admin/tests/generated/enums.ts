@@ -121,6 +121,8 @@ export enum CreativeWorkStatus {
   CreativePending = "pending",
   CreativeRejected = "rejected",
   CreativeApproved = "approved",
+  CreativeLinksReview = "links_review",
+  CreativeLinksRejected = "links_rejected",
   CreativeLinked = "linked",
   CreativeRewarded = "rewarded",
 }
@@ -213,12 +215,21 @@ export enum LedgerKind {
   LedgerWithdrawalFreeze = "withdrawal_freeze",
   LedgerWithdrawalSuccess = "withdrawal_success",
   LedgerWithdrawalRefund = "withdrawal_refund",
+  LedgerManualCredit = "manual_credit",
   LedgerAdjustment = "adjustment",
 }
 
 export enum MarketingExpiryMode {
   MarketingExpiryFixedDuration = "fixed_duration",
   MarketingExpiryEndOfDay = "end_of_day",
+}
+
+export enum MetricCallState {
+  MetricCallChecking = "checking",
+  MetricCallRetryable = "retryable",
+  MetricCallReview = "review",
+  MetricCallCompleted = "completed",
+  MetricCallStopped = "stopped",
 }
 
 export enum Platform {

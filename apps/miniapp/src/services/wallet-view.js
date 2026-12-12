@@ -9,6 +9,7 @@ const ledgerLabels = {
   [LedgerKind.LedgerWithdrawalFreeze]: "提现冻结",
   [LedgerKind.LedgerWithdrawalSuccess]: "提现到账",
   [LedgerKind.LedgerWithdrawalRefund]: "提现退回",
+  [LedgerKind.LedgerManualCredit]: "人工补发",
   [LedgerKind.LedgerAdjustment]: "余额调整",
 };
 
@@ -30,6 +31,7 @@ function presentWallet(wallet) {
     creatorCredited: formatFen(wallet.creator_credited_fen || "0"),
     hasCreatorReward: (wallet.creator_pending_fen || "0") !== "0" || (wallet.creator_credited_fen || "0") !== "0",
     pending: formatFen(wallet.pending_fen),
+    pendingItems: (wallet.pending_items || []).map(item => ({ ...item, amount: formatFen(item.amount_fen) })),
     monthEarned: formatFen(wallet.month_earned_fen),
     available: formatFen(availableFen),
     frozen: formatFen(frozenFen),

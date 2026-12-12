@@ -16,6 +16,7 @@ func (SettlementBatch) Mixin() []ent.Mixin {
 
 func (SettlementBatch) Fields() []ent.Field {
 	return []ent.Field{
+		field.String("decision_hash").Default(""),
 		field.String("request_key").
 			Unique(),
 

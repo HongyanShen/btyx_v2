@@ -1,5 +1,15 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
+const { readFileSync } = require("node:fs");
+const { join } = require("node:path");
+
+test("选择创作发布账号时保留素材封面并移除原生视频与播放图标", () => {
+  const dir = join(__dirname, "../src/subpackages/task");
+  const brief = readFileSync(join(dir, "creative/brief.wxml"), "utf8");
+  const preview = readFileSync(join(dir, "components/upload-preview/index.wxml"), "utf8");
+  assert.match(brief, /<upload-preview\b[^>]*obscured="{{choosing}}"/);
+  assert.match(preview, /<image wx:if="{{item.poster}}"[^>]+\/>\s*<block wx:if="{{!obscured}}">\s*<video wx:if="{{!item.poster}}"[^>]+\/>\s*<cover-view class="material-play">[^<]+<\/cover-view>\s*<\/block>/);
+});
 
 test("上传缩略图保留选图顺序，重新进入后按文件 ID 恢复，失效图片可重试", async (t) => {
   const original = { wx: global.wx, Component: global.Component };

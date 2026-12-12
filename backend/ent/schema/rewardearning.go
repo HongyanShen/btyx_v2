@@ -18,6 +18,8 @@ func (RewardEarning) Mixin() []ent.Mixin {
 
 func (RewardEarning) Fields() []ent.Field {
 	return []ent.Field{
+		field.Bool("settlement_deferred").Default(false),
+		field.String("settlement_rejection").Default(""),
 		field.String("business_key").Unique().Immutable(),
 		field.String("reference_id").Immutable(),
 		field.String("reason").Immutable(),

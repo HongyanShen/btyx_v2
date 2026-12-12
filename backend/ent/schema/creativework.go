@@ -54,7 +54,7 @@ func (CreativeWork) Indexes() []ent.Index {
 func (CreativeWork) Annotations() []schema.Annotation {
 	checks := mixin.EnumChecks((CreativeWork{}).Fields())
 	// A new name makes Ent replace the legacy check that excluded cancelled.
-	checks.Checks["creative_work_status_enum_v2"] = checks.Checks["status_enum"]
+	checks.Checks["creative_work_status_enum_v3"] = checks.Checks["status_enum"]
 	delete(checks.Checks, "status_enum")
 
 	return []schema.Annotation{checks}

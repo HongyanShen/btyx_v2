@@ -76,6 +76,55 @@ func (_u *CreativeLinkUpdate) SetNillableWorkID(v *string) *CreativeLinkUpdate {
 	return _u
 }
 
+// SetReviewStatus sets the "review_status" field.
+func (_u *CreativeLinkUpdate) SetReviewStatus(v enum.SubmissionStatus) *CreativeLinkUpdate {
+	_u.mutation.SetReviewStatus(v)
+	return _u
+}
+
+// SetNillableReviewStatus sets the "review_status" field if the given value is not nil.
+func (_u *CreativeLinkUpdate) SetNillableReviewStatus(v *enum.SubmissionStatus) *CreativeLinkUpdate {
+	if v != nil {
+		_u.SetReviewStatus(*v)
+	}
+	return _u
+}
+
+// SetReviewRevision sets the "review_revision" field.
+func (_u *CreativeLinkUpdate) SetReviewRevision(v int) *CreativeLinkUpdate {
+	_u.mutation.ResetReviewRevision()
+	_u.mutation.SetReviewRevision(v)
+	return _u
+}
+
+// SetNillableReviewRevision sets the "review_revision" field if the given value is not nil.
+func (_u *CreativeLinkUpdate) SetNillableReviewRevision(v *int) *CreativeLinkUpdate {
+	if v != nil {
+		_u.SetReviewRevision(*v)
+	}
+	return _u
+}
+
+// AddReviewRevision adds value to the "review_revision" field.
+func (_u *CreativeLinkUpdate) AddReviewRevision(v int) *CreativeLinkUpdate {
+	_u.mutation.AddReviewRevision(v)
+	return _u
+}
+
+// SetReviewReason sets the "review_reason" field.
+func (_u *CreativeLinkUpdate) SetReviewReason(v string) *CreativeLinkUpdate {
+	_u.mutation.SetReviewReason(v)
+	return _u
+}
+
+// SetNillableReviewReason sets the "review_reason" field if the given value is not nil.
+func (_u *CreativeLinkUpdate) SetNillableReviewReason(v *string) *CreativeLinkUpdate {
+	if v != nil {
+		_u.SetReviewReason(*v)
+	}
+	return _u
+}
+
 // SetPlatform sets the "platform" field.
 func (_u *CreativeLinkUpdate) SetPlatform(v enum.Platform) *CreativeLinkUpdate {
 	_u.mutation.SetPlatform(v)
@@ -377,6 +426,16 @@ func (_u *CreativeLinkUpdate) defaults() {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *CreativeLinkUpdate) check() error {
+	if v, ok := _u.mutation.ReviewStatus(); ok {
+		if err := creativelink.ReviewStatusValidator(v); err != nil {
+			return &ValidationError{Name: "review_status", err: fmt.Errorf(`ent: validator failed for field "CreativeLink.review_status": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.ReviewRevision(); ok {
+		if err := creativelink.ReviewRevisionValidator(v); err != nil {
+			return &ValidationError{Name: "review_revision", err: fmt.Errorf(`ent: validator failed for field "CreativeLink.review_revision": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Platform(); ok {
 		if err := creativelink.PlatformValidator(v); err != nil {
 			return &ValidationError{Name: "platform", err: fmt.Errorf(`ent: validator failed for field "CreativeLink.platform": %w`, err)}
@@ -421,6 +480,18 @@ func (_u *CreativeLinkUpdate) sqlSave(ctx context.Context) (_node int, err error
 	}
 	if value, ok := _u.mutation.WorkID(); ok {
 		_spec.SetField(creativelink.FieldWorkID, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.ReviewStatus(); ok {
+		_spec.SetField(creativelink.FieldReviewStatus, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.ReviewRevision(); ok {
+		_spec.SetField(creativelink.FieldReviewRevision, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedReviewRevision(); ok {
+		_spec.AddField(creativelink.FieldReviewRevision, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.ReviewReason(); ok {
+		_spec.SetField(creativelink.FieldReviewReason, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Platform(); ok {
 		_spec.SetField(creativelink.FieldPlatform, field.TypeEnum, value)
@@ -560,6 +631,55 @@ func (_u *CreativeLinkUpdateOne) SetWorkID(v string) *CreativeLinkUpdateOne {
 func (_u *CreativeLinkUpdateOne) SetNillableWorkID(v *string) *CreativeLinkUpdateOne {
 	if v != nil {
 		_u.SetWorkID(*v)
+	}
+	return _u
+}
+
+// SetReviewStatus sets the "review_status" field.
+func (_u *CreativeLinkUpdateOne) SetReviewStatus(v enum.SubmissionStatus) *CreativeLinkUpdateOne {
+	_u.mutation.SetReviewStatus(v)
+	return _u
+}
+
+// SetNillableReviewStatus sets the "review_status" field if the given value is not nil.
+func (_u *CreativeLinkUpdateOne) SetNillableReviewStatus(v *enum.SubmissionStatus) *CreativeLinkUpdateOne {
+	if v != nil {
+		_u.SetReviewStatus(*v)
+	}
+	return _u
+}
+
+// SetReviewRevision sets the "review_revision" field.
+func (_u *CreativeLinkUpdateOne) SetReviewRevision(v int) *CreativeLinkUpdateOne {
+	_u.mutation.ResetReviewRevision()
+	_u.mutation.SetReviewRevision(v)
+	return _u
+}
+
+// SetNillableReviewRevision sets the "review_revision" field if the given value is not nil.
+func (_u *CreativeLinkUpdateOne) SetNillableReviewRevision(v *int) *CreativeLinkUpdateOne {
+	if v != nil {
+		_u.SetReviewRevision(*v)
+	}
+	return _u
+}
+
+// AddReviewRevision adds value to the "review_revision" field.
+func (_u *CreativeLinkUpdateOne) AddReviewRevision(v int) *CreativeLinkUpdateOne {
+	_u.mutation.AddReviewRevision(v)
+	return _u
+}
+
+// SetReviewReason sets the "review_reason" field.
+func (_u *CreativeLinkUpdateOne) SetReviewReason(v string) *CreativeLinkUpdateOne {
+	_u.mutation.SetReviewReason(v)
+	return _u
+}
+
+// SetNillableReviewReason sets the "review_reason" field if the given value is not nil.
+func (_u *CreativeLinkUpdateOne) SetNillableReviewReason(v *string) *CreativeLinkUpdateOne {
+	if v != nil {
+		_u.SetReviewReason(*v)
 	}
 	return _u
 }
@@ -878,6 +998,16 @@ func (_u *CreativeLinkUpdateOne) defaults() {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *CreativeLinkUpdateOne) check() error {
+	if v, ok := _u.mutation.ReviewStatus(); ok {
+		if err := creativelink.ReviewStatusValidator(v); err != nil {
+			return &ValidationError{Name: "review_status", err: fmt.Errorf(`ent: validator failed for field "CreativeLink.review_status": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.ReviewRevision(); ok {
+		if err := creativelink.ReviewRevisionValidator(v); err != nil {
+			return &ValidationError{Name: "review_revision", err: fmt.Errorf(`ent: validator failed for field "CreativeLink.review_revision": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Platform(); ok {
 		if err := creativelink.PlatformValidator(v); err != nil {
 			return &ValidationError{Name: "platform", err: fmt.Errorf(`ent: validator failed for field "CreativeLink.platform": %w`, err)}
@@ -939,6 +1069,18 @@ func (_u *CreativeLinkUpdateOne) sqlSave(ctx context.Context) (_node *CreativeLi
 	}
 	if value, ok := _u.mutation.WorkID(); ok {
 		_spec.SetField(creativelink.FieldWorkID, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.ReviewStatus(); ok {
+		_spec.SetField(creativelink.FieldReviewStatus, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.ReviewRevision(); ok {
+		_spec.SetField(creativelink.FieldReviewRevision, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedReviewRevision(); ok {
+		_spec.AddField(creativelink.FieldReviewRevision, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.ReviewReason(); ok {
+		_spec.SetField(creativelink.FieldReviewReason, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Platform(); ok {
 		_spec.SetField(creativelink.FieldPlatform, field.TypeEnum, value)

@@ -151,9 +151,16 @@ function distributionCard(task, now) {
 function creativeCard(work, now) {
   const state = creativeWorkStatus(work, now);
   const expired = state.actionable && Date.parse(state.deadline) <= now;
+  const rejectedLinks = (work.links || []).filter(link => link.review_status === SubmissionStatus.SubmissionRejected);
+  const linkFeedback = rejectedLinks
+    .filter(link => link.review_reason)
+    .map(link => platformLabels[link.platform] + " · " + link.review_reason)
+    .join("\n");
   const statuses = {
     draft: AssignmentStatus.AssignmentInProgress, approved: AssignmentStatus.AssignmentInProgress,
     pending: AssignmentStatus.AssignmentPendingReview, rejected: AssignmentStatus.AssignmentRejected,
+    links_review: rejectedLinks.length ? AssignmentStatus.AssignmentRejected : AssignmentStatus.AssignmentPendingReview,
+    links_rejected: AssignmentStatus.AssignmentRejected,
     linked: "reward",
     rewarded: state.paid ? AssignmentStatus.AssignmentSettled : AssignmentStatus.AssignmentPendingSettlement,
   };
@@ -165,7 +172,7 @@ function creativeCard(work, now) {
     typeLabel: "创作 · " + (work.task.media_type === FileMediaType.FileMP4 ? "视频" : "图文"),
     platformText: platformText(work.task.platforms), status,
     statusLabel: expired ? "投稿已截止" : state.label, tone: statusDetails[status]?.[1] || "neutral",
-    action: expired ? "查看作品" : state.button, footer: work.reason || (date && "领取于 " + date),
+    action: expired ? "查看作品" : state.button, footer: linkFeedback || work.reason || (date && "领取于 " + date),
     dueDate: beijingDateTime(state.deadline), sortDeadline: state.deadline || "", date,
     actionable, quietAction: !actionable,
     url: "/subpackages/task/creative/index?work=" + encodeURIComponent(work.id) + "&focus=action",

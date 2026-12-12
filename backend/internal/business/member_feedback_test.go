@@ -9,10 +9,87 @@ import (
 	"baituber.cn/yanxuan/v2/internal/modules/task"
 	"baituber.cn/yanxuan/v2/internal/platform/identitykey"
 	"baituber.cn/yanxuan/v2/internal/testkit/okdatafixture"
+	"crypto/sha256"
+	"fmt"
+	"github.com/shopspring/decimal"
 	"strings"
 	"testing"
 	"time"
 )
+
+func TestSettlementDetailAfterMemberAbandonsReviewedTask(t *testing.T) {
+	s := testService(t)
+	ctx := t.Context()
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	member, err := s.DemoLogin(ctx, "settlement-cancel-detail")
+	must(err)
+	must(s.PrepareTestUser(ctx, member.UserID))
+	mode := enum.CancelBeforeScreenshot
+	_, err = s.UpdateMarketingSettings(ctx, "operator", task.MarketingSettingsInput{DistributionCancel: &mode})
+	must(err)
+	version, err := s.CreateTask(ctx, "operator", TaskInput{
+		Title:     "放弃结算验证",
+		Body:      "发布",
+		PriceFen:  "750",
+		Platforms: []enum.Platform{enum.PlatformDouyin},
+	})
+	must(err)
+	work, err := s.Claim(ctx, member.UserID, version.TaskID, "detail-cancel-claim")
+	must(err)
+	must(okdatafixture.Submit(ctx, s.SubmissionService, member.UserID, work.ID, SubmitInput{
+		Platform: enum.PlatformDouyin,
+		URL:      "https://v.douyin.com/cancel-settlement/",
+	}))
+	must(s.ReviewAtRevision(ctx, "operator", work.ID, submission.ReviewInput{
+		Platform: enum.PlatformDouyin,
+		Revision: 1,
+		Approved: true,
+	}))
+	original := s.Client.Submission.Query().OnlyX(ctx)
+	must(s.CancelAssignment(ctx, member.UserID, work.ID))
+	link := s.Client.Submission.Query().OnlyX(ctx)
+	report, err := s.Month(ctx, link.EligibleDate[:7], settlement.MonthAccess{Pending: true})
+	must(err)
+	for _, week := range report.Weeks {
+		if week.Through == link.EligibleDate {
+			t.Fatal("只有已取消任务的周期仍出现在结算列表")
+		}
+	}
+
+	if link.Status != enum.SubmissionInvalid || link.SettlementDeferred || link.EligibleDate == "" || link.EligibleDate != original.EligibleDate {
+		t.Fatal("隐藏取消条目时改动了存档")
+	}
+
+	reward := s.Client.RewardEarning.Create().
+		SetUserID(member.UserID).
+		SetReferenceID(NewID()).
+		SetBusinessKey(NewID()).
+		SetKind(enum.LedgerInviteReward).
+		SetReason("好友报名通过").
+		SetAmountFen(decimal.RequireFromString("100")).
+		SetEligibleAt(*link.SettlementEligibleAt).
+		SaveX(ctx)
+
+	report, err = s.Month(ctx, link.EligibleDate[:7], settlement.MonthAccess{Pending: true})
+	must(err)
+	for _, week := range report.Weeks {
+		if week.Through == link.EligibleDate {
+			if len(week.Lines) != 1 || week.Lines[0].ID != reward.ID {
+				t.Fatal("混合周期应仅展示仍需结算的奖励")
+			}
+
+			return
+		}
+	}
+
+	t.Fatal("同一期的正常奖励被隐藏")
+}
 
 func TestMemberCancelOwnerCheckAppealAndWeeklyReports(t *testing.T) {
 	s := testService(t)
@@ -104,8 +181,20 @@ func TestMemberCancelOwnerCheckAppealAndWeeklyReports(t *testing.T) {
 		Screenshot: "screenshot",
 		Plays:      &plays,
 	}))
+	must(s.Client.PublicationMetricCall.Create().
+		SetPublicationID(original.ID).
+		SetCallKey("stats-review-fixture").
+		SetLinkDigest(fmt.Sprintf("%x", sha256.Sum256([]byte(original.URL)))).
+		SetViews(false).
+		SetNoteID("").
+		SetState(enum.MetricCallReview).
+		Exec(ctx))
 	stats, err := s.StatisticsReport(ctx, original.CreatedAt.In(time.FixedZone("Beijing", 8*3600)).Format(time.DateOnly), "花海远去")
 	must(err)
+	if len(stats.Publications) != 1 || !stats.Publications[0].EngagementReview || stats.Publications[0].PlaybackReview {
+		t.Fatal("互动采集待核对标记应独立于播放量", stats.Publications)
+	}
+
 	if len(stats.Rows) != 1 || stats.Rows[0][12] != "12" {
 		t.Fatal("按截图录入的播放量没有进入周报", stats.Rows)
 	}
@@ -302,7 +391,10 @@ func TestPublishingAccountQuotaAndProjectPrefix(t *testing.T) {
 	}
 
 	claim := func(key string, accounts map[enum.Platform]string) (task.AssignmentDTO, error) {
-		return s.ClaimTodayAccounts(ctx, uid, key, task.ClaimInput{Accounts: accounts})
+		return s.ClaimTodayAccounts(ctx, uid, key, task.ClaimInput{
+			TaskID:   first.TaskID,
+			Accounts: accounts,
+		})
 	}
 	if _, err := claim("choose-required", nil); err == nil {
 		t.Fatal("多账号未选仍可领取")

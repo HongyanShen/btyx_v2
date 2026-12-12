@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 
 export async function verifyEnrollment(page, screenshot) {
+  await page.route("https://images.example.test/**", (route) =>
+    route.fulfill({
+      contentType: "image/gif",
+      body: Buffer.from("R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=", "base64"),
+    }),
+  );
+  await page.reload();
   const applicant = page
     .getByRole("row")
     .filter({ hasText: "— · 13800009003" });
@@ -28,6 +35,25 @@ export async function verifyEnrollment(page, screenshot) {
   );
   assert.equal(search.searchParams.get("handle"), "xhs-fixture");
 
+  const thumbnail = applicant.locator(".identity-photo-thumbnail img").first();
+  const original = await thumbnail.elementHandle();
+  const originalTable = await page.locator(".enrollment-table").elementHandle();
+  const refreshed = page.waitForEvent("response", {
+    predicate: (response) =>
+      new URL(response.url()).pathname === "/users" &&
+      response.request().headers()["hx-request"] === "true",
+  });
+  await page.evaluate(() => document.activeElement?.blur());
+  await refreshed;
+  await page.waitForFunction(
+    (old) => document.querySelector(".enrollment-table") !== old,
+    originalTable,
+    { timeout: 12000 },
+  );
+  assert.ok(
+    await thumbnail.evaluate((node, prior) => node === prior, original),
+    "定时刷新必须保留同一张证件缩略图",
+  );
   const name = applicant.getByRole("button", { name: "— · 13800009003" });
   await name.click();
   const profile = page.getByRole("dialog", { name: "— · 13800009003" });

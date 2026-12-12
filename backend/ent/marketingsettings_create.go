@@ -331,6 +331,20 @@ func (_c *MarketingSettingsCreate) SetNillableAccountLimit(v *int) *MarketingSet
 	return _c
 }
 
+// SetMaxWithdrawalFen sets the "max_withdrawal_fen" field.
+func (_c *MarketingSettingsCreate) SetMaxWithdrawalFen(v decimal.Decimal) *MarketingSettingsCreate {
+	_c.mutation.SetMaxWithdrawalFen(v)
+	return _c
+}
+
+// SetNillableMaxWithdrawalFen sets the "max_withdrawal_fen" field if the given value is not nil.
+func (_c *MarketingSettingsCreate) SetNillableMaxWithdrawalFen(v *decimal.Decimal) *MarketingSettingsCreate {
+	if v != nil {
+		_c.SetMaxWithdrawalFen(*v)
+	}
+	return _c
+}
+
 // SetWithdrawalStart sets the "withdrawal_start" field.
 func (_c *MarketingSettingsCreate) SetWithdrawalStart(v int) *MarketingSettingsCreate {
 	_c.mutation.SetWithdrawalStart(v)
@@ -660,6 +674,10 @@ func (_c *MarketingSettingsCreate) defaults() {
 		v := marketingsettings.DefaultAccountLimit
 		_c.mutation.SetAccountLimit(v)
 	}
+	if _, ok := _c.mutation.MaxWithdrawalFen(); !ok {
+		v := marketingsettings.DefaultMaxWithdrawalFen()
+		_c.mutation.SetMaxWithdrawalFen(v)
+	}
 	if _, ok := _c.mutation.WithdrawalStart(); !ok {
 		v := marketingsettings.DefaultWithdrawalStart
 		_c.mutation.SetWithdrawalStart(v)
@@ -837,6 +855,9 @@ func (_c *MarketingSettingsCreate) check() error {
 		if err := marketingsettings.AccountLimitValidator(v); err != nil {
 			return &ValidationError{Name: "account_limit", err: fmt.Errorf(`ent: validator failed for field "MarketingSettings.account_limit": %w`, err)}
 		}
+	}
+	if _, ok := _c.mutation.MaxWithdrawalFen(); !ok {
+		return &ValidationError{Name: "max_withdrawal_fen", err: errors.New(`ent: missing required field "MarketingSettings.max_withdrawal_fen"`)}
 	}
 	if _, ok := _c.mutation.WithdrawalStart(); !ok {
 		return &ValidationError{Name: "withdrawal_start", err: errors.New(`ent: missing required field "MarketingSettings.withdrawal_start"`)}
@@ -1032,6 +1053,10 @@ func (_c *MarketingSettingsCreate) createSpec() (*MarketingSettings, *sqlgraph.C
 	if value, ok := _c.mutation.AccountLimit(); ok {
 		_spec.SetField(marketingsettings.FieldAccountLimit, field.TypeInt, value)
 		_node.AccountLimit = value
+	}
+	if value, ok := _c.mutation.MaxWithdrawalFen(); ok {
+		_spec.SetField(marketingsettings.FieldMaxWithdrawalFen, field.TypeOther, value)
+		_node.MaxWithdrawalFen = value
 	}
 	if value, ok := _c.mutation.WithdrawalStart(); ok {
 		_spec.SetField(marketingsettings.FieldWithdrawalStart, field.TypeInt, value)
@@ -1432,6 +1457,18 @@ func (u *MarketingSettingsUpsert) UpdateAccountLimit() *MarketingSettingsUpsert 
 // AddAccountLimit adds v to the "account_limit" field.
 func (u *MarketingSettingsUpsert) AddAccountLimit(v int) *MarketingSettingsUpsert {
 	u.Add(marketingsettings.FieldAccountLimit, v)
+	return u
+}
+
+// SetMaxWithdrawalFen sets the "max_withdrawal_fen" field.
+func (u *MarketingSettingsUpsert) SetMaxWithdrawalFen(v decimal.Decimal) *MarketingSettingsUpsert {
+	u.Set(marketingsettings.FieldMaxWithdrawalFen, v)
+	return u
+}
+
+// UpdateMaxWithdrawalFen sets the "max_withdrawal_fen" field to the value that was provided on create.
+func (u *MarketingSettingsUpsert) UpdateMaxWithdrawalFen() *MarketingSettingsUpsert {
+	u.SetExcluded(marketingsettings.FieldMaxWithdrawalFen)
 	return u
 }
 
@@ -2045,6 +2082,20 @@ func (u *MarketingSettingsUpsertOne) AddAccountLimit(v int) *MarketingSettingsUp
 func (u *MarketingSettingsUpsertOne) UpdateAccountLimit() *MarketingSettingsUpsertOne {
 	return u.Update(func(s *MarketingSettingsUpsert) {
 		s.UpdateAccountLimit()
+	})
+}
+
+// SetMaxWithdrawalFen sets the "max_withdrawal_fen" field.
+func (u *MarketingSettingsUpsertOne) SetMaxWithdrawalFen(v decimal.Decimal) *MarketingSettingsUpsertOne {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.SetMaxWithdrawalFen(v)
+	})
+}
+
+// UpdateMaxWithdrawalFen sets the "max_withdrawal_fen" field to the value that was provided on create.
+func (u *MarketingSettingsUpsertOne) UpdateMaxWithdrawalFen() *MarketingSettingsUpsertOne {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.UpdateMaxWithdrawalFen()
 	})
 }
 
@@ -2861,6 +2912,20 @@ func (u *MarketingSettingsUpsertBulk) AddAccountLimit(v int) *MarketingSettingsU
 func (u *MarketingSettingsUpsertBulk) UpdateAccountLimit() *MarketingSettingsUpsertBulk {
 	return u.Update(func(s *MarketingSettingsUpsert) {
 		s.UpdateAccountLimit()
+	})
+}
+
+// SetMaxWithdrawalFen sets the "max_withdrawal_fen" field.
+func (u *MarketingSettingsUpsertBulk) SetMaxWithdrawalFen(v decimal.Decimal) *MarketingSettingsUpsertBulk {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.SetMaxWithdrawalFen(v)
+	})
+}
+
+// UpdateMaxWithdrawalFen sets the "max_withdrawal_fen" field to the value that was provided on create.
+func (u *MarketingSettingsUpsertBulk) UpdateMaxWithdrawalFen() *MarketingSettingsUpsertBulk {
+	return u.Update(func(s *MarketingSettingsUpsert) {
+		s.UpdateMaxWithdrawalFen()
 	})
 }
 

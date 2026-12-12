@@ -123,10 +123,15 @@ func (s *Service) listWorks(ctx context.Context, query *ent.CreativeWorkQuery) (
 		for _, link := range links {
 			w.Links = append(w.Links, Link{
 				ID:              link.ID,
+				ReviewStatus:    link.ReviewStatus,
+				ReviewReason:    link.ReviewReason,
 				Visibility:      link.Visibility,
+				CheckedAt:       link.GuestCheckedAt,
+				Handle:          r.PublishingHandles[link.Platform],
 				ExceptionAt:     link.ExceptionAt,
 				AuthorAccountID: link.AuthorAccountID,
 				PublishedLink: PublishedLink{
+					Revision: link.ReviewRevision,
 					Platform: link.Platform,
 					URL:      link.URL,
 				},
@@ -143,11 +148,12 @@ func (s *Service) listWorks(ctx context.Context, query *ent.CreativeWorkQuery) (
 		}
 
 		for _, e := range earnings {
-			if e.BatchID != "" {
+			if e.BatchID != "" || e.SettlementRejection != "" {
 				w.CanCancel = false
 			}
 
 			w.Earnings = append(w.Earnings, Earning{
+				Rejection:   e.SettlementRejection,
 				AmountFen:   e.AmountFen.String(),
 				LikesReward: e.LikesReward,
 				EligibleAt:  e.EligibleAt,

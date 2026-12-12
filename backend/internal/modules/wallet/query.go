@@ -6,18 +6,13 @@ import (
 	"time"
 
 	"baituber.cn/yanxuan/v2/ent"
-	"baituber.cn/yanxuan/v2/ent/assignment"
-	"baituber.cn/yanxuan/v2/ent/creativeearning"
 	"baituber.cn/yanxuan/v2/ent/ledgerentry"
-	"baituber.cn/yanxuan/v2/ent/rewardearning"
-	"baituber.cn/yanxuan/v2/ent/submission"
 	"baituber.cn/yanxuan/v2/ent/wallet"
 	"baituber.cn/yanxuan/v2/ent/withdrawal"
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
-	"baituber.cn/yanxuan/v2/internal/modules/creative"
 	"baituber.cn/yanxuan/v2/internal/modules/task"
 	"baituber.cn/yanxuan/v2/internal/platform/app"
-	"entgo.io/ent/dialect/sql"
+	"baituber.cn/yanxuan/v2/internal/platform/money"
 	"github.com/shopspring/decimal"
 )
 
@@ -41,7 +36,7 @@ func (s *Service) Wallet(ctx context.Context, userID string) (WalletDTO, error) 
 	now := app.BeijingTime(s.Now())
 	month := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, now.Location())
 	credits := tx.LedgerEntry.Query().
-		Where(ledgerentry.UserIDEQ(userID), ledgerentry.KindIn(enum.LedgerSettlementCredit, enum.LedgerInviteReward, enum.LedgerInviteCommission, enum.LedgerCreatorReward))
+		Where(ledgerentry.UserIDEQ(userID), ledgerentry.KindIn(enum.LedgerSettlementCredit, enum.LedgerInviteReward, enum.LedgerInviteCommission, enum.LedgerCreatorReward, enum.LedgerManualCredit))
 	earned, err := sumWalletAmount(ctx, credits.Clone().Aggregate(ent.As(ent.Sum(ledgerentry.FieldAmountFen), "amount")))
 	if err != nil {
 		return WalletDTO{}, err
@@ -54,23 +49,7 @@ func (s *Service) Wallet(ctx context.Context, userID string) (WalletDTO, error) 
 		return WalletDTO{}, err
 	}
 
-	pending, err := sumWalletAmount(ctx, tx.Submission.Query().
-		Where(
-			submission.StatusIn(enum.SubmissionApproved, enum.SubmissionWaived),
-			submission.SettlementIDEQ(""),
-			submission.VisibilityNotIn(enum.VisibilityUnknown, enum.VisibilityUnavailable),
-		).
-		Aggregate(func(selector *sql.Selector) string {
-			assignments := sql.Table(assignment.Table)
-			selector.Join(assignments).On(selector.C(submission.FieldAssignmentID), assignments.C(assignment.FieldID))
-			selector.Where(sql.EQ(assignments.C(assignment.FieldUserID), userID))
-			return sql.As(sql.Sum(assignments.C(assignment.FieldPriceFen)), "amount")
-		}))
-	if err != nil {
-		return WalletDTO{}, err
-	}
-
-	creativePending, err := sumWalletAmount(ctx, tx.CreativeEarning.Query().Where(creativeearning.UserIDEQ(userID), creativeearning.BatchIDEQ(""), creative.PayableWork).Aggregate(ent.As(ent.Sum(creativeearning.FieldAmountFen), "amount")))
+	pendingItems, pending, creatorPending, err := pendingBalance(ctx, tx, userID)
 	if err != nil {
 		return WalletDTO{}, err
 	}
@@ -80,22 +59,11 @@ func (s *Service) Wallet(ctx context.Context, userID string) (WalletDTO, error) 
 		return WalletDTO{}, err
 	}
 
-	rewardPending, err := sumWalletAmount(ctx, tx.RewardEarning.Query().Where(rewardearning.UserIDEQ(userID), rewardearning.BatchIDEQ("")).Aggregate(ent.As(ent.Sum(rewardearning.FieldAmountFen), "amount")))
-	if err != nil {
-		return WalletDTO{}, err
-	}
-
-	creatorPending, err := sumWalletAmount(ctx, tx.RewardEarning.Query().Where(rewardearning.UserIDEQ(userID), rewardearning.KindEQ(enum.LedgerCreatorReward), rewardearning.BatchIDEQ("")).Aggregate(ent.As(ent.Sum(rewardearning.FieldAmountFen), "amount")))
-	if err != nil {
-		return WalletDTO{}, err
-	}
-
 	creatorCredited, err := sumWalletAmount(ctx, tx.LedgerEntry.Query().Where(ledgerentry.UserIDEQ(userID), ledgerentry.KindEQ(enum.LedgerCreatorReward)).Aggregate(ent.As(ent.Sum(ledgerentry.FieldAmountFen), "amount")))
 	if err != nil {
 		return WalletDTO{}, err
 	}
 
-	pending = decimal.RequireFromString(rewardPending).Add(decimal.RequireFromString(pending)).Add(decimal.RequireFromString(creativePending)).String()
 	if err := tx.Commit(); err != nil {
 		return WalletDTO{}, err
 	}
@@ -114,8 +82,9 @@ func (s *Service) Wallet(ctx context.Context, userID string) (WalletDTO, error) 
 		EarnedFen:          earned,
 		MonthEarnedFen:     monthEarned,
 		PendingFen:         pending,
-		MinWithdrawalFen:   minWithdrawalFen,
-		MaxWithdrawalFen:   maxWithdrawalFen,
+		PendingItems:       pendingItems,
+		MinWithdrawalFen:   money.MinWithdrawalFen,
+		MaxWithdrawalFen:   policy.MaxWithdrawalFen.String(),
 	}, nil
 }
 

@@ -52,6 +52,34 @@ func (_c *SubmissionCreate) SetNillableUpdatedAt(v *time.Time) *SubmissionCreate
 	return _c
 }
 
+// SetSettlementDeferred sets the "settlement_deferred" field.
+func (_c *SubmissionCreate) SetSettlementDeferred(v bool) *SubmissionCreate {
+	_c.mutation.SetSettlementDeferred(v)
+	return _c
+}
+
+// SetNillableSettlementDeferred sets the "settlement_deferred" field if the given value is not nil.
+func (_c *SubmissionCreate) SetNillableSettlementDeferred(v *bool) *SubmissionCreate {
+	if v != nil {
+		_c.SetSettlementDeferred(*v)
+	}
+	return _c
+}
+
+// SetSettlementRejection sets the "settlement_rejection" field.
+func (_c *SubmissionCreate) SetSettlementRejection(v string) *SubmissionCreate {
+	_c.mutation.SetSettlementRejection(v)
+	return _c
+}
+
+// SetNillableSettlementRejection sets the "settlement_rejection" field if the given value is not nil.
+func (_c *SubmissionCreate) SetNillableSettlementRejection(v *string) *SubmissionCreate {
+	if v != nil {
+		_c.SetSettlementRejection(*v)
+	}
+	return _c
+}
+
 // SetAssignmentID sets the "assignment_id" field.
 func (_c *SubmissionCreate) SetAssignmentID(v string) *SubmissionCreate {
 	_c.mutation.SetAssignmentID(v)
@@ -427,6 +455,14 @@ func (_c *SubmissionCreate) defaults() {
 		v := submission.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
+	if _, ok := _c.mutation.SettlementDeferred(); !ok {
+		v := submission.DefaultSettlementDeferred
+		_c.mutation.SetSettlementDeferred(v)
+	}
+	if _, ok := _c.mutation.SettlementRejection(); !ok {
+		v := submission.DefaultSettlementRejection
+		_c.mutation.SetSettlementRejection(v)
+	}
 	if _, ok := _c.mutation.TrafficLimited(); !ok {
 		v := submission.DefaultTrafficLimited
 		_c.mutation.SetTrafficLimited(v)
@@ -480,6 +516,12 @@ func (_c *SubmissionCreate) check() error {
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		return &ValidationError{Name: "updated_at", err: errors.New(`ent: missing required field "Submission.updated_at"`)}
+	}
+	if _, ok := _c.mutation.SettlementDeferred(); !ok {
+		return &ValidationError{Name: "settlement_deferred", err: errors.New(`ent: missing required field "Submission.settlement_deferred"`)}
+	}
+	if _, ok := _c.mutation.SettlementRejection(); !ok {
+		return &ValidationError{Name: "settlement_rejection", err: errors.New(`ent: missing required field "Submission.settlement_rejection"`)}
 	}
 	if _, ok := _c.mutation.AssignmentID(); !ok {
 		return &ValidationError{Name: "assignment_id", err: errors.New(`ent: missing required field "Submission.assignment_id"`)}
@@ -591,6 +633,14 @@ func (_c *SubmissionCreate) createSpec() (*Submission, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.UpdatedAt(); ok {
 		_spec.SetField(submission.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
+	}
+	if value, ok := _c.mutation.SettlementDeferred(); ok {
+		_spec.SetField(submission.FieldSettlementDeferred, field.TypeBool, value)
+		_node.SettlementDeferred = value
+	}
+	if value, ok := _c.mutation.SettlementRejection(); ok {
+		_spec.SetField(submission.FieldSettlementRejection, field.TypeString, value)
+		_node.SettlementRejection = value
 	}
 	if value, ok := _c.mutation.AssignmentID(); ok {
 		_spec.SetField(submission.FieldAssignmentID, field.TypeString, value)
@@ -753,6 +803,30 @@ func (u *SubmissionUpsert) SetUpdatedAt(v time.Time) *SubmissionUpsert {
 // UpdateUpdatedAt sets the "updated_at" field to the value that was provided on create.
 func (u *SubmissionUpsert) UpdateUpdatedAt() *SubmissionUpsert {
 	u.SetExcluded(submission.FieldUpdatedAt)
+	return u
+}
+
+// SetSettlementDeferred sets the "settlement_deferred" field.
+func (u *SubmissionUpsert) SetSettlementDeferred(v bool) *SubmissionUpsert {
+	u.Set(submission.FieldSettlementDeferred, v)
+	return u
+}
+
+// UpdateSettlementDeferred sets the "settlement_deferred" field to the value that was provided on create.
+func (u *SubmissionUpsert) UpdateSettlementDeferred() *SubmissionUpsert {
+	u.SetExcluded(submission.FieldSettlementDeferred)
+	return u
+}
+
+// SetSettlementRejection sets the "settlement_rejection" field.
+func (u *SubmissionUpsert) SetSettlementRejection(v string) *SubmissionUpsert {
+	u.Set(submission.FieldSettlementRejection, v)
+	return u
+}
+
+// UpdateSettlementRejection sets the "settlement_rejection" field to the value that was provided on create.
+func (u *SubmissionUpsert) UpdateSettlementRejection() *SubmissionUpsert {
+	u.SetExcluded(submission.FieldSettlementRejection)
 	return u
 }
 
@@ -1214,6 +1288,34 @@ func (u *SubmissionUpsertOne) SetUpdatedAt(v time.Time) *SubmissionUpsertOne {
 func (u *SubmissionUpsertOne) UpdateUpdatedAt() *SubmissionUpsertOne {
 	return u.Update(func(s *SubmissionUpsert) {
 		s.UpdateUpdatedAt()
+	})
+}
+
+// SetSettlementDeferred sets the "settlement_deferred" field.
+func (u *SubmissionUpsertOne) SetSettlementDeferred(v bool) *SubmissionUpsertOne {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.SetSettlementDeferred(v)
+	})
+}
+
+// UpdateSettlementDeferred sets the "settlement_deferred" field to the value that was provided on create.
+func (u *SubmissionUpsertOne) UpdateSettlementDeferred() *SubmissionUpsertOne {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.UpdateSettlementDeferred()
+	})
+}
+
+// SetSettlementRejection sets the "settlement_rejection" field.
+func (u *SubmissionUpsertOne) SetSettlementRejection(v string) *SubmissionUpsertOne {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.SetSettlementRejection(v)
+	})
+}
+
+// UpdateSettlementRejection sets the "settlement_rejection" field to the value that was provided on create.
+func (u *SubmissionUpsertOne) UpdateSettlementRejection() *SubmissionUpsertOne {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.UpdateSettlementRejection()
 	})
 }
 
@@ -1908,6 +2010,34 @@ func (u *SubmissionUpsertBulk) SetUpdatedAt(v time.Time) *SubmissionUpsertBulk {
 func (u *SubmissionUpsertBulk) UpdateUpdatedAt() *SubmissionUpsertBulk {
 	return u.Update(func(s *SubmissionUpsert) {
 		s.UpdateUpdatedAt()
+	})
+}
+
+// SetSettlementDeferred sets the "settlement_deferred" field.
+func (u *SubmissionUpsertBulk) SetSettlementDeferred(v bool) *SubmissionUpsertBulk {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.SetSettlementDeferred(v)
+	})
+}
+
+// UpdateSettlementDeferred sets the "settlement_deferred" field to the value that was provided on create.
+func (u *SubmissionUpsertBulk) UpdateSettlementDeferred() *SubmissionUpsertBulk {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.UpdateSettlementDeferred()
+	})
+}
+
+// SetSettlementRejection sets the "settlement_rejection" field.
+func (u *SubmissionUpsertBulk) SetSettlementRejection(v string) *SubmissionUpsertBulk {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.SetSettlementRejection(v)
+	})
+}
+
+// UpdateSettlementRejection sets the "settlement_rejection" field to the value that was provided on create.
+func (u *SubmissionUpsertBulk) UpdateSettlementRejection() *SubmissionUpsertBulk {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.UpdateSettlementRejection()
 	})
 }
 

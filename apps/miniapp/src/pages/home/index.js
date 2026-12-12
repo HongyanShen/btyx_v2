@@ -13,12 +13,13 @@ const {
 } = require("../../services/marketing-tasks");
 const { homeGuide, marketingTaskStatus } = require("./guide");
 const { homeTasks } = require("./tasks");
-const { distributionCards, feedPage, pageSize } = require("./recommendations");
+const { memberClaimReason, distributionCards, feedPage, pageSize } = require("./recommendations");
 const { EnrollmentStatus } = require("../../services/generated/enums");
 
 const { openTaskCard, promptTaskEnrollment } = require("../../services/task-preview");
 
 Page({
+  ignoreUnavailable() {},
   openTaskCard,
   promptTaskEnrollment,
   data: {
@@ -122,7 +123,7 @@ Page({
       const { groups, recent, available: offers } = homeTasks(assignments, creativeCatalog);
       const previewMode = !!user && user.status !== EnrollmentStatus.EnrollmentApproved;
       const eligible = !!user?.consented && !user.blocked && user.status === EnrollmentStatus.EnrollmentApproved;
-      const memberReason = user?.blocked ? "账号已暂停领取" : !previewMode && !user?.consented ? "待确认分发协议" : "";
+      const memberReason = memberClaimReason(user);
       const feed = {
         cursor: homeCursor,
         limit: pageSize,
@@ -131,8 +132,8 @@ Page({
         distribution: new Map(distributionCards(homeGroups, accountOptions, memberReason).map(card => [card.id, card])),
         creative: offers.map(card => ({
           ...card,
-          reason: card.claim_limit && card.claimed >= card.claim_limit ? "今日已无领取名额" :
-            !card.redacted ? memberReason || (card.noAccount ? card.claimReason || "所需平台没有可用名额" : "") : "",
+          reason: card.claim_limit && card.claimed >= card.claim_limit ? "该任务领取名额已满" :
+            memberReason || (card.noAccount ? card.claimReason || "所需平台没有可用名额" : ""),
         })),
       };
       this.feed = feed;
@@ -190,7 +191,8 @@ Page({
     this.setData({ loadingMore: true, moreError: "" });
     try {
       if (feed.cursor) {
-        const next = await loadGroupPage({ home: true, homeAfter: feed.cursor });
+        const next = await loadGroupPage({
+  home: true, homeAfter: feed.cursor });
         if (this.feed !== feed) return;
         const cards = distributionCards(next.home_groups || [], feed.accountOptions, feed.memberReason);
         for (const card of cards) feed.distribution.set(card.id, card);
@@ -250,7 +252,7 @@ Page({
   openTodayTask(event) {
     const group = event?.currentTarget?.dataset?.group;
     wx.navigateTo({
-      url: "/subpackages/task/today/index" + (group ? "?group=" + encodeURIComponent(group) : ""),
+      url: "/subpackages/task/today/index" + (group ? "?task=" + encodeURIComponent(group) : ""),
       fail: () => wx.showToast({ title: "任务详情打开失败，请重试", icon: "none" }),
     });
   },
@@ -301,7 +303,7 @@ Page({
   },
 
   selectStep(event) {
-    if (event.currentTarget.dataset.step === 2 && this.data.previewMode) return this.openTodayTask();
+    if (event.currentTarget.dataset.step === 2 && (this.data.previewMode || this.data.hasContent)) return this.openTodayTask();
     if (event.currentTarget.dataset.step === 3 && this.data.guide.action === "resume") this.followGuide();
   },
 

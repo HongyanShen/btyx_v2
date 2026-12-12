@@ -37,6 +37,47 @@ func TestMarketingExpiryMigrationKeepsLegacyDuration(t *testing.T) {
 	}
 }
 
+func TestWithdrawalLimitMigrationKeepsConfiguredAmount(t *testing.T) {
+	service := testkit.Service(t, "../../../..")
+	ctx := t.Context()
+	weekStart, weekEnd := 2, 6
+	_, err := service.UpdateMarketingSettings(ctx, "admin", task.MarketingSettingsInput{
+		WithdrawalStart: &weekStart,
+		WithdrawalEnd:   &weekEnd,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := service.DB.ExecContext(ctx, `ALTER TABLE marketing_settings DROP COLUMN max_withdrawal_fen`); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := database.Migrate(ctx, service.Config); err != nil {
+		t.Fatal(err)
+	}
+
+	settings, err := service.MarketingSettings(ctx)
+	if err != nil || settings.MaxWithdrawalFen != "100000" || settings.WithdrawalStart != weekStart || settings.WithdrawalEnd != weekEnd {
+		t.Fatalf("legacy settings after migration: %+v, %v", settings, err)
+	}
+
+	limit := "76543"
+	_, err = service.UpdateMarketingSettings(ctx, "admin", task.MarketingSettingsInput{MaxWithdrawalFen: &limit})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := database.Migrate(ctx, service.Config); err != nil {
+		t.Fatal(err)
+	}
+
+	settings, err = service.MarketingSettings(ctx)
+	if err != nil || settings.MaxWithdrawalFen != limit {
+		t.Fatalf("migration overwrote configured limit: %+v, %v", settings, err)
+	}
+}
+
 func TestDistributionScheduleMigrationKeepsLegacySettings(t *testing.T) {
 	service := testkit.Service(t, "../../../..")
 	ctx := t.Context()

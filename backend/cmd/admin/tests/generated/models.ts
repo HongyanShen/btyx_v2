@@ -24,6 +24,7 @@ export interface AppealInput {
 }
 
 export interface Assignment {
+  "member_cancelled"?: boolean;
   "appeal_days"?: number;
   "settlement_exception_tip": string;
   "publishing_handles"?: Partial<Record<Enums.Platform, string>>;
@@ -100,6 +101,7 @@ export interface CreativeCatalog {
 }
 
 export interface CreativeEarning {
+  "settlement_rejection"?: string;
   "likes_reward": boolean;
   "amount_fen": string;
   "eligible_at": string;
@@ -107,10 +109,15 @@ export interface CreativeEarning {
 }
 
 export interface CreativeLink {
+  "review_status": Enums.SubmissionStatus;
+  "review_reason"?: string;
+  "checked_at"?: string | null;
+  "handle"?: string;
   "id": string;
   "visibility": Enums.Visibility;
   "exception_at"?: string | null;
   "author_account_id"?: string;
+  "revision"?: number;
   "platform": Enums.Platform;
   "url": string;
   "likes": number | null;
@@ -126,6 +133,7 @@ export interface CreativePlatformLikes {
 }
 
 export interface CreativePublishedLink {
+  "revision"?: number;
   "platform": Enums.Platform;
   "url": string;
 }
@@ -137,6 +145,7 @@ export interface CreativeReminderInput {
 }
 
 export interface CreativeReviewInput {
+  "platform"?: Enums.Platform;
   "revision": number;
   "approve": boolean;
   "reason": string;
@@ -421,6 +430,7 @@ export interface MarketingSettings {
   "link_reminder_minutes": number;
   "cancel_limit": number;
   "account_limit": number;
+  "max_withdrawal_fen": string;
   "withdrawal_start": number;
   "withdrawal_end": number;
   "allow_mixed_claims": boolean;
@@ -449,6 +459,7 @@ export interface MarketingSettingsInput {
   "link_reminder_minutes"?: number | null;
   "cancel_limit"?: number | null;
   "account_limit"?: number | null;
+  "max_withdrawal_fen"?: string | null;
   "withdrawal_start"?: number | null;
   "withdrawal_end"?: number | null;
   "allow_mixed_claims"?: boolean | null;
@@ -559,6 +570,16 @@ export interface SettlementLine {
   "eligible_date": string;
 }
 
+export interface SettlementLinkCheck {
+  "platform": Enums.Platform;
+  "handle": string;
+  "url": string;
+  "visibility": Enums.Visibility;
+  "checked_at"?: string | null;
+  "appeal"?: Enums.AppealStatus;
+  "exception"?: boolean;
+}
+
 export interface SettlementMonth {
   "today": string;
   "withdrawn_fen": string;
@@ -585,6 +606,12 @@ export interface SettlementWeek {
 }
 
 export interface SettlementWeekLine {
+  "task_code"?: string;
+  "links"?: SettlementLinkCheck[];
+  "reissued"?: boolean;
+  "invalid_reason"?: string;
+  "project_name"?: string;
+  "rejection"?: string;
   "reward_kind"?: Enums.LedgerKind;
   "reward"?: boolean;
   "settlement_exception"?: boolean;
@@ -617,6 +644,7 @@ export interface Step {
 }
 
 export interface Submission {
+  "settlement_rejection"?: string;
   "exception_at"?: string | null;
   "violation_flagged": boolean;
   "traffic_limited": boolean;
@@ -747,6 +775,7 @@ export interface VerifiedIdentity {
 }
 
 export interface Wallet {
+  "pending_items": WalletPendingItem[];
   "creator_pending_fen": string;
   "creator_credited_fen": string;
   "withdrawal_open": boolean;
@@ -762,6 +791,14 @@ export interface Wallet {
   "pending_fen": string;
   "min_withdrawal_fen": string;
   "max_withdrawal_fen": string;
+}
+
+export interface WalletPendingItem {
+  "id": string;
+  "title": string;
+  "detail": string;
+  "eligible_date"?: string;
+  "amount_fen": string;
 }
 
 export interface WeeklyReport {

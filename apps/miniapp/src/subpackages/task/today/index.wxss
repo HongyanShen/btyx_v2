@@ -149,6 +149,20 @@
   line-height: 1.35;
 }
 
+.offer-footer-rate button.offer-continue {
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 10rpx 16rpx;
+  border-radius: 16rpx;
+  background: #f4f0f8;
+  color: #574779;
+  font-size: 24rpx;
+  line-height: 1.5;
+  white-space: normal;
+}
+
 .offer-footer-price {
   display: block;
   color: #7b72aa;

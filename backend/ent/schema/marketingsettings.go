@@ -5,10 +5,13 @@ import (
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
 	"entgo.io/ent"
 	"entgo.io/ent/dialect"
+	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/schema"
 	"entgo.io/ent/schema/field"
 	"github.com/shopspring/decimal"
 )
+
+const defaultMaxWithdrawalFen = "100000"
 
 type MarketingSettings struct{ ent.Schema }
 
@@ -56,6 +59,11 @@ func (MarketingSettings) Fields() []ent.Field {
 		field.Int("cancel_limit").NonNegative().Default(0),
 
 		field.Int("account_limit").Positive().Default(3),
+
+		field.Other("max_withdrawal_fen", decimal.Decimal{}).
+			SchemaType(map[string]string{dialect.Postgres: "numeric(24,0)"}).
+			Default(func() decimal.Decimal { return decimal.RequireFromString(defaultMaxWithdrawalFen) }).
+			Annotations(entsql.Default(defaultMaxWithdrawalFen)),
 
 		field.Int("withdrawal_start").Range(1, 7).Default(5),
 

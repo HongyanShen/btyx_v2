@@ -28,7 +28,9 @@ type SettlementPreviewLine struct {
 	Platform     enum.Platform `json:"platform"`
 	AmountFen    string        `json:"amount_fen"`
 	EligibleDate string        `json:"eligible_date"`
+	eligibleAt   *time.Time
 	revision     string
+	itemLabel    string
 }
 
 func settlementPreview(ctx context.Context, client *ent.Client, through string, now time.Time, exactPeriod bool) (SettlementPreview, error) {
@@ -44,7 +46,7 @@ func settlementPreview(ctx context.Context, client *ent.Client, through string, 
 	query := client.Submission.Query().
 		Where(
 			submission.StatusIn(enum.SubmissionApproved, enum.SubmissionWaived),
-			submission.SettlementIDEQ(""),
+			submission.SettlementRejectionEQ(""), submission.SettlementIDEQ(""),
 			submission.EligibleDateNEQ(""),
 			submission.EligibleDateLTE(through),
 			submission.EligibleDateLTE(app.BusinessDay(now)),
@@ -72,6 +74,10 @@ func settlementPreview(ctx context.Context, client *ent.Client, through string, 
 		}
 
 		total = total.Add(assignmentRecord.PriceFen)
+		platform := "抖音"
+		if platformSubmission.Platform == enum.PlatformXiaohongshu {
+			platform = "小红书"
+		}
 		out.Lines = append(out.Lines, SettlementPreviewLine{
 			SubmissionID: platformSubmission.ID,
 			AssignmentID: assignmentRecord.ID,
@@ -79,7 +85,9 @@ func settlementPreview(ctx context.Context, client *ent.Client, through string, 
 			Platform:     platformSubmission.Platform,
 			AmountFen:    assignmentRecord.PriceFen.String(),
 			EligibleDate: platformSubmission.EligibleDate,
+			eligibleAt:   platformSubmission.SettlementEligibleAt,
 			revision:     settlementRevision(platformSubmission, assignmentRecord),
+			itemLabel:    "分发任务 · " + platform + "作品 " + platformSubmission.URL,
 		})
 	}
 
@@ -97,7 +105,9 @@ func settlementPreview(ctx context.Context, client *ent.Client, through string, 
 			UserID:       row.UserID,
 			AmountFen:    row.AmountFen.String(),
 			EligibleDate: app.BusinessDay(row.EligibleAt),
+			eligibleAt:   &row.EligibleAt,
 			revision:     creativeRevision(row),
+			itemLabel:    creativeKind(row),
 		})
 	}
 
@@ -108,6 +118,10 @@ func settlementPreview(ctx context.Context, client *ent.Client, through string, 
 
 	for _, row := range rewardRows {
 		total = total.Add(row.AmountFen)
+		itemLabel := row.Reason
+		if row.Kind == enum.LedgerManualCredit {
+			itemLabel = "人工补发 · " + row.Reason
+		}
 		out.Lines = append(out.Lines, SettlementPreviewLine{
 			Reward:       true,
 			SubmissionID: row.ID,
@@ -115,7 +129,9 @@ func settlementPreview(ctx context.Context, client *ent.Client, through string, 
 			UserID:       row.UserID,
 			AmountFen:    row.AmountFen.String(),
 			EligibleDate: app.BusinessDay(row.EligibleAt),
+			eligibleAt:   &row.EligibleAt,
 			revision:     rewardRevision(row),
+			itemLabel:    itemLabel,
 		})
 	}
 

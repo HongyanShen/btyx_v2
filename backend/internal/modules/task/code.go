@@ -28,7 +28,7 @@ func DisplayCode(number int64, projectCode string) (string, error) {
 	return taskCodePrefix + suffix, nil
 }
 
-func taskCodes(ctx context.Context, client *ent.Client, ids []string) (map[string]string, error) {
+func TaskCodes(ctx context.Context, client *ent.Client, ids []string) (map[string]string, error) {
 	rows, err := client.Task.Query().
 		Where(task.IDIn(ids...)).
 		Select(task.FieldID, task.FieldDisplayNumber, task.FieldProjectCode).

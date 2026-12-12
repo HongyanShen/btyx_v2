@@ -23,10 +23,11 @@ type Account struct {
 }
 
 type Metrics struct {
-	Views     *int `json:"views"`
-	Likes     *int `json:"likes"`
-	Comments  *int `json:"comments"`
-	Favorites *int `json:"favorites"`
+	RequestID string `json:"-"`
+	Views     *int   `json:"views"`
+	Likes     *int   `json:"likes"`
+	Comments  *int   `json:"comments"`
+	Favorites *int   `json:"favorites"`
 }
 
 type Post struct {
@@ -158,10 +159,6 @@ func fetchWithKey[T any](ctx context.Context, client Client, path, param, value,
 
 	if err := json.NewDecoder(io.LimitReader(response.Body, 4<<20)).Decode(&envelope); err != nil {
 		return empty, unavailable
-	}
-
-	if strings.HasPrefix(key, "stats-") && envelope.Charged != nil && !*envelope.Charged && (response.StatusCode != 200 || envelope.Code != "ok") {
-		return empty, ErrUncharged
 	}
 
 	if envelope.Code == "not_found" && (response.StatusCode == http.StatusOK || response.StatusCode == http.StatusNotFound) {
@@ -340,36 +337,4 @@ func (client Client) lookupPost(ctx context.Context, path, param, value, key, ex
 	}
 
 	return result.Item, nil
-}
-
-// PublicationMetrics makes exactly one provider call per scheduled metric job.
-func (client Client) PublicationMetrics(ctx context.Context, platform enum.Platform, link, key string, views bool) (Metrics, error) {
-	switch platform {
-	case enum.PlatformXiaohongshu:
-		const path = "xiaohongshu/notes/get"
-		if client.Key != "" {
-			id, _, err := noteLookup(ctx, link)
-			if err != nil {
-				return Metrics{}, err
-			}
-
-			if id != "" {
-				post, err := client.lookupPost(ctx, path, "id", id, key+"-note-"+id, id)
-				return post.Metrics, err
-			}
-		}
-
-		post, err := client.lookupPost(ctx, path, "url", link, key, "")
-		return post.Metrics, err
-	case enum.PlatformDouyin:
-		path := "douyin/videos/get"
-		if views {
-			path = "douyin/videos/metrics"
-		}
-
-		post, err := client.lookupPost(ctx, path, "url", link, key, "")
-		return post.Metrics, err
-	default:
-		return Metrics{}, app.Invalid("请选择发布平台")
-	}
 }

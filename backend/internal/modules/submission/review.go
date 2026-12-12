@@ -4,8 +4,6 @@ import (
 	"baituber.cn/yanxuan/v2/internal/platform/wxnotice"
 	"context"
 	"fmt"
-	"maps"
-	"slices"
 	"strings"
 
 	"baituber.cn/yanxuan/v2/ent"
@@ -17,38 +15,21 @@ import (
 )
 
 func (s *Service) ReviewAtRevision(ctx context.Context, actorID, id string, input ReviewInput) error {
-	targets := []ReviewRevision{
-		{
-			Platform: input.Platform,
-			Revision: input.Revision,
-		},
-	}
-	return s.ReviewAtRevisions(ctx, actorID, id, targets, input.Approved, input.Reason)
-}
-
-func (s *Service) ReviewAtRevisions(ctx context.Context, actorID, id string, targets []ReviewRevision, approved bool, reason string) error {
-	if len(targets) == 0 {
-		return app.Invalid("请选择发布平台")
+	approved := input.Approved
+	reason := strings.TrimSpace(input.Reason)
+	if input.Revision < 1 {
+		return app.Invalid("请提供待审核的提交版本")
 	}
 
-	seen := make(map[enum.Platform]bool)
-	for _, target := range targets {
-		if target.Revision < 1 {
-			return app.Invalid("请提供待审核的提交版本")
-		}
-
-		if !target.Platform.Valid() {
-			return app.Invalid("发布平台无效")
-		}
-
-		if seen[target.Platform] {
-			return app.Invalid("发布平台不能重复")
-		}
-
-		seen[target.Platform] = true
+	if !input.Platform.Valid() {
+		return app.Invalid("请选择一个发布平台")
 	}
 
-	if !approved && strings.TrimSpace(reason) == "" {
+	if approved {
+		reason = ""
+	}
+
+	if !approved && reason == "" {
 		return app.Invalid("驳回必须填写原因")
 	}
 
@@ -68,86 +49,60 @@ func (s *Service) ReviewAtRevisions(ctx context.Context, actorID, id string, tar
 			return false, app.WrapMissing(err)
 		}
 
+		record, err := tx.Submission.Query().
+			Where(
+				submission.AssignmentIDEQ(id),
+				submission.PlatformEQ(input.Platform),
+			).
+			Only(ctx)
+		if err != nil {
+			return false, app.WrapMissing(err)
+		}
+
+		if record.Revision != input.Revision {
+			return false, app.Conflict("分发员已更新提交，请刷新后重新审核")
+		}
+
+		if record.Status == status && record.Reason == reason {
+			return false, nil
+		}
+
+		if record.Status != enum.SubmissionPending {
+			return false, app.Conflict("该平台记录已被处理，请刷新")
+		}
+
+		update := tx.Submission.UpdateOneID(record.ID).
+			SetStatus(status).
+			SetReason(reason).
+			SetReviewerID(actorID)
 		if approved {
-			unreviewed, err := tx.Submission.Query().
-				Where(
-					submission.AssignmentIDEQ(id),
-					submission.StatusEQ(enum.SubmissionPending),
-					submission.PlatformNotIn(slices.Collect(maps.Keys(seen))...),
-				).
-				Exist(ctx)
-			if err != nil {
-				return false, err
-			}
-
-			if unreviewed {
-				return false, app.Conflict("待审核平台已变化，请刷新后重新审核")
-			}
+			update.SetApprovedAt(s.Now()).
+				SetVisibility(enum.VisibilityManualVerified)
 		}
 
-		changed := false
-		for _, target := range targets {
-			record, err := tx.Submission.Query().
-				Where(
-					submission.AssignmentIDEQ(id),
-					submission.PlatformEQ(target.Platform),
-				).
-				Only(ctx)
-			if err != nil {
-				return false, app.WrapMissing(err)
-			}
-
-			if record.Revision != target.Revision {
-				return false, app.Conflict("分发员已更新提交，请刷新后重新审核")
-			}
-
-			if record.Status == status && record.Reason == reason {
-				continue
-			}
-
-			if record.Status != enum.SubmissionPending {
-				return false, app.Conflict("该平台记录已被处理，请刷新")
-			}
-
-			update := tx.Submission.UpdateOneID(record.ID).
-				SetStatus(status).
-				SetReason(reason).
-				SetReviewerID(actorID)
-			if approved {
-				update.SetApprovedAt(s.Now()).
-					SetVisibility(enum.VisibilityManualVerified)
-			}
-
-			if err := update.Exec(ctx); err != nil {
-				return false, err
-			}
-
-			message := string(target.Platform) + "：" + string(status) + " " + reason
-			result := "已驳回"
-			remark := reason
-			if approved {
-				result = "已通过"
-				remark = "链接已通过审核，等待结算"
-			}
-
-			card := wxnotice.TaskStatus(wxnotice.Platform(target.Platform)+"发布链接", result, remark, wxnotice.Detail(id))
-			if err := s.Notify(ctx, tx, assignmentRecord.UserID, "发布审核结果", message, id, card); err != nil {
-				return false, err
-			}
-
-			if err := app.Audit(ctx, tx, actorID, auditAction, record.ID, reason,
-				fmt.Sprintf("平台：%s；提交修订号：%d", target.Platform, target.Revision)); err != nil {
-				return false, err
-			}
-
-			changed = true
+		if err := update.Exec(ctx); err != nil {
+			return false, err
 		}
 
-		if changed {
-			return true, tasks.RefreshAssignment(ctx, tx, id)
+		message := string(input.Platform) + "：" + string(status) + " " + reason
+		result := "已驳回"
+		remark := reason
+		if approved {
+			result = "已通过"
+			remark = "链接已通过审核，等待结算"
 		}
 
-		return true, nil
+		card := wxnotice.TaskStatus(wxnotice.Platform(input.Platform)+"发布链接", result, remark, wxnotice.Detail(id))
+		if err := s.Notify(ctx, tx, assignmentRecord.UserID, "发布审核结果", message, id, card); err != nil {
+			return false, err
+		}
+
+		if err := app.Audit(ctx, tx, actorID, auditAction, record.ID, reason,
+			fmt.Sprintf("平台：%s；提交修订号：%d", input.Platform, input.Revision)); err != nil {
+			return false, err
+		}
+
+		return true, tasks.RefreshAssignment(ctx, tx, id)
 	})
 	return err
 }

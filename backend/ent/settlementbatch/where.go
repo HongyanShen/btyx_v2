@@ -70,6 +70,11 @@ func CreatedAt(v time.Time) predicate.SettlementBatch {
 	return predicate.SettlementBatch(sql.FieldEQ(FieldCreatedAt, v))
 }
 
+// DecisionHash applies equality check predicate on the "decision_hash" field. It's identical to DecisionHashEQ.
+func DecisionHash(v string) predicate.SettlementBatch {
+	return predicate.SettlementBatch(sql.FieldEQ(FieldDecisionHash, v))
+}
+
 // RequestKey applies equality check predicate on the "request_key" field. It's identical to RequestKeyEQ.
 func RequestKey(v string) predicate.SettlementBatch {
 	return predicate.SettlementBatch(sql.FieldEQ(FieldRequestKey, v))
@@ -133,6 +138,71 @@ func CreatedAtLT(v time.Time) predicate.SettlementBatch {
 // CreatedAtLTE applies the LTE predicate on the "created_at" field.
 func CreatedAtLTE(v time.Time) predicate.SettlementBatch {
 	return predicate.SettlementBatch(sql.FieldLTE(FieldCreatedAt, v))
+}
+
+// DecisionHashEQ applies the EQ predicate on the "decision_hash" field.
+func DecisionHashEQ(v string) predicate.SettlementBatch {
+	return predicate.SettlementBatch(sql.FieldEQ(FieldDecisionHash, v))
+}
+
+// DecisionHashNEQ applies the NEQ predicate on the "decision_hash" field.
+func DecisionHashNEQ(v string) predicate.SettlementBatch {
+	return predicate.SettlementBatch(sql.FieldNEQ(FieldDecisionHash, v))
+}
+
+// DecisionHashIn applies the In predicate on the "decision_hash" field.
+func DecisionHashIn(vs ...string) predicate.SettlementBatch {
+	return predicate.SettlementBatch(sql.FieldIn(FieldDecisionHash, vs...))
+}
+
+// DecisionHashNotIn applies the NotIn predicate on the "decision_hash" field.
+func DecisionHashNotIn(vs ...string) predicate.SettlementBatch {
+	return predicate.SettlementBatch(sql.FieldNotIn(FieldDecisionHash, vs...))
+}
+
+// DecisionHashGT applies the GT predicate on the "decision_hash" field.
+func DecisionHashGT(v string) predicate.SettlementBatch {
+	return predicate.SettlementBatch(sql.FieldGT(FieldDecisionHash, v))
+}
+
+// DecisionHashGTE applies the GTE predicate on the "decision_hash" field.
+func DecisionHashGTE(v string) predicate.SettlementBatch {
+	return predicate.SettlementBatch(sql.FieldGTE(FieldDecisionHash, v))
+}
+
+// DecisionHashLT applies the LT predicate on the "decision_hash" field.
+func DecisionHashLT(v string) predicate.SettlementBatch {
+	return predicate.SettlementBatch(sql.FieldLT(FieldDecisionHash, v))
+}
+
+// DecisionHashLTE applies the LTE predicate on the "decision_hash" field.
+func DecisionHashLTE(v string) predicate.SettlementBatch {
+	return predicate.SettlementBatch(sql.FieldLTE(FieldDecisionHash, v))
+}
+
+// DecisionHashContains applies the Contains predicate on the "decision_hash" field.
+func DecisionHashContains(v string) predicate.SettlementBatch {
+	return predicate.SettlementBatch(sql.FieldContains(FieldDecisionHash, v))
+}
+
+// DecisionHashHasPrefix applies the HasPrefix predicate on the "decision_hash" field.
+func DecisionHashHasPrefix(v string) predicate.SettlementBatch {
+	return predicate.SettlementBatch(sql.FieldHasPrefix(FieldDecisionHash, v))
+}
+
+// DecisionHashHasSuffix applies the HasSuffix predicate on the "decision_hash" field.
+func DecisionHashHasSuffix(v string) predicate.SettlementBatch {
+	return predicate.SettlementBatch(sql.FieldHasSuffix(FieldDecisionHash, v))
+}
+
+// DecisionHashEqualFold applies the EqualFold predicate on the "decision_hash" field.
+func DecisionHashEqualFold(v string) predicate.SettlementBatch {
+	return predicate.SettlementBatch(sql.FieldEqualFold(FieldDecisionHash, v))
+}
+
+// DecisionHashContainsFold applies the ContainsFold predicate on the "decision_hash" field.
+func DecisionHashContainsFold(v string) predicate.SettlementBatch {
+	return predicate.SettlementBatch(sql.FieldContainsFold(FieldDecisionHash, v))
 }
 
 // RequestKeyEQ applies the EQ predicate on the "request_key" field.

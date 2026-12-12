@@ -7,6 +7,8 @@ import (
 	"github.com/shopspring/decimal"
 )
 
+const MinWithdrawalFen = "10"
+
 var digits = regexp.MustCompile(`^(0|[1-9][0-9]{0,17})$`)
 
 func ParseFen(s string) (decimal.Decimal, error) {

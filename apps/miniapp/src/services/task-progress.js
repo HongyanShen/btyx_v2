@@ -56,7 +56,7 @@ function taskProgress(assignment) {
     hint =
       assignment.status === AssignmentStatus.AssignmentExpired
         ? "任务已失效"
-        : "工作人员已撤回任务";
+        : assignment.member_cancelled ? "任务已放弃" : "工作人员已撤回任务";
   } else if (rejected) {
     hint = "按驳回原因修改，重新提交对应平台的链接";
   } else if (notPayable) {

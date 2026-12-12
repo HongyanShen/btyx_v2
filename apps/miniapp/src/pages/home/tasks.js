@@ -36,11 +36,8 @@ function homeTasks(assignments = [], catalog) {
     card.url += "&focus=action";
     return { ...state, id: work.id, date: work.created_at || work.business_date, title: card.title, message: state.label, url: card.url };
   }).sort(priority);
-  const hidden = new Set(history.filter(work =>
-    work.status === "cancelled" || !creativeWorkStatus(work).paid
-  ).map(work => work.task.id));
   const available = catalog?.online
-    ? catalog.tasks.filter(task => !hidden.has(task.id)).map(task => {
+    ? catalog.tasks.map(task => {
         const options = task.account_options || catalog.account_options || [];
         const card = catalogCard(taskView(task), null, null, options);
         return { ...card, claimReason: accountReason(task.platforms, options), listedAt: task.listed_at, feedKey: "creative-" + task.id };

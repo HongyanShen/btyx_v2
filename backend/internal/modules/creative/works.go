@@ -2,12 +2,9 @@ package creative
 
 import (
 	"baituber.cn/yanxuan/v2/ent"
-	"baituber.cn/yanxuan/v2/ent/creativelink"
 	"baituber.cn/yanxuan/v2/ent/creativework"
 	"baituber.cn/yanxuan/v2/ent/fileobject"
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
-	"baituber.cn/yanxuan/v2/internal/modules/accounts"
-	"baituber.cn/yanxuan/v2/internal/modules/submission"
 	"baituber.cn/yanxuan/v2/internal/modules/task"
 	"baituber.cn/yanxuan/v2/internal/platform/app"
 	"baituber.cn/yanxuan/v2/internal/platform/wxnotice"
@@ -113,6 +110,10 @@ func (s *Service) Review(ctx context.Context, actor, id string, in ReviewInput) 
 		return app.Invalid("请填写驳回原因")
 	}
 
+	if in.Platform != "" {
+		return s.reviewLink(ctx, actor, id, in)
+	}
+
 	return s.change(ctx, id, "", func(tx *ent.Tx, w *ent.CreativeWork, t *ent.CreativeTask) error {
 		status := enum.CreativeRejected
 		message := "作品已驳回"
@@ -144,118 +145,6 @@ func (s *Service) Review(ctx context.Context, actor, id string, in ReviewInput) 
 
 		return app.Audit(ctx, tx, actor, enum.AuditCreativeReview, id, in.Reason,
 			fmt.Sprintf("修订号：%d", in.Revision), app.AuditFlag("通过", in.Approve))
-	})
-}
-
-func (s *Service) Links(ctx context.Context, uid, id string, in LinksInput) error {
-	work, err := s.Client.CreativeWork.Query().Where(creativework.IDEQ(id), creativework.UserIDEQ(uid)).Only(ctx)
-	if err != nil {
-		return app.WrapMissing(err)
-	}
-
-	posts := make(map[enum.Platform]accounts.SubmissionPost)
-	if work.Status == enum.CreativeApproved {
-		task, err := s.Client.CreativeTask.Get(ctx, work.TaskID)
-		if err != nil {
-			return err
-		}
-
-		if len(in.Links) != len(task.Platforms) {
-			return app.Invalid("请交齐任务要求的发布链接")
-		}
-
-		for _, link := range in.Links {
-			if _, err := submission.WorkKey(link.Platform, link.URL); err != nil {
-				return err
-			}
-
-			if _, seen := posts[link.Platform]; seen || !slices.Contains(task.Platforms, link.Platform) {
-				return app.Invalid("请按任务指定的平台提交")
-			}
-
-			post, err := s.Accounts.SubmissionPost(ctx, uid, link.Platform, link.URL, work.PublishingAccounts[link.Platform])
-			if err != nil {
-				return err
-			}
-
-			posts[link.Platform] = post
-		}
-	}
-
-	return s.change(ctx, id, uid, func(tx *ent.Tx, w *ent.CreativeWork, t *ent.CreativeTask) error {
-		if w.Status != enum.CreativeApproved && w.Status != enum.CreativeLinked {
-			return app.Conflict("审核通过后可提交发布链接")
-		}
-
-		if len(in.Links) != len(t.Platforms) {
-			return app.Invalid("请交齐任务要求的发布链接")
-		}
-
-		seen := make(map[enum.Platform]bool)
-		for _, link := range in.Links {
-			if seen[link.Platform] || !slices.Contains(t.Platforms, link.Platform) {
-				return app.Invalid("请按任务指定的平台提交")
-			}
-
-			seen[link.Platform] = true
-			if _, err := submission.WorkKey(link.Platform, link.URL); err != nil {
-				return err
-			}
-
-			if w.Status == enum.CreativeLinked {
-				existing, err := tx.CreativeLink.Query().
-					Where(creativelink.WorkIDEQ(id), creativelink.PlatformEQ(link.Platform)).
-					Only(ctx)
-				if err != nil {
-					return err
-				}
-
-				if existing.URL != link.URL {
-					return app.Conflict("发布链接已提交")
-				}
-
-				continue
-			}
-
-			if !s.Now().Before(t.EndsAt) {
-				return app.Conflict("投稿已截止")
-			}
-
-			post := posts[link.Platform]
-			if err := s.Accounts.RequireAuthor(ctx, tx, uid, link.Platform, w.PublishingAccounts[link.Platform], post); err != nil {
-				return err
-			}
-
-			if err := tx.CreativeLink.Create().
-				SetAuthorAccountID(post.Author.ID).
-				SetNillableObservedLikes(post.Metrics.Likes).
-				SetNillableObservedComments(post.Metrics.Comments).
-				SetNillableObservedFavorites(post.Metrics.Favorites).
-				SetNillablePublishedAt(post.PublishedAt).
-				SetWorkID(id).
-				SetCreatedAt(s.Now()).
-				SetPlatform(link.Platform).
-				SetURL(link.URL).
-				Exec(ctx); err != nil {
-				return err
-			}
-		}
-
-		if w.Status == enum.CreativeLinked {
-			return nil
-		}
-
-		amount := workCreationFee(t, w)
-
-		if err := addEarning(ctx, tx, w, amount, false, s.Now()); err != nil {
-			return err
-		}
-
-		if err := tx.CreativeWork.UpdateOne(w).SetStatus(enum.CreativeLinked).Exec(ctx); err != nil {
-			return err
-		}
-
-		return app.Audit(ctx, tx, uid, enum.AuditCreativeLink, id, "", fmt.Sprintf("平台数：%d", len(in.Links)))
 	})
 }
 

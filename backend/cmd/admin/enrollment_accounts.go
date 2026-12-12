@@ -45,10 +45,14 @@ func (row *enrollmentView) setAccountGroups(accounts []*ent.DistributionAccount,
 		}
 	}
 
-	row.setPlatformAccounts(selected, names)
+	row.buildPlatformAccounts(selected, names, true)
 }
 
 func (row *distributorView) setPlatformAccounts(accounts []*ent.DistributionAccount, names map[string]string) {
+	row.buildPlatformAccounts(accounts, names, false)
+}
+
+func (row *distributorView) buildPlatformAccounts(accounts []*ent.DistributionAccount, names map[string]string, historical bool) {
 	row.AccountGroups = nil
 	row.UnassignedTagLabels = nil
 	assigned := make(map[string]bool)
@@ -96,7 +100,7 @@ func (row *distributorView) setPlatformAccounts(accounts []*ent.DistributionAcco
 			group.Rows = append(group.Rows, item)
 		}
 
-		if linked < len(snapshots) {
+		if historical && linked < len(snapshots) {
 			for _, snapshot := range snapshots {
 				if !seen[snapshot.Text] {
 					group.Rows = append(group.Rows, applicantAccount{Link: snapshot})

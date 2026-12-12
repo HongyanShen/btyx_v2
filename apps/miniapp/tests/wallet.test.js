@@ -81,14 +81,17 @@ test("点击提现重新读取开放日期，关闭时提示，下次开放后�
   const routes = [];
   let page;
   let open = false;
+  let verified = true;
   global.Page = (definition) => {
     page = { ...definition, setData(update) { Object.assign(this.data, update); } };
   };
   global.wx = {
     getStorageSync: () => "wallet-session",
     showToast: ({ title }) => notices.push(title),
+    showModal: ({content, success})=>{notices.push(content);success({confirm:true})},
     navigateTo: ({ url, complete }) => { routes.push(url); complete(); },
     request({ url, success }) {
+      if (url.endsWith("/me")) {success({statusCode:200,data:{code:0,data:{identity_verified:verified}}});return;}
       assert.ok(url.endsWith("/wallet"));
       const data = {
         available_fen: "100", earned_fen: "100", pending_fen: "0", month_earned_fen: "100",
@@ -107,4 +110,14 @@ test("点击提现重新读取开放日期，关闭时提示，下次开放后�
   await page.openWithdrawals();
   assert.deepEqual(routes, ["/subpackages/member/withdrawal/index"]);
   assert.deepEqual(notices, ["本周五可提现"]);
+  verified = false;
+  await page.openWithdrawals();
+  assert.equal(routes.at(-1),"/subpackages/member/identity/index");
+  assert.match(notices.at(-1), /实名/);
+});
+
+test("待结算逐条金额以整数分格式化", () => {
+  const { presentWallet } = require("../src/services/wallet-view");
+  const wallet = presentWallet({ available_fen: "0", min_withdrawal_fen: "10", max_withdrawal_fen: "100000", earned_fen: "0", month_earned_fen: "0", pending_fen: "123", pending_items: [{ id: "r", title: "人工补发", amount_fen: "123" }] });
+  assert.equal(wallet.pendingItems[0].amount, "1.23");
 });

@@ -78,9 +78,7 @@ Page({
       const [balance, records, member] = await Promise.all([
         request("/wallet"),
         request("/withdrawals"),
-        this.memberToken === token && this.memberID
-          ? { id: this.memberID }
-          : request("/me"),
+        request("/me"),
       ]);
       if (!member?.id || !isCurrentSession(token))
         throw new Error("登录状态已变化，请重新加载");
@@ -101,6 +99,7 @@ Page({
       );
       this.setData({
         wallet,
+        identityVerified: member.identity_verified === true,
         withdrawals,
         hasWithdrawals: withdrawals.length > 0,
         waitingRecords,
@@ -157,7 +156,15 @@ Page({
     });
   },
 
+  openIdentity() {
+    wx.navigateTo({ url: "/subpackages/member/identity/index" });
+  },
+
   async withdraw() {
+    if (!this.data.identityVerified && !this.data.retrying) {
+      this.openIdentity();
+      return;
+    }
     const { amount, submitting, wallet, retrying, error } = this.data;
     if (submitting || (!retrying && (!wallet?.canWithdraw || error))) return;
     if (!this.memberID || !isCurrentSession(this.memberToken)) {

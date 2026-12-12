@@ -187,12 +187,16 @@ func participantProgress(status enum.CreativeWorkStatus, due, paid bool) (string
 		return "交作品", "已驳回"
 	case enum.CreativeApproved:
 		return "发布", "可以发布"
+	case enum.CreativeLinksReview:
+		return "链接审核", "待审核"
+	case enum.CreativeLinksRejected:
+		return "链接审核", "待重交"
 	case enum.CreativeLinked:
 		if due {
 			return "兑奖", "待兑奖"
 		}
 
-		return "交链接", "已交链接"
+		return "链接审核", "链接已通过"
 	case enum.CreativeRewarded:
 		if paid {
 			return "结算", "已结算"

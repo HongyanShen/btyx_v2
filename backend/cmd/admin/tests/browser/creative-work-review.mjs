@@ -28,26 +28,41 @@ try {
   };
   await login(page, process.env.BTYX_BROWSER_USER);
   await page.goto(base + "/#/admin/mkt-cworks");
-  await page.waitForURL("**/creative/works");
+  await page.waitForURL((url) => url.pathname === "/creative/works");
   const table = page.getByRole("table");
-  assert.deepEqual(await table.getByRole("columnheader").allTextContents(), [
-    "提交时间",
-    "分发员",
-    "任务",
-    "作品",
-    "发布文案",
-    "第几次",
-    "状态",
-    "操作",
-  ]);
+  assert.deepEqual(
+    (await table.getByRole("columnheader").allTextContents()).map((label) =>
+      label.trim(),
+    ),
+    [
+      "提交时间",
+      "分发员",
+      "项目名",
+      "任务",
+      "作品",
+      "发布链接及检测",
+      "发布文案",
+      "第几次",
+      "状态",
+      "操作",
+    ],
+  );
   const tab = (name) => page.getByRole("link", { name, exact: true });
   const first = table.getByRole("row").filter({ hasText: "小八好物" });
   const second = table.getByRole("row").filter({ hasText: "林林的日常" });
   await tab("待审核 2").waitFor();
+  await first.getByRole("cell", { name: "待发布", exact: true }).waitFor();
   const reader = await browser.newPage();
   await login(reader, process.env.BTYX_BROWSER_READER);
   await reader.getByRole("cell", { name: "林林的日常" }).waitFor();
-  assert.equal(await reader.getByRole("table").getByRole("button").count(), 0);
+  assert.equal(
+    await reader
+      .getByRole("table")
+      .locator("tbody")
+      .getByRole("button")
+      .count(),
+    0,
+  );
   await reader.close();
   await second.getByText("第 2 次").waitFor();
   assert.match(
@@ -67,6 +82,32 @@ try {
       document.querySelector("table [data-gallery-cover] img")?.naturalWidth >
       0,
   );
+  const previousCover = await imageCover.locator("img").elementHandle();
+  const previousTable = await table.elementHandle();
+  await page.waitForFunction(
+    (old) => document.querySelector(".work-review-table") !== old,
+    previousTable,
+    { timeout: 12000 },
+  );
+  assert.ok(
+    await imageCover
+      .locator("img")
+      .evaluate(
+        (img, old) => img === old && img.naturalWidth > 0,
+        previousCover,
+      ),
+  );
+  await previousCover.evaluate((image) =>
+    image.dispatchEvent(new Event("error")),
+  );
+  await page.waitForFunction(
+    () =>
+      document.querySelector("table [data-gallery-cover] img")?.naturalWidth >
+      0,
+    undefined,
+    { timeout: 12000 },
+  );
+  assert.ok(await previousCover.evaluate((image) => !image.isConnected));
   assert.equal(
     await imageCover.locator(".attachment-preview-count").innerText(),
     "2",
@@ -147,8 +188,13 @@ try {
     0,
   );
   await tab("待审核 1").click();
+  await page
+    .locator('.work-review-tabs [aria-current="page"]')
+    .filter({ hasText: "待审核 1" })
+    .waitFor();
   await page.setViewportSize({ width: 390, height: 700 });
   await first.getByRole("button", { name: "驳回", exact: true }).click();
+  await confirm.waitFor();
   await page.screenshot({
     path: path.join(dir, "creative-work-review-mobile.png"),
   });
@@ -163,6 +209,7 @@ try {
   await tab("待审核 0").waitFor();
   await tab("已通过 1").click();
   await first.getByText("已通过", { exact: true }).waitFor();
+  await first.getByRole("cell", { name: "待交链接", exact: true }).waitFor();
   assert.equal(
     await first.getByRole("button", { name: "通过", exact: true }).count(),
     0,

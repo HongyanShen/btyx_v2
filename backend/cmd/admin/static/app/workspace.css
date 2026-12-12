@@ -1745,15 +1745,15 @@
   overflow: auto;
 }
 .recipient-node-heading {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: 6px;
+  column-gap: 6px;
   padding: 2px 5px;
 }
 .recipient-node-heading button {
   display: flex;
   align-items: center;
-  flex: 1;
   gap: 8px;
   padding: 6px 0;
   background: transparent;
@@ -1780,6 +1780,14 @@
 .recipient-branches legend {
   color: #686176;
   font-size: 12px;
+}
+.recipient-node-heading [data-reason] {
+  grid-column: 2;
+  padding: 0 0 4px 16px;
+  overflow-wrap: anywhere;
+}
+.recipient-node-heading [data-reason]:empty {
+  display: none;
 }
 .recipient-branches {
   margin: 0 0 5px 21px;

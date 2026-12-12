@@ -108,9 +108,23 @@ test("工作台从个人已领记录取数，支持下架、返回刷新和单�
   assert.equal(page.data.tasks.length, 2);
 });
 
-test("本人已取消的创作任务不进入推荐或继续执行", () => {
+test("本人已取消的创作任务仍可预览，不进入继续执行", () => {
   const { homeTasks } = require("../src/pages/home/tasks");
   const brief = {...task, creation_fen: "500"};
   const result = homeTasks([], {online: true, tasks: [brief], mine: [{...work, task: brief, status: "cancelled"}]});
-  assert.deepEqual(result, {available: [], groups: [], recent: []});
+  assert.deepEqual(result.available.map(card=>card.id),[brief.id]);
+  assert.equal(result.available[0].noAccount,true);
+  assert.deepEqual(result.groups,[]);
+  assert.deepEqual(result.recent,[]);
+});
+
+test("创作链接按逐平台审核结果归入待审核或已驳回", () => {
+  const cards = workbenchCards([], [
+    { ...work, id: "pending", status: "links_review", links: [{platform: "dy", review_status: "approved"}, {platform: "xhs", review_status: "pending"}] },
+    { ...work, id: "mixed", status: "links_review", links: [{platform: "dy", review_status: "pending"}, {platform: "xhs", review_status: "rejected", review_reason: "链接有误"}] },
+    { ...work, id: "rejected", status: "links_rejected" },
+  ], now);
+  assert.equal(workTabs(cards).find(tab => tab.label === "待审核").count, 1);
+  assert.equal(workTabs(cards).find(tab => tab.label === "已驳回").count, 2);
+  assert.match(cards.find(card => card.id === "mixed").footer, /小红书.*链接有误/);
 });

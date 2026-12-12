@@ -124,12 +124,13 @@ test("首页第二步打开领取前详情，只在详情确认后提交并以�
     assert.equal(detail.data.actionLabel, "该发布账号今天已领创作任务，不能再领分发任务");
     await detail.followAction();
     assert.equal(requests.length, 0);
-    quota = {next_platforms: ["dy"], account_options: [{platform: "dy", id: "chosen", remaining: 1}]};
+    quota = {groups: [{id:"selected-task", remaining:1, platforms:["dy"]}], next_platforms: ["dy"], account_options: [{platform: "dy", id: "chosen", remaining: 1}]};
     await detail.onShow();
 
     await detail.followAction();
     assert.equal(requests.length, 0);
     assert.equal(detail.data.choosing, true);
+    detail.groupID = "selected-task";
     const first = detail.claimToday();
     await detail.followAction();
     assert.equal(requests.length, 1);
@@ -142,7 +143,7 @@ test("首页第二步打开领取前详情，只在详情确认后提交并以�
     assert.equal(requests.length, 2);
     const [original, repeated] = requests;
     assert.match(repeated.url, /\/tasks\/claim$/);
-    assert.deepEqual(repeated.data, {accounts: {dy: "chosen"}});
+    assert.deepEqual(repeated.data, {task_id: "selected-task", accounts: {dy: "chosen"}});
     assert.ok(original.header["Idempotency-Key"]);
     assert.equal(
       original.header["Idempotency-Key"],
@@ -182,6 +183,7 @@ test("首页第二步打开领取前详情，只在详情确认后提交并以�
     assert.equal(home.data.today.id, "allocated");
     assert.equal(home.data.guide.label, "第三步：继续做任务");
 
+    detail.groupID = "";
     await detail.onShow();
     assert.equal(detail.data.actionLabel, "查看今日任务");
     await detail.followAction();

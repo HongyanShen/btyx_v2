@@ -39,16 +39,15 @@ func TestSettlementExceptionBrowser(t *testing.T) {
 	must(err)
 	must(s.PublishAgreement(ctx, operator.UserID, "结算验收", "浏览器测试协议"))
 	work := browserAssignment(t, ctx, s, operator.UserID, "版权下架申诉验收", []enum.Platform{enum.PlatformXiaohongshu, enum.PlatformDouyin})
-	must(s.ReviewAtRevisions(ctx, operator.UserID, work.ID, []submission.ReviewRevision{
-		{
-			Platform: enum.PlatformXiaohongshu,
+	for _, platform := range []enum.Platform{enum.PlatformDouyin, enum.PlatformXiaohongshu} {
+		if err := s.ReviewAtRevision(ctx, operator.UserID, work.ID, submission.ReviewInput{
+			Platform: platform,
 			Revision: 1,
-		},
-		{
-			Platform: enum.PlatformDouyin,
-			Revision: 1,
-		},
-	}, true, ""))
+			Approved: true,
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
 
 	now := s.Now().AddDate(0, 0, 14)
 	s.Now = func() time.Time { return now }

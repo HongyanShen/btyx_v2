@@ -26,21 +26,23 @@ function friendRewardHint(rules) {
 Page({
   data: { tab: "people", loading: true, pageSize, friends: [], receipts: [], friendCount: 0, receiptCount: 0 },
   onLoad() {
-    wx.hideShareMenu();
+    wx.hideShareMenu?.();
   },
   onShow() {
     return this.load();
   },
   async load() {
     if (this.refreshing) return;
+    const previousInviter = this.data.inviterId;
     this.refreshing = true;
-    this.setData({ loading: true, error: "" });
+    wx.hideShareMenu?.();
+    this.setData({ loading: true, error: "", inviterId: "", posterPath: "" });
     try {
       const v = await request("/me/invitations");
       const r = v.rules;
       const friends = v.friends || [];
       const receipts = (v.receipts || []).map(x => ({ ...x, amount: formatFen(x.amount_fen) }));
-      const sameInviter = this.data.inviterId === v.code;
+      const sameInviter = previousInviter === v.code;
       this.records = { friends, receipts };
       this.setData({
         inviterId: v.code,
@@ -56,7 +58,7 @@ Page({
         firstOrder: formatFen(r.first_order_fen || "0"),
         pending: formatFen(v.pending_fen || "0"),
       });
-      wx.showShareMenu({ menus: ["shareAppMessage"] });
+      if (v.code) wx.showShareMenu({ menus: ["shareAppMessage"] });
     } catch (e) {
       this.setData({ error: e.message });
     } finally {
@@ -81,7 +83,13 @@ Page({
     this.appending = true;
     this.setData(patch, () => { this.appending = false; });
   },
+  async requireIdentity() {
+    const result = await wx.showModal({title:"分享前请先完成实名认证", confirmText:"去实名", cancelText:"稍后"});
+    if (result.confirm) wx.navigateTo({url:"/subpackages/member/identity/index"});
+  },
   onShareAppMessage() {
+    if (!this.data.inviterId) return;
+
     const card = shareCard(this.data.inviterId);
     const session = wx.getStorageSync?.(tokenKey);
     if (session) sendRequest("/me", { inviteHeaders: card.inviteHeaders }, session).catch(() => {});
@@ -92,6 +100,7 @@ Page({
     };
   },
   async poster() {
+    if (!this.data.inviterId) return this.requireIdentity();
     if (this.data.generating || this.data.posterPath) return;
     this.setData({ generating: true });
     try {

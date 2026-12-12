@@ -4,7 +4,7 @@
   <view wx:if="{{work.publishing_handles.dy || work.publishing_handles.xhs}}" class="brief-copy"><text wx:if="{{work.publishing_handles.dy}}">抖音 · {{work.publishing_handles.dy}}　</text><text wx:if="{{work.publishing_handles.xhs}}">小红书 · {{work.publishing_handles.xhs}}</text></view>
   <text wx:if="{{work.status !== 'cancelled' && stage < 4}}" class="work-deadline">投稿截止 {{task.endsAt}}，截止前要交作品并发布、交链接</text>
 </view>
-<view wx:if="{{work.status === 'cancelled'}}" class="work-panel" id="work-current"><view class="work-title">已取消</view></view>
+<view wx:if="{{work.status === 'cancelled'}}" class="work-panel" id="work-current"><view class="work-title">{{work.label}}</view></view>
 <view wx:else class="work-steps">
   <view wx:for="{{steps}}" wx:key="*this" class="work-step {{settlementException && index === 5 ? 'rejected' : index < stage ? 'done' : index === stage ? (work.status === 'rejected' ? 'rejected' : 'active') : ''}}">
     <text>{{index < stage ? '✓' : index + 1}}</text>{{item}}
@@ -25,14 +25,16 @@
 <view wx:elif="{{work.status === 'pending'}}" id="work-current" class="work-panel">
   <view class="work-title">作品审核中</view><view class="brief-copy">运营审核通过后，再去发布。</view>
 </view>
-<view wx:elif="{{work.status === 'approved'}}" id="work-current" class="work-panel">
-  <view class="work-title">审核通过，可以发布了</view><view class="brief-copy">按审核通过的作品和文案，发到{{task.platformNames}}，再交发布链接。</view>
+<view wx:elif="{{work.status === 'approved' || work.status === 'links_review' || work.status === 'links_rejected'}}" id="work-current" class="work-panel">
+  <view class="work-title">{{work.status === 'approved' ? '审核通过，可以发布了' : work.label}}</view><view wx:if="{{work.status === 'approved'}}" class="brief-copy">按审核通过的作品和文案，发到{{task.platformNames}}，再交发布链接。</view>
   <view wx:for="{{platformRows}}" wx:key="id" class="work-field">
     <text>{{item.label}}</text>
-    <textarea class="work-input" data-platform="{{item.id}}" value="{{urls[item.id]}}" placeholder="粘贴{{item.label}}分享内容" bindinput="editUrl" disabled="{{busy === 'links'}}" maxlength="-1" />
+    <view wx:if="{{item.link}}" class="brief-copy">{{item.link.url}}</view>
+    <view wx:if="{{item.link}}" class="brief-copy">{{item.link.review_status === 'rejected' ? '被驳回：' + item.link.review_reason : item.link.review_status === 'pending' ? '待审核' : '已通过'}}</view>
+    <textarea wx:if="{{item.editable}}" class="work-input" data-platform="{{item.id}}" value="{{urls[item.id]}}" placeholder="粘贴{{item.label}}分享内容" bindinput="editUrl" disabled="{{busy === 'links'}}" maxlength="-1" />
   </view>
   <view wx:if="{{actionError}}" class="brief-error" aria-role="alert">{{actionError}}</view>
-  <button class="work-primary submit-links" loading="{{busy === 'links'}}" disabled="{{!!busy}}" bindtap="submitLinks">{{busy === 'links' ? '提交中…' : '交链接'}}</button>
+  <button wx:if="{{hasEditableLinks}}" class="work-primary submit-links" loading="{{busy === 'links'}}" disabled="{{!!busy}}" bindtap="submitLinks">{{busy === 'links' ? '提交中…' : work.status === 'approved' ? '交链接' : '重交被驳回的链接'}}</button>
 </view>
 <block wx:for="{{work.links}}" wx:key="id">
   <settlement-appeal class="settlement-appeal" wx:if="{{work.status !== 'cancelled' && item.exception_at}}" submission-id="{{item.id}}" work-id="{{work.id}}" revision="{{work.revision}}"
@@ -40,9 +42,9 @@
     amount="{{work.heldAmount}}" tip="{{settlementExceptionTip}}" days="{{appealDays}}" />
 </block>
 <view wx:if="{{work.status === 'linked'}}" id="work-current" class="work-panel">
-  <view class="work-title">已交链接</view>
+  <view class="work-title">发布链接审核通过</view>
   <view class="work-row work-field"><text>创作费</text><text>¥{{work.base.amount}}</text></view>
-  <view class="brief-copy">{{work.base.batch_id ? '已入账' : settlementException ? '结算异常，暂缓入账' : work.base.date + '（周一）结算'}}</view>
+  <view class="brief-copy">{{work.base.batch_id ? '已入账' : settlementException ? '结算异常，暂缓入账' : work.base.date + ' 结算'}}</view>
   <view wx:if="{{task.tiers.length}}" class="work-row work-field"><text>点赞奖励</text><text>待兑奖</text></view>
   <view wx:if="{{task.tiers.length}}" class="brief-copy">{{task.rewardAt}} 起兑奖。作品发布满 {{task.publish_days}} 天后，运营按各平台发布链接核实点赞数。</view>
 </view>
@@ -52,9 +54,9 @@
     <text>{{item.label}}　{{item.likes}} 赞</text><text>{{item.reward}}</text>
   </view>
   <view class="work-row work-field"><text>点赞奖励合计</text><text>¥{{work.bonus.amount}}</text></view>
-  <view wx:if="{{work.bonus.amount_fen !== '0'}}" class="brief-copy">{{work.bonus.batch_id ? '已入账' : settlementException ? '结算异常，暂缓入账' : work.bonus.date + '（周一）待结算'}}</view>
+  <view wx:if="{{work.bonus.amount_fen !== '0'}}" class="brief-copy">{{work.bonus.batch_id ? '已入账' : settlementException ? '结算异常，暂缓入账' : work.bonus.date + ' 待结算'}}</view>
   <view class="work-row work-field"><text>创作费</text><text>¥{{work.base.amount}}</text></view>
-  <view class="brief-copy">{{work.base.batch_id ? '已入账' : settlementException ? '结算异常，暂缓入账' : work.base.date + '（周一）待结算'}}</view>
+  <view class="brief-copy">{{work.base.batch_id ? '已入账' : settlementException ? '结算异常，暂缓入账' : work.base.date + ' 待结算'}}</view>
   <block wx:if="{{work.paid}}">
     <view class="work-row work-field"><text>合计</text><text>¥{{work.totalAmount}}</text></view>
     <navigator class="work-primary wallet-link" open-type="switchTab" url="/pages/wallet/index">去收益看看</navigator>

@@ -158,3 +158,25 @@
 .wallet-skeleton-row .wallet-skeleton-line { width: 45%; }
 @keyframes wallet-loading { from { opacity: .55; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .wallet-skeleton { animation: none; } }
+
+.pending-detail {
+  padding: 28rpx 32rpx;
+}
+.pending-item {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin-top: 16rpx;
+  padding-top: 16rpx;
+  border-top: 1rpx solid #eee;
+}
+.pending-item .grow {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pending-caption {
+  margin-top: 6rpx;
+  color: #6e638e;
+  font-size: 24rpx;
+}

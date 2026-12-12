@@ -130,7 +130,7 @@ Page({
         );
         const invalid =
           submission?.status === SubmissionStatus.SubmissionInvalid;
-        const readOnly = closed || !!submission?.settled || invalid;
+        const readOnly = closed || !!submission?.settled || !!submission?.settlement_rejection || invalid;
         const reviewed = isPlaybackReviewed(submission?.status);
         const linkLocked = readOnly || reviewed;
         const draft = this.drafts[platform];
@@ -152,7 +152,7 @@ Page({
           submittedURL,
           submittedText,
           submittedScreenshot: submission?.screenshot || "",
-          status: submission?.settled
+          status: submission?.settlement_rejection ? (submission.violation_flagged ? "不予结算 · " : "拒绝入账 · ") + submission.settlement_rejection : submission?.settled
             ? "已结算"
             : submission
               ? submissionLabels[submission.status]

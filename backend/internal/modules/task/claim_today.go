@@ -145,12 +145,19 @@ func (s *Service) TodayGroupPage(ctx context.Context, userID string, query Group
 		}
 	}
 
-	if query.IncludeHome && userID != "" {
+	cancelled, err := cancelledAccounts(ctx, s.Client, userID, policy.ReclaimSame)
+	if err != nil {
+		return result, err
+	}
+
+	if query.IncludeHome && userID != "" && (query.BatchCards || previewAllowed || !canViewDetails) {
 		result.HomeGroups, result.HomeCursor, err = s.distributionGroups(ctx, result.AccountOptions, GroupQuery{
-			Paged:    true,
-			After:    query.HomeAfter,
-			homeUser: userID,
-		}, false, policy)
+			Paged:         true,
+			After:         query.HomeAfter,
+			home:          true,
+			BatchCards:    query.BatchCards,
+			claimableOnly: previewAllowed && !query.BatchCards,
+		}, previewAllowed, policy, cancelled)
 		if err != nil {
 			return result, err
 		}
@@ -164,7 +171,12 @@ func (s *Service) TodayGroupPage(ctx context.Context, userID string, query Group
 		}
 	}
 
-	result.Groups, result.NextGroupCursor, err = s.distributionGroups(ctx, result.AccountOptions, query, previewAllowed, policy)
+	batchPreview := query.ID != "" && query.BatchID != "" && query.PreviewFileID == ""
+	if batchPreview {
+		query.BatchCards = true
+	}
+
+	result.Groups, result.NextGroupCursor, err = s.distributionGroups(ctx, result.AccountOptions, query, previewAllowed, policy, cancelled)
 	if err != nil {
 		return result, err
 	}
@@ -175,6 +187,19 @@ func (s *Service) TodayGroupPage(ctx context.Context, userID string, query Group
 
 	if query.PreviewFileID != "" && previewAllowed && len(result.Groups) == 1 {
 		return result, s.loadCardVideo(ctx, &result.Groups[0], query.PreviewFileID)
+	}
+
+	if query.ID != "" && len(result.Groups) == 1 {
+		for i, option := range result.AccountOptions {
+			if !batchPreview && option.Remaining > 0 && len(usableOptions([]PublishingOption{option}, cancelled[query.ID], nil)) == 0 {
+				result.AccountOptions[i].Remaining = 0
+				result.AccountOptions[i].DisabledReason = "该发布账号不能重领已放弃的素材"
+			}
+		}
+
+		card := result.Groups[0]
+		result.HasContent = card.Remaining > 0 && card.UnavailableReason == "" && coversPlatforms(card.Platforms, result.AccountOptions)
+		return result, nil
 	}
 
 	if len(result.AccountOptions) > 0 {
@@ -191,15 +216,7 @@ func (s *Service) TodayGroupPage(ctx context.Context, userID string, query Group
 		if canViewDetails {
 			result.NextPlatforms = candidate.Platforms
 			if previewAllowed {
-				record, err := s.Client.Task.Get(ctx, candidate.TaskID)
-				if err != nil {
-					return result, err
-				}
-
-				result.RecommendedGroupID = record.DistributionGroup
-				if result.RecommendedGroupID == "" {
-					result.RecommendedGroupID = record.ID
-				}
+				result.RecommendedGroupID = candidate.TaskID
 
 				result.RecommendedTitle = candidate.Title
 				result.RecommendedPriceFen = policy.AllocationPrice(candidate.PriceFen).String()
@@ -224,6 +241,7 @@ func redactGroups(groups []DistributionGroup) {
 		groups[i] = DistributionGroup{
 			ListedAt:  group.ListedAt,
 			Redacted:  true,
+			BatchID:   group.BatchID,
 			ID:        group.ID,
 			Title:     MaskTaskTitle(group.Title),
 			PriceFen:  group.PriceFen,
@@ -236,12 +254,8 @@ func redactGroups(groups []DistributionGroup) {
 }
 
 func (s *Service) ClaimToday(ctx context.Context, userID, key string) (AssignmentDTO, error) {
-	return s.ClaimTodayAccounts(ctx, userID, key, ClaimInput{})
-}
-
-func (s *Service) ClaimTodayAccounts(ctx context.Context, userID, key string, input ClaimInput) (AssignmentDTO, error) {
 	for {
-		assigned, err := s.assignGroup(ctx, userID, userID, "", key, enum.SourceClaim, input.Accounts, input.GroupID)
+		assigned, err := s.assign(ctx, userID, userID, "", key, enum.SourceClaim, nil)
 		if !errors.Is(err, errPoolCandidateChanged) {
 			return assigned, err
 		}
@@ -252,6 +266,35 @@ func (s *Service) ClaimTodayAccounts(ctx context.Context, userID, key string, in
 			return AssignmentDTO{}, err
 		}
 	}
+}
+
+func (s *Service) ClaimTodayAccounts(ctx context.Context, userID, key string, input ClaimInput) (AssignmentDTO, error) {
+	if input.BatchID != "" {
+		if input.TaskID != "" {
+			return AssignmentDTO{}, app.Invalid("批次领取不能指定单条素材")
+		}
+
+		for {
+			id, err := app.Transaction(ctx, s.Runtime, func(tx *ent.Tx) (string, error) {
+				return s.allocate(ctx, tx, userID, userID, "", key, enum.SourceClaim, input.Accounts, userID, input.BatchID)
+			})
+			if errors.Is(err, errPoolCandidateChanged) && ctx.Err() == nil {
+				continue
+			}
+
+			if err != nil {
+				return AssignmentDTO{}, err
+			}
+
+			return s.Assignment(ctx, userID, id)
+		}
+	}
+
+	if input.TaskID == "" {
+		return AssignmentDTO{}, app.Invalid("请选择具体素材")
+	}
+
+	return s.assign(ctx, userID, userID, input.TaskID, key, enum.SourceClaim, input.Accounts)
 }
 
 func unallocatedVersions(client *ent.Client, day string) *ent.TaskVersionQuery {
@@ -325,6 +368,42 @@ func coversPlatforms(required []enum.Platform, options []PublishingOption) bool 
 	}
 
 	return true
+}
+
+func firstBatchVersion(ctx context.Context, client *ent.Client, batch, day, uid string, reclaim bool, options []PublishingOption) (*ent.TaskVersion, error) {
+	tasks, err := client.Task.Query().Where(task.DistributionGroupEQ(batch), task.OnlineEQ(true)).Order(ent.Asc(task.FieldDisplayNumber, task.FieldCreatedAt, task.FieldID)).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	ids := make([]string, 0, len(tasks))
+	for _, item := range tasks {
+		ids = append(ids, item.CurrentVersionID)
+	}
+
+	versions, err := unallocatedVersions(client, day).Where(taskversion.IDIn(ids...)).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	available := make(map[string]*ent.TaskVersion, len(versions))
+	for _, v := range versions {
+		available[v.ID] = v
+	}
+
+	cancelled, err := cancelledAccounts(ctx, client, uid, reclaim)
+	if err != nil {
+		return nil, err
+	}
+
+	for _, item := range tasks {
+		v := available[item.CurrentVersionID]
+		if v != nil && coversPlatforms(v.Platforms, usableOptions(options, cancelled[item.ID], nil)) {
+			return v, nil
+		}
+	}
+
+	return nil, app.Conflict("本批次已无符合所选账号的可领取任务")
 }
 
 func bestUnallocatedVersion(ctx context.Context, client *ent.Client, day, uid string, reclaim bool, options []PublishingOption) (*ent.TaskVersion, error) {

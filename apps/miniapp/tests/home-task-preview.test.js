@@ -38,7 +38,7 @@ test("未报名未实名的账号在任务首页直接看到真实任务单价�
   assert.equal(distribution.kind, "视频");
   assert.equal(distribution.remaining, 2);
   assert.equal(distribution.deadline, "2026-12-31");
-  assert.equal(distribution.url, "/subpackages/task/today/index?group=first");
+  assert.equal(distribution.url, "/subpackages/task/today/index?task=first");
   assert.equal(distribution.unlocked, false);
   assert.equal(page.data.moreRecommendations, true);
   const creative = page.data.recommendations.find(card => !card.distribution);

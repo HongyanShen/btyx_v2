@@ -52,15 +52,20 @@ type TaskDTO struct {
 }
 
 type PublishedLink struct {
+	Revision int           `json:"revision,omitempty"`
 	Platform enum.Platform `json:"platform"`
 	URL      string        `json:"url"`
 }
 
 type Link struct {
-	ID              string          `json:"id"`
-	Visibility      enum.Visibility `json:"visibility"`
-	ExceptionAt     *time.Time      `json:"exception_at,omitempty"`
-	AuthorAccountID string          `json:"author_account_id,omitempty"`
+	ReviewStatus    enum.SubmissionStatus `json:"review_status"`
+	ReviewReason    string                `json:"review_reason,omitempty"`
+	CheckedAt       *time.Time            `json:"checked_at,omitempty"`
+	Handle          string                `json:"handle,omitempty"`
+	ID              string                `json:"id"`
+	Visibility      enum.Visibility       `json:"visibility"`
+	ExceptionAt     *time.Time            `json:"exception_at,omitempty"`
+	AuthorAccountID string                `json:"author_account_id,omitempty"`
 	PublishedLink
 	Likes *int `json:"likes"`
 }
@@ -75,6 +80,7 @@ type AwardInput struct {
 }
 
 type Earning struct {
+	Rejection   string    `json:"settlement_rejection,omitempty"`
 	LikesReward bool      `json:"likes_reward"`
 	AmountFen   string    `json:"amount_fen"`
 	EligibleAt  time.Time `json:"eligible_at"`
@@ -107,9 +113,10 @@ type SubmitInput struct {
 }
 
 type ReviewInput struct {
-	Revision int    `json:"revision"`
-	Approve  bool   `json:"approve"`
-	Reason   string `json:"reason"`
+	Platform enum.Platform `json:"platform,omitempty"`
+	Revision int           `json:"revision"`
+	Approve  bool          `json:"approve"`
+	Reason   string        `json:"reason"`
 }
 
 type LinksInput struct {

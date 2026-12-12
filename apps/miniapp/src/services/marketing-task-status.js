@@ -12,7 +12,7 @@ function marketingTaskStatus(assignment) {
 
   switch (status) {
     case AssignmentStatus.AssignmentRevoked:
-      return { message: "已撤回", button: "查看记录" };
+      return { message: assignment.member_cancelled ? "任务已放弃" : "已撤回", button: "查看记录" };
     case AssignmentStatus.AssignmentExpired:
       return { message: "已失效 · 超时未提交链接", button: "查看" };
     case AssignmentStatus.AssignmentSettled:

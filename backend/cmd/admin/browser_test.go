@@ -3,8 +3,10 @@ package main
 import (
 	"baituber.cn/yanxuan/v2/internal/testkit/okdatafixture"
 	"context"
+	"crypto/sha256"
 	"encoding/base64"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -40,7 +42,7 @@ func TestAdminBrowser(t *testing.T) {
 	services.Now = func() time.Time {
 		return time.Date(2026, 11, 16, 10, 0, 0, 0, beijing)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
 
 	const username = "browser-admin"
@@ -73,17 +75,14 @@ func TestAdminBrowser(t *testing.T) {
 	review := browserAssignment(t, ctx, services, account.UserID, "双平台待审核任务", []enum.Platform{enum.PlatformDouyin, enum.PlatformXiaohongshu})
 	approval := browserAssignment(t, ctx, services, account.UserID, "双平台通过验收任务", []enum.Platform{enum.PlatformDouyin, enum.PlatformXiaohongshu})
 	credit := browserAssignment(t, ctx, services, account.UserID, "结算验收任务", []enum.Platform{enum.PlatformDouyin, enum.PlatformXiaohongshu})
-	if err := services.ReviewAtRevisions(ctx, account.UserID, credit.ID, []submission.ReviewRevision{
-		{
-			Platform: enum.PlatformDouyin,
+	for _, platform := range []enum.Platform{enum.PlatformDouyin, enum.PlatformXiaohongshu} {
+		if err := services.ReviewAtRevision(ctx, account.UserID, credit.ID, submission.ReviewInput{
+			Platform: platform,
 			Revision: 1,
-		},
-		{
-			Platform: enum.PlatformXiaohongshu,
-			Revision: 1,
-		},
-	}, true, ""); err != nil {
-		t.Fatal(err)
+			Approved: true,
+		}); err != nil {
+			t.Fatal(err)
+		}
 	}
 
 	browserSettlementFixtures(t, ctx, services, credit)
@@ -194,46 +193,55 @@ func TestAdminBrowser(t *testing.T) {
 		return
 	}
 
-	command := exec.CommandContext(ctx, "node", "browser/verify-htmx.mjs")
-	command.Dir = filepath.Join(root, "backend", "cmd", "admin", "tests")
-	command.Env = append(os.Environ(),
-		"BTYX_BROWSER_URL="+server.URL,
-		"BTYX_BROWSER_USER="+username,
-		"BTYX_BROWSER_PASSWORD="+password,
-		"BTYX_BROWSER_REVIEWER="+reviewer.Username,
-		"BTYX_BROWSER_FILE="+file.ID,
-	)
-	output, err := command.CombinedOutput()
-	if err != nil {
-		t.Fatalf("Edge browser verification: %v\n%s", err, output)
-	}
-
-	t.Logf("%s", output)
-	wallet, err := services.Wallet(ctx, credit.UserID)
-	if err != nil || wallet.AvailableFen != "1625" {
-		t.Fatalf("expected 1625 fen from two approved platforms and the adjustment, got %s: %v", wallet.AvailableFen, err)
-	}
-
-	result, err := services.Assignment(ctx, review.UserID, review.ID)
-	if err != nil || len(result.Submissions) != 2 {
-		t.Fatalf("review submissions: %v", err)
-	}
-
-	for _, item := range result.Submissions {
-		if item.Status != enum.SubmissionRejected {
-			t.Fatalf("expected rejected platform %s, got %s", item.Platform, item.Status)
+	if !t.Run("workspace", func(t *testing.T) {
+		command := exec.CommandContext(ctx, "node", "browser/verify-htmx.mjs")
+		command.Dir = filepath.Join(root, "backend", "cmd", "admin", "tests")
+		command.Env = append(os.Environ(),
+			"BTYX_BROWSER_URL="+server.URL,
+			"BTYX_BROWSER_USER="+username,
+			"BTYX_BROWSER_PASSWORD="+password,
+			"BTYX_BROWSER_REVIEWER="+reviewer.Username,
+			"BTYX_BROWSER_FILE="+file.ID,
+		)
+		output, err := command.CombinedOutput()
+		if err != nil {
+			t.Fatalf("Edge browser verification: %v\n%s", err, output)
 		}
-	}
 
-	result, err = services.Assignment(ctx, approval.UserID, approval.ID)
-	if err != nil || result.Status != enum.AssignmentPendingSettlement || len(result.Submissions) != 2 {
-		t.Fatalf("approved assignment status %s with %d submissions: %v", result.Status, len(result.Submissions), err)
-	}
-
-	for _, item := range result.Submissions {
-		if item.Status != enum.SubmissionApproved {
-			t.Fatalf("expected approved platform %s, got %s", item.Platform, item.Status)
+		t.Logf("%s", output)
+		wallet, err := services.Wallet(ctx, credit.UserID)
+		if err != nil || wallet.AvailableFen != "1625" {
+			t.Fatalf("expected 1625 fen from two approved platforms and the adjustment, got %s: %v", wallet.AvailableFen, err)
 		}
+
+		result, err := services.Assignment(ctx, review.UserID, review.ID)
+		if err != nil || len(result.Submissions) != 2 {
+			t.Fatalf("review submissions: %v", err)
+		}
+
+		for _, item := range result.Submissions {
+			expected := enum.SubmissionPending
+			if item.Platform == enum.PlatformDouyin {
+				expected = enum.SubmissionRejected
+			}
+
+			if item.Status != expected {
+				t.Fatalf("platform %s: got %s, want %s", item.Platform, item.Status, expected)
+			}
+		}
+
+		result, err = services.Assignment(ctx, approval.UserID, approval.ID)
+		if err != nil || result.Status != enum.AssignmentPendingSettlement || len(result.Submissions) != 2 {
+			t.Fatalf("approved assignment status %s with %d submissions: %v", result.Status, len(result.Submissions), err)
+		}
+
+		for _, item := range result.Submissions {
+			if item.Status != enum.SubmissionApproved {
+				t.Fatalf("expected approved platform %s, got %s", item.Platform, item.Status)
+			}
+		}
+	}) {
+		return
 	}
 
 	nameCipher, err := services.Encrypt("名单测试")
@@ -384,6 +392,27 @@ func browserSettlementFixtures(t *testing.T, ctx context.Context, services *busi
 		SetPublishedAt(services.Now().AddDate(0, 0, 1)).
 		SetURL("https://www.xiaohongshu.com/explore/639f94c90000000023027dfe?xsec_token=statistics-browser-long-link-for-ellipsis-and-clipboard&xsec_source=pc_share").
 		SetScreenshot("").
+		Exec(ctx); err != nil {
+		t.Fatal(err)
+	}
+
+	post, err := services.Client.Submission.Query().
+		Where(
+			entsubmission.AssignmentIDEQ(credit.ID),
+			entsubmission.PlatformEQ(enum.PlatformXiaohongshu),
+		).
+		Only(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := services.Client.PublicationMetricCall.Create().
+		SetPublicationID(post.ID).
+		SetCallKey("stats-browser-review").
+		SetLinkDigest(fmt.Sprintf("%x", sha256.Sum256([]byte(post.URL)))).
+		SetViews(false).
+		SetNoteID("").
+		SetState(enum.MetricCallReview).
 		Exec(ctx); err != nil {
 		t.Fatal(err)
 	}

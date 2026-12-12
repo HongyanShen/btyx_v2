@@ -5,6 +5,7 @@ import (
 	"baituber.cn/yanxuan/v2/internal/integrations/wechatmini"
 	"baituber.cn/yanxuan/v2/internal/modules/identity"
 	"baituber.cn/yanxuan/v2/internal/modules/rewards"
+	"baituber.cn/yanxuan/v2/internal/platform/app"
 	"baituber.cn/yanxuan/v2/internal/platform/invitecode"
 	"baituber.cn/yanxuan/v2/internal/transport/httpapi"
 	"github.com/gin-gonic/gin"
@@ -60,6 +61,15 @@ type inviteImage struct {
 }
 
 func (h *Handler) inviteCode(ctx *gin.Context) (inviteImage, error) {
+	verified, err := rewards.CanShare(ctx.Request.Context(), h.services.Client, httpapi.CurrentUser(ctx))
+	if err != nil {
+		return inviteImage{}, err
+	}
+
+	if !verified {
+		return inviteImage{}, app.Forbidden("分享前请先完成实名认证")
+	}
+
 	cfg := h.services.Config
 	scene, err := invitecode.Ensure(ctx.Request.Context(), h.services.Client, httpapi.CurrentUser(ctx))
 	if err != nil {

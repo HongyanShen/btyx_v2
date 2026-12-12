@@ -75,18 +75,22 @@ func TestReviewFlagBrowser(t *testing.T) {
 	}
 
 	assignments, err := service.Client.Assignment.Query().All(ctx)
-	if err != nil || len(assignments) != 2 {
-		t.Fatalf("重派应只新增一条任务：%v", err)
+	if err != nil || len(assignments) != 1 {
+		t.Fatalf("审核结算决定额外产生实例：%v", err)
 	}
 
-	for _, row := range assignments {
-		if row.Source != enum.SourceReissued {
-			continue
+	checked, err := service.AdminAssignment(ctx, work.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, sub := range checked.Submissions {
+		if sub.Platform == enum.PlatformXiaohongshu && (!sub.TrafficLimited || sub.SettlementRejection != "发布内容被平台限流") {
+			t.Fatalf("不予结算理由未保存：%+v", sub)
 		}
 
-		reissued, err := service.AdminAssignment(ctx, row.ID)
-		if err != nil || reissued.Body != "重派新文案\nTAG：#新话题\n@账号：@新账号\n话题至少带满 2 个（含必带 TAG）" || reissued.UserID != work.UserID || len(reissued.Platforms) != 1 || reissued.Platforms[0] != enum.PlatformXiaohongshu || len(reissued.Files) != 1 || reissued.Files[0] != replacement {
-			t.Fatalf("重派版本、平台或分发员有误：%+v %v", reissued, err)
+		if sub.Platform == enum.PlatformDouyin && sub.SettlementRejection != "" {
+			t.Fatal("未选平台被修改")
 		}
 	}
 

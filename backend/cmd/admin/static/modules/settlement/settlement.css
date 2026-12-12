@@ -419,7 +419,8 @@
 }
 
 .settlement-week-table {
-  min-width: 820px;
+  min-width: 1040px;
+  table-layout: fixed;
 }
 
 .settlement-table :is(th, td) {
@@ -433,8 +434,22 @@
   white-space: nowrap;
 }
 
-.settlement-week-table td:nth-child(-n + 3) {
-  white-space: nowrap;
+.settlement-week-table td {
+  overflow-wrap: anywhere;
+}
+.settlement-week-table th:nth-child(1),
+.settlement-week-table th:nth-child(2) {
+  width: 17%;
+}
+.settlement-week-table th:nth-child(3),
+.settlement-week-table th:nth-child(4),
+.settlement-week-table th:nth-child(7) {
+  width: 9%;
+}
+.settlement-week-table th:nth-child(5),
+.settlement-week-table th:nth-child(6),
+.settlement-week-table th:nth-child(8) {
+  width: 13%;
 }
 
 .settlement-check {

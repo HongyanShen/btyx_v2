@@ -50,6 +50,10 @@ func (handler *Handler) creativeRemind(ctx *gin.Context, input creative.Reminder
 	return app.NewID(), nil
 }
 
+func (handler *Handler) creativeLinkCheck(ctx *gin.Context) (*httpx.NoData, error) {
+	return nil, handler.services.RecheckCreativeLink(ctx.Request.Context(), httpapi.CurrentUser(ctx), ctx.Param("id"), ctx.Param("link"))
+}
+
 func (handler *Handler) creativeRoutes() []httpx.Route {
 	return []httpx.Route{
 		{
@@ -93,6 +97,12 @@ func (handler *Handler) creativeRoutes() []httpx.Route {
 			Path:    "/creative/works/:id/review",
 			Label:   "审核创作作品",
 			Handler: httpx.JSON(handler.creativeReview),
+		},
+		{
+			Method:  http.MethodPost,
+			Path:    "/creative/works/:id/links/:link/check",
+			Label:   "重新检测创作发布链接",
+			Handler: httpx.Adapt(handler.creativeLinkCheck),
 		},
 		{
 			Method:  http.MethodPost,

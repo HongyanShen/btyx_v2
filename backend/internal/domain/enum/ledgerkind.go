@@ -11,6 +11,7 @@ const (
 	LedgerWithdrawalFreeze  LedgerKind = "withdrawal_freeze"
 	LedgerWithdrawalSuccess LedgerKind = "withdrawal_success"
 	LedgerWithdrawalRefund  LedgerKind = "withdrawal_refund"
+	LedgerManualCredit      LedgerKind = "manual_credit"
 	LedgerAdjustment        LedgerKind = "adjustment"
 )
 
@@ -21,6 +22,7 @@ func (LedgerKind) Values() []string {
 		string(LedgerWithdrawalFreeze),
 		string(LedgerWithdrawalSuccess),
 		string(LedgerWithdrawalRefund),
+		string(LedgerManualCredit),
 		string(LedgerAdjustment),
 	}
 }

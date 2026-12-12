@@ -84,7 +84,7 @@ func (admin *admin) pendingCounts(ctx *gin.Context, groups []navigationGroup) (m
 			var err error
 			switch entry.Path {
 			case creativeWorksRoute.Path:
-				count, err = admin.services.Client.CreativeWork.Query().Where(creativework.StatusEQ(enum.CreativePending)).Count(request)
+				count, err = admin.services.Client.CreativeWork.Query().Where(creativework.StatusIn(enum.CreativePending, enum.CreativeLinksReview)).Count(request)
 			case distributorsRoute.Path:
 				count, err = admin.services.Client.DistributionAccount.Query().Where(distributionaccount.ReviewStatusEQ(enum.EnrollmentPending), distributionaccount.EnrollmentIDEQ("")).Count(request)
 			case enrollmentsRoute.Path:

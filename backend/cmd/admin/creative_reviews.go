@@ -8,27 +8,31 @@ import (
 
 	"baituber.cn/yanxuan/v2/ent"
 	"baituber.cn/yanxuan/v2/ent/auditevent"
+	"baituber.cn/yanxuan/v2/ent/creativelink"
 	"baituber.cn/yanxuan/v2/ent/creativetask"
 	"baituber.cn/yanxuan/v2/ent/creativework"
 	"baituber.cn/yanxuan/v2/ent/fileobject"
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
+	"baituber.cn/yanxuan/v2/internal/modules/creative"
 	"baituber.cn/yanxuan/v2/internal/platform/app"
 	"entgo.io/ent/dialect/sql"
 )
 
 type creativeReviewRow struct {
-	ID          string
-	Project     string
-	TaskTitle   string
-	Distributor string
-	FileName    string
-	MediaType   enum.FileMediaType
-	Files       []string
-	CopyText    string
-	Status      enum.CreativeWorkStatus
-	Reason      string
-	Revision    int
-	SubmittedAt time.Time
+	PendingLinks []creative.Link
+	Links        []creative.Link
+	ID           string
+	Project      string
+	TaskTitle    string
+	Distributor  string
+	FileName     string
+	MediaType    enum.FileMediaType
+	Files        []string
+	CopyText     string
+	Status       enum.CreativeWorkStatus
+	Reason       string
+	Revision     int
+	SubmittedAt  time.Time
 }
 
 func (admin *admin) loadCreativeReviews(ctx context.Context, page *creativePage, filter string) error {
@@ -68,6 +72,8 @@ func (admin *admin) loadCreativeReviews(ctx context.Context, page *creativePage,
 		page.Counts["all"] += total.Count
 	}
 
+	page.Counts["pending"] += page.Counts["links_review"]
+	page.Counts["rejected"] += page.Counts["links_rejected"]
 	page.Counts["approved"] += page.Counts["linked"] + page.Counts["rewarded"]
 	if len(page.StateFilter.Values) == 0 && filter != "all" {
 		if filter == "" {
@@ -85,6 +91,14 @@ func (admin *admin) loadCreativeReviews(ctx context.Context, page *creativePage,
 		}
 
 		states = append(states, state)
+		if state == enum.CreativePending {
+			states = append(states, enum.CreativeLinksReview)
+		}
+
+		if state == enum.CreativeRejected {
+			states = append(states, enum.CreativeLinksRejected)
+		}
+
 		if state == enum.CreativeApproved {
 			states = append(states, enum.CreativeLinked, enum.CreativeRewarded)
 		}
@@ -130,6 +144,16 @@ func (admin *admin) loadCreativeReviews(ctx context.Context, page *creativePage,
 		if len(work.Files) == 1 && page.CanFiles {
 			fileIDs = append(fileIDs, work.Files[0])
 		}
+	}
+
+	links, err := db.CreativeLink.Query().Where(creativelink.WorkIDIn(workIDs...)).Order(ent.Asc(creativelink.FieldPlatform)).All(ctx)
+	if err != nil {
+		return err
+	}
+
+	byWork := make(map[string][]*ent.CreativeLink)
+	for _, link := range links {
+		byWork[link.WorkID] = append(byWork[link.WorkID], link)
 	}
 
 	tasks, err := db.CreativeTask.Query().Where(creativetask.IDIn(rowTaskIDs...)).
@@ -195,6 +219,28 @@ func (admin *admin) loadCreativeReviews(ctx context.Context, page *creativePage,
 			Revision:    work.Revision,
 			SubmittedAt: submitted[work.ID],
 		}
+		for _, link := range byWork[work.ID] {
+			view := creative.Link{
+				ID:              link.ID,
+				ReviewStatus:    link.ReviewStatus,
+				ReviewReason:    link.ReviewReason,
+				Visibility:      link.Visibility,
+				CheckedAt:       link.GuestCheckedAt,
+				ExceptionAt:     link.ExceptionAt,
+				Handle:          work.PublishingHandles[link.Platform],
+				AuthorAccountID: link.AuthorAccountID,
+				PublishedLink: creative.PublishedLink{
+					URL:      link.URL,
+					Revision: link.ReviewRevision,
+					Platform: link.Platform,
+				},
+			}
+			row.Links = append(row.Links, view)
+			if link.ReviewStatus == enum.SubmissionPending {
+				row.PendingLinks = append(row.PendingLinks, view)
+			}
+		}
+
 		if task := taskByID[work.TaskID]; task != nil {
 			row.Project = task.Project
 			row.TaskTitle = task.Title

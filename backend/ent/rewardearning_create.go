@@ -53,6 +53,34 @@ func (_c *RewardEarningCreate) SetNillableUpdatedAt(v *time.Time) *RewardEarning
 	return _c
 }
 
+// SetSettlementDeferred sets the "settlement_deferred" field.
+func (_c *RewardEarningCreate) SetSettlementDeferred(v bool) *RewardEarningCreate {
+	_c.mutation.SetSettlementDeferred(v)
+	return _c
+}
+
+// SetNillableSettlementDeferred sets the "settlement_deferred" field if the given value is not nil.
+func (_c *RewardEarningCreate) SetNillableSettlementDeferred(v *bool) *RewardEarningCreate {
+	if v != nil {
+		_c.SetSettlementDeferred(*v)
+	}
+	return _c
+}
+
+// SetSettlementRejection sets the "settlement_rejection" field.
+func (_c *RewardEarningCreate) SetSettlementRejection(v string) *RewardEarningCreate {
+	_c.mutation.SetSettlementRejection(v)
+	return _c
+}
+
+// SetNillableSettlementRejection sets the "settlement_rejection" field if the given value is not nil.
+func (_c *RewardEarningCreate) SetNillableSettlementRejection(v *string) *RewardEarningCreate {
+	if v != nil {
+		_c.SetSettlementRejection(*v)
+	}
+	return _c
+}
+
 // SetBusinessKey sets the "business_key" field.
 func (_c *RewardEarningCreate) SetBusinessKey(v string) *RewardEarningCreate {
 	_c.mutation.SetBusinessKey(v)
@@ -166,6 +194,14 @@ func (_c *RewardEarningCreate) defaults() {
 		v := rewardearning.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
+	if _, ok := _c.mutation.SettlementDeferred(); !ok {
+		v := rewardearning.DefaultSettlementDeferred
+		_c.mutation.SetSettlementDeferred(v)
+	}
+	if _, ok := _c.mutation.SettlementRejection(); !ok {
+		v := rewardearning.DefaultSettlementRejection
+		_c.mutation.SetSettlementRejection(v)
+	}
 	if _, ok := _c.mutation.BatchID(); !ok {
 		v := rewardearning.DefaultBatchID
 		_c.mutation.SetBatchID(v)
@@ -183,6 +219,12 @@ func (_c *RewardEarningCreate) check() error {
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		return &ValidationError{Name: "updated_at", err: errors.New(`ent: missing required field "RewardEarning.updated_at"`)}
+	}
+	if _, ok := _c.mutation.SettlementDeferred(); !ok {
+		return &ValidationError{Name: "settlement_deferred", err: errors.New(`ent: missing required field "RewardEarning.settlement_deferred"`)}
+	}
+	if _, ok := _c.mutation.SettlementRejection(); !ok {
+		return &ValidationError{Name: "settlement_rejection", err: errors.New(`ent: missing required field "RewardEarning.settlement_rejection"`)}
 	}
 	if _, ok := _c.mutation.BusinessKey(); !ok {
 		return &ValidationError{Name: "business_key", err: errors.New(`ent: missing required field "RewardEarning.business_key"`)}
@@ -261,6 +303,14 @@ func (_c *RewardEarningCreate) createSpec() (*RewardEarning, *sqlgraph.CreateSpe
 	if value, ok := _c.mutation.UpdatedAt(); ok {
 		_spec.SetField(rewardearning.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
+	}
+	if value, ok := _c.mutation.SettlementDeferred(); ok {
+		_spec.SetField(rewardearning.FieldSettlementDeferred, field.TypeBool, value)
+		_node.SettlementDeferred = value
+	}
+	if value, ok := _c.mutation.SettlementRejection(); ok {
+		_spec.SetField(rewardearning.FieldSettlementRejection, field.TypeString, value)
+		_node.SettlementRejection = value
 	}
 	if value, ok := _c.mutation.BusinessKey(); ok {
 		_spec.SetField(rewardearning.FieldBusinessKey, field.TypeString, value)
@@ -355,6 +405,30 @@ func (u *RewardEarningUpsert) SetUpdatedAt(v time.Time) *RewardEarningUpsert {
 // UpdateUpdatedAt sets the "updated_at" field to the value that was provided on create.
 func (u *RewardEarningUpsert) UpdateUpdatedAt() *RewardEarningUpsert {
 	u.SetExcluded(rewardearning.FieldUpdatedAt)
+	return u
+}
+
+// SetSettlementDeferred sets the "settlement_deferred" field.
+func (u *RewardEarningUpsert) SetSettlementDeferred(v bool) *RewardEarningUpsert {
+	u.Set(rewardearning.FieldSettlementDeferred, v)
+	return u
+}
+
+// UpdateSettlementDeferred sets the "settlement_deferred" field to the value that was provided on create.
+func (u *RewardEarningUpsert) UpdateSettlementDeferred() *RewardEarningUpsert {
+	u.SetExcluded(rewardearning.FieldSettlementDeferred)
+	return u
+}
+
+// SetSettlementRejection sets the "settlement_rejection" field.
+func (u *RewardEarningUpsert) SetSettlementRejection(v string) *RewardEarningUpsert {
+	u.Set(rewardearning.FieldSettlementRejection, v)
+	return u
+}
+
+// UpdateSettlementRejection sets the "settlement_rejection" field to the value that was provided on create.
+func (u *RewardEarningUpsert) UpdateSettlementRejection() *RewardEarningUpsert {
+	u.SetExcluded(rewardearning.FieldSettlementRejection)
 	return u
 }
 
@@ -489,6 +563,34 @@ func (u *RewardEarningUpsertOne) SetUpdatedAt(v time.Time) *RewardEarningUpsertO
 func (u *RewardEarningUpsertOne) UpdateUpdatedAt() *RewardEarningUpsertOne {
 	return u.Update(func(s *RewardEarningUpsert) {
 		s.UpdateUpdatedAt()
+	})
+}
+
+// SetSettlementDeferred sets the "settlement_deferred" field.
+func (u *RewardEarningUpsertOne) SetSettlementDeferred(v bool) *RewardEarningUpsertOne {
+	return u.Update(func(s *RewardEarningUpsert) {
+		s.SetSettlementDeferred(v)
+	})
+}
+
+// UpdateSettlementDeferred sets the "settlement_deferred" field to the value that was provided on create.
+func (u *RewardEarningUpsertOne) UpdateSettlementDeferred() *RewardEarningUpsertOne {
+	return u.Update(func(s *RewardEarningUpsert) {
+		s.UpdateSettlementDeferred()
+	})
+}
+
+// SetSettlementRejection sets the "settlement_rejection" field.
+func (u *RewardEarningUpsertOne) SetSettlementRejection(v string) *RewardEarningUpsertOne {
+	return u.Update(func(s *RewardEarningUpsert) {
+		s.SetSettlementRejection(v)
+	})
+}
+
+// UpdateSettlementRejection sets the "settlement_rejection" field to the value that was provided on create.
+func (u *RewardEarningUpsertOne) UpdateSettlementRejection() *RewardEarningUpsertOne {
+	return u.Update(func(s *RewardEarningUpsert) {
+		s.UpdateSettlementRejection()
 	})
 }
 
@@ -800,6 +902,34 @@ func (u *RewardEarningUpsertBulk) SetUpdatedAt(v time.Time) *RewardEarningUpsert
 func (u *RewardEarningUpsertBulk) UpdateUpdatedAt() *RewardEarningUpsertBulk {
 	return u.Update(func(s *RewardEarningUpsert) {
 		s.UpdateUpdatedAt()
+	})
+}
+
+// SetSettlementDeferred sets the "settlement_deferred" field.
+func (u *RewardEarningUpsertBulk) SetSettlementDeferred(v bool) *RewardEarningUpsertBulk {
+	return u.Update(func(s *RewardEarningUpsert) {
+		s.SetSettlementDeferred(v)
+	})
+}
+
+// UpdateSettlementDeferred sets the "settlement_deferred" field to the value that was provided on create.
+func (u *RewardEarningUpsertBulk) UpdateSettlementDeferred() *RewardEarningUpsertBulk {
+	return u.Update(func(s *RewardEarningUpsert) {
+		s.UpdateSettlementDeferred()
+	})
+}
+
+// SetSettlementRejection sets the "settlement_rejection" field.
+func (u *RewardEarningUpsertBulk) SetSettlementRejection(v string) *RewardEarningUpsertBulk {
+	return u.Update(func(s *RewardEarningUpsert) {
+		s.SetSettlementRejection(v)
+	})
+}
+
+// UpdateSettlementRejection sets the "settlement_rejection" field to the value that was provided on create.
+func (u *RewardEarningUpsertBulk) UpdateSettlementRejection() *RewardEarningUpsertBulk {
+	return u.Update(func(s *RewardEarningUpsert) {
+		s.UpdateSettlementRejection()
 	})
 }
 

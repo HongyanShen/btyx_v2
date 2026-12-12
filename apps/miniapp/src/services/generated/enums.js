@@ -121,6 +121,8 @@ const CreativeWorkStatus = Object.freeze({
   CreativePending: "pending",
   CreativeRejected: "rejected",
   CreativeApproved: "approved",
+  CreativeLinksReview: "links_review",
+  CreativeLinksRejected: "links_rejected",
   CreativeLinked: "linked",
   CreativeRewarded: "rewarded",
 });
@@ -213,12 +215,21 @@ const LedgerKind = Object.freeze({
   LedgerWithdrawalFreeze: "withdrawal_freeze",
   LedgerWithdrawalSuccess: "withdrawal_success",
   LedgerWithdrawalRefund: "withdrawal_refund",
+  LedgerManualCredit: "manual_credit",
   LedgerAdjustment: "adjustment",
 });
 
 const MarketingExpiryMode = Object.freeze({
   MarketingExpiryFixedDuration: "fixed_duration",
   MarketingExpiryEndOfDay: "end_of_day",
+});
+
+const MetricCallState = Object.freeze({
+  MetricCallChecking: "checking",
+  MetricCallRetryable: "retryable",
+  MetricCallReview: "review",
+  MetricCallCompleted: "completed",
+  MetricCallStopped: "stopped",
 });
 
 const Platform = Object.freeze({
@@ -329,6 +340,7 @@ module.exports = Object.freeze({
   JobStatus,
   LedgerKind,
   MarketingExpiryMode,
+  MetricCallState,
   Platform,
   PrizeKind,
   Role,

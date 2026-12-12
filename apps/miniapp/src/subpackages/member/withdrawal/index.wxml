@@ -29,7 +29,11 @@
         <view class="wallet-number withdrawal-available">¥{{wallet.available}}</view>
         <view wx:if="{{wallet.hasFrozen}}" class="wallet-caption wallet-frozen">提现冻结中 ¥{{wallet.frozen}}</view>
       </view>
-      <view class="wallet-card withdrawal-form">
+      <view wx:if="{{!identityVerified && !retrying}}" class="wallet-card withdrawal-form">
+        <view class="withdrawal-label">提现前请先完成实名认证</view>
+        <button class="wallet-action" bindtap="openIdentity">去实名认证</button>
+      </view>
+      <view wx:else class="wallet-card withdrawal-form">
         <view class="withdrawal-label">提现金额</view>
         <view class="wallet-caption" wx:if="{{wallet.withdrawalWindow}}">提现开放时间：{{wallet.withdrawalWindow}}</view>
         <view class="withdrawal-input-row">

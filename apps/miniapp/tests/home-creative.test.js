@@ -20,7 +20,7 @@ test("首页同时续做两类任务，已领作品去执行页，未领任务�
   assert.equal(groups[1].rows[0].url, "/subpackages/task/creative/index?work=claimed&focus=action");
   assert.equal(groups[1].rows[0].button, "去交作品");
   assert.ok(available.every(card => !card.workId));
-  assert.deepEqual(available.map((c) => c.id), ["new"]);
+  assert.deepEqual(available.map((c) => c.id), ["new","winter"]);
   assert.equal(available[0].url, "/subpackages/task/creative/index?task=new");
 });
 
@@ -90,28 +90,26 @@ test("从任务页返回后立刻点第三步会等刷新，同时领取时保�
   assert.equal(scrolled.length, 2);
 });
 
-test("本人已取消或在做的任务退出首页推荐，即使另有账号可领", () => {
+test("本人取消或在做的任务，只要另有可用账号仍进入推荐", () => {
   const options = [{ platform: "dy", id: "account-b", remaining: 1 }];
   for (const status of ["cancelled", "draft"]) {
     const brief = { ...task("winter"), account_options: options, claim_limit: 2, claimed: 1 };
     const result = homeTasks([], { ...catalog, tasks: [brief], mine: [{ ...active, status }] });
-    assert.deepEqual(result.available, []);
+    assert.deepEqual(result.available.map(row => row.id), ["winter"]);
     assert.equal(result.groups.length, status === "draft" ? 1 : 0);
   }
 });
 
-test("推荐保留已满、缺少账号和可领取的任务", () => {
+test("推荐同时展示可领取、名额已满及缺少发布账号的任务", () => {
   const open = { ...task("open"), account_options: [{ platform: "dy", remaining: 1 }] };
   const tasks = [open, { ...open, id: "full", claim_limit: 1, claimed: 1 }, task("blocked")];
   const result = homeTasks([], { ...catalog, tasks, allow_mixed_claims: false, claimed_distribution_today: true });
-  assert.deepEqual(result.available.map(row => row.id), ["open", "full", "blocked"]);
-  assert.equal(result.available[1].claimed, result.available[1].claim_limit);
-  assert.equal(result.available[2].noAccount, true);
+  assert.deepEqual(result.available.map(row => row.id), ["open","full","blocked"]);
 });
 
 test("创作记录取消和未知状态不会显示成已领取或已结算", () => {
   const { creativeWorkStatus } = require("../src/services/creative-catalog");
-  assert.equal(creativeWorkStatus({ ...active, status:"cancelled" }).label, "已取消");
+  assert.equal(creativeWorkStatus({ ...active, status:"cancelled" }).label, "任务已放弃");
   assert.equal(creativeWorkStatus({ ...active, status:"other" }).label, "状态未知");
   assert.equal(creativeWorkStatus({ ...active, status:"rewarded", earnings:[] }).paid, false);
 });

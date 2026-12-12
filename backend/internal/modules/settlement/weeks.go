@@ -2,6 +2,7 @@ package settlement
 
 import (
 	"baituber.cn/yanxuan/v2/ent/trafficappeal"
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -44,7 +45,24 @@ type WeekDTO struct {
 	Lines       []WeekLineDTO `json:"lines"`
 }
 
+type LinkCheck struct {
+	Platform   enum.Platform     `json:"platform"`
+	Handle     string            `json:"handle"`
+	URL        string            `json:"url"`
+	Visibility enum.Visibility   `json:"visibility"`
+	CheckedAt  *time.Time        `json:"checked_at,omitempty"`
+	Appeal     enum.AppealStatus `json:"appeal,omitempty"`
+	Exception  bool              `json:"exception,omitempty"`
+}
+
 type WeekLineDTO struct {
+	TaskCode      string      `json:"task_code,omitempty"`
+	Links         []LinkCheck `json:"links,omitempty"`
+	Reissued      bool        `json:"reissued,omitempty"`
+	InvalidReason string      `json:"invalid_reason,omitempty"`
+	ProjectName   string      `json:"project_name,omitempty"`
+
+	Rejection     string                `json:"rejection,omitempty"`
 	RewardKind    enum.LedgerKind       `json:"reward_kind,omitempty"`
 	Reward        bool                  `json:"reward,omitempty"`
 	Exception     bool                  `json:"settlement_exception,omitempty"`
@@ -230,11 +248,32 @@ func (s *Service) loadMonthLines(ctx context.Context, start, end string, periods
 		return err
 	}
 
+	var taskIDs []string
+	for _, record := range assignments {
+		taskIDs = append(taskIDs, record.TaskID)
+	}
+
+	codes, err := task.TaskCodes(ctx, s.Client, taskIDs)
+	if err != nil {
+		return err
+	}
+
+	replacements, err := s.replacedPlatforms(ctx, rows)
+	if err != nil {
+		return err
+	}
+
 	revisions := make(map[string][]string)
+	cancelledDates := make(map[string]bool)
 	for _, row := range rows {
 		record := assignments[row.AssignmentID]
 		if record == nil {
 			return app.Conflict("结算记录关联的派发不存在")
+		}
+
+		if row.SettlementID == "" && (record.MemberCancelled || record.Status == enum.AssignmentRevoked) {
+			cancelledDates[row.EligibleDate] = true
+			continue
 		}
 
 		version := versions[record.VersionID]
@@ -245,8 +284,11 @@ func (s *Service) loadMonthLines(ctx context.Context, start, end string, periods
 		line := WeekLineDTO{
 			ID:           row.ID,
 			AssignmentID: record.ID,
+			TaskCode:     codes[record.TaskID],
+			Reissued:     record.Source == enum.SourceReissued,
 			UserID:       record.UserID,
 			Project:      version.Project,
+			ProjectName:  version.Project,
 			Title:        version.Title,
 			PublishedOn:  app.BusinessDay(row.CreatedAt),
 			TaskDate:     record.BusinessDate,
@@ -257,12 +299,36 @@ func (s *Service) loadMonthLines(ctx context.Context, start, end string, periods
 			AmountFen:    "0",
 			EligibleAt:   row.SettlementEligibleAt,
 		}
+		if row.Status == enum.SubmissionInvalid {
+			switch {
+			case record.MemberCancelled:
+				line.InvalidReason = "任务已放弃"
+			case replacements[assignmentPlatform{record.ID, row.Platform}]:
+				line.InvalidReason = "已重新派发"
+			default:
+				line.InvalidReason = "平台记录已失效"
+			}
+		}
+
 		if row.ExceptionAt != nil {
 			line.Exception = true
 			line.AppealStatus, err = s.exceptionStatus(ctx, row.ID)
 			if err != nil {
 				return err
 			}
+		}
+
+		if row.URL != "" {
+			line.Links = []LinkCheck{{
+
+				Platform:   row.Platform,
+				Handle:     cmp.Or(record.PublishingHandles[row.Platform], row.AuthorAccountID),
+				URL:        row.URL,
+				Visibility: row.Visibility,
+				CheckedAt:  row.GuestCheckedAt,
+				Appeal:     line.AppealStatus,
+				Exception:  line.Exception,
+			}}
 		}
 
 		if access.Screenshots {
@@ -279,6 +345,9 @@ func (s *Service) loadMonthLines(ctx context.Context, start, end string, periods
 			line.CreditedAt = &batch.CreatedAt
 			line.CreditedBy = operators[batch.CreatorID]
 			line.Due = true
+		} else if row.SettlementRejection != "" {
+			line.Rejection = row.SettlementRejection
+			line.Due = false
 		} else if row.SettlementID != "" {
 			return app.Conflict("结算批次缺少已入账明细")
 		} else if row.Status != enum.SubmissionInvalid &&
@@ -308,11 +377,52 @@ func (s *Service) loadMonthLines(ctx context.Context, start, end string, periods
 		return err
 	}
 
+	for date := range cancelledDates {
+		if period := periods[date]; period != nil && len(period.Lines) == 0 {
+			delete(periods, date)
+		}
+	}
+
 	for date, rows := range revisions {
 		periods[date].ReviewToken = reviewToken(rows)
 	}
 
 	return nil
+}
+
+type assignmentPlatform struct {
+	assignmentID string
+	platform     enum.Platform
+}
+
+func (s *Service) replacedPlatforms(ctx context.Context, rows []*ent.Submission) (map[assignmentPlatform]bool, error) {
+	var ids []string
+	for _, row := range rows {
+		if row.Status == enum.SubmissionInvalid {
+			ids = append(ids, row.AssignmentID)
+		}
+	}
+
+	if len(ids) == 0 {
+		return nil, nil
+	}
+
+	children, err := s.Client.Assignment.Query().
+		Where(assignment.SourceEQ(enum.SourceReissued), assignment.SourceIDIn(ids...)).
+		Select(assignment.FieldSourceID, assignment.FieldPlatforms).
+		All(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	replaced := make(map[assignmentPlatform]bool)
+	for _, child := range children {
+		for _, platform := range child.Platforms {
+			replaced[assignmentPlatform{child.SourceID, platform}] = true
+		}
+	}
+
+	return replaced, nil
 }
 
 func (s *Service) monthTasks(ctx context.Context, rows []*ent.Submission) (map[string]*ent.Assignment, map[string]*ent.TaskVersion, error) {

@@ -59,6 +59,10 @@ func TestWithdrawalChecksBalanceAfterWalletRowLock(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	if err := service.PrepareTestUser(ctx, login.UserID); err != nil {
+		t.Fatal(err)
+	}
+
 	_, err = service.Client.Wallet.Update().
 		Where(wallet.UserIDEQ(login.UserID)).
 		SetAvailableFen(decimal.NewFromInt(10000)).

@@ -17,6 +17,8 @@ func (CreativeEarning) Mixin() []ent.Mixin {
 
 func (CreativeEarning) Fields() []ent.Field {
 	return []ent.Field{
+		field.Bool("settlement_deferred").Default(false),
+		field.String("settlement_rejection").Default(""),
 		field.String("work_id"),
 
 		field.String("user_id"),

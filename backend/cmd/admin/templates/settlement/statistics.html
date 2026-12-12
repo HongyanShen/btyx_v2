@@ -23,8 +23,8 @@
         <td rowspan="{{.RowSpan}}" class="statistics-content">{{.Title}}<small>{{.Code}} · {{.Kind}}</small></td>{{end}}
         <td>{{.Platform}}</td><td>{{.Account}}</td>
         <td>{{template "business-link" (businessLink .URL .URL "复制发布链接")}}</td>
-        <td>{{.Plays}}</td>
-        <td>{{.Likes}}</td><td>{{.Comments}}</td><td>{{.Favorites}}</td>
+        <td>{{.Plays}}{{if .PlaybackReview}}<div>播放量待核对</div>{{end}}</td>
+        <td>{{.Likes}}{{if .EngagementReview}}<div>互动数据待核对</div>{{end}}</td><td>{{.Comments}}</td><td>{{.Favorites}}</td>
         <td class="statistics-source">{{.Source}}</td></tr>{{else}}<tr><td colspan="13" class="server-empty">所选日期段没有符合条件的发布</td></tr>{{end}}
       </tbody>
       {{if .Publications}}<tfoot><tr><th colspan="8" scope="row">合计</th><td>抖音 {{.Metrics.Douyin}}<br>小红书 —</td><td>{{.Metrics.Likes}}</td><td>{{.Metrics.Comments}}</td><td>{{.Metrics.Favorites}}</td><td></td></tr></tfoot>{{end}}

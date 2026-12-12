@@ -79,6 +79,10 @@ func aggregateStatus(platforms []enum.Platform, submissions []*ent.Submission) e
 		case enum.SubmissionPending:
 			hasPending = true
 		case enum.SubmissionApproved, enum.SubmissionWaived:
+			if record.SettlementRejection != "" {
+				continue
+			}
+
 			payable++
 			if record.SettlementID != "" {
 				settled++

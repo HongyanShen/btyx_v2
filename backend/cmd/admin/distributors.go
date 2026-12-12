@@ -2,7 +2,6 @@ package main
 
 import (
 	"baituber.cn/yanxuan/v2/ent"
-	"baituber.cn/yanxuan/v2/ent/distributionaccount"
 	"net/http"
 	"net/url"
 	"sort"
@@ -115,10 +114,25 @@ func (admin *admin) loadDistributors(ctx *gin.Context) (*distributorsPage, error
 		labels[tag.Key] = tag.Name
 	}
 
+	summaries := map[string]AccountsSummary{}
+	showCounts := canCall(account, "GET /users/:id/accounts")
+	var registered map[string][]*ent.DistributionAccount
+	if showCounts {
+		registered, err = admin.distributionAccountsByUser(request, users)
+		if err != nil {
+			return nil, err
+		}
+	}
+
 	search := strings.TrimSpace(ctx.Query("q"))
 	filtered := make([]identity.UserDTO, 0, len(users))
 	for _, user := range users {
-		for _, value := range []string{creatorIdentity(user), user.Name, user.Nickname, user.Phone, user.Douyin, user.XHS} {
+		values := []string{creatorIdentity(user), user.Name, user.Nickname, user.Phone}
+		for _, binding := range registered[user.ID] {
+			values = append(values, binding.Handle, binding.Nickname)
+		}
+
+		for _, value := range values {
 			if strings.Contains(strings.ToLower(value), strings.ToLower(search)) {
 				filtered = append(filtered, user)
 				break
@@ -126,33 +140,23 @@ func (admin *admin) loadDistributors(ctx *gin.Context) (*distributorsPage, error
 		}
 	}
 
-	summaries := map[string]AccountsSummary{}
-	showCounts := canCall(account, "GET /users/:id/accounts")
 	if showCounts {
-		var counts []struct {
-			UserID       string                `json:"user_id"`
-			Platform     enum.Platform         `json:"platform"`
-			ReviewStatus enum.EnrollmentStatus `json:"review_status"`
-			Count        int                   `json:"count"`
-		}
-		err := admin.services.Client.DistributionAccount.Query().GroupBy(distributionaccount.FieldUserID, distributionaccount.FieldPlatform, distributionaccount.FieldReviewStatus).Aggregate(ent.Count()).Scan(request, &counts)
-		if err != nil {
-			return nil, err
-		}
+		for uid, bindings := range registered {
+			var summary AccountsSummary
+			for _, binding := range bindings {
+				switch binding.Platform {
+				case enum.PlatformDouyin:
+					summary.Douyin++
+				case enum.PlatformXiaohongshu:
+					summary.XHS++
+				}
 
-		for _, c := range counts {
-			summary := summaries[c.UserID]
-			if c.Platform == enum.PlatformDouyin {
-				summary.Douyin += c.Count
-			} else if c.Platform == enum.PlatformXiaohongshu {
-				summary.XHS += c.Count
+				if binding.ReviewStatus == enum.EnrollmentPending {
+					summary.Pending++
+				}
 			}
 
-			if c.ReviewStatus == enum.EnrollmentPending {
-				summary.Pending += c.Count
-			}
-
-			summaries[c.UserID] = summary
+			summaries[uid] = summary
 		}
 
 		sort.SliceStable(filtered, func(i, j int) bool { return summaries[filtered[i].ID].Pending > summaries[filtered[j].ID].Pending })
@@ -181,19 +185,6 @@ func (admin *admin) loadDistributors(ctx *gin.Context) (*distributorsPage, error
 
 	id := ctx.Query("member")
 	pageUsers := filtered[start:end:end]
-	var registered map[string][]*ent.DistributionAccount
-	if showCounts {
-		lookup := pageUsers
-		if id != "" {
-			lookup = append(lookup, identity.UserDTO{ID: id})
-		}
-
-		registered, err = admin.distributionAccountsByUser(request, lookup)
-		if err != nil {
-			return nil, err
-		}
-	}
-
 	for _, user := range pageUsers {
 		row := distributorRow(user)
 		row.setPlatformAccounts(registered[user.ID], labels)

@@ -66,7 +66,7 @@ func marketingRowView(version task.VersionDTO, users map[string]identity.UserDTO
 		Artist:     label(version.Project, "未分项目"),
 		UploadDate: date.In(beijing).Format(time.DateOnly),
 		Media:      marketingMedia(version),
-		State:      "排队中",
+		State:      "待领取",
 		Copy:       splitMarketingBody(version.Body),
 	}
 	var platforms []string
@@ -124,7 +124,7 @@ func marketingRowView(version task.VersionDTO, users map[string]identity.UserDTO
 		}
 	}
 
-	row.CanAssign = canAssign && row.State == "排队中"
+	row.CanAssign = canAssign && row.State == "待领取"
 	return row
 }
 

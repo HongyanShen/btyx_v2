@@ -272,6 +272,16 @@ func (admin *admin) saveDispatchControls(ctx *gin.Context) {
 		input.AccountLimit = &limit
 	}
 
+	if raw, exists := ctx.Request.PostForm["max_withdrawal"]; exists && len(raw) > 0 {
+		limit, err := settlementFormAmount(raw[0])
+		if err != nil {
+			admin.failure(ctx, http.StatusBadRequest, "单次提现限额请按元填写，最多保留两位小数")
+			return
+		}
+
+		input.MaxWithdrawalFen = &limit
+	}
+
 	if ctx.PostForm("withdrawal_start") != "" || ctx.PostForm("withdrawal_end") != "" {
 		start, _ := strconv.Atoi(ctx.PostForm("withdrawal_start"))
 		end, _ := strconv.Atoi(ctx.PostForm("withdrawal_end"))

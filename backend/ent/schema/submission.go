@@ -18,6 +18,8 @@ func (Submission) Mixin() []ent.Mixin {
 
 func (Submission) Fields() []ent.Field {
 	return []ent.Field{
+		field.Bool("settlement_deferred").Default(false),
+		field.String("settlement_rejection").Default(""),
 		field.String("assignment_id"),
 
 		field.Enum("platform").

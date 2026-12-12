@@ -171,6 +171,11 @@ func AccountLimit(v int) predicate.MarketingSettings {
 	return predicate.MarketingSettings(sql.FieldEQ(FieldAccountLimit, v))
 }
 
+// MaxWithdrawalFen applies equality check predicate on the "max_withdrawal_fen" field. It's identical to MaxWithdrawalFenEQ.
+func MaxWithdrawalFen(v decimal.Decimal) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldEQ(FieldMaxWithdrawalFen, v))
+}
+
 // WithdrawalStart applies equality check predicate on the "withdrawal_start" field. It's identical to WithdrawalStartEQ.
 func WithdrawalStart(v int) predicate.MarketingSettings {
 	return predicate.MarketingSettings(sql.FieldEQ(FieldWithdrawalStart, v))
@@ -964,6 +969,46 @@ func AccountLimitLT(v int) predicate.MarketingSettings {
 // AccountLimitLTE applies the LTE predicate on the "account_limit" field.
 func AccountLimitLTE(v int) predicate.MarketingSettings {
 	return predicate.MarketingSettings(sql.FieldLTE(FieldAccountLimit, v))
+}
+
+// MaxWithdrawalFenEQ applies the EQ predicate on the "max_withdrawal_fen" field.
+func MaxWithdrawalFenEQ(v decimal.Decimal) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldEQ(FieldMaxWithdrawalFen, v))
+}
+
+// MaxWithdrawalFenNEQ applies the NEQ predicate on the "max_withdrawal_fen" field.
+func MaxWithdrawalFenNEQ(v decimal.Decimal) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldNEQ(FieldMaxWithdrawalFen, v))
+}
+
+// MaxWithdrawalFenIn applies the In predicate on the "max_withdrawal_fen" field.
+func MaxWithdrawalFenIn(vs ...decimal.Decimal) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldIn(FieldMaxWithdrawalFen, vs...))
+}
+
+// MaxWithdrawalFenNotIn applies the NotIn predicate on the "max_withdrawal_fen" field.
+func MaxWithdrawalFenNotIn(vs ...decimal.Decimal) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldNotIn(FieldMaxWithdrawalFen, vs...))
+}
+
+// MaxWithdrawalFenGT applies the GT predicate on the "max_withdrawal_fen" field.
+func MaxWithdrawalFenGT(v decimal.Decimal) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldGT(FieldMaxWithdrawalFen, v))
+}
+
+// MaxWithdrawalFenGTE applies the GTE predicate on the "max_withdrawal_fen" field.
+func MaxWithdrawalFenGTE(v decimal.Decimal) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldGTE(FieldMaxWithdrawalFen, v))
+}
+
+// MaxWithdrawalFenLT applies the LT predicate on the "max_withdrawal_fen" field.
+func MaxWithdrawalFenLT(v decimal.Decimal) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldLT(FieldMaxWithdrawalFen, v))
+}
+
+// MaxWithdrawalFenLTE applies the LTE predicate on the "max_withdrawal_fen" field.
+func MaxWithdrawalFenLTE(v decimal.Decimal) predicate.MarketingSettings {
+	return predicate.MarketingSettings(sql.FieldLTE(FieldMaxWithdrawalFen, v))
 }
 
 // WithdrawalStartEQ applies the EQ predicate on the "withdrawal_start" field.

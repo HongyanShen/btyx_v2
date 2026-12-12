@@ -23,6 +23,12 @@ const (
 	FieldPlaybackCount = "playback_count"
 	// FieldWorkID holds the string denoting the work_id field in the database.
 	FieldWorkID = "work_id"
+	// FieldReviewStatus holds the string denoting the review_status field in the database.
+	FieldReviewStatus = "review_status"
+	// FieldReviewRevision holds the string denoting the review_revision field in the database.
+	FieldReviewRevision = "review_revision"
+	// FieldReviewReason holds the string denoting the review_reason field in the database.
+	FieldReviewReason = "review_reason"
 	// FieldPlatform holds the string denoting the platform field in the database.
 	FieldPlatform = "platform"
 	// FieldObservedLikes holds the string denoting the observed_likes field in the database.
@@ -60,6 +66,9 @@ var Columns = []string{
 	FieldUpdatedAt,
 	FieldPlaybackCount,
 	FieldWorkID,
+	FieldReviewStatus,
+	FieldReviewRevision,
+	FieldReviewReason,
 	FieldPlatform,
 	FieldObservedLikes,
 	FieldObservedComments,
@@ -92,6 +101,12 @@ var (
 	DefaultUpdatedAt func() time.Time
 	// UpdateDefaultUpdatedAt holds the default value on update for the "updated_at" field.
 	UpdateDefaultUpdatedAt func() time.Time
+	// DefaultReviewRevision holds the default value on creation for the "review_revision" field.
+	DefaultReviewRevision int
+	// ReviewRevisionValidator is a validator for the "review_revision" field. It is called by the builders before save.
+	ReviewRevisionValidator func(int) error
+	// DefaultReviewReason holds the default value on creation for the "review_reason" field.
+	DefaultReviewReason string
 	// DefaultScreenshot holds the default value on creation for the "screenshot" field.
 	DefaultScreenshot string
 	// DefaultEvidenceReason holds the default value on creation for the "evidence_reason" field.
@@ -103,6 +118,18 @@ var (
 	// IDValidator is a validator for the "id" field. It is called by the builders before save.
 	IDValidator func(string) error
 )
+
+const DefaultReviewStatus enum.SubmissionStatus = "approved"
+
+// ReviewStatusValidator is a validator for the "review_status" field enum values. It is called by the builders before save.
+func ReviewStatusValidator(rs enum.SubmissionStatus) error {
+	switch rs {
+	case "pending", "approved", "rejected", "invalid", "waived":
+		return nil
+	default:
+		return fmt.Errorf("creativelink: invalid enum value for review_status field: %q", rs)
+	}
+}
 
 // PlatformValidator is a validator for the "platform" field enum values. It is called by the builders before save.
 func PlatformValidator(pl enum.Platform) error {
@@ -152,6 +179,21 @@ func ByPlaybackCount(opts ...sql.OrderTermOption) OrderOption {
 // ByWorkID orders the results by the work_id field.
 func ByWorkID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldWorkID, opts...).ToFunc()
+}
+
+// ByReviewStatus orders the results by the review_status field.
+func ByReviewStatus(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldReviewStatus, opts...).ToFunc()
+}
+
+// ByReviewRevision orders the results by the review_revision field.
+func ByReviewRevision(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldReviewRevision, opts...).ToFunc()
+}
+
+// ByReviewReason orders the results by the review_reason field.
+func ByReviewReason(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldReviewReason, opts...).ToFunc()
 }
 
 // ByPlatform orders the results by the platform field.

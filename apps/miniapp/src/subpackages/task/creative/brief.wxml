@@ -39,7 +39,7 @@
     <text wx:if="{{task.material_url}}" user-select="{{true}}">网盘链接：{{task.material_url}}</text>
     <text wx:if="{{task.material_password}}" user-select="{{true}}">提取码：{{task.material_password}}</text>
     <view wx:if="{{task.material_note}}" class="brief-copy">{{task.material_note}}</view>
-    <upload-preview wx:if="{{task.files.length}}" class="brief-materials" file-ids="{{task.files}}" downloadable="{{true}}" />
+    <upload-preview wx:if="{{task.files.length}}" class="brief-materials" file-ids="{{task.files}}" downloadable="{{true}}" obscured="{{choosing}}" />
   </block>
 </view>
 <view wx:if="{{task.hasRewardTiers}}" class="brief-panel">
@@ -51,7 +51,7 @@
     </view>
     <text class="brief-tier-amount">¥{{item.amount}}</text>
   </view>
-  <view class="brief-note"><text wx:if="{{task.platforms.length > 1}}">{{task.rewardLabel}}。</text>作品发布满 {{task.publish_days}} 天，按兑奖时的点赞数对档发奖。另有创作费 ¥{{task.baseAmount}}，交齐链接后计入待结算。</view>
+  <view class="brief-note"><text wx:if="{{task.platforms.length > 1}}">{{task.rewardLabel}}。</text>作品发布满 {{task.publish_days}} 天，按兑奖时的点赞数对档发奖。另有创作费 ¥{{task.baseAmount}}，各平台发布链接审核通过后计入待结算。</view>
 </view>
 <view class="brief-panel">
   <view class="brief-heading">活动时间</view>

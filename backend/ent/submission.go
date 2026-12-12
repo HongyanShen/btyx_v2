@@ -22,6 +22,10 @@ type Submission struct {
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
+	// SettlementDeferred holds the value of the "settlement_deferred" field.
+	SettlementDeferred bool `json:"settlement_deferred,omitempty"`
+	// SettlementRejection holds the value of the "settlement_rejection" field.
+	SettlementRejection string `json:"settlement_rejection,omitempty"`
 	// AssignmentID holds the value of the "assignment_id" field.
 	AssignmentID string `json:"assignment_id,omitempty"`
 	// Platform holds the value of the "platform" field.
@@ -80,11 +84,11 @@ func (*Submission) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case submission.FieldTrafficLimited, submission.FieldViolationFlagged:
+		case submission.FieldSettlementDeferred, submission.FieldTrafficLimited, submission.FieldViolationFlagged:
 			values[i] = new(sql.NullBool)
 		case submission.FieldPlaybackCount, submission.FieldObservedLikes, submission.FieldObservedComments, submission.FieldObservedFavorites, submission.FieldRevision:
 			values[i] = new(sql.NullInt64)
-		case submission.FieldID, submission.FieldAssignmentID, submission.FieldPlatform, submission.FieldAuthorAccountID, submission.FieldURL, submission.FieldShareText, submission.FieldWorkKey, submission.FieldScreenshot, submission.FieldStatus, submission.FieldReason, submission.FieldReviewerID, submission.FieldSettlementID, submission.FieldEligibleDate, submission.FieldVisibility:
+		case submission.FieldID, submission.FieldSettlementRejection, submission.FieldAssignmentID, submission.FieldPlatform, submission.FieldAuthorAccountID, submission.FieldURL, submission.FieldShareText, submission.FieldWorkKey, submission.FieldScreenshot, submission.FieldStatus, submission.FieldReason, submission.FieldReviewerID, submission.FieldSettlementID, submission.FieldEligibleDate, submission.FieldVisibility:
 			values[i] = new(sql.NullString)
 		case submission.FieldCreatedAt, submission.FieldUpdatedAt, submission.FieldPublishedAt, submission.FieldGuestCheckedAt, submission.FieldExceptionAt, submission.FieldApprovedAt, submission.FieldSettlementEligibleAt:
 			values[i] = new(sql.NullTime)
@@ -120,6 +124,18 @@ func (_m *Submission) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field updated_at", values[i])
 			} else if value.Valid {
 				_m.UpdatedAt = value.Time
+			}
+		case submission.FieldSettlementDeferred:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field settlement_deferred", values[i])
+			} else if value.Valid {
+				_m.SettlementDeferred = value.Bool
+			}
+		case submission.FieldSettlementRejection:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field settlement_rejection", values[i])
+			} else if value.Valid {
+				_m.SettlementRejection = value.String
 			}
 		case submission.FieldAssignmentID:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -321,6 +337,12 @@ func (_m *Submission) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("updated_at=")
 	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
+	builder.WriteString(", ")
+	builder.WriteString("settlement_deferred=")
+	builder.WriteString(fmt.Sprintf("%v", _m.SettlementDeferred))
+	builder.WriteString(", ")
+	builder.WriteString("settlement_rejection=")
+	builder.WriteString(_m.SettlementRejection)
 	builder.WriteString(", ")
 	builder.WriteString("assignment_id=")
 	builder.WriteString(_m.AssignmentID)

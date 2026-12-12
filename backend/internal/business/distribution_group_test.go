@@ -2,11 +2,13 @@ package business
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"baituber.cn/yanxuan/v2/ent/assignment"
+	"baituber.cn/yanxuan/v2/ent/taskversion"
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
 	"baituber.cn/yanxuan/v2/internal/modules/creative"
 	"baituber.cn/yanxuan/v2/internal/modules/task"
@@ -32,7 +34,8 @@ func TestTaskPreviewsRequireApprovedEnrollment(t *testing.T) {
 		Platforms: []enum.Platform{enum.PlatformDouyin},
 	}
 	group := NewID()
-	if _, err := s.CreateDistribution(ctx, "operator", []TaskInput{item}, "", group, nil); err != nil {
+	published, err := s.CreateDistribution(ctx, "operator", []TaskInput{item}, "", group, nil)
+	if err != nil {
 		t.Fatal(err)
 	}
 
@@ -58,7 +61,7 @@ func TestTaskPreviewsRequireApprovedEnrollment(t *testing.T) {
 				Paged:       true,
 				IncludeHome: true,
 			},
-			{ID: group},
+			{ID: published.TaskID},
 		}
 		for _, query := range queries {
 			offer, err := s.TodayGroupPage(ctx, member.UserID, query)
@@ -72,7 +75,7 @@ func TestTaskPreviewsRequireApprovedEnrollment(t *testing.T) {
 				}
 
 				home := offer.HomeGroups[0]
-				if home.ID != group || home.Redacted != redacted || home.ListedAt.IsZero() || home.Title != offer.Groups[0].Title {
+				if home.ID != published.TaskID || home.Redacted != redacted || home.ListedAt.IsZero() || home.Title != offer.Groups[0].Title {
 					t.Fatalf("%s 首页分发标题、审核状态或上架时间错误", state)
 				}
 			}
@@ -152,7 +155,7 @@ func (testGroupThumbnailSigner) SignThumbnail(ref objectstore.Reference, media e
 	return "thumbnail/" + ref.Key, nil
 }
 
-func TestGroupedDistributionUsesUploadOrderAndReturnsCancelledVideo(t *testing.T) {
+func TestDistributionListsIndividualTasksAndReturnsCancelledVideo(t *testing.T) {
 	service := testService(t)
 	ctx := t.Context()
 	members := make([]string, 3)
@@ -192,7 +195,7 @@ func TestGroupedDistributionUsesUploadOrderAndReturnsCancelledVideo(t *testing.T
 	}
 
 	availability, err := service.UserTodayAvailability(ctx, members[1])
-	if err != nil || len(availability.Groups) != 1 || availability.Groups[0].Remaining != 1 || availability.Groups[0].Excerpt != second.Body {
+	if err != nil || len(availability.Groups) != 2 || availability.Groups[0].Remaining != 1 || availability.Groups[0].Excerpt != second.Body {
 		t.Fatalf("expected one remaining video after assignment: %+v, %v", availability, err)
 	}
 
@@ -241,18 +244,18 @@ func TestGroupedDistributionUsesUploadOrderAndReturnsCancelledVideo(t *testing.T
 	homeCount(members[0], 0)
 	homeCount(members[1], 1)
 
-	group := task.ClaimInput{GroupID: availability.Groups[0].ID}
+	group := task.ClaimInput{TaskID: availability.Groups[0].ID}
 	claimed, err := service.ClaimTodayAccounts(ctx, members[1], NewID(), group)
 	if err != nil || claimed.TaskID == v.TaskID || claimed.Body != second.Body {
 		t.Fatalf("expected second video: %+v, %v", claimed, err)
 	}
 
 	soldOut, err := service.UserTodayAvailability(ctx, members[2])
-	if err != nil || len(soldOut.Groups) != 1 || soldOut.Groups[0].Remaining != 0 {
+	if err != nil || len(soldOut.Groups) != 2 || soldOut.Groups[0].Remaining != 0 {
 		t.Fatalf("sold-out group missing: %+v, %v", soldOut, err)
 	}
 
-	homeCount(members[2], 1)
+	homeCount(members[2], 0)
 	homeCount(members[1], 0)
 	if err := service.CancelAssignment(ctx, members[1], claimed.ID); err != nil {
 		t.Fatal(err)
@@ -263,6 +266,78 @@ func TestGroupedDistributionUsesUploadOrderAndReturnsCancelledVideo(t *testing.T
 	returned, err := service.ClaimTodayAccounts(ctx, members[2], NewID(), group)
 	if err != nil || returned.TaskID != claimed.TaskID || returned.Body != second.Body {
 		t.Fatalf("cancelled video not returned to its own group: %+v, %v", returned, err)
+	}
+}
+
+func TestExactClaimAfterMidnightKeepsOtherBatchItemsAvailable(t *testing.T) {
+	s := testService(t)
+	ctx := t.Context()
+	member, err := s.DemoLogin(ctx, NewID())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := s.PrepareTestUser(ctx, member.UserID); err != nil {
+		t.Fatal(err)
+	}
+
+	first := TaskInput{
+		Title:     "同批素材",
+		Body:      "第一条",
+		Platforms: []enum.Platform{enum.PlatformDouyin},
+		PriceFen:  "750",
+	}
+	second := first
+	second.Body = "第二条"
+	published, err := s.CreateDistribution(ctx, "operator", []TaskInput{first, second}, "", NewID(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	page, err := s.TodayGroupPage(ctx, member.UserID, task.GroupQuery{IncludeHome: true})
+	if err != nil || len(page.HomeGroups) != 2 {
+		t.Fatalf("领取前应可选择两条: %v, %v", page.HomeGroups, err)
+	}
+
+	batchPage, err := s.TodayGroupPage(ctx, member.UserID, task.GroupQuery{
+		IncludeHome: true,
+		BatchCards:  true,
+	})
+	if err != nil || len(batchPage.HomeGroups) != 1 || batchPage.HomeGroups[0].Remaining != 2 || batchPage.HomeGroups[0].BatchID == "" {
+		t.Fatalf("推荐应合并同批两条: %+v, %v", batchPage.HomeGroups, err)
+	}
+
+	batchRows, err := s.TodayGroupPage(ctx, member.UserID, task.GroupQuery{BatchID: batchPage.HomeGroups[0].BatchID})
+	if err != nil || len(batchRows.Groups) != 2 {
+		t.Fatalf("批次明细: %+v %v", batchRows.Groups, err)
+	}
+
+	selected := page.HomeGroups[0].ID
+	if selected == published.TaskID {
+		selected = page.HomeGroups[1].ID
+	}
+
+	key := NewID()
+	request := task.ClaimInput{TaskID: selected}
+	work, err := s.ClaimTodayAccounts(ctx, member.UserID, key, request)
+	if err != nil || work.TaskID != selected || work.Body != second.Body {
+		t.Fatalf("点第二条必须领到第二条: %+v, %v", work, err)
+	}
+
+	replay, err := s.ClaimTodayAccounts(ctx, member.UserID, key, request)
+	if err != nil || replay.ID != work.ID {
+		t.Fatalf("重复领取应返回原记录: %v", err)
+	}
+
+	nextDay := s.Now().AddDate(0, 0, 1)
+	s.Now = func() time.Time { return nextDay }
+	if _, err := s.ClaimTodayAccounts(ctx, member.UserID, NewID(), request); err == nil {
+		t.Fatal("已占用的素材不能自动换成同批另一条")
+	}
+
+	page, err = s.TodayGroupPage(ctx, member.UserID, task.GroupQuery{IncludeHome: true})
+	if err != nil || page.Used != 0 || len(page.HomeGroups) != 1 || page.HomeGroups[0].ID != published.TaskID {
+		t.Fatalf("跨日未完成的第二条不应隐藏第一条: %v, %v", page.HomeGroups, err)
 	}
 }
 
@@ -310,13 +385,18 @@ func TestDistributionGroupPages(t *testing.T) {
 		Paged: true,
 		After: first.NextGroupCursor,
 	})
-	if err != nil || len(second.Groups) != 2 || second.NextGroupCursor != "" {
+	if err != nil || len(second.Groups) != 10 || second.NextGroupCursor == "" {
 		t.Fatalf("second page groups=%d, err=%v", len(second.Groups), err)
 	}
 
+	third, err := s.TodayGroupPage(ctx, member.UserID, task.GroupQuery{After: second.NextGroupCursor})
+	if err != nil || len(third.Groups) != 4 || third.NextGroupCursor != "" {
+		t.Fatalf("last page: %+v, %v", third.Groups, err)
+	}
+
 	seen := make(map[string]bool)
-	for _, group := range append(first.Groups, second.Groups...) {
-		if seen[group.ID] || group.Remaining != 2 {
+	for _, group := range slices.Concat(first.Groups, second.Groups, third.Groups) {
+		if seen[group.ID] || group.Remaining != 1 {
 			t.Fatalf("unexpected duplicate or incorrect remaining count: %+v", group)
 		}
 
@@ -332,13 +412,21 @@ func TestDistributionGroupPages(t *testing.T) {
 		IncludeHome: true,
 		HomeAfter:   home.HomeCursor,
 	})
-	if err != nil || len(more.HomeGroups) != 3 || more.HomeCursor != "" {
+	if err != nil || len(more.HomeGroups) != 10 || more.HomeCursor == "" {
 		t.Fatalf("unexpected second homepage: %v", err)
+	}
+
+	last, err := s.TodayGroupPage(ctx, member.UserID, task.GroupQuery{
+		IncludeHome: true,
+		HomeAfter:   more.HomeCursor,
+	})
+	if err != nil || len(last.HomeGroups) != 5 || last.HomeCursor != "" {
+		t.Fatalf("last homepage: %+v, %v", last.HomeGroups, err)
 	}
 
 	seen = make(map[string]bool)
 	var previous time.Time
-	for _, group := range append(home.HomeGroups, more.HomeGroups...) {
+	for _, group := range slices.Concat(home.HomeGroups, more.HomeGroups, last.HomeGroups) {
 		if seen[group.ID] || group.ListedAt.IsZero() || !previous.IsZero() && group.ListedAt.After(previous) {
 			t.Fatal("homepage groups duplicated or out of listing order")
 		}
@@ -364,7 +452,7 @@ func TestDistributionGroupPages(t *testing.T) {
 	}
 
 	relisted, err := s.TodayGroupPage(ctx, member.UserID, task.GroupQuery{IncludeHome: true})
-	if err != nil || len(relisted.HomeGroups) == 0 || relisted.HomeGroups[0].ID != original.DistributionGroup {
+	if err != nil || len(relisted.HomeGroups) == 0 || relisted.HomeGroups[0].ID != original.ID {
 		t.Fatal("重新上架的组应排在推荐首位", err)
 	}
 
@@ -422,18 +510,22 @@ func TestDistributionAssignsVideosAndCaptionsInRecipientOrder(t *testing.T) {
 	}
 
 	var recipients []task.DistributionRecipient
-	for _, uid := range memberIDs {
+	for i, uid := range memberIDs {
 		choices := make(map[enum.Platform]string)
 		for _, option := range available[uid].Options {
 			choices[option.Platform] = option.ID
 		}
 
 		recipients = append(recipients, task.DistributionRecipient{
-			UserID:   uid,
-			Accounts: choices,
+			MaterialNumber: i + 1,
+			UserID:         uid,
+			Accounts:       choices,
 		})
 	}
 
+	// Select the second material for the first recipient and the first for the second.
+	recipients[0].MaterialNumber = 2
+	recipients[1].MaterialNumber = 1
 	first, err := s.CreateDistributionForMembers(ctx, "operator", items, recipients[:2], NewID())
 	if err != nil {
 		t.Fatal(err)
@@ -454,10 +546,17 @@ func TestDistributionAssignsVideosAndCaptionsInRecipientOrder(t *testing.T) {
 		t.Fatalf("unexpected platform quota eligibility: %+v, %v", availability, err)
 	}
 
-	key := NewID()
-	for range 2 {
-		if err := s.AssignDistributionMembers(ctx, "operator", first.TaskID, recipients[2:], key); err != nil {
+	for _, i := range []int{3, 2} {
+		version, err := s.Client.TaskVersion.Query().Where(taskversion.BodyEQ(captions[i])).Only(ctx)
+		if err != nil {
 			t.Fatal(err)
+		}
+
+		key := NewID()
+		for range 2 {
+			if err := s.AssignDistributionMembers(ctx, "operator", version.TaskID, recipients[i:i+1], key); err != nil {
+				t.Fatal(err)
+			}
 		}
 	}
 
@@ -468,7 +567,7 @@ func TestDistributionAssignsVideosAndCaptionsInRecipientOrder(t *testing.T) {
 		}
 
 		version, err := s.Client.TaskVersion.Get(ctx, order.VersionID)
-		if err != nil || version.Body != captions[i] || len(order.PublishingAccounts) != 2 {
+		if err != nil || version.Body != captions[recipients[i].MaterialNumber-1] || len(order.PublishingAccounts) != 2 {
 			t.Fatalf("recipient %d: %v, %v", i, version, err)
 		}
 	}
@@ -495,7 +594,7 @@ func TestOfflineBatchKeepsClaimAndMasksUnverifiedPreview(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	preview, err := s.TodayGroupPage(ctx, member.UserID, task.GroupQuery{ID: group})
+	preview, err := s.TodayGroupPage(ctx, member.UserID, task.GroupQuery{ID: first.TaskID})
 	if err != nil || len(preview.Groups) != 1 {
 		t.Fatalf("未实名列表：%+v, %v", preview, err)
 	}
@@ -617,15 +716,83 @@ func TestMemberAssignsTwoAccountsToOneDistributionGroup(t *testing.T) {
 		}
 	}
 
-	key := NewID()
-	for range 2 {
-		if err := s.AssignDistributionMembers(ctx, "operator", group.TaskID, recipients, key); err != nil {
-			t.Fatal(err)
+	items, err := s.UserTodayAvailability(ctx, member.UserID)
+	if err != nil || len(items.Groups) != 2 {
+		t.Fatalf("expected two individual tasks in batch %s: %v", group.TaskID, err)
+	}
+
+	for i, item := range items.Groups {
+		key := NewID()
+		for range 2 {
+			if err := s.AssignDistributionMembers(ctx, "operator", item.ID, recipients[i:i+1], key); err != nil {
+				t.Fatal(err)
+			}
 		}
 	}
 
 	rows, err := s.Client.Assignment.Query().Where(assignment.UserIDEQ(member.UserID)).All(ctx)
 	if err != nil || len(rows) != 2 || rows[0].TaskID == rows[1].TaskID || rows[0].PublishingAccounts[enum.PlatformDouyin] == rows[1].PublishingAccounts[enum.PlatformDouyin] {
 		t.Fatalf("分配结果 %v %v", rows, err)
+	}
+}
+
+func TestBatchClaimUsesUploadOrderAndNeverAnotherBatch(t *testing.T) {
+	s := testService(t)
+	ctx := t.Context()
+	member, err := s.DemoLogin(ctx, NewID())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := s.PrepareTestUser(ctx, member.UserID); err != nil {
+		t.Fatal(err)
+	}
+
+	first := TaskInput{
+		Title:     "同批素材",
+		Body:      "第一条",
+		Platforms: []enum.Platform{enum.PlatformDouyin},
+		PriceFen:  "750",
+	}
+	second := first
+	second.Body = "第二条"
+	published, err := s.CreateDistribution(ctx, "operator", []TaskInput{first, second}, "", NewID(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	other := first
+	other.Title = "另一批素材"
+	if _, err := s.CreateDistribution(ctx, "operator", []TaskInput{other}, "", NewID(), nil); err != nil {
+		t.Fatal(err)
+	}
+
+	root, err := s.Client.Task.Get(ctx, published.TaskID)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	key := NewID()
+	req := task.ClaimInput{BatchID: root.DistributionGroup}
+	taken, err := s.ClaimTodayAccounts(ctx, member.UserID, key, req)
+	if err != nil || taken.TaskID != root.ID || taken.Body != first.Body {
+		t.Fatalf("批内首条: %+v %v", taken, err)
+	}
+
+	replay, err := s.ClaimTodayAccounts(ctx, member.UserID, key, req)
+	if err != nil || replay.ID != taken.ID {
+		t.Fatalf("批次重试: %+v %v", replay, err)
+	}
+
+	now := s.Now()
+	s.Now = func() time.Time { return now.AddDate(0, 0, 1) }
+	next, err := s.ClaimTodayAccounts(ctx, member.UserID, NewID(), req)
+	if err != nil || next.Body != second.Body {
+		t.Fatalf("批内次条: %+v %v", next, err)
+	}
+
+	s.Now = func() time.Time { return now.AddDate(0, 0, 2) }
+	if _, err := s.ClaimTodayAccounts(ctx, member.UserID, NewID(), req); err == nil {
+		t.Fatal("空批次跨批领取")
 	}
 }

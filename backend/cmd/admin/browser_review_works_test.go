@@ -75,11 +75,13 @@ func TestCreativeWorkReviewBrowser(t *testing.T) {
 
 	task.Title = "冬日氛围感 · 用指定 BGM 发一条视频"
 	task.MediaType = enum.FileMP4
+	task.Platforms = []enum.Platform{enum.PlatformDouyin, enum.PlatformXiaohongshu}
 	videoTask, err := s.Creative.Create(ctx, operator.UserID, task)
 	if err != nil {
 		t.Fatal(err)
 	}
 
+	var videoWork string
 	for _, nick := range []string{"小八好物", "林林的日常", "未交作品"} {
 		taskID := imageTask
 		fileNames := []string{"creative-dy.png", "creative-xhs.png"}
@@ -91,6 +93,17 @@ func TestCreativeWorkReviewBrowser(t *testing.T) {
 		}
 
 		uid := browserIdentityMember(t, ctx, s, nick)
+		err := s.Client.UserVerification.Create().
+			SetUserID(uid).
+			SetNameCipher(browserCipher(t, s, nick)).
+			SetVerifiedAt(s.Now()).
+			OnConflictColumns("user_id").
+			UpdateNewValues().
+			Exec(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+
 		work, err := s.Client.CreativeWork.Create().
 			SetUserID(uid).
 			SetTaskID(taskID).
@@ -100,6 +113,10 @@ func TestCreativeWorkReviewBrowser(t *testing.T) {
 			Save(ctx)
 		if err != nil {
 			t.Fatal(err)
+		}
+
+		if nick == "小八好物" {
+			videoWork = work.ID
 		}
 
 		if nick == "未交作品" {
@@ -177,4 +194,25 @@ func TestCreativeWorkReviewBrowser(t *testing.T) {
 	if output, err := command.CombinedOutput(); err != nil {
 		t.Fatalf("Edge: %v\n%s", err, output)
 	}
+
+	if err := s.Client.CreativeWork.UpdateOneID(videoWork).SetStatus(enum.CreativeLinksReview).Exec(ctx); err != nil {
+		t.Fatal(err)
+	}
+
+	for platform, url := range map[enum.Platform]string{
+		enum.PlatformDouyin:      "https://v.douyin.com/fixture/",
+		enum.PlatformXiaohongshu: "https://xhslink.cn/o/fixture",
+	} {
+		if err := s.Client.CreativeLink.Create().SetWorkID(videoWork).SetPlatform(platform).SetURL(url).SetReviewStatus(enum.SubmissionPending).Exec(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	linkCheck := exec.CommandContext(ctx, "node", "browser/creative-link-review.mjs")
+	linkCheck.Dir = command.Dir
+	linkCheck.Env = command.Env
+	if output, err := linkCheck.CombinedOutput(); err != nil {
+		t.Fatalf("Edge 链接审核: %v\n%s", err, output)
+	}
+
 }

@@ -365,6 +365,20 @@ func (_u *MarketingSettingsUpdate) AddAccountLimit(v int) *MarketingSettingsUpda
 	return _u
 }
 
+// SetMaxWithdrawalFen sets the "max_withdrawal_fen" field.
+func (_u *MarketingSettingsUpdate) SetMaxWithdrawalFen(v decimal.Decimal) *MarketingSettingsUpdate {
+	_u.mutation.SetMaxWithdrawalFen(v)
+	return _u
+}
+
+// SetNillableMaxWithdrawalFen sets the "max_withdrawal_fen" field if the given value is not nil.
+func (_u *MarketingSettingsUpdate) SetNillableMaxWithdrawalFen(v *decimal.Decimal) *MarketingSettingsUpdate {
+	if v != nil {
+		_u.SetMaxWithdrawalFen(*v)
+	}
+	return _u
+}
+
 // SetWithdrawalStart sets the "withdrawal_start" field.
 func (_u *MarketingSettingsUpdate) SetWithdrawalStart(v int) *MarketingSettingsUpdate {
 	_u.mutation.ResetWithdrawalStart()
@@ -824,6 +838,9 @@ func (_u *MarketingSettingsUpdate) sqlSave(ctx context.Context) (_node int, err 
 	if value, ok := _u.mutation.AddedAccountLimit(); ok {
 		_spec.AddField(marketingsettings.FieldAccountLimit, field.TypeInt, value)
 	}
+	if value, ok := _u.mutation.MaxWithdrawalFen(); ok {
+		_spec.SetField(marketingsettings.FieldMaxWithdrawalFen, field.TypeOther, value)
+	}
 	if value, ok := _u.mutation.WithdrawalStart(); ok {
 		_spec.SetField(marketingsettings.FieldWithdrawalStart, field.TypeInt, value)
 	}
@@ -1242,6 +1259,20 @@ func (_u *MarketingSettingsUpdateOne) SetNillableAccountLimit(v *int) *Marketing
 // AddAccountLimit adds value to the "account_limit" field.
 func (_u *MarketingSettingsUpdateOne) AddAccountLimit(v int) *MarketingSettingsUpdateOne {
 	_u.mutation.AddAccountLimit(v)
+	return _u
+}
+
+// SetMaxWithdrawalFen sets the "max_withdrawal_fen" field.
+func (_u *MarketingSettingsUpdateOne) SetMaxWithdrawalFen(v decimal.Decimal) *MarketingSettingsUpdateOne {
+	_u.mutation.SetMaxWithdrawalFen(v)
+	return _u
+}
+
+// SetNillableMaxWithdrawalFen sets the "max_withdrawal_fen" field if the given value is not nil.
+func (_u *MarketingSettingsUpdateOne) SetNillableMaxWithdrawalFen(v *decimal.Decimal) *MarketingSettingsUpdateOne {
+	if v != nil {
+		_u.SetMaxWithdrawalFen(*v)
+	}
 	return _u
 }
 
@@ -1733,6 +1764,9 @@ func (_u *MarketingSettingsUpdateOne) sqlSave(ctx context.Context) (_node *Marke
 	}
 	if value, ok := _u.mutation.AddedAccountLimit(); ok {
 		_spec.AddField(marketingsettings.FieldAccountLimit, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.MaxWithdrawalFen(); ok {
+		_spec.SetField(marketingsettings.FieldMaxWithdrawalFen, field.TypeOther, value)
 	}
 	if value, ok := _u.mutation.WithdrawalStart(); ok {
 		_spec.SetField(marketingsettings.FieldWithdrawalStart, field.TypeInt, value)

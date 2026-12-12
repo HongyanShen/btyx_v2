@@ -82,6 +82,9 @@ test("identity displays the verification outcome and retains editable fields aft
       if (method === "GET") {
         assert.match(url, /\/me$/);
         readbacks++;
+        const watermark = require("../src/services/session").currentWatermark();
+        assert.equal(watermark.nickname, requests === 2 ? "更正姓名" : "更新姓名");
+        assert.equal(watermark.suffix, "0000");
         success({
           statusCode: 200,
           data: {
@@ -89,6 +92,7 @@ test("identity displays the verification outcome and retains editable fields aft
             data: {
               id: "owner",
               identity_verified: true,
+              contact_phone: "138****0000",
               name: requests === 2 ? "更正姓名" : "更新姓名",
               identity_document: { number: "9900**********0017" },
             },

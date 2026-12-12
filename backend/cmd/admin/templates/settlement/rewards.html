@@ -15,10 +15,13 @@
 <fieldset {{if not $.Marketing.CanEdit}}disabled{{end}}>
 <label>详情榜单展示人数<input name="top_n" type="number" min="3" max="1000" value="{{.TopN}}" required></label>
 <label>月度爆款激励名称<input name="hot_name" value="{{.HotName}}" maxlength="32" required></label>
+<label>{{.HotName}}详情说明<textarea name="hot_description" maxlength="1000" required>{{.HotDescription}}</textarea></label>
 <label>启用{{.HotName}}<input type="checkbox" name="hot" {{if .Hot}}checked{{end}}></label>
 <label>优质内容激励名称<input name="quality_name" value="{{.QualityName}}" maxlength="32" required></label>
+<label>{{.QualityName}}详情说明<textarea name="quality_description" maxlength="1000" required>{{.QualityDescription}}</textarea></label>
 <label>启用{{.QualityName}}<input type="checkbox" name="quality" {{if .Quality}}checked{{end}}></label>
 <label>持续接单激励名称<input name="volume_name" value="{{.VolumeName}}" maxlength="32" required></label>
+<label>{{.VolumeName}}详情说明<textarea name="volume_description" maxlength="1000" required>{{.VolumeDescription}}</textarea></label>
 <label>启用{{.VolumeName}}<input type="checkbox" name="volume" {{if .Volume}}checked{{end}}></label>
 </fieldset></section>
 <section class="settings-group"><div class="settings-caption"><h3>档位奖励</h3><p>发布月榜时，现金进入待结算，确认入账后可提现，实物进入待发放清单。</p></div>

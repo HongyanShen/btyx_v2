@@ -4,8 +4,10 @@ import (
 	"context"
 
 	"baituber.cn/yanxuan/v2/ent"
+	"baituber.cn/yanxuan/v2/ent/user"
 	"baituber.cn/yanxuan/v2/ent/wallet"
 	"baituber.cn/yanxuan/v2/ent/withdrawal"
+	"baituber.cn/yanxuan/v2/internal/domain/enrollmentstate"
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
 	"baituber.cn/yanxuan/v2/internal/modules/task"
 	"baituber.cn/yanxuan/v2/internal/platform/app"
@@ -15,19 +17,14 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-const (
-	minWithdrawalFen = "10"
-	maxWithdrawalFen = "20000"
-)
-
 func (s *Service) Withdraw(ctx context.Context, userID, amountText, key string) (WithdrawalDTO, error) {
 	if err := app.ValidateKey(key); err != nil {
 		return WithdrawalDTO{}, err
 	}
 
 	amount, err := money.ParseFen(amountText)
-	if err != nil || amount.LessThan(decimal.RequireFromString(minWithdrawalFen)) || amount.GreaterThan(decimal.RequireFromString(maxWithdrawalFen)) {
-		return WithdrawalDTO{}, app.Invalid("本地业务配置：单笔提现0.10至200.00元")
+	if err != nil || amount.LessThan(decimal.RequireFromString(money.MinWithdrawalFen)) {
+		return WithdrawalDTO{}, app.Invalid("提现金额须至少为 0.10 元，最多保留两位小数")
 	}
 
 	return app.Transaction(ctx, s.Runtime, func(tx *ent.Tx) (WithdrawalDTO, error) {
@@ -55,9 +52,26 @@ func (s *Service) Withdraw(ctx context.Context, userID, amountText, key string) 
 			return WithdrawalDTO{}, err
 		}
 
+		member, err := tx.User.Query().
+			Where(user.IDEQ(userID)).
+			WithVerification().
+			WithEnrollment(enrollmentstate.LoadCurrent).
+			Only(ctx)
+		if err != nil {
+			return WithdrawalDTO{}, app.WrapMissing(err)
+		}
+
+		if !enrollmentstate.IsVerified(member) {
+			return WithdrawalDTO{}, app.Forbidden("请先完成实名认证后再提现")
+		}
+
 		policy, err := task.LoadMarketingPolicy(ctx, tx.Client())
 		if err != nil {
 			return WithdrawalDTO{}, err
+		}
+
+		if amount.GreaterThan(policy.MaxWithdrawalFen) {
+			return WithdrawalDTO{}, app.Invalid("单次提现限额为 " + money.Yuan(policy.MaxWithdrawalFen) + " 元")
 		}
 
 		if !policy.WithdrawalOpen(s.Now()) {

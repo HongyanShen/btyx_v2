@@ -71,7 +71,7 @@
     </block>
     <block wx:if="{{task.closed}}">
       <view class="execution-alert execution-alert-closed">
-        <view>{{task.expired ? '这条任务已失效' : '工作人员已撤回这条任务'}}</view>
+        <view>{{task.expired ? '这条任务已失效' : task.member_cancelled ? '任务已放弃' : '工作人员已撤回这条任务'}}</view>
         <view wx:if="{{task.expired}}">超过截止时间未交发布链接，今日领取名额已使用。</view>
       </view>
       <button class="execution-outline execution-return" bindtap="goWork">回工作台</button>

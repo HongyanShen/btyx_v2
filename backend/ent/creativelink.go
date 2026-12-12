@@ -26,6 +26,12 @@ type CreativeLink struct {
 	PlaybackCount *int `json:"playback_count,omitempty"`
 	// WorkID holds the value of the "work_id" field.
 	WorkID string `json:"work_id,omitempty"`
+	// ReviewStatus holds the value of the "review_status" field.
+	ReviewStatus enum.SubmissionStatus `json:"review_status,omitempty"`
+	// ReviewRevision holds the value of the "review_revision" field.
+	ReviewRevision int `json:"review_revision,omitempty"`
+	// ReviewReason holds the value of the "review_reason" field.
+	ReviewReason string `json:"review_reason,omitempty"`
 	// Platform holds the value of the "platform" field.
 	Platform enum.Platform `json:"platform,omitempty"`
 	// ObservedLikes holds the value of the "observed_likes" field.
@@ -60,9 +66,9 @@ func (*CreativeLink) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case creativelink.FieldPlaybackCount, creativelink.FieldObservedLikes, creativelink.FieldObservedComments, creativelink.FieldObservedFavorites, creativelink.FieldLikes:
+		case creativelink.FieldPlaybackCount, creativelink.FieldReviewRevision, creativelink.FieldObservedLikes, creativelink.FieldObservedComments, creativelink.FieldObservedFavorites, creativelink.FieldLikes:
 			values[i] = new(sql.NullInt64)
-		case creativelink.FieldID, creativelink.FieldWorkID, creativelink.FieldPlatform, creativelink.FieldAuthorAccountID, creativelink.FieldVisibility, creativelink.FieldURL, creativelink.FieldScreenshot, creativelink.FieldEvidenceReason:
+		case creativelink.FieldID, creativelink.FieldWorkID, creativelink.FieldReviewStatus, creativelink.FieldReviewReason, creativelink.FieldPlatform, creativelink.FieldAuthorAccountID, creativelink.FieldVisibility, creativelink.FieldURL, creativelink.FieldScreenshot, creativelink.FieldEvidenceReason:
 			values[i] = new(sql.NullString)
 		case creativelink.FieldCreatedAt, creativelink.FieldUpdatedAt, creativelink.FieldPublishedAt, creativelink.FieldGuestCheckedAt, creativelink.FieldExceptionAt:
 			values[i] = new(sql.NullTime)
@@ -111,6 +117,24 @@ func (_m *CreativeLink) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field work_id", values[i])
 			} else if value.Valid {
 				_m.WorkID = value.String
+			}
+		case creativelink.FieldReviewStatus:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field review_status", values[i])
+			} else if value.Valid {
+				_m.ReviewStatus = enum.SubmissionStatus(value.String)
+			}
+		case creativelink.FieldReviewRevision:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field review_revision", values[i])
+			} else if value.Valid {
+				_m.ReviewRevision = int(value.Int64)
+			}
+		case creativelink.FieldReviewReason:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field review_reason", values[i])
+			} else if value.Valid {
+				_m.ReviewReason = value.String
 			}
 		case creativelink.FieldPlatform:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -246,6 +270,15 @@ func (_m *CreativeLink) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("work_id=")
 	builder.WriteString(_m.WorkID)
+	builder.WriteString(", ")
+	builder.WriteString("review_status=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ReviewStatus))
+	builder.WriteString(", ")
+	builder.WriteString("review_revision=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ReviewRevision))
+	builder.WriteString(", ")
+	builder.WriteString("review_reason=")
+	builder.WriteString(_m.ReviewReason)
 	builder.WriteString(", ")
 	builder.WriteString("platform=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Platform))

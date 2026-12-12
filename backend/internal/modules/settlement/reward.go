@@ -4,6 +4,7 @@ import (
 	"baituber.cn/yanxuan/v2/ent"
 	"baituber.cn/yanxuan/v2/ent/rewardearning"
 	"baituber.cn/yanxuan/v2/ent/wallet"
+	"baituber.cn/yanxuan/v2/internal/domain/enum"
 	"baituber.cn/yanxuan/v2/internal/modules/task"
 	"baituber.cn/yanxuan/v2/internal/platform/app"
 	"context"
@@ -21,7 +22,7 @@ func pendingRewards(ctx context.Context, client *ent.Client, through string, now
 		return nil, err
 	}
 
-	query := client.RewardEarning.Query().Where(rewardearning.BatchIDEQ(""), rewardearning.EligibleAtLTE(now), rewardearning.EligibleAtLT(day.AddDate(0, 0, 1)))
+	query := client.RewardEarning.Query().Where(rewardearning.SettlementRejectionEQ(""), rewardearning.BatchIDEQ(""), rewardearning.EligibleAtLTE(now), rewardearning.EligibleAtLT(day.AddDate(0, 0, 1)))
 	if exact {
 		query.Where(rewardearning.EligibleAtGTE(day))
 	}
@@ -55,6 +56,8 @@ func creditReward(ctx context.Context, tx *ent.Tx, batch string, line Settlement
 		return decimal.Zero, app.Conflict("奖励已变化，请重新核对")
 	}
 
+	amount := decimal.RequireFromString(line.AmountFen)
+
 	account, err := tx.Wallet.Query().Where(wallet.UserIDEQ(row.UserID)).Only(ctx)
 	if err != nil {
 		return decimal.Zero, err
@@ -66,16 +69,16 @@ func creditReward(ctx context.Context, tx *ent.Tx, batch string, line Settlement
 		SetReferenceID(row.ReferenceID).
 		SetKind(row.Kind).
 		SetReason(row.Reason).
-		SetAmountFen(row.AmountFen).
+		SetAmountFen(amount).
 		Exec(ctx); err != nil {
 		return decimal.Zero, err
 	}
 
-	if err := tx.Wallet.UpdateOne(account).SetAvailableFen(account.AvailableFen.Add(row.AmountFen)).Exec(ctx); err != nil {
+	if err := tx.Wallet.UpdateOne(account).SetAvailableFen(account.AvailableFen.Add(amount)).Exec(ctx); err != nil {
 		return decimal.Zero, err
 	}
 
-	return row.AmountFen, tx.RewardEarning.UpdateOne(row).SetBatchID(batch).Exec(ctx)
+	return amount, tx.RewardEarning.UpdateOne(row).SetAmountFen(amount).SetBatchID(batch).Exec(ctx)
 }
 
 func (s *Service) monthRewards(ctx context.Context, start, end string, periods map[string]*WeekDTO, schedule task.MarketingSchedule, now time.Time, access MonthAccess, revisions map[string][]string, batches map[string]*ent.SettlementBatch, operators map[string]string) error {
@@ -115,7 +118,15 @@ func (s *Service) monthRewards(ctx context.Context, start, end string, periods m
 			EligibleAt:   &row.EligibleAt,
 			Due:          !now.Before(row.EligibleAt),
 		}
-		if batch := batches[row.BatchID]; batch != nil {
+		if row.Kind == enum.LedgerManualCredit {
+			line.Project = "人工补发"
+		}
+
+		if row.SettlementRejection != "" {
+			line.Rejection = row.SettlementRejection
+			line.AmountFen = "0"
+			line.Due = false
+		} else if batch := batches[row.BatchID]; batch != nil {
 			date = batch.Through
 			line.CreditedAt = &batch.CreatedAt
 			line.CreditedBy = operators[batch.CreatorID]

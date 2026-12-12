@@ -120,6 +120,7 @@
 <section class="settings-group"><div class="settings-caption"><h3 id="wallet-settings">小程序公告与提现</h3></div>
         <fieldset aria-labelledby="wallet-settings" {{if not .CanEdit}}disabled{{end}}>
           <label>收益和提现页公告<textarea form="marketing-controls" name="announcement" maxlength="240" placeholder="留空时显示当前提现时段">{{.Announcement}}</textarea></label>
+          <label>单次提现限额（元）<input form="marketing-controls" name="max_withdrawal" type="number" min="0.10" step="0.01" value="{{.MaxWithdrawalYuan}}" required></label>
           {{$start := .WithdrawalStart}}{{$end := .WithdrawalEnd}}
           <label>提现开放时间（北京时间）<select form="marketing-controls" name="withdrawal_start" aria-label="提现起始星期">{{range $.Weekdays}}<option value="{{.Number}}" {{if eq .Number $start}}selected{{end}}>{{.Name}}</option>{{end}}</select>至<select form="marketing-controls" name="withdrawal_end" aria-label="提现结束星期">{{range $.Weekdays}}<option value="{{.Number}}" {{if eq .Number $end}}selected{{end}}>{{.Name}}</option>{{end}}</select></label>
         </fieldset>

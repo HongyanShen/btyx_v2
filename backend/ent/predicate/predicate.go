@@ -81,6 +81,9 @@ type Notification func(*sql.Selector)
 // Operator is the predicate function for operator builders.
 type Operator func(*sql.Selector)
 
+// PublicationMetricCall is the predicate function for publicationmetriccall builders.
+type PublicationMetricCall func(*sql.Selector)
+
 // RewardEarning is the predicate function for rewardearning builders.
 type RewardEarning func(*sql.Selector)
 

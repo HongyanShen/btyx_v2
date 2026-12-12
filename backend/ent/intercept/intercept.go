@@ -33,6 +33,7 @@ import (
 	"baituber.cn/yanxuan/v2/ent/notification"
 	"baituber.cn/yanxuan/v2/ent/operator"
 	"baituber.cn/yanxuan/v2/ent/predicate"
+	"baituber.cn/yanxuan/v2/ent/publicationmetriccall"
 	"baituber.cn/yanxuan/v2/ent/rewardearning"
 	"baituber.cn/yanxuan/v2/ent/rewardpolicy"
 	"baituber.cn/yanxuan/v2/ent/session"
@@ -786,6 +787,33 @@ func (f TraverseOperator) Traverse(ctx context.Context, q ent.Query) error {
 	return fmt.Errorf("unexpected query type %T. expect *ent.OperatorQuery", q)
 }
 
+// The PublicationMetricCallFunc type is an adapter to allow the use of ordinary function as a Querier.
+type PublicationMetricCallFunc func(context.Context, *ent.PublicationMetricCallQuery) (ent.Value, error)
+
+// Query calls f(ctx, q).
+func (f PublicationMetricCallFunc) Query(ctx context.Context, q ent.Query) (ent.Value, error) {
+	if q, ok := q.(*ent.PublicationMetricCallQuery); ok {
+		return f(ctx, q)
+	}
+	return nil, fmt.Errorf("unexpected query type %T. expect *ent.PublicationMetricCallQuery", q)
+}
+
+// The TraversePublicationMetricCall type is an adapter to allow the use of ordinary function as Traverser.
+type TraversePublicationMetricCall func(context.Context, *ent.PublicationMetricCallQuery) error
+
+// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
+func (f TraversePublicationMetricCall) Intercept(next ent.Querier) ent.Querier {
+	return next
+}
+
+// Traverse calls f(ctx, q).
+func (f TraversePublicationMetricCall) Traverse(ctx context.Context, q ent.Query) error {
+	if q, ok := q.(*ent.PublicationMetricCallQuery); ok {
+		return f(ctx, q)
+	}
+	return fmt.Errorf("unexpected query type %T. expect *ent.PublicationMetricCallQuery", q)
+}
+
 // The RewardEarningFunc type is an adapter to allow the use of ordinary function as a Querier.
 type RewardEarningFunc func(context.Context, *ent.RewardEarningQuery) (ent.Value, error)
 
@@ -1352,6 +1380,8 @@ func NewQuery(q ent.Query) (Query, error) {
 		return &query[*ent.NotificationQuery, predicate.Notification, notification.OrderOption]{typ: ent.TypeNotification, tq: q}, nil
 	case *ent.OperatorQuery:
 		return &query[*ent.OperatorQuery, predicate.Operator, operator.OrderOption]{typ: ent.TypeOperator, tq: q}, nil
+	case *ent.PublicationMetricCallQuery:
+		return &query[*ent.PublicationMetricCallQuery, predicate.PublicationMetricCall, publicationmetriccall.OrderOption]{typ: ent.TypePublicationMetricCall, tq: q}, nil
 	case *ent.RewardEarningQuery:
 		return &query[*ent.RewardEarningQuery, predicate.RewardEarning, rewardearning.OrderOption]{typ: ent.TypeRewardEarning, tq: q}, nil
 	case *ent.RewardPolicyQuery:

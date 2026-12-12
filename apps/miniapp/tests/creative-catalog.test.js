@@ -82,3 +82,11 @@ test("创作列表使用单项创作费，展示奖励、已领状态，并在�
   assert.equal(page.data.task.endsAt, first.deadline);
   assert.equal(page.data.task.rewardAt, "2026-10-31 08:00");
 });
+
+test("创作列表识别链接审核中和待重交，包括只有状态的卡片", () => {
+  const {creativeWorkStatus} = require("../src/services/creative-catalog");
+  const work = {task:{}, status:"links_review"};
+  assert.equal(creativeWorkStatus(work).label,"发布链接审核中");
+  assert.equal(creativeWorkStatus({...work,status:"links_rejected"}).label,"发布链接待重交");
+  assert.equal(creativeWorkStatus({...work,links:[{review_status:"rejected"},{review_status:"pending"}]}).button,"修改链接");
+});

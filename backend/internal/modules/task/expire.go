@@ -71,7 +71,7 @@ func (s *Service) ExpireMarketingAssignments(ctx context.Context) (err error) {
 				return false, err
 			}
 
-			codes, err := taskCodes(ctx, tx.Client(), []string{record.TaskID})
+			codes, err := TaskCodes(ctx, tx.Client(), []string{record.TaskID})
 			if err != nil {
 				return false, err
 			}

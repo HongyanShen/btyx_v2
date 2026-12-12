@@ -36,6 +36,34 @@ func (_u *RewardEarningUpdate) SetUpdatedAt(v time.Time) *RewardEarningUpdate {
 	return _u
 }
 
+// SetSettlementDeferred sets the "settlement_deferred" field.
+func (_u *RewardEarningUpdate) SetSettlementDeferred(v bool) *RewardEarningUpdate {
+	_u.mutation.SetSettlementDeferred(v)
+	return _u
+}
+
+// SetNillableSettlementDeferred sets the "settlement_deferred" field if the given value is not nil.
+func (_u *RewardEarningUpdate) SetNillableSettlementDeferred(v *bool) *RewardEarningUpdate {
+	if v != nil {
+		_u.SetSettlementDeferred(*v)
+	}
+	return _u
+}
+
+// SetSettlementRejection sets the "settlement_rejection" field.
+func (_u *RewardEarningUpdate) SetSettlementRejection(v string) *RewardEarningUpdate {
+	_u.mutation.SetSettlementRejection(v)
+	return _u
+}
+
+// SetNillableSettlementRejection sets the "settlement_rejection" field if the given value is not nil.
+func (_u *RewardEarningUpdate) SetNillableSettlementRejection(v *string) *RewardEarningUpdate {
+	if v != nil {
+		_u.SetSettlementRejection(*v)
+	}
+	return _u
+}
+
 // SetUserID sets the "user_id" field.
 func (_u *RewardEarningUpdate) SetUserID(v string) *RewardEarningUpdate {
 	_u.mutation.SetUserID(v)
@@ -172,6 +200,12 @@ func (_u *RewardEarningUpdate) sqlSave(ctx context.Context) (_node int, err erro
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(rewardearning.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if value, ok := _u.mutation.SettlementDeferred(); ok {
+		_spec.SetField(rewardearning.FieldSettlementDeferred, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.SettlementRejection(); ok {
+		_spec.SetField(rewardearning.FieldSettlementRejection, field.TypeString, value)
+	}
 	if value, ok := _u.mutation.UserID(); ok {
 		_spec.SetField(rewardearning.FieldUserID, field.TypeString, value)
 	}
@@ -210,6 +244,34 @@ type RewardEarningUpdateOne struct {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *RewardEarningUpdateOne) SetUpdatedAt(v time.Time) *RewardEarningUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetSettlementDeferred sets the "settlement_deferred" field.
+func (_u *RewardEarningUpdateOne) SetSettlementDeferred(v bool) *RewardEarningUpdateOne {
+	_u.mutation.SetSettlementDeferred(v)
+	return _u
+}
+
+// SetNillableSettlementDeferred sets the "settlement_deferred" field if the given value is not nil.
+func (_u *RewardEarningUpdateOne) SetNillableSettlementDeferred(v *bool) *RewardEarningUpdateOne {
+	if v != nil {
+		_u.SetSettlementDeferred(*v)
+	}
+	return _u
+}
+
+// SetSettlementRejection sets the "settlement_rejection" field.
+func (_u *RewardEarningUpdateOne) SetSettlementRejection(v string) *RewardEarningUpdateOne {
+	_u.mutation.SetSettlementRejection(v)
+	return _u
+}
+
+// SetNillableSettlementRejection sets the "settlement_rejection" field if the given value is not nil.
+func (_u *RewardEarningUpdateOne) SetNillableSettlementRejection(v *string) *RewardEarningUpdateOne {
+	if v != nil {
+		_u.SetSettlementRejection(*v)
+	}
 	return _u
 }
 
@@ -378,6 +440,12 @@ func (_u *RewardEarningUpdateOne) sqlSave(ctx context.Context) (_node *RewardEar
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(rewardearning.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.SettlementDeferred(); ok {
+		_spec.SetField(rewardearning.FieldSettlementDeferred, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.SettlementRejection(); ok {
+		_spec.SetField(rewardearning.FieldSettlementRejection, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.UserID(); ok {
 		_spec.SetField(rewardearning.FieldUserID, field.TypeString, value)

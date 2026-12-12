@@ -75,6 +75,16 @@ func UpdatedAt(v time.Time) predicate.Submission {
 	return predicate.Submission(sql.FieldEQ(FieldUpdatedAt, v))
 }
 
+// SettlementDeferred applies equality check predicate on the "settlement_deferred" field. It's identical to SettlementDeferredEQ.
+func SettlementDeferred(v bool) predicate.Submission {
+	return predicate.Submission(sql.FieldEQ(FieldSettlementDeferred, v))
+}
+
+// SettlementRejection applies equality check predicate on the "settlement_rejection" field. It's identical to SettlementRejectionEQ.
+func SettlementRejection(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldEQ(FieldSettlementRejection, v))
+}
+
 // AssignmentID applies equality check predicate on the "assignment_id" field. It's identical to AssignmentIDEQ.
 func AssignmentID(v string) predicate.Submission {
 	return predicate.Submission(sql.FieldEQ(FieldAssignmentID, v))
@@ -263,6 +273,81 @@ func UpdatedAtLT(v time.Time) predicate.Submission {
 // UpdatedAtLTE applies the LTE predicate on the "updated_at" field.
 func UpdatedAtLTE(v time.Time) predicate.Submission {
 	return predicate.Submission(sql.FieldLTE(FieldUpdatedAt, v))
+}
+
+// SettlementDeferredEQ applies the EQ predicate on the "settlement_deferred" field.
+func SettlementDeferredEQ(v bool) predicate.Submission {
+	return predicate.Submission(sql.FieldEQ(FieldSettlementDeferred, v))
+}
+
+// SettlementDeferredNEQ applies the NEQ predicate on the "settlement_deferred" field.
+func SettlementDeferredNEQ(v bool) predicate.Submission {
+	return predicate.Submission(sql.FieldNEQ(FieldSettlementDeferred, v))
+}
+
+// SettlementRejectionEQ applies the EQ predicate on the "settlement_rejection" field.
+func SettlementRejectionEQ(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldEQ(FieldSettlementRejection, v))
+}
+
+// SettlementRejectionNEQ applies the NEQ predicate on the "settlement_rejection" field.
+func SettlementRejectionNEQ(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldNEQ(FieldSettlementRejection, v))
+}
+
+// SettlementRejectionIn applies the In predicate on the "settlement_rejection" field.
+func SettlementRejectionIn(vs ...string) predicate.Submission {
+	return predicate.Submission(sql.FieldIn(FieldSettlementRejection, vs...))
+}
+
+// SettlementRejectionNotIn applies the NotIn predicate on the "settlement_rejection" field.
+func SettlementRejectionNotIn(vs ...string) predicate.Submission {
+	return predicate.Submission(sql.FieldNotIn(FieldSettlementRejection, vs...))
+}
+
+// SettlementRejectionGT applies the GT predicate on the "settlement_rejection" field.
+func SettlementRejectionGT(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldGT(FieldSettlementRejection, v))
+}
+
+// SettlementRejectionGTE applies the GTE predicate on the "settlement_rejection" field.
+func SettlementRejectionGTE(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldGTE(FieldSettlementRejection, v))
+}
+
+// SettlementRejectionLT applies the LT predicate on the "settlement_rejection" field.
+func SettlementRejectionLT(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldLT(FieldSettlementRejection, v))
+}
+
+// SettlementRejectionLTE applies the LTE predicate on the "settlement_rejection" field.
+func SettlementRejectionLTE(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldLTE(FieldSettlementRejection, v))
+}
+
+// SettlementRejectionContains applies the Contains predicate on the "settlement_rejection" field.
+func SettlementRejectionContains(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldContains(FieldSettlementRejection, v))
+}
+
+// SettlementRejectionHasPrefix applies the HasPrefix predicate on the "settlement_rejection" field.
+func SettlementRejectionHasPrefix(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldHasPrefix(FieldSettlementRejection, v))
+}
+
+// SettlementRejectionHasSuffix applies the HasSuffix predicate on the "settlement_rejection" field.
+func SettlementRejectionHasSuffix(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldHasSuffix(FieldSettlementRejection, v))
+}
+
+// SettlementRejectionEqualFold applies the EqualFold predicate on the "settlement_rejection" field.
+func SettlementRejectionEqualFold(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldEqualFold(FieldSettlementRejection, v))
+}
+
+// SettlementRejectionContainsFold applies the ContainsFold predicate on the "settlement_rejection" field.
+func SettlementRejectionContainsFold(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldContainsFold(FieldSettlementRejection, v))
 }
 
 // AssignmentIDEQ applies the EQ predicate on the "assignment_id" field.

@@ -12,8 +12,14 @@ let watermarkProfile;
 function setWatermarkProfile(member, token) {
   if (!member?.id || !token || wx.getStorageSync(tokenKey) !== token) return;
   const enrolled = member.status === "approved" || member.status === "pending";
-  const nickname = (enrolled ? member.name : member.nickname) || "";
-  const suffix = ((enrolled ? member.enrollment_contact_phone : member.verified_phone || member.contact_phone) || "").match(/[0-9]{4}$/)?.[0] || "";
+  const nickname = (enrolled || member.identity_verified ? member.name : member.nickname) || "";
+  let phone = member.contact_phone;
+  if (enrolled) {
+    phone = member.enrollment_contact_phone;
+  } else if (!member.identity_verified) {
+    phone = member.verified_phone || member.contact_phone;
+  }
+  const suffix = phone?.match(/[0-9]{4}$/)?.[0] || "";
   if (watermarkProfile?.token === token && watermarkProfile.nickname === nickname && watermarkProfile.suffix === suffix) return;
   watermarkProfile = { token, nickname, suffix };
   notifyMemberChange();

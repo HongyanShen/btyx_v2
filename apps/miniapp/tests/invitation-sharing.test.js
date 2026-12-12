@@ -296,3 +296,17 @@ test("海报按钮在原位置切换忙碌文案，避免微信加载图标把�
     assert.equal(button[2].trim(), "{{" + state + " ? '" + busy + "' : '" + idle + "'}}");
   }
 });
+
+test("未实名可看邀请记录，分享及海报引导实名", async () => {
+  let destination;
+  const page = load("subpackages/member/invite/index.js", {
+    wx:{hideShareMenu(){},showShareMenu(){throw Error("未实名打开分享菜单")},showModal: async()=>({confirm:true}),navigateTo:({url})=>{destination=url}},
+    require:()=>({request:async()=>({code:"",rules:{},friends:[{id:"friend"}],total_fen:"0"}),formatFen:v=>v}),
+  });
+  page.setData = patch => Object.assign(page.data,patch);
+  await page.onShow();
+  assert.equal(page.data.friendCount,1);
+  assert.equal(page.onShareAppMessage(),undefined);
+  await page.poster();
+  assert.equal(destination,"/subpackages/member/identity/index");
+});

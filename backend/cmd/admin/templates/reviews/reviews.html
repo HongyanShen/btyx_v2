@@ -23,8 +23,7 @@
           {{if eq .Status "pending_settlement"}}<span class="review-note">待结算</span>{{end}}
         </div>{{else}}<span class="server-tag ant-tag publish-review-badge">{{.StatusText}}</span>{{end}}</td>
         <td><div class="publish-review-actions">
-          {{if .CanReview}}{{$url := reviewLink $pager .ID "approve" "" ""}}<a class="server-button server-primary ant-btn-sm ant-btn-primary" role="button" href="{{$url}}" hx-get="{{$url}}" hx-target="#review-dialog-slot" data-open-server-dialog><span>通过</span></a>
-          {{$reject := reviewLink $pager .ID "reject" "" ""}}<a class="server-button server-button-danger ant-btn-sm ant-btn-dangerous" role="button" href="{{$reject}}" hx-get="{{$reject}}" hx-target="#review-dialog-slot" data-open-server-dialog><span>驳回</span></a>{{end}}
+          {{if .CanReview}}{{$url := reviewLink $pager .ID "review" "" ""}}<a class="server-button server-primary" role="button" href="{{$url}}" hx-get="{{$url}}" hx-target="#review-dialog-slot" data-open-server-dialog>审核链接</a>{{end}}
           {{if .CanFlag}}{{$url := reviewLink $pager .ID "flag" "" ""}}<a class="server-button ant-btn-sm publish-flag-button" role="button" href="{{$url}}" hx-get="{{$url}}" hx-target="#review-dialog-slot" data-open-server-dialog><span>违规 / 限流</span></a>{{end}}
         </div></td>
       </tr>

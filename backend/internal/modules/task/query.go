@@ -255,7 +255,7 @@ func (s *Service) Versions(ctx context.Context, taskID string) ([]VersionDTO, er
 	}
 
 	out := []VersionDTO{}
-	codes, err := taskCodes(ctx, s.Client, []string{taskID})
+	codes, err := TaskCodes(ctx, s.Client, []string{taskID})
 	if err != nil {
 		return nil, err
 	}
@@ -285,7 +285,7 @@ func (s *Service) assignment(ctx context.Context, userID, id string, role enum.R
 		return AssignmentDTO{}, app.NotFound()
 	}
 
-	codes, err := taskCodes(ctx, s.Client, []string{assignmentRecord.TaskID})
+	codes, err := TaskCodes(ctx, s.Client, []string{assignmentRecord.TaskID})
 	if err != nil {
 		return AssignmentDTO{}, err
 	}
@@ -363,6 +363,7 @@ func (detail *AssignmentDTO) setPlaybackTiming(schedule MarketingSchedule, alloc
 
 func assignmentDetail(assignmentRecord *ent.Assignment, version *ent.TaskVersion, submissions []*ent.Submission) AssignmentDTO {
 	detail := AssignmentDTO{
+		MemberCancelled:   assignmentRecord.MemberCancelled,
 		PublishingHandles: assignmentRecord.PublishingHandles,
 		ID:                assignmentRecord.ID,
 		UserID:            assignmentRecord.UserID,
@@ -400,6 +401,7 @@ func assignmentDetail(assignmentRecord *ent.Assignment, version *ent.TaskVersion
 			Status:               record.Status,
 			Reason:               record.Reason,
 			Revision:             record.Revision,
+			SettlementRejection:  record.SettlementRejection,
 			Settled:              record.SettlementID != "",
 			Visibility:           record.Visibility,
 			PublishedOn:          publishedOn,
@@ -455,7 +457,7 @@ func (s *Service) Assignments(ctx context.Context, userID string, role enum.Role
 		ids = append(ids, row.TaskID)
 	}
 
-	codes, err := taskCodes(ctx, s.Client, ids)
+	codes, err := TaskCodes(ctx, s.Client, ids)
 	if err != nil {
 		return nil, err
 	}

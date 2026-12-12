@@ -9,6 +9,7 @@ const {
   isCurrentSession,
   openLogin,
   pendingSession,
+  setWatermarkProfile,
 } = require("../../../services/session");
 
 const contactPhonePattern = /^\+?[0-9]{8,15}$/;
@@ -303,6 +304,7 @@ Page({
 
     const { wechatEdited, phoneEdited, phoneReceipt } = this.data;
     const wechat = wechatEdited ? this.data.wechat.trim() : user.wechat || "";
+    const token = wx.getStorageSync(tokenKey);
     this.setData({ submitting: true, error: "" });
     try {
       await post("/me/identity", {
@@ -315,8 +317,18 @@ Page({
         ...(wechatEdited ? { wechat } : {}),
         ...(user.identity_verified ? { correct_identity: true } : {}),
       });
+      if (!isCurrentSession(token)) return;
+
+      const verifiedUser = {
+        ...user,
+        identity_verified: true,
+        name,
+        wechat,
+        contact_phone: phoneEdited ? phone : user.contact_phone,
+      };
+      setWatermarkProfile(verifiedUser, wx.getStorageSync(tokenKey));
       this.setData({
-        user: { ...user, identity_verified: true, name, wechat },
+        user: verifiedUser,
         wechat,
         wechatEdited: false,
         phone: "",

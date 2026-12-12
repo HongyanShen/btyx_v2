@@ -180,7 +180,7 @@ func (s *Service) reviewDetails(ctx context.Context, rows []*ent.Assignment) ([]
 		versionIDs = append(versionIDs, row.VersionID)
 	}
 
-	codes, err := taskCodes(ctx, s.Client, taskIDs)
+	codes, err := TaskCodes(ctx, s.Client, taskIDs)
 	if err != nil {
 		return nil, err
 	}

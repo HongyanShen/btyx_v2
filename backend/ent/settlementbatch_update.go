@@ -28,6 +28,20 @@ func (_u *SettlementBatchUpdate) Where(ps ...predicate.SettlementBatch) *Settlem
 	return _u
 }
 
+// SetDecisionHash sets the "decision_hash" field.
+func (_u *SettlementBatchUpdate) SetDecisionHash(v string) *SettlementBatchUpdate {
+	_u.mutation.SetDecisionHash(v)
+	return _u
+}
+
+// SetNillableDecisionHash sets the "decision_hash" field if the given value is not nil.
+func (_u *SettlementBatchUpdate) SetNillableDecisionHash(v *string) *SettlementBatchUpdate {
+	if v != nil {
+		_u.SetDecisionHash(*v)
+	}
+	return _u
+}
+
 // SetRequestKey sets the "request_key" field.
 func (_u *SettlementBatchUpdate) SetRequestKey(v string) *SettlementBatchUpdate {
 	_u.mutation.SetRequestKey(v)
@@ -146,6 +160,9 @@ func (_u *SettlementBatchUpdate) sqlSave(ctx context.Context) (_node int, err er
 			}
 		}
 	}
+	if value, ok := _u.mutation.DecisionHash(); ok {
+		_spec.SetField(settlementbatch.FieldDecisionHash, field.TypeString, value)
+	}
 	if value, ok := _u.mutation.RequestKey(); ok {
 		_spec.SetField(settlementbatch.FieldRequestKey, field.TypeString, value)
 	}
@@ -182,6 +199,20 @@ type SettlementBatchUpdateOne struct {
 	fields   []string
 	hooks    []Hook
 	mutation *SettlementBatchMutation
+}
+
+// SetDecisionHash sets the "decision_hash" field.
+func (_u *SettlementBatchUpdateOne) SetDecisionHash(v string) *SettlementBatchUpdateOne {
+	_u.mutation.SetDecisionHash(v)
+	return _u
+}
+
+// SetNillableDecisionHash sets the "decision_hash" field if the given value is not nil.
+func (_u *SettlementBatchUpdateOne) SetNillableDecisionHash(v *string) *SettlementBatchUpdateOne {
+	if v != nil {
+		_u.SetDecisionHash(*v)
+	}
+	return _u
 }
 
 // SetRequestKey sets the "request_key" field.
@@ -331,6 +362,9 @@ func (_u *SettlementBatchUpdateOne) sqlSave(ctx context.Context) (_node *Settlem
 				ps[i](selector)
 			}
 		}
+	}
+	if value, ok := _u.mutation.DecisionHash(); ok {
+		_spec.SetField(settlementbatch.FieldDecisionHash, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.RequestKey(); ok {
 		_spec.SetField(settlementbatch.FieldRequestKey, field.TypeString, value)

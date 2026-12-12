@@ -17,6 +17,10 @@ func TestMissingTransferConfigurationKeepsFundsFrozen(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	if err := service.Client.UserVerification.Create().SetUserID(login.UserID).SetVerifiedAt(service.Now()).OnConflictColumns("user_id").UpdateVerifiedAt().Exec(ctx); err != nil {
+		t.Fatal(err)
+	}
+
 	userWallet, err := service.Client.Wallet.Query().Only(ctx)
 	if err != nil {
 		t.Fatal(err)

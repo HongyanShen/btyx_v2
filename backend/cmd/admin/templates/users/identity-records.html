@@ -27,7 +27,7 @@
         </tr>
       </thead>
       <tbody>
-        {{range .Rows}}
+        {{range .Rows}}{{$row := .}}
         <tr>
           
           <td>{{.Name}}</td>
@@ -38,8 +38,8 @@
             <div class="identity-photo-thumbnails">
               {{range .Photos}}
                 {{if .URL}}
-                <button class="identity-photo-thumbnail" type="button" data-identity-side="{{.Side}}" aria-label="查看身份证{{.Side}}大图" aria-haspopup="dialog">
-                  <img src="{{.URL}}" alt="" loading="lazy" referrerpolicy="no-referrer">
+                <button class="identity-photo-thumbnail" type="button" data-identity-side="{{.Side}}" data-preview-url="{{.URL}}" aria-label="查看身份证{{.Side}}大图" aria-haspopup="dialog">
+                  <img hx-preserve id="verification-photo-{{$row.ID}}-{{.Side}}" src="{{.URL}}" alt="" loading="lazy" referrerpolicy="no-referrer">
                   {{.Side}}
                 </button>
                 {{else}}<span class="identity-photo-missing">{{.Side}} —</span>{{end}}

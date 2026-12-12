@@ -27,7 +27,7 @@ function workView(w) {
     base,
     bonus,
     rewardRows: w.status === "rewarded" ? rewardRows(w) : [],
-    heldAmount: formatFen(earnings.filter((entry) => !entry.batch_id).reduce((total, entry) => addUnsignedFen(total, entry.amount_fen), "0")),
+    heldAmount: formatFen(earnings.filter((entry) => !entry.batch_id && !entry.settlement_rejection).reduce((total, entry) => addUnsignedFen(total, entry.amount_fen), "0")),
     totalAmount: formatFen(addUnsignedFen(base?.amount_fen || "0", bonus?.amount_fen || "0")),
   };
 }
@@ -51,7 +51,7 @@ Page({
     platformRows: [],
     mineOnly: false,
     briefPage: false,
-    briefSteps: ["领取任务", "交作品给运营审", "审核通过后发布", "交发布链接"],
+    briefSteps: ["领取任务", "交作品给运营审", "审核通过后发布", "交发布链接", "各平台链接审核通过", "结算"],
     copiedTopics: "",
     manualCopy: false,
     steps: [],
@@ -88,6 +88,10 @@ Page({
       const t = w?.task || tasks.find((t) => t.id === this.query.task) || null;
       if ((this.query.work || this.query.task) && !t)
         throw new Error("任务已下架或无法访问");
+      const platformRows = (t?.platforms || []).map(platform => {
+        const link = w?.links?.find(item => item.platform === platform);
+        return { id: platform, label: platformName(platform), link, editable: !link || link.review_status === "rejected" };
+      });
       const groups = accountGroups(t?.platforms || [], t?.account_options || catalog.account_options || []);
       this.setData({
         accountGroups: groups,
@@ -103,21 +107,21 @@ Page({
         used: catalog.used,
         allowMixedClaims: catalog.allow_mixed_claims !== false,
         error: "",
-        platformRows: (t?.platforms || []).map((p) => ({
-          id: p,
-          label: platformName(p),
-        })),
-        steps: ["领取", "交作品审核", "审核通过", "发布交链接", "兑奖", settlementException ? "结算异常" : "结算"],
+        platformRows,
+        hasEditableLinks: platformRows.some(row => row.editable),
+        steps: ["领取", "交作品审核", "作品审核通过", "发布交链接", "链接审核通过", settlementException ? "结算异常" : "结算"],
         settlementException,
         settlementExceptionTip: catalog.settlement_exception_tip || "",
         appealDays: catalog.appeal_days,
         stage: w?.paid ? 6 : w
           ? {
               draft: 1,
-              pending: 1,
+              pending: 2,
               rejected: 1,
               approved: 3,
-              linked: 4,
+              links_review: 4,
+              links_rejected: 4,
+              linked: 5,
               rewarded: 5,
             }[w.status]
           : 0,
@@ -269,14 +273,15 @@ Page({
   },
   submitLinks() {
     return this.act(async () => {
-      const links = this.data.task.platforms.map((platform) => {
+      const links = this.data.platformRows.filter(row => row.editable).map(({ id: platform, link }) => {
         const url = publicationLink(platform, this.data.urls[platform] || "");
         if (!url)
           throw new Error("请填写" + platformName(platform) + "的作品链接");
-        return { platform, url };
+        return { platform, url, ...(link ? { revision: link.revision } : {}) };
       });
       if (wx.requestSubscribeMessage) await subscribe("creative");
       await post("/creative/works/" + this.data.work.id + "/links", { links });
+      this.setData({ urls: {} });
       wx.showToast({ title: "链接已提交", icon: "success" });
       this.focusAction = true;
     }, "links");

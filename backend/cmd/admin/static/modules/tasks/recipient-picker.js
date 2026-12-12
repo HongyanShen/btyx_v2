@@ -44,6 +44,17 @@ function syncRecipient(node) {
     remove.setAttribute("aria-label", "移除 " + option.dataset.label);
     remove.textContent = "×";
     row.append(id, document.createElement("span"), remove);
+    if (picker.dataset.mode === "new") {
+      const label = document.createElement("label");
+      label.textContent = "素材序号";
+      const number = document.createElement("input");
+      number.type = "number";
+      number.min = "1";
+      number.required = true;
+      number.name = "material_" + option.value;
+      label.append(number);
+      row.insertBefore(label, remove);
+    }
     order.append(row);
   }
   const labels = [option.dataset.label];
@@ -112,6 +123,18 @@ document.addEventListener("change", (event) => {
   if (node && input.matches("[data-recipient-option], [data-handle]")) {
     const option = node.querySelector("[data-recipient-option]");
     if (input !== option) option.checked = true;
+    if (
+      option.checked &&
+      node.closest("[data-recipient-picker]").dataset.mode === "assign"
+    ) {
+      for (const other of node
+        .closest("[data-recipient-picker]")
+        .querySelectorAll("[data-recipient-option]:checked")) {
+        if (other === option) continue;
+        other.checked = false;
+        syncRecipient(other.closest("[data-recipient-node]"));
+      }
+    }
     expand(node, option.checked);
     syncRecipient(node);
   } else if (input.name === "platform") {

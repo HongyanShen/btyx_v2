@@ -51,13 +51,13 @@ func reschedulePending(ctx context.Context, tx *ent.Tx, schedule MarketingSchedu
 			 AND p.creative_work_id='' AND p.revision IN (0,s.revision)
 			 AND p.settlement_exception AND p.status='approved')
 		FROM submissions s JOIN assignments a ON a.id=s.assignment_id
-		WHERE s.settlement_id='' AND s.status<>'invalid'
+		WHERE s.settlement_id='' AND s.settlement_rejection='' AND NOT s.settlement_deferred AND s.status<>'invalid'
 		UNION ALL
 		SELECT e.id, true, w.created_at, e.created_at, e.eligible_at, '',
 			(SELECT max(p.updated_at) FROM traffic_appeals p WHERE p.creative_work_id=e.work_id
 			 AND p.settlement_exception AND p.status='approved')
 		FROM creative_earnings e JOIN creative_works w ON w.id=e.work_id
-		WHERE e.batch_id=''
+		WHERE e.batch_id='' AND e.settlement_rejection='' AND NOT e.settlement_deferred
 		ORDER BY 2,1`)
 	if err != nil {
 		return 0, err
@@ -116,7 +116,7 @@ func reschedulePending(ctx context.Context, tx *ent.Tx, schedule MarketingSchedu
 		count += changed
 	}
 
-	earnings, err := tx.RewardEarning.Query().Where(rewardearning.BatchIDEQ("")).All(ctx)
+	earnings, err := tx.RewardEarning.Query().Where(rewardearning.BatchIDEQ(""), rewardearning.SettlementRejectionEQ(""), rewardearning.SettlementDeferredEQ(false), rewardearning.KindNEQ(enum.LedgerManualCredit)).All(ctx)
 	if err != nil {
 		return 0, err
 	}

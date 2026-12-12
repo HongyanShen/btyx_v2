@@ -35,6 +35,34 @@ func (_u *CreativeEarningUpdate) SetUpdatedAt(v time.Time) *CreativeEarningUpdat
 	return _u
 }
 
+// SetSettlementDeferred sets the "settlement_deferred" field.
+func (_u *CreativeEarningUpdate) SetSettlementDeferred(v bool) *CreativeEarningUpdate {
+	_u.mutation.SetSettlementDeferred(v)
+	return _u
+}
+
+// SetNillableSettlementDeferred sets the "settlement_deferred" field if the given value is not nil.
+func (_u *CreativeEarningUpdate) SetNillableSettlementDeferred(v *bool) *CreativeEarningUpdate {
+	if v != nil {
+		_u.SetSettlementDeferred(*v)
+	}
+	return _u
+}
+
+// SetSettlementRejection sets the "settlement_rejection" field.
+func (_u *CreativeEarningUpdate) SetSettlementRejection(v string) *CreativeEarningUpdate {
+	_u.mutation.SetSettlementRejection(v)
+	return _u
+}
+
+// SetNillableSettlementRejection sets the "settlement_rejection" field if the given value is not nil.
+func (_u *CreativeEarningUpdate) SetNillableSettlementRejection(v *string) *CreativeEarningUpdate {
+	if v != nil {
+		_u.SetSettlementRejection(*v)
+	}
+	return _u
+}
+
 // SetWorkID sets the "work_id" field.
 func (_u *CreativeEarningUpdate) SetWorkID(v string) *CreativeEarningUpdate {
 	_u.mutation.SetWorkID(v)
@@ -172,6 +200,12 @@ func (_u *CreativeEarningUpdate) sqlSave(ctx context.Context) (_node int, err er
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(creativeearning.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if value, ok := _u.mutation.SettlementDeferred(); ok {
+		_spec.SetField(creativeearning.FieldSettlementDeferred, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.SettlementRejection(); ok {
+		_spec.SetField(creativeearning.FieldSettlementRejection, field.TypeString, value)
+	}
 	if value, ok := _u.mutation.WorkID(); ok {
 		_spec.SetField(creativeearning.FieldWorkID, field.TypeString, value)
 	}
@@ -213,6 +247,34 @@ type CreativeEarningUpdateOne struct {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *CreativeEarningUpdateOne) SetUpdatedAt(v time.Time) *CreativeEarningUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetSettlementDeferred sets the "settlement_deferred" field.
+func (_u *CreativeEarningUpdateOne) SetSettlementDeferred(v bool) *CreativeEarningUpdateOne {
+	_u.mutation.SetSettlementDeferred(v)
+	return _u
+}
+
+// SetNillableSettlementDeferred sets the "settlement_deferred" field if the given value is not nil.
+func (_u *CreativeEarningUpdateOne) SetNillableSettlementDeferred(v *bool) *CreativeEarningUpdateOne {
+	if v != nil {
+		_u.SetSettlementDeferred(*v)
+	}
+	return _u
+}
+
+// SetSettlementRejection sets the "settlement_rejection" field.
+func (_u *CreativeEarningUpdateOne) SetSettlementRejection(v string) *CreativeEarningUpdateOne {
+	_u.mutation.SetSettlementRejection(v)
+	return _u
+}
+
+// SetNillableSettlementRejection sets the "settlement_rejection" field if the given value is not nil.
+func (_u *CreativeEarningUpdateOne) SetNillableSettlementRejection(v *string) *CreativeEarningUpdateOne {
+	if v != nil {
+		_u.SetSettlementRejection(*v)
+	}
 	return _u
 }
 
@@ -382,6 +444,12 @@ func (_u *CreativeEarningUpdateOne) sqlSave(ctx context.Context) (_node *Creativ
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(creativeearning.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.SettlementDeferred(); ok {
+		_spec.SetField(creativeearning.FieldSettlementDeferred, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.SettlementRejection(); ok {
+		_spec.SetField(creativeearning.FieldSettlementRejection, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.WorkID(); ok {
 		_spec.SetField(creativeearning.FieldWorkID, field.TypeString, value)

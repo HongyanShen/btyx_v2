@@ -20,24 +20,26 @@ type PlaybackEvidence struct {
 }
 
 type Publication struct {
-	RowSpan   int
-	nickname  string
-	Dates     []string
-	Account   string
-	Project   string
-	Code      string
-	Title     string
-	Kind      string
-	Publisher string
-	Platform  string
-	Format    string
-	URL       string
-	Plays     string
-	Likes     string
-	Comments  string
-	Favorites string
-	Source    string
-	Evidence  PlaybackEvidence
+	RowSpan          int
+	nickname         string
+	Dates            []string
+	Account          string
+	Project          string
+	Code             string
+	Title            string
+	Kind             string
+	Publisher        string
+	Platform         string
+	Format           string
+	URL              string
+	Plays            string
+	Likes            string
+	Comments         string
+	Favorites        string
+	Source           string
+	EngagementReview bool
+	PlaybackReview   bool
+	Evidence         PlaybackEvidence
 }
 
 type PublicationTotals struct {
@@ -97,7 +99,7 @@ WITH fees AS (
  '分发费' AS kind,COALESCE(l.amount_fen,a.price_fen) AS amount,(s.settlement_id <> '') AS credited,s.id
  FROM submissions s JOIN assignments a ON a.id=s.assignment_id JOIN task_versions v ON v.id=a.version_id
  LEFT JOIN tasks t ON t.id=a.task_id AND NOT t.deleted LEFT JOIN settlement_lines l ON l.submission_id=s.id
- WHERE s.eligible_date >= $1 AND s.eligible_date < $2 AND
+ WHERE s.settlement_rejection='' AND s.eligible_date >= $1 AND s.eligible_date < $2 AND
  (l.id IS NOT NULL OR (s.status IN ('approved','waived') AND s.screenshot<>'' AND s.visibility IN ('visible','manual_verified')))
  UNION ALL
  SELECT e.user_id,t.project,t.project_code,w.id,
@@ -106,7 +108,7 @@ WITH fees AS (
   FROM creative_links WHERE work_id=w.id),
  CASE WHEN e.likes_reward THEN '点赞奖励' ELSE '创作费' END,e.amount_fen,(e.batch_id<>''),e.id
  FROM creative_earnings e JOIN creative_works w ON w.id=e.work_id JOIN creative_tasks t ON t.id=w.task_id
- WHERE (e.batch_id<>'' OR NOT EXISTS (SELECT 1 FROM creative_links ck WHERE ck.work_id=e.work_id AND ck.visibility IN ('unknown','unavailable'))) AND e.eligible_at >= $3 AND e.eligible_at < $4 AND e.amount_fen>0
+ WHERE (e.batch_id<>'' OR NOT EXISTS (SELECT 1 FROM creative_links ck WHERE ck.work_id=e.work_id AND ck.visibility IN ('unknown','unavailable'))) AND e.eligible_at >= $3 AND e.eligible_at < $4 AND e.amount_fen>0 AND e.settlement_rejection=''
 )
 SELECT f.user_id,f.project,COALESCE(f.project_code,''),f.work,f.published,COALESCE(f.links,'[]'::json),f.kind,f.amount,f.credited,
  COALESCE(v.name_cipher,''),COALESCE(v.identity_cipher,''),COALESCE(NULLIF(en.contact_phone_cipher,''),v.contact_phone_cipher,''),COALESCE(en.contact_phone_cipher,'')
@@ -247,7 +249,11 @@ WITH posts AS (
  FROM creative_links l JOIN creative_works w ON w.id=l.work_id JOIN creative_tasks t ON t.id=w.task_id JOIN users u ON u.id=w.user_id WHERE w.status<>'cancelled'
 )
 SELECT project,COALESCE(project_code,''),COALESCE(display_number,0),title,kind,platform,url,observed_likes,observed_comments,observed_favorites,playback_count,published,
- COALESCE(author_account_id,'')<>'',screenshot,posts.id,work,posts.nickname,COALESCE(media_type,''),COALESCE(v.name_cipher,''),COALESCE(NULLIF(account_handle,''),'—'),COALESCE(en.contact_phone_cipher,'')
+ COALESCE(author_account_id,'')<>'',screenshot,posts.id,work,posts.nickname,COALESCE(media_type,''),COALESCE(v.name_cipher,''),COALESCE(NULLIF(account_handle,''),'—'),COALESCE(en.contact_phone_cipher,''),
+ COALESCE((SELECT m.state='review' FROM publication_metric_calls m WHERE m.publication_id=posts.id AND NOT m.views
+ AND m.link_digest=encode(sha256(convert_to(posts.url,'UTF8')),'hex') ORDER BY m.created_at DESC LIMIT 1),false),
+ COALESCE((SELECT m.state='review' FROM publication_metric_calls m WHERE m.publication_id=posts.id AND m.views
+ AND m.link_digest=encode(sha256(convert_to(posts.url,'UTF8')),'hex') ORDER BY m.created_at DESC LIMIT 1),false)
 FROM posts LEFT JOIN user_verifications v ON v.user_id=posts.user_id
  AND (v.verified_at IS NOT NULL OR EXISTS (SELECT 1 FROM user_enrollments e WHERE e.user_id=posts.user_id AND e.is_current AND e.status='approved'))
 LEFT JOIN user_enrollments en ON en.user_id=posts.user_id AND en.is_current
@@ -358,9 +364,9 @@ func (s *Service) statisticsBetween(ctx context.Context, start, end time.Time, f
 		var number int64
 		var likes, comments, favorites, plays sql.NullInt64
 		var published time.Time
-		var verified bool
+		var verified, engagementReview, playbackReview bool
 		var shot, id, work, nickname, media, nameCipher, account, phoneCipher string
-		if err := rows.Scan(&project, &code, &number, &title, &kind, &platform, &link, &likes, &comments, &favorites, &plays, &published, &verified, &shot, &id, &work, &nickname, &media, &nameCipher, &account, &phoneCipher); err != nil {
+		if err := rows.Scan(&project, &code, &number, &title, &kind, &platform, &link, &likes, &comments, &favorites, &plays, &published, &verified, &shot, &id, &work, &nickname, &media, &nameCipher, &account, &phoneCipher, &engagementReview, &playbackReview); err != nil {
 			return WeeklyReport{}, err
 		}
 
@@ -425,22 +431,24 @@ func (s *Service) statisticsBetween(ctx context.Context, start, end time.Time, f
 		}
 
 		report.Publications = append(report.Publications, Publication{
-			Account:   account,
-			Project:   project,
-			Code:      code,
-			Title:     title,
-			Kind:      kind,
-			Publisher: publisher,
-			nickname:  nickname,
-			Platform:  name,
-			Format:    form,
-			URL:       link,
-			Plays:     countText(plays),
-			Likes:     countText(likes),
-			Comments:  countText(comments),
-			Favorites: countText(favorites),
-			Source:    playSource,
-			Evidence:  evidence,
+			Account:          account,
+			Project:          project,
+			Code:             code,
+			Title:            title,
+			Kind:             kind,
+			Publisher:        publisher,
+			nickname:         nickname,
+			Platform:         name,
+			Format:           form,
+			URL:              link,
+			Plays:            countText(plays),
+			Likes:            countText(likes),
+			Comments:         countText(comments),
+			Favorites:        countText(favorites),
+			Source:           playSource,
+			Evidence:         evidence,
+			EngagementReview: engagementReview,
+			PlaybackReview:   playbackReview,
 		})
 		group := &report.Publications[groupStart]
 		group.RowSpan++

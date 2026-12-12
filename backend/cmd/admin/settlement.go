@@ -10,7 +10,6 @@ import (
 	"strings"
 
 	"baituber.cn/yanxuan/v2/internal/business"
-	"baituber.cn/yanxuan/v2/internal/modules/creative"
 	"baituber.cn/yanxuan/v2/internal/modules/identity"
 	"baituber.cn/yanxuan/v2/internal/modules/settlement"
 	"baituber.cn/yanxuan/v2/internal/platform/app"
@@ -25,6 +24,8 @@ var settlementsRoute = workspacePage{
 }
 
 type settlementPage struct {
+	CanManual      bool
+	Manual         *settlementManual
 	Exceptions     *appealsPage
 	CanExceptions  bool
 	PendingAppeals int
@@ -95,7 +96,6 @@ type settlementCheck struct {
 
 type settlementDetail struct {
 	Title   string
-	Account string
 	Amount  string
 	Waiting bool
 	Rows    []settlementDetailRow
@@ -103,7 +103,6 @@ type settlementDetail struct {
 
 type settlementDetailRow struct {
 	settlement.WeekLineDTO
-	Links        []creative.PublishedLink
 	Date         string
 	PlatformName string
 	Amount       string
@@ -111,7 +110,25 @@ type settlementDetailRow struct {
 	Check        settlementCheck
 }
 
+type settlementManual struct {
+	Month   string
+	Through string
+	Key     string
+	CSRF    string
+	Members []contentTagChoice
+}
+
+type settlementReviewRow struct {
+	Checked bool
+	Reject  bool
+	Amount  string
+	Reason  string
+	settlement.WeekLineDTO
+	Member string
+}
+
 type settlementConfirmation struct {
+	Rows         []settlementReviewRow
 	RewardTotals []string
 	Month        string
 	Through      string
@@ -216,7 +233,7 @@ func (admin *admin) loadSettlement(ctx *gin.Context) (*settlementPage, error) {
 	canCredit := access.Pending && canCall(account, "POST /settlements")
 	for _, week := range report.Weeks {
 		category := page.Category
-		if category == "creative" || category == "distribution" || category == "invite" || category == "incentive" {
+		if category == "creative" || category == "distribution" || category == "invite" || category == "incentive" || category == "manual" {
 			var filtered []settlement.WeekLineDTO
 			for _, line := range week.Lines {
 				if settlementCategoryMatches(category, line) {
@@ -245,7 +262,35 @@ func (admin *admin) loadSettlement(ctx *gin.Context) (*settlementPage, error) {
 	}
 
 	page.KPI = settlementKPIs(month, report, access, canViewPage(account, workspacePage{Path: "/withdrawals"}), paid, pending, waiting)
+	page.CanManual = canCredit && canCall(account, "GET /users")
 	mode := ctx.Query("dialog")
+	if mode == "manual" {
+		if !page.CanManual {
+			return nil, app.Forbidden("无权新增人工补发")
+		}
+
+		members, err := admin.services.Distributors(request, "", false)
+		if err != nil {
+			return nil, err
+		}
+
+		dialog := &settlementManual{
+			Month:   month,
+			Through: report.Today,
+			Key:     business.NewID(),
+			CSRF:    csrfToken(sessionToken(ctx)),
+		}
+		for _, member := range members {
+			dialog.Members = append(dialog.Members, contentTagChoice{
+				Key:   member.ID,
+				Label: creatorIdentity(member) + " · " + member.ID,
+			})
+		}
+
+		page.Manual = dialog
+		return page, nil
+	}
+
 	if mode == "person" {
 		id := ctx.Query("member")
 		if users[id] == nil {
@@ -281,7 +326,23 @@ func (admin *admin) loadSettlement(ctx *gin.Context) (*settlementPage, error) {
 			}
 		} else if mode == "confirm" && week.Credit != "" {
 			pending := settlementReady(week.Lines)
+			var rows []settlementReviewRow
+			for _, line := range pending {
+				member := line.UserID
+				if owner := users[line.UserID]; owner != nil {
+					member = creatorIdentity(*owner)
+				}
+
+				rows = append(rows, settlementReviewRow{
+					WeekLineDTO: line,
+					Checked:     true,
+					Amount:      rewardYuan(line.AmountFen),
+					Member:      member,
+				})
+			}
+
 			page.Confirm = &settlementConfirmation{
+				Rows:         rows,
 				Month:        month,
 				Through:      week.Through,
 				Token:        week.ReviewToken,
@@ -357,6 +418,8 @@ func settlementLink(month, through, member, mode string) string {
 
 func (admin *admin) renderSettlementDialog(ctx *gin.Context, status int, page *settlementPage) {
 	switch {
+	case page.Manual != nil:
+		admin.render(ctx, status, "settlement-manual", page.Manual)
 	case page.Detail != nil:
 		admin.render(ctx, status, "settlement-detail", page.Detail)
 	case page.Confirm != nil:
@@ -378,6 +441,21 @@ func (admin *admin) confirmSettlement(ctx *gin.Context) {
 		ReviewToken: ctx.PostForm("review_token"),
 		Key:         ctx.PostForm("key"),
 	}
+	if ctx.PostForm("manual") == "1" {
+		admin.addManualSettlement(ctx)
+		return
+	}
+
+	if ctx.PostForm("reviewed") == "1" {
+		decisions, err := settlementFormDecisions(ctx)
+		if err != nil {
+			admin.failure(ctx, http.StatusBadRequest, err.Error())
+			return
+		}
+
+		input.Decisions = decisions
+	}
+
 	_, err := admin.services.Settle(ctx.Request.Context(), currentOperator(ctx).ID, input)
 	if err == nil && !partialRequest(ctx) {
 		redirect(ctx, settlementsRoute.Path+"?"+ctx.Request.URL.Query().Encode())
@@ -403,6 +481,16 @@ func (admin *admin) confirmSettlement(ctx *gin.Context) {
 		page.Confirm.Token = input.ReviewToken
 		page.Confirm.Key = input.Key
 		page.Confirm.Error = message
+		if ctx.PostForm("reviewed") == "1" {
+			for i := range page.Confirm.Rows {
+				row := &page.Confirm.Rows[i]
+				row.Checked = ctx.PostForm("credit."+row.ID) == "on"
+				row.Reject = ctx.PostForm("action."+row.ID) == "reject"
+				row.Amount = ctx.PostForm("amount." + row.ID)
+				row.Reason = ctx.PostForm("reason." + row.ID)
+			}
+		}
+
 		if partialRequest(ctx) {
 			ctx.Header("X-Admin-Form", "settlement")
 			admin.renderSettlementDialog(ctx, status, page)
@@ -435,6 +523,8 @@ func settlementCategoryMatches(category string, line settlement.WeekLineDTO) boo
 		return !line.Creative && !line.Reward
 	case "creative":
 		return line.Creative
+	case "manual":
+		return line.RewardKind == enum.LedgerManualCredit
 	case "invite":
 		return line.RewardKind == enum.LedgerInviteReward
 	case "incentive":

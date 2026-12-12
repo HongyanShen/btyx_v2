@@ -101,6 +101,13 @@ async function visit(menu, title = menu, useMobileMenu = false) {
   assert.equal(response.status(), 200);
   assert.match(response.headers()["content-type"], /text\/html/);
   await page.getByRole("heading", { name: title, exact: true }).waitFor();
+  if (useMobileMenu && (await page.locator("[data-table-filters]").count())) {
+    await page.waitForURL(
+      (url) =>
+        url.pathname === new URL(linkURL, base).pathname && url.search !== "",
+    );
+    await page.getByRole("heading", { name: title, exact: true }).waitFor();
+  }
   if (useMobileMenu) await nav.waitFor({ state: "hidden" });
 }
 
@@ -432,6 +439,28 @@ try {
   await page.waitForURL(`${base}/tasks`);
   await page.getByRole("heading", { name: tasks, exact: true }).waitFor();
 
+  const poolViewport = page.viewportSize();
+  await page.setViewportSize({ width: 600, height: 800 });
+  const scrollArea = page.locator(
+    "#marketing-pool-results .marketing-table-scroll",
+  );
+  const offset = await scrollArea.evaluate((area) => {
+    document.activeElement?.blur();
+    area.scrollLeft = area.scrollWidth;
+    return area.scrollLeft;
+  });
+  assert.ok(offset > 0);
+  const pool = await scrollArea.elementHandle();
+  await page.waitForTimeout(10500);
+  assert.ok(await pool.evaluate((area) => area.isConnected));
+  assert.equal(await scrollArea.evaluate((area) => area.scrollLeft), offset);
+  await scrollArea.evaluate((area) => {
+    area.scrollLeft = 0;
+  });
+  await page.waitForFunction((old) => !old.isConnected, pool, {
+    timeout: 15000,
+  });
+  await page.setViewportSize(poolViewport);
   await visit("营销设置", "营销分发 · 营销设置");
   assert.equal(
     await page.getByText("项目编号缩写", { exact: true }).count(),
@@ -451,7 +480,7 @@ try {
   await distributionEditor
     .getByRole("radio", { name: "抖音 + 小红书" })
     .check();
-  assert.equal(await recipients.locator("ol input").count(), 0);
+  assert.equal(await recipients.locator("ol input[name=user_id]").count(), 0);
   await recipients
     .getByRole("status")
     .filter({ hasText: /已移除.*9002/ })
@@ -467,16 +496,22 @@ try {
   }
   assert.deepEqual(
     await recipients
-      .locator("ol input")
+      .locator("ol input[name=user_id]")
       .evaluateAll((nodes) => nodes.map((node) => node.value)),
     selection,
   );
+  const materialNumbers = recipients.getByRole("spinbutton", {
+    name: "素材序号",
+  });
+  await materialNumbers.nth(0).fill("2");
+  await materialNumbers.nth(1).fill("1");
+  assert.equal(await materialNumbers.nth(0).inputValue(), "2");
   await screenshot("distribution-recipient-order", distributionEditor);
   await recipients
     .getByRole("button", { name: /^移除 / })
     .first()
     .click();
-  assert.equal(await recipients.locator("ol input").count(), 1);
+  assert.equal(await recipients.locator("ol input[name=user_id]").count(), 1);
   await recipients.locator("summary").click();
   await distributionEditor.getByRole("button", { name: "选择项目" }).click();
   await distributionEditor.getByRole("button", { name: "新增并选用" }).click();
@@ -956,28 +991,27 @@ try {
   const assignment = page
     .getByRole("row")
     .filter({ hasText: "双平台待审核任务" });
-  await assignment.getByRole("button", { name: "驳回", exact: true }).click();
-  const rejection = page.getByRole("dialog", { name: "驳回发布链接" });
-  await rejection.getByRole("checkbox", { name: "抖音" }).uncheck();
-  await rejection.getByRole("checkbox", { name: "小红书" }).uncheck();
-  await rejection.getByRole("button", { name: "确认驳回" }).click();
-  await rejection.getByText("请选择发布平台", { exact: true }).waitFor();
-  await rejection.getByRole("checkbox", { name: "抖音" }).check();
-  await rejection.getByRole("checkbox", { name: "小红书" }).check();
-  await rejection.getByRole("button", { name: "确认驳回" }).click();
-  await rejection.getByText(/请填写驳回原因/).waitFor();
-  await rejection.getByLabel("驳回原因").fill("两端作品缺少指定话题");
+  await assignment
+    .getByRole("button", { name: "审核链接", exact: true })
+    .click();
+  const rejection = page.getByRole("dialog", { name: "审核发布链接" });
+  await rejection.getByLabel("发布平台").selectOption("dy:1");
+  await rejection.getByRole("radio", { name: "不通过", exact: true }).check();
+  await rejection.getByRole("button", { name: "提交审核结果" }).click();
+  await rejection.getByText("驳回必须填写原因", { exact: true }).waitFor();
+  await rejection.getByLabel("不通过原因").fill("抖音作品缺少指定话题");
   const reviewPost = page.waitForResponse(
     (response) =>
       response.request().method() === "POST" &&
-      /\/reviews\/[^/]+\/reject$/.test(new URL(response.url()).pathname),
+      new URL(response.url()).pathname.endsWith("/review"),
   );
-  await rejection.getByRole("button", { name: "确认驳回" }).click();
+  await rejection.getByRole("button", { name: "提交审核结果" }).click();
   const reviewed = await reviewPost;
   assert.equal(reviewed.status(), 200);
   const reviewedForm = new URLSearchParams(reviewed.request().postData());
-  assert.deepEqual(reviewedForm.getAll("platforms").sort(), ["dy:1", "xhs:1"]);
-  assert.equal(reviewedForm.get("reason"), "两端作品缺少指定话题");
+  assert.deepEqual(reviewedForm.getAll("platforms"), ["dy:1"]);
+  assert.equal(reviewedForm.get("decision"), "reject");
+  assert.equal(reviewedForm.get("reason"), "抖音作品缺少指定话题");
   await rejection.waitFor({ state: "hidden" });
 
   {
@@ -1229,6 +1263,17 @@ try {
     name: "— · 13800009001",
     exact: true,
   });
+  const reasonLayout = await branch.evaluate((button) => {
+    const reason = button.parentElement.querySelector("[data-reason]");
+    const original = reason.textContent;
+    reason.textContent = "抖音账号今日名额已满、小红书账号今日名额已满";
+    const below =
+      reason.getBoundingClientRect().top >=
+      button.getBoundingClientRect().bottom;
+    reason.textContent = original;
+    return below;
+  });
+  assert.ok(reasonLayout, "名额说明应独占一行，给姓名和手机号留出完整宽度");
   await branch.click();
   assert.equal(await branch.getAttribute("aria-expanded"), "true");
   const tree = dispatch.locator(".recipient-menu");
@@ -1306,34 +1351,40 @@ try {
   await revokedAssignment.locator(".ant-drawer-close").click();
   await revokedAssignment.waitFor({ state: "hidden" });
 
-  const reviewStatus = page.getByLabel("状态", { exact: true });
-  await page.getByLabel("发布平台", { exact: true }).selectOption("xhs");
+  async function selectReviewFilter(label, value) {
+    const trigger = page.getByRole("button", {
+      name: "筛选" + label,
+      exact: true,
+    });
+    await trigger.click();
+    const panel = page.getByRole("dialog", { name: "筛选" + label });
+    await panel.getByRole("button", { name: "选择筛选值" }).click();
+    await panel
+      .locator('input[type="checkbox"][value="' + value + '"]')
+      .check();
+    await panel.getByRole("button", { name: "应用" }).click();
+    await panel.waitFor({ state: "hidden" });
+  }
+  await selectReviewFilter("发布平台", "xhs");
   await page.waitForURL((url) => url.searchParams.get("platform") === "xhs");
   await page.reload();
-  assert.equal(
-    await page.getByLabel("发布平台", { exact: true }).inputValue(),
-    "xhs",
-  );
-  const beforeStatus = await reviewStatus.elementHandle();
-  await reviewStatus.selectOption("pending_review");
+  const reviewFilters = page.getByRole("region", { name: "当前筛选" });
+  await reviewFilters.getByRole("button", { name: /小红书/ }).waitFor();
+  await selectReviewFilter("状态", "result:pending");
   await page.waitForURL(
-    (url) => url.searchParams.get("status") === "pending_review",
+    (url) => url.searchParams.get("status") === "result:pending",
   );
-  await beforeStatus.waitForElementState("hidden");
-  await page
-    .locator("#admin-workspace.htmx-settling")
-    .waitFor({ state: "hidden" });
-  assert.equal(await reviewStatus.inputValue(), "pending_review");
+  await reviewFilters.getByRole("button", { name: /待审核/ }).waitFor();
   const refreshReviews = page.waitForResponse((response) => {
     const url = new URL(response.url());
     return (
       response.request().method() === "GET" &&
       url.pathname === "/reviews" &&
       url.searchParams.get("platform") === "xhs" &&
-      url.searchParams.get("status") === "pending_review"
+      url.searchParams.get("status") === "result:pending"
     );
   });
-  await page.getByRole("button", { name: "刷新", exact: true }).click();
+  await page.getByRole("link", { name: "刷新", exact: true }).click();
   assert.equal((await refreshReviews).status(), 200);
   await page.goto(new URL("/reviews?platform=xhs", base).href);
   const approvalRow = page
@@ -1346,29 +1397,41 @@ try {
   assert.ok(links.some((url) => new URL(url).hostname === "v.douyin.com"));
   assert.ok(links.some((url) => new URL(url).hostname === "xhslink.cn"));
   const approve = approvalRow.getByRole("button", {
-    name: "通过",
+    name: "审核链接",
     exact: true,
   });
-  const approval = page.getByRole("dialog", { name: "通过发布链接" });
+  const approval = page.getByRole("dialog", { name: "审核发布链接" });
   await approve.click();
-  await approval.getByText(/抖音、小红书|小红书、抖音/).waitFor();
-  assert.equal(await approval.getByRole("combobox").count(), 0);
-  assert.equal(await approval.getByRole("textbox").count(), 0);
+  assert.equal(await approval.getByLabel("发布平台").inputValue(), "");
+  assert.equal(
+    await approval.locator("input[name=decision]:checked").count(),
+    0,
+  );
   await screenshot("review-approval", approval);
   await approval.getByRole("button", { name: "取消" }).click();
   await approval.waitFor({ state: "hidden" });
-  await approvalRow.getByText("待审核", { exact: true }).waitFor();
   const approvalTitle = "双平台通过验收任务";
   await approvalRow.getByRole("button", { name: approvalTitle }).click();
   const approvalDrawer = page.getByRole("dialog", { name: approvalTitle });
   await approvalDrawer
-    .getByRole("button", { name: "通过", exact: true })
+    .getByRole("button", { name: "审核链接", exact: true })
+    .first()
     .click();
-  await approval.getByRole("button", { name: "确认通过" }).click();
-  await page.getByText("审核已通过", { exact: true }).waitFor();
+  const firstPlatform = await approval.getByLabel("发布平台").inputValue();
+  assert.ok(["dy:1", "xhs:1"].includes(firstPlatform));
+  await approval.getByRole("radio", { name: "通过", exact: true }).check();
+  await approval.getByRole("button", { name: "提交审核结果" }).click();
   await approval.waitFor({ state: "hidden" });
   await approvalDrawer.locator(".ant-drawer-close").click();
   await approvalDrawer.waitFor({ state: "hidden" });
+  await approve.click();
+  assert.equal(
+    await approval.getByLabel("发布平台").inputValue(),
+    firstPlatform === "dy:1" ? "xhs:1" : "dy:1",
+  );
+  await approval.getByRole("radio", { name: "通过", exact: true }).check();
+  await approval.getByRole("button", { name: "提交审核结果" }).click();
+  await approval.waitFor({ state: "hidden" });
   await approvalRow.getByText("待结算", { exact: true }).waitFor();
 
   await visit("分发任务", tasks);

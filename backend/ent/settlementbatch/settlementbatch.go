@@ -15,6 +15,8 @@ const (
 	FieldID = "id"
 	// FieldCreatedAt holds the string denoting the created_at field in the database.
 	FieldCreatedAt = "created_at"
+	// FieldDecisionHash holds the string denoting the decision_hash field in the database.
+	FieldDecisionHash = "decision_hash"
 	// FieldRequestKey holds the string denoting the request_key field in the database.
 	FieldRequestKey = "request_key"
 	// FieldThrough holds the string denoting the through field in the database.
@@ -33,6 +35,7 @@ const (
 var Columns = []string{
 	FieldID,
 	FieldCreatedAt,
+	FieldDecisionHash,
 	FieldRequestKey,
 	FieldThrough,
 	FieldCreatorID,
@@ -53,6 +56,8 @@ func ValidColumn(column string) bool {
 var (
 	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
 	DefaultCreatedAt func() time.Time
+	// DefaultDecisionHash holds the default value on creation for the "decision_hash" field.
+	DefaultDecisionHash string
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() string
 	// IDValidator is a validator for the "id" field. It is called by the builders before save.
@@ -70,6 +75,11 @@ func ByID(opts ...sql.OrderTermOption) OrderOption {
 // ByCreatedAt orders the results by the created_at field.
 func ByCreatedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldCreatedAt, opts...).ToFunc()
+}
+
+// ByDecisionHash orders the results by the decision_hash field.
+func ByDecisionHash(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDecisionHash, opts...).ToFunc()
 }
 
 // ByRequestKey orders the results by the request_key field.

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"slices"
 	"strings"
 	"time"
 
@@ -12,9 +13,10 @@ import (
 	"baituber.cn/yanxuan/v2/ent/operator"
 	"baituber.cn/yanxuan/v2/ent/task"
 	"baituber.cn/yanxuan/v2/ent/taskversion"
+
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
 	"baituber.cn/yanxuan/v2/internal/platform/app"
-	"github.com/lib/pq"
+
 	"github.com/shopspring/decimal"
 )
 
@@ -27,63 +29,34 @@ type GroupThumbnail struct {
 }
 
 type DistributionGroup struct {
-	ListedAt   time.Time          `json:"listed_at"`
-	MediaType  enum.FileMediaType `json:"media_type,omitempty"`
-	Redacted   bool               `json:"redacted,omitempty"`
-	Body       string             `json:"body,omitempty"`
-	PriceFen   string             `json:"price_fen,omitempty"`
-	Deadline   string             `json:"deadline,omitempty"`
-	Excerpt    string             `json:"excerpt,omitempty"`
-	Thumbnails []GroupThumbnail   `json:"thumbnails,omitempty"`
-	ID         string             `json:"id"`
-	Title      string             `json:"title"`
-	Project    string             `json:"project"`
-	Platforms  []enum.Platform    `json:"platforms"`
-	Remaining  int                `json:"remaining"`
-	Matched    bool               `json:"matched"`
-}
-
-func nextGroupVideo(ctx context.Context, client *ent.Client, group, day, uid string, reclaim bool, options []PublishingOption) (*ent.TaskVersion, error) {
-	rows, err := client.Task.Query().Where(task.Or(task.DistributionGroupEQ(group), task.IDEQ(group))).Order(ent.Asc(task.FieldQueuePosition)).All(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	var ids []string
-	for _, row := range rows {
-		ids = append(ids, row.CurrentVersionID)
-	}
-
-	cancelled, err := cancelledAccounts(ctx, client, uid, reclaim)
-	if err != nil {
-		return nil, err
-	}
-
-	available, err := unallocatedVersions(client, day).Where(taskversion.IDIn(ids...)).All(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	byID := make(map[string]*ent.TaskVersion, len(available))
-	for _, version := range available {
-		byID[version.ID] = version
-	}
-
-	for _, id := range ids {
-		if version := byID[id]; version != nil && coversPlatforms(version.Platforms, usableOptions(options, cancelled[version.TaskID], nil)) {
-			return version, nil
-		}
-	}
-
-	return nil, app.Conflict("该任务暂无可领取的视频")
+	BatchID           string             `json:"batch_id,omitempty"`
+	UnavailableReason string             `json:"unavailable_reason,omitempty"`
+	TaskCode          string             `json:"task_code,omitempty"`
+	ListedAt          time.Time          `json:"listed_at"`
+	MediaType         enum.FileMediaType `json:"media_type,omitempty"`
+	Redacted          bool               `json:"redacted,omitempty"`
+	Body              string             `json:"body,omitempty"`
+	PriceFen          string             `json:"price_fen,omitempty"`
+	Deadline          string             `json:"deadline,omitempty"`
+	Excerpt           string             `json:"excerpt,omitempty"`
+	Thumbnails        []GroupThumbnail   `json:"thumbnails,omitempty"`
+	ID                string             `json:"id"`
+	Title             string             `json:"title"`
+	Project           string             `json:"project"`
+	Platforms         []enum.Platform    `json:"platforms"`
+	Remaining         int                `json:"remaining"`
+	Matched           bool               `json:"matched"`
 }
 
 const groupPageSize = 10
 
 type GroupQuery struct {
+	BatchCards    bool
+	BatchID       string
 	IncludeHome   bool
 	HomeAfter     string
-	homeUser      string
+	home          bool
+	claimableOnly bool
 	PreviewFileID string
 	Paged         bool
 	After         string
@@ -96,7 +69,7 @@ type groupCursor struct {
 	ID      string
 }
 
-func (s *Service) distributionGroups(ctx context.Context, options []PublishingOption, query GroupQuery, previewAllowed bool, policy MarketingPolicy) ([]DistributionGroup, string, error) {
+func (s *Service) distributionGroups(ctx context.Context, options []PublishingOption, query GroupQuery, previewAllowed bool, policy MarketingPolicy, cancelled map[string][]publishingUse) ([]DistributionGroup, string, error) {
 	var after groupCursor
 	if query.After != "" {
 		data, err := base64.RawURLEncoding.DecodeString(query.After)
@@ -117,53 +90,68 @@ func (s *Service) distributionGroups(ctx context.Context, options []PublishingOp
 		return nil, "", err
 	}
 
-	// Select one representative version per task group while counting every available item.
-	const grouped = `WITH items AS (
-		SELECT coalesce(nullif(t.distribution_group,''), t.id) AS group_id, t.id,
-			CASE WHEN $11='' THEN t.created_at ELSE greatest(t.created_at,
-				(SELECT max(e.created_at) FROM audit_events e WHERE e.reference_id=t.id AND e.action=$12)
-			) END AS created_at,
-			t.queue_position, v.title, v.project, v.platforms, v.tags, v.body, v.files, v.price_fen, v.deadline,
-			NOT EXISTS (SELECT 1 FROM assignments a WHERE a.allocation_key=t.id) AS available
-		FROM tasks t JOIN task_versions v ON v.id=t.current_version_id
-		WHERE NOT t.deleted AND t.online AND (v.deadline='' OR v.deadline >= $1)
-			AND ($2='' OR coalesce(nullif(t.distribution_group,''),t.id)=$2)
-	), groups AS (
-		SELECT DISTINCT ON (group_id) group_id, title, project, platforms, tags,
-			max(created_at) OVER (PARTITION BY group_id) AS created_at,
-			count(*) FILTER (WHERE available) OVER (PARTITION BY group_id) AS remaining
-		FROM items ORDER BY group_id, queue_position, id
-	), ranked AS (
-		SELECT groups.*, EXISTS (
-			SELECT 1 FROM jsonb_each($3::jsonb) account
-			WHERE platforms ? account.key AND tags ?| ARRAY(SELECT jsonb_array_elements_text(account.value))
-		) AS matched FROM groups
-	), paged AS (
-		SELECT group_id,title,project,platforms,remaining,matched,created_at FROM ranked
-		WHERE ($4 OR ((matched AND $11=''),created_at,group_id) < ($5,$6,$7))
-			AND ($11='' OR NOT EXISTS (
-				SELECT 1 FROM assignments a JOIN tasks past ON past.id=a.task_id
-				WHERE a.user_id=$11 AND NOT past.deleted
-					AND coalesce(nullif(past.distribution_group,''),past.id)=ranked.group_id
-					AND (a.member_cancelled OR a.status <> ALL($13::text[]))
-			))
-		ORDER BY (matched AND $11='') DESC,created_at DESC,group_id DESC LIMIT $8
-	)
-	SELECT p.*, CASE WHEN NOT $9 THEN '' WHEN $10 THEN sample.body ELSE left(sample.body,1000) END,
-		sample.price_fen, sample.deadline,
-		coalesce((SELECT fo.media_type FROM file_objects fo
-			WHERE fo.id=sample.files->>0 AND fo.status='ready' AND NOT fo.identity_private),''),
-		coalesce((SELECT jsonb_agg(to_jsonb(f)) FROM (
-			SELECT fo.id,fo.media_type,fo.bucket,fo.object_key,fo.version_id,fo.storage FROM items i
-			CROSS JOIN LATERAL jsonb_array_elements_text(CASE WHEN jsonb_typeof(i.files)='array' THEN i.files ELSE '[]'::jsonb END) WITH ORDINALITY AS asset(id,pos)
-			JOIN file_objects fo ON fo.id=asset.id AND fo.status='ready' AND NOT fo.identity_private
-			WHERE $9 AND i.group_id=p.group_id
-			ORDER BY i.available DESC,i.queue_position,i.id,asset.pos LIMIT 3
-		) f),'[]'::jsonb)
-	FROM paged p CROSS JOIN LATERAL (
-		SELECT i.body,i.price_fen,i.deadline,i.files FROM items i WHERE i.group_id=p.group_id
-		ORDER BY i.available DESC,i.queue_position,i.id LIMIT 1
-	) sample ORDER BY (matched AND $11='') DESC,created_at DESC,group_id DESC`
+	availablePlatforms := func(rows []PublishingOption) []enum.Platform {
+		platforms := make([]enum.Platform, 0, 2)
+		for _, option := range rows {
+			if option.Remaining > 0 && !slices.Contains(platforms, option.Platform) {
+				platforms = append(platforms, option.Platform)
+			}
+		}
+
+		return platforms
+	}
+
+	exceptions := make(map[string][]enum.Platform)
+	if query.claimableOnly || query.BatchCards {
+		for id, previous := range cancelled {
+			exceptions[id] = availablePlatforms(usableOptions(options, previous, nil))
+		}
+	}
+
+	platformJSON, err := json.Marshal(availablePlatforms(options))
+	if err != nil {
+		return nil, "", err
+	}
+
+	exceptionJSON, err := json.Marshal(exceptions)
+	if err != nil {
+		return nil, "", err
+	}
+
+	const listing = `WITH items AS (
+        SELECT coalesce(nullif(t.distribution_group,''),t.id) AS batch, t.id, t.display_number, t.project_code, v.title, v.project, v.platforms, v.tags, v.body, v.files, v.price_fen, v.deadline,
+            CASE WHEN $11 THEN greatest(t.created_at,(SELECT max(e.created_at) FROM audit_events e
+                WHERE e.reference_id=t.id AND e.action=$12)) ELSE t.created_at END AS created_at,
+            NOT EXISTS (SELECT 1 FROM assignments a WHERE a.allocation_key=t.id) AS available,
+            EXISTS (SELECT 1 FROM jsonb_each($3::jsonb) account WHERE v.platforms ? account.key
+                AND v.tags ?| ARRAY(SELECT jsonb_array_elements_text(account.value))) AS matched
+        FROM tasks t JOIN task_versions v ON v.id=t.current_version_id
+        WHERE NOT t.deleted AND t.online AND (v.deadline='' OR v.deadline >= $1) AND ($2='' OR t.id=$2) AND ($17='' OR t.distribution_group=$17)
+    ), eligibility AS (
+        SELECT *, platforms <@ coalesce($15::jsonb -> id,$14::jsonb) AS accounts_ok,
+            CASE WHEN $16 THEN batch ELSE id END AS card_id FROM items
+    ), cards AS (
+        SELECT *, count(*) OVER card AS members, count(*) FILTER (WHERE available) OVER card AS remaining,
+            max(created_at) OVER card AS listed_at,
+            row_number() OVER (PARTITION BY card_id ORDER BY (available AND accounts_ok) DESC,available DESC,CASE WHEN $16 THEN display_number END ASC,matched DESC,created_at DESC,id DESC) AS representative
+        FROM eligibility WINDOW card AS (PARTITION BY card_id)
+    ), paged AS (
+        SELECT * FROM cards WHERE representative=1 AND ($4 OR ((matched AND NOT $11),listed_at,id) < ($5,$6,$7))
+            AND (NOT $13 OR (available AND accounts_ok))
+        ORDER BY (matched AND NOT $11) DESC,listed_at DESC,id DESC LIMIT $8
+    )
+    SELECT id,display_number,coalesce(project_code,''),title,project,platforms,remaining,matched,listed_at,CASE WHEN $16 AND (members>1 OR (batch<>id AND EXISTS(SELECT FROM tasks sibling WHERE sibling.distribution_group=p.batch AND sibling.id<>p.id))) THEN batch ELSE '' END,accounts_ok,
+        CASE WHEN NOT $9 THEN '' WHEN $10 THEN body ELSE left(body,1000) END,price_fen,deadline,
+        coalesce((SELECT fo.media_type FROM file_objects fo
+            WHERE fo.id=p.files->>0 AND fo.status='ready' AND NOT fo.identity_private),''),
+        coalesce((SELECT jsonb_agg(to_jsonb(f) ORDER BY f.pos) FROM (
+            SELECT fo.id,fo.media_type,fo.bucket,fo.object_key,fo.version_id,fo.storage,asset.pos
+            FROM jsonb_array_elements_text(CASE WHEN jsonb_typeof(p.files)='array' THEN p.files ELSE '[]'::jsonb END)
+                WITH ORDINALITY AS asset(id,pos)
+            JOIN file_objects fo ON fo.id=asset.id AND fo.status='ready' AND NOT fo.identity_private
+            WHERE $9 ORDER BY asset.pos LIMIT 3
+        ) f),'[]'::jsonb)
+    FROM paged p ORDER BY (matched AND NOT $11) DESC,listed_at DESC,id DESC`
 	var limit *int
 	if query.Paged || query.After != "" {
 		size := groupPageSize + 1
@@ -171,10 +159,13 @@ func (s *Service) distributionGroups(ctx context.Context, options []PublishingOp
 	}
 
 	detail := query.ID != "" && query.PreviewFileID == ""
-	terminal := pq.Array([]enum.AssignmentStatus{
-		enum.AssignmentSettled, enum.AssignmentExpired, enum.AssignmentRevoked, enum.AssignmentNotPayable,
-	})
-	rows, err := s.DB.QueryContext(ctx, grouped, s.Day(), query.ID, string(tagJSON), query.After == "", after.Matched, after.Created, after.ID, limit, previewAllowed, detail, query.homeUser, enum.AuditTaskVisibility, terminal)
+	filterID := query.ID
+	collapse := query.BatchCards && (query.home || query.BatchID != "")
+	if collapse && query.BatchID != "" {
+		filterID = ""
+	}
+
+	rows, err := s.DB.QueryContext(ctx, listing, s.Day(), filterID, string(tagJSON), query.After == "", after.Matched, after.Created, after.ID, limit, previewAllowed, detail, query.home, enum.AuditTaskVisibility, query.claimableOnly, string(platformJSON), string(exceptionJSON), collapse, query.BatchID)
 	if err != nil {
 		return nil, "", err
 	}
@@ -190,14 +181,26 @@ func (s *Service) distributionGroups(ctx context.Context, options []PublishingOp
 		}
 
 		var group DistributionGroup
+		var accountsOK bool
+		var number int64
+		var projectCode string
 		var platforms, media []byte
 		var body, deadline string
 		var versionPrice decimal.Decimal
-		if err := rows.Scan(&group.ID, &group.Title, &group.Project, &platforms, &group.Remaining, &group.Matched, &last.Created, &body, &versionPrice, &deadline, &group.MediaType, &media); err != nil {
+		if err := rows.Scan(&group.ID, &number, &projectCode, &group.Title, &group.Project, &platforms, &group.Remaining, &group.Matched, &last.Created, &group.BatchID, &accountsOK, &body, &versionPrice, &deadline, &group.MediaType, &media); err != nil {
 			return nil, "", err
 		}
 
 		if err := json.Unmarshal(platforms, &group.Platforms); err != nil {
+			return nil, "", err
+		}
+
+		if query.BatchCards && previewAllowed && !accountsOK && coversPlatforms(group.Platforms, options) {
+			group.UnavailableReason = "该发布账号不能重领已放弃的素材"
+		}
+
+		group.TaskCode, err = DisplayCode(number, projectCode)
+		if err != nil {
 			return nil, "", err
 		}
 
@@ -216,7 +219,7 @@ func (s *Service) distributionGroups(ctx context.Context, options []PublishingOp
 		}
 
 		group.ListedAt = last.Created
-		last.Matched = group.Matched && query.homeUser == ""
+		last.Matched = group.Matched && !query.home
 		last.ID = group.ID
 		groups = append(groups, group)
 	}
@@ -228,8 +231,9 @@ func (s *Service) CreateDistribution(ctx context.Context, actor string, inputs [
 	var members []DistributionRecipient
 	if assignee != "" {
 		members = []DistributionRecipient{{
-			UserID:   assignee,
-			Accounts: choices,
+			MaterialNumber: 1,
+			UserID:         assignee,
+			Accounts:       choices,
 		}}
 	}
 
@@ -243,6 +247,19 @@ func (s *Service) CreateDistributionForMembers(ctx context.Context, actor string
 
 	if len(inputs) == 0 {
 		return VersionDTO{}, app.Invalid("请选择素材")
+	}
+
+	recipients := make(map[int]int, len(members))
+	for i, member := range members {
+		if member.MaterialNumber < 1 || member.MaterialNumber > len(inputs) {
+			return VersionDTO{}, app.Invalid("请选择本批次中的素材序号")
+		}
+
+		if _, exists := recipients[member.MaterialNumber]; exists {
+			return VersionDTO{}, app.Invalid("一条素材只能指派给一位分发员")
+		}
+
+		recipients[member.MaterialNumber] = i
 	}
 
 	return app.Transaction(ctx, s.Runtime, func(tx *ent.Tx) (VersionDTO, error) {
@@ -274,7 +291,7 @@ func (s *Service) CreateDistributionForMembers(ctx context.Context, actor string
 			}
 
 			for i, member := range members {
-				prior, err := tx.Assignment.Query().Where(assignment.TaskIDEQ(previous[i].ID), assignment.RequestKeyEQ(recipientRequestOwner(members, i)+":assigned:"+group)).Only(ctx)
+				prior, err := tx.Assignment.Query().Where(assignment.TaskIDEQ(previous[member.MaterialNumber-1].ID), assignment.RequestKeyEQ(recipientRequestOwner(members, i)+":assigned:"+group)).Only(ctx)
 				if ent.IsNotFound(err) {
 					return VersionDTO{}, app.Conflict("这次发布已完成，指派名单已变化，请刷新")
 				}
@@ -321,8 +338,8 @@ func (s *Service) CreateDistributionForMembers(ctx context.Context, actor string
 				first = version
 			}
 
-			if position < len(members) {
-				if _, err := s.allocate(ctx, tx, actor, members[position].UserID, version.TaskID, group, enum.SourceAssigned, members[position].Accounts, "", recipientRequestOwner(members, position)); err != nil {
+			if memberIndex, assigned := recipients[position+1]; assigned {
+				if _, err := s.allocate(ctx, tx, actor, members[memberIndex].UserID, version.TaskID, group, enum.SourceAssigned, members[memberIndex].Accounts, recipientRequestOwner(members, memberIndex), ""); err != nil {
 					return VersionDTO{}, err
 				}
 			}

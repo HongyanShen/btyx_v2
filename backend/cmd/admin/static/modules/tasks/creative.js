@@ -166,6 +166,20 @@ document.addEventListener("submit", async (event) => {
         files: data.getAll("files"),
       });
       finishCreativeAction("创作任务已更新");
+    } else if (form.dataset.creativeAction === "link-review") {
+      const option = form.elements.platforms.selectedOptions[0];
+      const decision = data.get("decision");
+      const reason = (data.get("reason") || "").trim();
+      if (!option?.value || !["approve", "reject"].includes(decision))
+        throw new Error("请选择发布平台和审核结果");
+      if (decision === "reject" && !reason) throw new Error("请填写不通过原因");
+      await post("/creative/works/" + id + "/review", {
+        platform: option.value,
+        revision: Number(option.dataset.revision),
+        approve: decision === "approve",
+        reason: decision === "reject" ? reason : "",
+      });
+      finishCreativeAction("审核结果已保存，已通知分发员");
     } else if (form.dataset.creativeAction === "review") {
       await post("/creative/works/" + id + "/review", {
         revision: Number(form.dataset.revision),
@@ -374,4 +388,36 @@ document.addEventListener("click", (event) => {
     document
       .getElementById("creative-edit-" + button.dataset.creativeEdit)
       ?.showModal();
+});
+
+document.addEventListener("click", async (event) => {
+  const button = event.target.closest("[data-check-link]");
+  if (!button || button.disabled) return;
+  button.disabled = true;
+  button.textContent = "检测中…";
+  try {
+    await post(
+      "/creative/works/" +
+        encodeURIComponent(button.dataset.checkWork) +
+        "/links/" +
+        encodeURIComponent(button.dataset.checkLink) +
+        "/check",
+      {},
+    );
+    location.reload();
+  } catch (error) {
+    button.disabled = false;
+    button.textContent = "重新检测";
+    window.alert(error.message);
+  }
+});
+
+document.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-review-creative-links]");
+  if (!button) return;
+  const dialog = document.getElementById(button.dataset.reviewCreativeLinks);
+  const form = dialog.querySelector("form");
+  form.reset();
+  form.querySelector("output").textContent = "";
+  dialog.showModal();
 });

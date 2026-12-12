@@ -85,6 +85,16 @@ func WorkID(v string) predicate.CreativeLink {
 	return predicate.CreativeLink(sql.FieldEQ(FieldWorkID, v))
 }
 
+// ReviewRevision applies equality check predicate on the "review_revision" field. It's identical to ReviewRevisionEQ.
+func ReviewRevision(v int) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldEQ(FieldReviewRevision, v))
+}
+
+// ReviewReason applies equality check predicate on the "review_reason" field. It's identical to ReviewReasonEQ.
+func ReviewReason(v string) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldEQ(FieldReviewReason, v))
+}
+
 // ObservedLikes applies equality check predicate on the "observed_likes" field. It's identical to ObservedLikesEQ.
 func ObservedLikes(v int) predicate.CreativeLink {
 	return predicate.CreativeLink(sql.FieldEQ(FieldObservedLikes, v))
@@ -333,6 +343,141 @@ func WorkIDEqualFold(v string) predicate.CreativeLink {
 // WorkIDContainsFold applies the ContainsFold predicate on the "work_id" field.
 func WorkIDContainsFold(v string) predicate.CreativeLink {
 	return predicate.CreativeLink(sql.FieldContainsFold(FieldWorkID, v))
+}
+
+// ReviewStatusEQ applies the EQ predicate on the "review_status" field.
+func ReviewStatusEQ(v enum.SubmissionStatus) predicate.CreativeLink {
+	vc := v
+	return predicate.CreativeLink(sql.FieldEQ(FieldReviewStatus, vc))
+}
+
+// ReviewStatusNEQ applies the NEQ predicate on the "review_status" field.
+func ReviewStatusNEQ(v enum.SubmissionStatus) predicate.CreativeLink {
+	vc := v
+	return predicate.CreativeLink(sql.FieldNEQ(FieldReviewStatus, vc))
+}
+
+// ReviewStatusIn applies the In predicate on the "review_status" field.
+func ReviewStatusIn(vs ...enum.SubmissionStatus) predicate.CreativeLink {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.CreativeLink(sql.FieldIn(FieldReviewStatus, v...))
+}
+
+// ReviewStatusNotIn applies the NotIn predicate on the "review_status" field.
+func ReviewStatusNotIn(vs ...enum.SubmissionStatus) predicate.CreativeLink {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.CreativeLink(sql.FieldNotIn(FieldReviewStatus, v...))
+}
+
+// ReviewRevisionEQ applies the EQ predicate on the "review_revision" field.
+func ReviewRevisionEQ(v int) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldEQ(FieldReviewRevision, v))
+}
+
+// ReviewRevisionNEQ applies the NEQ predicate on the "review_revision" field.
+func ReviewRevisionNEQ(v int) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldNEQ(FieldReviewRevision, v))
+}
+
+// ReviewRevisionIn applies the In predicate on the "review_revision" field.
+func ReviewRevisionIn(vs ...int) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldIn(FieldReviewRevision, vs...))
+}
+
+// ReviewRevisionNotIn applies the NotIn predicate on the "review_revision" field.
+func ReviewRevisionNotIn(vs ...int) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldNotIn(FieldReviewRevision, vs...))
+}
+
+// ReviewRevisionGT applies the GT predicate on the "review_revision" field.
+func ReviewRevisionGT(v int) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldGT(FieldReviewRevision, v))
+}
+
+// ReviewRevisionGTE applies the GTE predicate on the "review_revision" field.
+func ReviewRevisionGTE(v int) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldGTE(FieldReviewRevision, v))
+}
+
+// ReviewRevisionLT applies the LT predicate on the "review_revision" field.
+func ReviewRevisionLT(v int) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldLT(FieldReviewRevision, v))
+}
+
+// ReviewRevisionLTE applies the LTE predicate on the "review_revision" field.
+func ReviewRevisionLTE(v int) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldLTE(FieldReviewRevision, v))
+}
+
+// ReviewReasonEQ applies the EQ predicate on the "review_reason" field.
+func ReviewReasonEQ(v string) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldEQ(FieldReviewReason, v))
+}
+
+// ReviewReasonNEQ applies the NEQ predicate on the "review_reason" field.
+func ReviewReasonNEQ(v string) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldNEQ(FieldReviewReason, v))
+}
+
+// ReviewReasonIn applies the In predicate on the "review_reason" field.
+func ReviewReasonIn(vs ...string) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldIn(FieldReviewReason, vs...))
+}
+
+// ReviewReasonNotIn applies the NotIn predicate on the "review_reason" field.
+func ReviewReasonNotIn(vs ...string) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldNotIn(FieldReviewReason, vs...))
+}
+
+// ReviewReasonGT applies the GT predicate on the "review_reason" field.
+func ReviewReasonGT(v string) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldGT(FieldReviewReason, v))
+}
+
+// ReviewReasonGTE applies the GTE predicate on the "review_reason" field.
+func ReviewReasonGTE(v string) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldGTE(FieldReviewReason, v))
+}
+
+// ReviewReasonLT applies the LT predicate on the "review_reason" field.
+func ReviewReasonLT(v string) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldLT(FieldReviewReason, v))
+}
+
+// ReviewReasonLTE applies the LTE predicate on the "review_reason" field.
+func ReviewReasonLTE(v string) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldLTE(FieldReviewReason, v))
+}
+
+// ReviewReasonContains applies the Contains predicate on the "review_reason" field.
+func ReviewReasonContains(v string) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldContains(FieldReviewReason, v))
+}
+
+// ReviewReasonHasPrefix applies the HasPrefix predicate on the "review_reason" field.
+func ReviewReasonHasPrefix(v string) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldHasPrefix(FieldReviewReason, v))
+}
+
+// ReviewReasonHasSuffix applies the HasSuffix predicate on the "review_reason" field.
+func ReviewReasonHasSuffix(v string) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldHasSuffix(FieldReviewReason, v))
+}
+
+// ReviewReasonEqualFold applies the EqualFold predicate on the "review_reason" field.
+func ReviewReasonEqualFold(v string) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldEqualFold(FieldReviewReason, v))
+}
+
+// ReviewReasonContainsFold applies the ContainsFold predicate on the "review_reason" field.
+func ReviewReasonContainsFold(v string) predicate.CreativeLink {
+	return predicate.CreativeLink(sql.FieldContainsFold(FieldReviewReason, v))
 }
 
 // PlatformEQ applies the EQ predicate on the "platform" field.

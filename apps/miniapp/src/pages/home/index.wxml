@@ -7,7 +7,7 @@
     <view class="welcome">真实任务 · 轻松创作 · 发布内容赚报酬</view>
 
     <view class="onboarding-steps">
-      <view wx:for="{{guide.steps}}" wx:key="label" data-step="{{index + 1}}" bindtap="selectStep" aria-role="{{(index === 1 && previewMode) || (index === 2 && guide.action === 'resume') ? 'button' : ''}}" class="onboarding-step {{item.done ? 'onboarding-done' : ''}}">
+      <view wx:for="{{guide.steps}}" wx:key="label" data-step="{{index + 1}}" bindtap="selectStep" aria-role="{{(index === 1 && (previewMode || hasContent)) || (index === 2 && guide.action === 'resume') ? 'button' : ''}}" class="onboarding-step {{item.done ? 'onboarding-done' : ''}}">
         <view class="onboarding-mark">{{item.done ? '✓' : index + 1}}</view>
         <view class="onboarding-label">
           <text class="onboarding-line">{{index === 1 && previewMode ? '预览今日任务' : item.label}}</text>

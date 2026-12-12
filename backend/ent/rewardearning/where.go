@@ -76,6 +76,16 @@ func UpdatedAt(v time.Time) predicate.RewardEarning {
 	return predicate.RewardEarning(sql.FieldEQ(FieldUpdatedAt, v))
 }
 
+// SettlementDeferred applies equality check predicate on the "settlement_deferred" field. It's identical to SettlementDeferredEQ.
+func SettlementDeferred(v bool) predicate.RewardEarning {
+	return predicate.RewardEarning(sql.FieldEQ(FieldSettlementDeferred, v))
+}
+
+// SettlementRejection applies equality check predicate on the "settlement_rejection" field. It's identical to SettlementRejectionEQ.
+func SettlementRejection(v string) predicate.RewardEarning {
+	return predicate.RewardEarning(sql.FieldEQ(FieldSettlementRejection, v))
+}
+
 // BusinessKey applies equality check predicate on the "business_key" field. It's identical to BusinessKeyEQ.
 func BusinessKey(v string) predicate.RewardEarning {
 	return predicate.RewardEarning(sql.FieldEQ(FieldBusinessKey, v))
@@ -189,6 +199,81 @@ func UpdatedAtLT(v time.Time) predicate.RewardEarning {
 // UpdatedAtLTE applies the LTE predicate on the "updated_at" field.
 func UpdatedAtLTE(v time.Time) predicate.RewardEarning {
 	return predicate.RewardEarning(sql.FieldLTE(FieldUpdatedAt, v))
+}
+
+// SettlementDeferredEQ applies the EQ predicate on the "settlement_deferred" field.
+func SettlementDeferredEQ(v bool) predicate.RewardEarning {
+	return predicate.RewardEarning(sql.FieldEQ(FieldSettlementDeferred, v))
+}
+
+// SettlementDeferredNEQ applies the NEQ predicate on the "settlement_deferred" field.
+func SettlementDeferredNEQ(v bool) predicate.RewardEarning {
+	return predicate.RewardEarning(sql.FieldNEQ(FieldSettlementDeferred, v))
+}
+
+// SettlementRejectionEQ applies the EQ predicate on the "settlement_rejection" field.
+func SettlementRejectionEQ(v string) predicate.RewardEarning {
+	return predicate.RewardEarning(sql.FieldEQ(FieldSettlementRejection, v))
+}
+
+// SettlementRejectionNEQ applies the NEQ predicate on the "settlement_rejection" field.
+func SettlementRejectionNEQ(v string) predicate.RewardEarning {
+	return predicate.RewardEarning(sql.FieldNEQ(FieldSettlementRejection, v))
+}
+
+// SettlementRejectionIn applies the In predicate on the "settlement_rejection" field.
+func SettlementRejectionIn(vs ...string) predicate.RewardEarning {
+	return predicate.RewardEarning(sql.FieldIn(FieldSettlementRejection, vs...))
+}
+
+// SettlementRejectionNotIn applies the NotIn predicate on the "settlement_rejection" field.
+func SettlementRejectionNotIn(vs ...string) predicate.RewardEarning {
+	return predicate.RewardEarning(sql.FieldNotIn(FieldSettlementRejection, vs...))
+}
+
+// SettlementRejectionGT applies the GT predicate on the "settlement_rejection" field.
+func SettlementRejectionGT(v string) predicate.RewardEarning {
+	return predicate.RewardEarning(sql.FieldGT(FieldSettlementRejection, v))
+}
+
+// SettlementRejectionGTE applies the GTE predicate on the "settlement_rejection" field.
+func SettlementRejectionGTE(v string) predicate.RewardEarning {
+	return predicate.RewardEarning(sql.FieldGTE(FieldSettlementRejection, v))
+}
+
+// SettlementRejectionLT applies the LT predicate on the "settlement_rejection" field.
+func SettlementRejectionLT(v string) predicate.RewardEarning {
+	return predicate.RewardEarning(sql.FieldLT(FieldSettlementRejection, v))
+}
+
+// SettlementRejectionLTE applies the LTE predicate on the "settlement_rejection" field.
+func SettlementRejectionLTE(v string) predicate.RewardEarning {
+	return predicate.RewardEarning(sql.FieldLTE(FieldSettlementRejection, v))
+}
+
+// SettlementRejectionContains applies the Contains predicate on the "settlement_rejection" field.
+func SettlementRejectionContains(v string) predicate.RewardEarning {
+	return predicate.RewardEarning(sql.FieldContains(FieldSettlementRejection, v))
+}
+
+// SettlementRejectionHasPrefix applies the HasPrefix predicate on the "settlement_rejection" field.
+func SettlementRejectionHasPrefix(v string) predicate.RewardEarning {
+	return predicate.RewardEarning(sql.FieldHasPrefix(FieldSettlementRejection, v))
+}
+
+// SettlementRejectionHasSuffix applies the HasSuffix predicate on the "settlement_rejection" field.
+func SettlementRejectionHasSuffix(v string) predicate.RewardEarning {
+	return predicate.RewardEarning(sql.FieldHasSuffix(FieldSettlementRejection, v))
+}
+
+// SettlementRejectionEqualFold applies the EqualFold predicate on the "settlement_rejection" field.
+func SettlementRejectionEqualFold(v string) predicate.RewardEarning {
+	return predicate.RewardEarning(sql.FieldEqualFold(FieldSettlementRejection, v))
+}
+
+// SettlementRejectionContainsFold applies the ContainsFold predicate on the "settlement_rejection" field.
+func SettlementRejectionContainsFold(v string) predicate.RewardEarning {
+	return predicate.RewardEarning(sql.FieldContainsFold(FieldSettlementRejection, v))
 }
 
 // BusinessKeyEQ applies the EQ predicate on the "business_key" field.

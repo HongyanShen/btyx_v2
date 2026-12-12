@@ -77,10 +77,12 @@ test("营销分发列表按当前进度继续任务，仍有名额和内容时�
   availability.creative_online = false;
   await page.onShow();
   responses["/me"] = { status: "pending", verified: true };
-  availability.groups = [{ id: "masked", title: "夏***日", excerpt: "大***好", redacted: true, price_fen: "880", platforms: ["xhs"], remaining: 1 }];
+  availability.home_groups = [{ id: "masked", title: "夏***日", excerpt: "大***好", redacted: true, price_fen: "880", platforms: ["xhs"], remaining: 1 }];
   await page.onShow();
+  assert.equal(page.data.previewGroups.length, 1);
   assert.deepEqual(page.data.previewGroups, [{
-    id: "masked", title: "夏***日", price: "8.80", platformNames: "小红书", remaining: 1, deadline: "", kind: "", url: "/subpackages/task/today/index?group=masked",
+    distribution:true, feedKey:"distribution-masked", listedAt:undefined, unlocked:false, matched:false, reason:"需报名审核通过", reasonLabel:"需通过报名",
+    id: "masked", title: "夏***日", price: "8.80", platformNames: "小红书", remaining: 1, deadline: "", kind: "", url: "/subpackages/task/today/index?task=masked",
   }]);
   assert.equal(page.data.hasPreviews, true);
   assert.equal(page.data.gate.button, "查看进度");
@@ -89,7 +91,7 @@ test("营销分发列表按当前进度继续任务，仍有名额和内容时�
   assert.equal(page.data.gate, null, "未报名的分发列表不应再显示招募卡片");
   assert.equal(page.data.previewMode, true);
   assert.equal(page.data.hasPreviews, true);
-  availability.groups = [];
+  availability.home_groups = [];
   await page.onShow();
   assert.equal(page.data.previewMode, true);
   assert.equal(page.data.hasPreviews, false);

@@ -21,6 +21,10 @@ Page({
     playback: null,
   },
 
+  togglePending() {
+    if (this.data.wallet) this.setData({ showPending: !this.data.showPending });
+  },
+
   onShow() {
     require("../../services/notification-badge").refreshBadge();
     return this.load();
@@ -40,7 +44,7 @@ Page({
 
   async loadRecords() {
     const keepWallet = this.walletSession && isCurrentSession(this.walletSession);
-    this.setData({ loading: true, error: "", ...(keepWallet ? {} : { wallet: null, playback: null }) });
+    this.setData({ loading: true, error: "", ...(keepWallet ? {} : { wallet: null, playback: null, showPending: false }) });
     try {
       await pendingSession();
       const signedIn = hasSession();
@@ -99,9 +103,16 @@ Page({
     this.checkingWindow = true;
     try {
       const token = wx.getStorageSync(tokenKey);
-      const wallet = presentWallet(await request("/wallet"));
+      const [balance, member] = await Promise.all([request("/wallet"), request("/me")]);
+      const wallet = presentWallet(balance);
       if (!isCurrentSession(token)) throw new Error("登录状态已变化，请重试");
       this.setData({ wallet });
+      if (!member.identity_verified) {
+        wx.showModal({title:"提现需要实名认证",content:"请先完成实名认证，再申请提现。",confirmText:"去实名",cancelText:"暂不",
+          success:({confirm})=>{if(confirm && isCurrentSession(token))this.navigate("/subpackages/member/identity/index");}
+        });
+        return;
+      }
       if (wallet.closed) {
         wx.showToast({ title: wallet.withdrawalHint, icon: "none" });
         return;

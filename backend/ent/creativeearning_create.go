@@ -52,6 +52,34 @@ func (_c *CreativeEarningCreate) SetNillableUpdatedAt(v *time.Time) *CreativeEar
 	return _c
 }
 
+// SetSettlementDeferred sets the "settlement_deferred" field.
+func (_c *CreativeEarningCreate) SetSettlementDeferred(v bool) *CreativeEarningCreate {
+	_c.mutation.SetSettlementDeferred(v)
+	return _c
+}
+
+// SetNillableSettlementDeferred sets the "settlement_deferred" field if the given value is not nil.
+func (_c *CreativeEarningCreate) SetNillableSettlementDeferred(v *bool) *CreativeEarningCreate {
+	if v != nil {
+		_c.SetSettlementDeferred(*v)
+	}
+	return _c
+}
+
+// SetSettlementRejection sets the "settlement_rejection" field.
+func (_c *CreativeEarningCreate) SetSettlementRejection(v string) *CreativeEarningCreate {
+	_c.mutation.SetSettlementRejection(v)
+	return _c
+}
+
+// SetNillableSettlementRejection sets the "settlement_rejection" field if the given value is not nil.
+func (_c *CreativeEarningCreate) SetNillableSettlementRejection(v *string) *CreativeEarningCreate {
+	if v != nil {
+		_c.SetSettlementRejection(*v)
+	}
+	return _c
+}
+
 // SetWorkID sets the "work_id" field.
 func (_c *CreativeEarningCreate) SetWorkID(v string) *CreativeEarningCreate {
 	_c.mutation.SetWorkID(v)
@@ -153,6 +181,14 @@ func (_c *CreativeEarningCreate) defaults() {
 		v := creativeearning.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
+	if _, ok := _c.mutation.SettlementDeferred(); !ok {
+		v := creativeearning.DefaultSettlementDeferred
+		_c.mutation.SetSettlementDeferred(v)
+	}
+	if _, ok := _c.mutation.SettlementRejection(); !ok {
+		v := creativeearning.DefaultSettlementRejection
+		_c.mutation.SetSettlementRejection(v)
+	}
 	if _, ok := _c.mutation.BatchID(); !ok {
 		v := creativeearning.DefaultBatchID
 		_c.mutation.SetBatchID(v)
@@ -170,6 +206,12 @@ func (_c *CreativeEarningCreate) check() error {
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		return &ValidationError{Name: "updated_at", err: errors.New(`ent: missing required field "CreativeEarning.updated_at"`)}
+	}
+	if _, ok := _c.mutation.SettlementDeferred(); !ok {
+		return &ValidationError{Name: "settlement_deferred", err: errors.New(`ent: missing required field "CreativeEarning.settlement_deferred"`)}
+	}
+	if _, ok := _c.mutation.SettlementRejection(); !ok {
+		return &ValidationError{Name: "settlement_rejection", err: errors.New(`ent: missing required field "CreativeEarning.settlement_rejection"`)}
 	}
 	if _, ok := _c.mutation.WorkID(); !ok {
 		return &ValidationError{Name: "work_id", err: errors.New(`ent: missing required field "CreativeEarning.work_id"`)}
@@ -237,6 +279,14 @@ func (_c *CreativeEarningCreate) createSpec() (*CreativeEarning, *sqlgraph.Creat
 	if value, ok := _c.mutation.UpdatedAt(); ok {
 		_spec.SetField(creativeearning.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
+	}
+	if value, ok := _c.mutation.SettlementDeferred(); ok {
+		_spec.SetField(creativeearning.FieldSettlementDeferred, field.TypeBool, value)
+		_node.SettlementDeferred = value
+	}
+	if value, ok := _c.mutation.SettlementRejection(); ok {
+		_spec.SetField(creativeearning.FieldSettlementRejection, field.TypeString, value)
+		_node.SettlementRejection = value
 	}
 	if value, ok := _c.mutation.WorkID(); ok {
 		_spec.SetField(creativeearning.FieldWorkID, field.TypeString, value)
@@ -323,6 +373,30 @@ func (u *CreativeEarningUpsert) SetUpdatedAt(v time.Time) *CreativeEarningUpsert
 // UpdateUpdatedAt sets the "updated_at" field to the value that was provided on create.
 func (u *CreativeEarningUpsert) UpdateUpdatedAt() *CreativeEarningUpsert {
 	u.SetExcluded(creativeearning.FieldUpdatedAt)
+	return u
+}
+
+// SetSettlementDeferred sets the "settlement_deferred" field.
+func (u *CreativeEarningUpsert) SetSettlementDeferred(v bool) *CreativeEarningUpsert {
+	u.Set(creativeearning.FieldSettlementDeferred, v)
+	return u
+}
+
+// UpdateSettlementDeferred sets the "settlement_deferred" field to the value that was provided on create.
+func (u *CreativeEarningUpsert) UpdateSettlementDeferred() *CreativeEarningUpsert {
+	u.SetExcluded(creativeearning.FieldSettlementDeferred)
+	return u
+}
+
+// SetSettlementRejection sets the "settlement_rejection" field.
+func (u *CreativeEarningUpsert) SetSettlementRejection(v string) *CreativeEarningUpsert {
+	u.Set(creativeearning.FieldSettlementRejection, v)
+	return u
+}
+
+// UpdateSettlementRejection sets the "settlement_rejection" field to the value that was provided on create.
+func (u *CreativeEarningUpsert) UpdateSettlementRejection() *CreativeEarningUpsert {
+	u.SetExcluded(creativeearning.FieldSettlementRejection)
 	return u
 }
 
@@ -460,6 +534,34 @@ func (u *CreativeEarningUpsertOne) SetUpdatedAt(v time.Time) *CreativeEarningUps
 func (u *CreativeEarningUpsertOne) UpdateUpdatedAt() *CreativeEarningUpsertOne {
 	return u.Update(func(s *CreativeEarningUpsert) {
 		s.UpdateUpdatedAt()
+	})
+}
+
+// SetSettlementDeferred sets the "settlement_deferred" field.
+func (u *CreativeEarningUpsertOne) SetSettlementDeferred(v bool) *CreativeEarningUpsertOne {
+	return u.Update(func(s *CreativeEarningUpsert) {
+		s.SetSettlementDeferred(v)
+	})
+}
+
+// UpdateSettlementDeferred sets the "settlement_deferred" field to the value that was provided on create.
+func (u *CreativeEarningUpsertOne) UpdateSettlementDeferred() *CreativeEarningUpsertOne {
+	return u.Update(func(s *CreativeEarningUpsert) {
+		s.UpdateSettlementDeferred()
+	})
+}
+
+// SetSettlementRejection sets the "settlement_rejection" field.
+func (u *CreativeEarningUpsertOne) SetSettlementRejection(v string) *CreativeEarningUpsertOne {
+	return u.Update(func(s *CreativeEarningUpsert) {
+		s.SetSettlementRejection(v)
+	})
+}
+
+// UpdateSettlementRejection sets the "settlement_rejection" field to the value that was provided on create.
+func (u *CreativeEarningUpsertOne) UpdateSettlementRejection() *CreativeEarningUpsertOne {
+	return u.Update(func(s *CreativeEarningUpsert) {
+		s.UpdateSettlementRejection()
 	})
 }
 
@@ -776,6 +878,34 @@ func (u *CreativeEarningUpsertBulk) SetUpdatedAt(v time.Time) *CreativeEarningUp
 func (u *CreativeEarningUpsertBulk) UpdateUpdatedAt() *CreativeEarningUpsertBulk {
 	return u.Update(func(s *CreativeEarningUpsert) {
 		s.UpdateUpdatedAt()
+	})
+}
+
+// SetSettlementDeferred sets the "settlement_deferred" field.
+func (u *CreativeEarningUpsertBulk) SetSettlementDeferred(v bool) *CreativeEarningUpsertBulk {
+	return u.Update(func(s *CreativeEarningUpsert) {
+		s.SetSettlementDeferred(v)
+	})
+}
+
+// UpdateSettlementDeferred sets the "settlement_deferred" field to the value that was provided on create.
+func (u *CreativeEarningUpsertBulk) UpdateSettlementDeferred() *CreativeEarningUpsertBulk {
+	return u.Update(func(s *CreativeEarningUpsert) {
+		s.UpdateSettlementDeferred()
+	})
+}
+
+// SetSettlementRejection sets the "settlement_rejection" field.
+func (u *CreativeEarningUpsertBulk) SetSettlementRejection(v string) *CreativeEarningUpsertBulk {
+	return u.Update(func(s *CreativeEarningUpsert) {
+		s.SetSettlementRejection(v)
+	})
+}
+
+// UpdateSettlementRejection sets the "settlement_rejection" field to the value that was provided on create.
+func (u *CreativeEarningUpsertBulk) UpdateSettlementRejection() *CreativeEarningUpsertBulk {
+	return u.Update(func(s *CreativeEarningUpsert) {
+		s.UpdateSettlementRejection()
 	})
 }
 

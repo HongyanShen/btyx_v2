@@ -29,6 +29,15 @@ func TestJobsPersistOriginRequestIDAcrossWorkerRetries(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	if err := services.Client.UserVerification.Create().
+		SetUserID(login.UserID).
+		SetVerifiedAt(services.Now()).
+		OnConflictColumns("user_id").
+		UpdateVerifiedAt().
+		Exec(requestContext); err != nil {
+		t.Fatal(err)
+	}
+
 	_, err = services.Client.Wallet.Update().SetAvailableFen(decimal.NewFromInt(1500)).Save(requestContext)
 	if err != nil {
 		t.Fatal(err)

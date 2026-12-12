@@ -78,12 +78,13 @@ type marketingFilter struct {
 
 type marketingSettingsView struct {
 	task.MarketingSettingsDTO
-	Price       string
-	DoublePrice string
-	Expiry      string
-	EndOfDay    bool
-	CanEdit     bool
-	History     []string
+	Price             string
+	MaxWithdrawalYuan string
+	DoublePrice       string
+	Expiry            string
+	EndOfDay          bool
+	CanEdit           bool
+	History           []string
 }
 
 type marketingRow struct {
@@ -119,6 +120,7 @@ type marketingCopy struct {
 }
 
 type recipientChoice struct {
+	MaterialNumber   int
 	SelectedAccounts map[enum.Platform]string
 	Key              string
 	Label            string
@@ -233,7 +235,7 @@ func (admin *admin) loadMarketing(ctx *gin.Context) (*marketingPage, error) {
 		}
 	}
 
-	for _, text := range []string{"全部", "排队中", "已领取", "已发布", "已下架", "已截止"} {
+	for _, text := range []string{"全部", "待领取", "已领取", "已发布", "已下架", "已截止"} {
 		page.States = append(page.States, marketingState{
 			Text:    text,
 			Count:   counts[text],
@@ -276,7 +278,7 @@ func (admin *admin) loadMarketing(ctx *gin.Context) (*marketingPage, error) {
 
 		groups[i].Total++
 		switch row.State {
-		case "排队中":
+		case "待领取":
 			groups[i].Remaining++
 		case "已领取":
 			groups[i].Claimed++
@@ -317,12 +319,17 @@ func (admin *admin) loadMarketing(ctx *gin.Context) (*marketingPage, error) {
 
 func requestMarketingFilter(ctx *gin.Context) marketingFilter {
 	page, _ := strconv.Atoi(ctx.Query("page"))
+	state := label(ctx.Query("state"), "全部")
+	if state == "排队中" {
+		state = "待领取"
+	}
+
 	return marketingFilter{
 		Code:   strings.TrimSpace(ctx.Query("task_code")),
 		Artist: ctx.Query("artist"),
 		Date:   label(ctx.Query("date_mode"), "all"),
 		Picked: ctx.Query("picked"),
-		State:  label(ctx.Query("state"), "全部"),
+		State:  state,
 		Page:   max(page, 1),
 	}
 }
@@ -387,6 +394,7 @@ func marketingSettings(settings task.MarketingSettingsDTO, canEdit bool) *market
 	price, _ := decimal.NewFromString(settings.PriceFen)
 	view := &marketingSettingsView{
 		MarketingSettingsDTO: settings,
+		MaxWithdrawalYuan:    rewardYuan(settings.MaxWithdrawalFen),
 		Price:                money.Yuan(price),
 		DoublePrice:          money.Yuan(price.Add(price)),
 		Expiry:               strconv.Itoa(settings.ExpiryMinutes / 60),

@@ -26,12 +26,15 @@ func (admin *admin) saveRewardPolicy(ctx *gin.Context) {
 	}
 
 	r := incentive.Rules{
-		Hot:         ctx.PostForm("hot") == "on",
-		Quality:     ctx.PostForm("quality") == "on",
-		Volume:      ctx.PostForm("volume") == "on",
-		HotName:     strings.TrimSpace(ctx.PostForm("hot_name")),
-		VolumeName:  strings.TrimSpace(ctx.PostForm("volume_name")),
-		QualityName: strings.TrimSpace(ctx.PostForm("quality_name")),
+		Hot:                ctx.PostForm("hot") == "on",
+		Quality:            ctx.PostForm("quality") == "on",
+		Volume:             ctx.PostForm("volume") == "on",
+		HotDescription:     strings.TrimSpace(ctx.PostForm("hot_description")),
+		QualityDescription: strings.TrimSpace(ctx.PostForm("quality_description")),
+		VolumeDescription:  strings.TrimSpace(ctx.PostForm("volume_description")),
+		HotName:            strings.TrimSpace(ctx.PostForm("hot_name")),
+		VolumeName:         strings.TrimSpace(ctx.PostForm("volume_name")),
+		QualityName:        strings.TrimSpace(ctx.PostForm("quality_name")),
 	}
 	if r.HotName == "" || r.VolumeName == "" || r.QualityName == "" {
 		admin.rewardResult(ctx, app.Invalid("请填写激励名称"), "")

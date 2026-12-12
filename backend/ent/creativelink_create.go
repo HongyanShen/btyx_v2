@@ -72,6 +72,48 @@ func (_c *CreativeLinkCreate) SetWorkID(v string) *CreativeLinkCreate {
 	return _c
 }
 
+// SetReviewStatus sets the "review_status" field.
+func (_c *CreativeLinkCreate) SetReviewStatus(v enum.SubmissionStatus) *CreativeLinkCreate {
+	_c.mutation.SetReviewStatus(v)
+	return _c
+}
+
+// SetNillableReviewStatus sets the "review_status" field if the given value is not nil.
+func (_c *CreativeLinkCreate) SetNillableReviewStatus(v *enum.SubmissionStatus) *CreativeLinkCreate {
+	if v != nil {
+		_c.SetReviewStatus(*v)
+	}
+	return _c
+}
+
+// SetReviewRevision sets the "review_revision" field.
+func (_c *CreativeLinkCreate) SetReviewRevision(v int) *CreativeLinkCreate {
+	_c.mutation.SetReviewRevision(v)
+	return _c
+}
+
+// SetNillableReviewRevision sets the "review_revision" field if the given value is not nil.
+func (_c *CreativeLinkCreate) SetNillableReviewRevision(v *int) *CreativeLinkCreate {
+	if v != nil {
+		_c.SetReviewRevision(*v)
+	}
+	return _c
+}
+
+// SetReviewReason sets the "review_reason" field.
+func (_c *CreativeLinkCreate) SetReviewReason(v string) *CreativeLinkCreate {
+	_c.mutation.SetReviewReason(v)
+	return _c
+}
+
+// SetNillableReviewReason sets the "review_reason" field if the given value is not nil.
+func (_c *CreativeLinkCreate) SetNillableReviewReason(v *string) *CreativeLinkCreate {
+	if v != nil {
+		_c.SetReviewReason(*v)
+	}
+	return _c
+}
+
 // SetPlatform sets the "platform" field.
 func (_c *CreativeLinkCreate) SetPlatform(v enum.Platform) *CreativeLinkCreate {
 	_c.mutation.SetPlatform(v)
@@ -295,6 +337,18 @@ func (_c *CreativeLinkCreate) defaults() {
 		v := creativelink.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
+	if _, ok := _c.mutation.ReviewStatus(); !ok {
+		v := creativelink.DefaultReviewStatus
+		_c.mutation.SetReviewStatus(v)
+	}
+	if _, ok := _c.mutation.ReviewRevision(); !ok {
+		v := creativelink.DefaultReviewRevision
+		_c.mutation.SetReviewRevision(v)
+	}
+	if _, ok := _c.mutation.ReviewReason(); !ok {
+		v := creativelink.DefaultReviewReason
+		_c.mutation.SetReviewReason(v)
+	}
 	if _, ok := _c.mutation.Visibility(); !ok {
 		v := creativelink.DefaultVisibility
 		_c.mutation.SetVisibility(v)
@@ -323,6 +377,25 @@ func (_c *CreativeLinkCreate) check() error {
 	}
 	if _, ok := _c.mutation.WorkID(); !ok {
 		return &ValidationError{Name: "work_id", err: errors.New(`ent: missing required field "CreativeLink.work_id"`)}
+	}
+	if _, ok := _c.mutation.ReviewStatus(); !ok {
+		return &ValidationError{Name: "review_status", err: errors.New(`ent: missing required field "CreativeLink.review_status"`)}
+	}
+	if v, ok := _c.mutation.ReviewStatus(); ok {
+		if err := creativelink.ReviewStatusValidator(v); err != nil {
+			return &ValidationError{Name: "review_status", err: fmt.Errorf(`ent: validator failed for field "CreativeLink.review_status": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.ReviewRevision(); !ok {
+		return &ValidationError{Name: "review_revision", err: errors.New(`ent: missing required field "CreativeLink.review_revision"`)}
+	}
+	if v, ok := _c.mutation.ReviewRevision(); ok {
+		if err := creativelink.ReviewRevisionValidator(v); err != nil {
+			return &ValidationError{Name: "review_revision", err: fmt.Errorf(`ent: validator failed for field "CreativeLink.review_revision": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.ReviewReason(); !ok {
+		return &ValidationError{Name: "review_reason", err: errors.New(`ent: missing required field "CreativeLink.review_reason"`)}
 	}
 	if _, ok := _c.mutation.Platform(); !ok {
 		return &ValidationError{Name: "platform", err: errors.New(`ent: missing required field "CreativeLink.platform"`)}
@@ -410,6 +483,18 @@ func (_c *CreativeLinkCreate) createSpec() (*CreativeLink, *sqlgraph.CreateSpec)
 	if value, ok := _c.mutation.WorkID(); ok {
 		_spec.SetField(creativelink.FieldWorkID, field.TypeString, value)
 		_node.WorkID = value
+	}
+	if value, ok := _c.mutation.ReviewStatus(); ok {
+		_spec.SetField(creativelink.FieldReviewStatus, field.TypeEnum, value)
+		_node.ReviewStatus = value
+	}
+	if value, ok := _c.mutation.ReviewRevision(); ok {
+		_spec.SetField(creativelink.FieldReviewRevision, field.TypeInt, value)
+		_node.ReviewRevision = value
+	}
+	if value, ok := _c.mutation.ReviewReason(); ok {
+		_spec.SetField(creativelink.FieldReviewReason, field.TypeString, value)
+		_node.ReviewReason = value
 	}
 	if value, ok := _c.mutation.Platform(); ok {
 		_spec.SetField(creativelink.FieldPlatform, field.TypeEnum, value)
@@ -560,6 +645,48 @@ func (u *CreativeLinkUpsert) SetWorkID(v string) *CreativeLinkUpsert {
 // UpdateWorkID sets the "work_id" field to the value that was provided on create.
 func (u *CreativeLinkUpsert) UpdateWorkID() *CreativeLinkUpsert {
 	u.SetExcluded(creativelink.FieldWorkID)
+	return u
+}
+
+// SetReviewStatus sets the "review_status" field.
+func (u *CreativeLinkUpsert) SetReviewStatus(v enum.SubmissionStatus) *CreativeLinkUpsert {
+	u.Set(creativelink.FieldReviewStatus, v)
+	return u
+}
+
+// UpdateReviewStatus sets the "review_status" field to the value that was provided on create.
+func (u *CreativeLinkUpsert) UpdateReviewStatus() *CreativeLinkUpsert {
+	u.SetExcluded(creativelink.FieldReviewStatus)
+	return u
+}
+
+// SetReviewRevision sets the "review_revision" field.
+func (u *CreativeLinkUpsert) SetReviewRevision(v int) *CreativeLinkUpsert {
+	u.Set(creativelink.FieldReviewRevision, v)
+	return u
+}
+
+// UpdateReviewRevision sets the "review_revision" field to the value that was provided on create.
+func (u *CreativeLinkUpsert) UpdateReviewRevision() *CreativeLinkUpsert {
+	u.SetExcluded(creativelink.FieldReviewRevision)
+	return u
+}
+
+// AddReviewRevision adds v to the "review_revision" field.
+func (u *CreativeLinkUpsert) AddReviewRevision(v int) *CreativeLinkUpsert {
+	u.Add(creativelink.FieldReviewRevision, v)
+	return u
+}
+
+// SetReviewReason sets the "review_reason" field.
+func (u *CreativeLinkUpsert) SetReviewReason(v string) *CreativeLinkUpsert {
+	u.Set(creativelink.FieldReviewReason, v)
+	return u
+}
+
+// UpdateReviewReason sets the "review_reason" field to the value that was provided on create.
+func (u *CreativeLinkUpsert) UpdateReviewReason() *CreativeLinkUpsert {
+	u.SetExcluded(creativelink.FieldReviewReason)
 	return u
 }
 
@@ -895,6 +1022,55 @@ func (u *CreativeLinkUpsertOne) SetWorkID(v string) *CreativeLinkUpsertOne {
 func (u *CreativeLinkUpsertOne) UpdateWorkID() *CreativeLinkUpsertOne {
 	return u.Update(func(s *CreativeLinkUpsert) {
 		s.UpdateWorkID()
+	})
+}
+
+// SetReviewStatus sets the "review_status" field.
+func (u *CreativeLinkUpsertOne) SetReviewStatus(v enum.SubmissionStatus) *CreativeLinkUpsertOne {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.SetReviewStatus(v)
+	})
+}
+
+// UpdateReviewStatus sets the "review_status" field to the value that was provided on create.
+func (u *CreativeLinkUpsertOne) UpdateReviewStatus() *CreativeLinkUpsertOne {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.UpdateReviewStatus()
+	})
+}
+
+// SetReviewRevision sets the "review_revision" field.
+func (u *CreativeLinkUpsertOne) SetReviewRevision(v int) *CreativeLinkUpsertOne {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.SetReviewRevision(v)
+	})
+}
+
+// AddReviewRevision adds v to the "review_revision" field.
+func (u *CreativeLinkUpsertOne) AddReviewRevision(v int) *CreativeLinkUpsertOne {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.AddReviewRevision(v)
+	})
+}
+
+// UpdateReviewRevision sets the "review_revision" field to the value that was provided on create.
+func (u *CreativeLinkUpsertOne) UpdateReviewRevision() *CreativeLinkUpsertOne {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.UpdateReviewRevision()
+	})
+}
+
+// SetReviewReason sets the "review_reason" field.
+func (u *CreativeLinkUpsertOne) SetReviewReason(v string) *CreativeLinkUpsertOne {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.SetReviewReason(v)
+	})
+}
+
+// UpdateReviewReason sets the "review_reason" field to the value that was provided on create.
+func (u *CreativeLinkUpsertOne) UpdateReviewReason() *CreativeLinkUpsertOne {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.UpdateReviewReason()
 	})
 }
 
@@ -1435,6 +1611,55 @@ func (u *CreativeLinkUpsertBulk) SetWorkID(v string) *CreativeLinkUpsertBulk {
 func (u *CreativeLinkUpsertBulk) UpdateWorkID() *CreativeLinkUpsertBulk {
 	return u.Update(func(s *CreativeLinkUpsert) {
 		s.UpdateWorkID()
+	})
+}
+
+// SetReviewStatus sets the "review_status" field.
+func (u *CreativeLinkUpsertBulk) SetReviewStatus(v enum.SubmissionStatus) *CreativeLinkUpsertBulk {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.SetReviewStatus(v)
+	})
+}
+
+// UpdateReviewStatus sets the "review_status" field to the value that was provided on create.
+func (u *CreativeLinkUpsertBulk) UpdateReviewStatus() *CreativeLinkUpsertBulk {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.UpdateReviewStatus()
+	})
+}
+
+// SetReviewRevision sets the "review_revision" field.
+func (u *CreativeLinkUpsertBulk) SetReviewRevision(v int) *CreativeLinkUpsertBulk {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.SetReviewRevision(v)
+	})
+}
+
+// AddReviewRevision adds v to the "review_revision" field.
+func (u *CreativeLinkUpsertBulk) AddReviewRevision(v int) *CreativeLinkUpsertBulk {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.AddReviewRevision(v)
+	})
+}
+
+// UpdateReviewRevision sets the "review_revision" field to the value that was provided on create.
+func (u *CreativeLinkUpsertBulk) UpdateReviewRevision() *CreativeLinkUpsertBulk {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.UpdateReviewRevision()
+	})
+}
+
+// SetReviewReason sets the "review_reason" field.
+func (u *CreativeLinkUpsertBulk) SetReviewReason(v string) *CreativeLinkUpsertBulk {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.SetReviewReason(v)
+	})
+}
+
+// UpdateReviewReason sets the "review_reason" field to the value that was provided on create.
+func (u *CreativeLinkUpsertBulk) UpdateReviewReason() *CreativeLinkUpsertBulk {
+	return u.Update(func(s *CreativeLinkUpsert) {
+		s.UpdateReviewReason()
 	})
 }
 

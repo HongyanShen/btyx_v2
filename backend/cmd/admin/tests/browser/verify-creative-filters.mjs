@@ -258,7 +258,7 @@ try {
   );
   await page
     .getByRole("table", { name: "发布链接审核" })
-    .getByRole("button", { name: "通过", exact: true })
+    .getByRole("button", { name: "审核链接", exact: true })
     .waitFor();
   await page.goto(base + "/reviews?not_status=result:pending&platform=xhs");
   await page.getByText("没有符合筛选的审核记录").waitFor();
@@ -323,11 +323,28 @@ try {
   await summary
     .getByRole("button", { name: "平台审核结果：待审核", exact: true })
     .waitFor();
-  await page
+  const reviewButton = page
     .getByRole("table", { name: "发布链接审核" })
-    .getByRole("button", { name: "通过", exact: true })
-    .click();
-  await page.getByRole("button", { name: "确认通过", exact: true }).click();
+    .getByRole("button", { name: "审核链接", exact: true });
+  await reviewButton.waitFor();
+  for (
+    let reviewed = 0;
+    reviewed < 2 && (await reviewButton.count());
+    reviewed++
+  ) {
+    await reviewButton.click();
+    const modal = page.getByRole("dialog", { name: "审核发布链接" });
+    const platform = modal.getByLabel("发布平台");
+    await platform.selectOption(
+      await platform
+        .locator('option:not([value=""])')
+        .first()
+        .getAttribute("value"),
+    );
+    await modal.getByRole("radio", { name: "通过", exact: true }).check();
+    await modal.getByRole("button", { name: "提交审核结果" }).click();
+    await modal.waitFor({ state: "hidden" });
+  }
   await page.getByText("没有符合筛选的审核记录").waitFor();
   await summary
     .getByRole("button", { name: "平台审核结果：待审核", exact: true })

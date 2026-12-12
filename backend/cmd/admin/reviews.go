@@ -92,11 +92,10 @@ type reviewDialog struct {
 	FormURL  string
 	CSRF     string
 	Choices  []reviewPlatform
-	Names    string
+	Decision string
 	Reason   string
-	Selected []string
 	KeepPay  bool
-	Flag     reviewFlagForm
+	Limited  bool
 	Error    string
 }
 
@@ -195,7 +194,7 @@ func makeReviewRow(assignment task.AssignmentDTO, user *identity.UserDTO, accoun
 		row.Results = append(row.Results, result)
 		row.Uniform = row.Uniform && item.Status == assignment.Submissions[0].Status && item.Settled == assignment.Submissions[0].Settled && item.Reason == assignment.Submissions[0].Reason
 		row.CanReview = row.CanReview || item.Status == enum.SubmissionPending
-		row.CanFlag = row.CanFlag || item.Status == enum.SubmissionApproved && !item.Settled
+		row.CanFlag = row.CanFlag || item.Status == enum.SubmissionApproved && item.SettlementRejection == "" && !item.Settled
 		if item.SubmittedAt != nil && item.SubmittedAt.After(latest) {
 			latest = *item.SubmittedAt
 		}
@@ -296,11 +295,6 @@ func (admin *admin) loadReviewOverlay(ctx *gin.Context, page *reviewsPage, accou
 
 		if row.ID == id && action != "" {
 			page.Dialog = buildReviewDialog(ctx, account, page.Pager, row, action)
-			if action == "flag" && page.Dialog != nil {
-				if err := admin.loadReviewFlag(ctx, account, page.Dialog); err != nil {
-					return err
-				}
-			}
 		}
 	}
 
@@ -315,10 +309,8 @@ func buildReviewDialog(ctx *gin.Context, account identity.OperatorDTO, pager pag
 		FormURL: "/reviews/" + row.ID + "/" + action + "?page=" + strconv.Itoa(pager.Current) + pager.Search + "&drawer=" + url.QueryEscape(ctx.Query("drawer")) + "&selected_platform=" + url.QueryEscape(ctx.Query("selected_platform")),
 	}
 	switch action {
-	case "approve":
-		dialog.Title, dialog.Confirm = "通过发布链接", "确认通过"
-	case "reject":
-		dialog.Title, dialog.Confirm = "驳回发布链接", "确认驳回"
+	case "review":
+		dialog.Title, dialog.Confirm = "审核发布链接", "提交审核结果"
 	case "flag":
 		dialog.Title, dialog.Confirm = "标记违规 / 限流", "确认标记"
 	case "revoke":
@@ -335,16 +327,15 @@ func buildReviewDialog(ctx *gin.Context, account identity.OperatorDTO, pager pag
 		return nil
 	}
 
-	var names []string
 	selectedPlatform := ctx.Query("selected_platform")
 	for _, result := range row.Results {
-		if action != "approve" && selectedPlatform != "" && selectedPlatform != string(result.Platform) {
+		if action == "flag" && selectedPlatform != "" && selectedPlatform != string(result.Platform) {
 			continue
 		}
 
-		if action == "flag" && result.Status == enum.SubmissionApproved && !result.Settled || action != "flag" && result.Status == enum.SubmissionPending {
+		if action == "flag" && result.Status == enum.SubmissionApproved && result.SettlementRejection == "" && !result.Settled || action != "flag" && result.Status == enum.SubmissionPending {
+			result.Selected = selectedPlatform == string(result.Platform)
 			dialog.Choices = append(dialog.Choices, result)
-			names = append(names, result.PlatformName)
 		}
 	}
 
@@ -353,11 +344,9 @@ func buildReviewDialog(ctx *gin.Context, account identity.OperatorDTO, pager pag
 	}
 
 	if len(dialog.Choices) == 1 || action == "flag" {
-		dialog.Selected = []string{dialog.Choices[0].RevisionKey}
 		dialog.Choices[0].Selected = true
 	}
 
-	dialog.Names = strings.Join(names, "、")
 	return dialog
 }
 
@@ -399,8 +388,8 @@ func (admin *admin) saveReview(ctx *gin.Context) {
 	}
 
 	result := "处理结果已保存"
-	if action == "approve" {
-		result = "审核已通过"
+	if action == "review" {
+		result = "审核结果已保存，已通知分发员"
 	} else if action == "revoke" {
 		result = "已撤回，内容与当天名额已释放"
 	}
@@ -438,7 +427,7 @@ func (admin *admin) applyReview(ctx *gin.Context, action string) error {
 		return admin.services.Revoke(request, account.ID, id, reason)
 	}
 
-	if action != "approve" && action != "reject" && action != "flag" {
+	if action != "review" && action != "flag" {
 		return app.NotFound()
 	}
 
@@ -447,33 +436,34 @@ func (admin *admin) applyReview(ctx *gin.Context, action string) error {
 		return app.Invalid("请选择发布平台")
 	}
 
-	if reason == "" && action == "reject" {
-		return app.Invalid("请填写驳回原因")
+	if len(selected) != 1 {
+		return app.Invalid("每次只能审核一个平台")
 	}
 
-	choices := make([]submission.ReviewRevision, 0, len(selected))
-	for _, key := range selected {
-		platform, rawRevision, _ := strings.Cut(key, ":")
-		revision, err := strconv.ParseInt(rawRevision, 10, 64)
-		if err != nil || revision < 1 || !enum.Platform(platform).Valid() {
-			return app.Invalid("请选择有效的发布平台")
-		}
+	platform, rawRevision, _ := strings.Cut(selected[0], ":")
+	revision, err := strconv.ParseInt(rawRevision, 10, 64)
+	if err != nil || revision < 1 || !enum.Platform(platform).Valid() {
+		return app.Invalid("请选择有效的发布平台")
+	}
 
-		choices = append(choices, submission.ReviewRevision{
+	if action == "flag" {
+		return admin.markReviewPlatform(ctx, account, id, submission.ReviewRevision{
 			Platform: enum.Platform(platform),
 			Revision: revision,
 		})
 	}
 
-	if action == "flag" {
-		if len(choices) != 1 {
-			return app.Invalid("请选择一个发布平台")
-		}
-
-		return admin.markReviewPlatform(ctx, account, id, choices[0])
+	decisions := ctx.PostFormArray("decision")
+	if len(decisions) != 1 || decisions[0] != "approve" && decisions[0] != "reject" {
+		return app.Invalid("请选择审核结果")
 	}
 
-	return admin.services.ReviewAtRevisions(request, account.ID, id, choices, action == "approve", reason)
+	return admin.services.ReviewAtRevision(request, account.ID, id, submission.ReviewInput{
+		Platform: enum.Platform(platform),
+		Revision: revision,
+		Approved: decisions[0] == "approve",
+		Reason:   reason,
+	})
 }
 
 func (admin *admin) renderReviewError(ctx *gin.Context, action string, actionErr error) {
@@ -488,19 +478,17 @@ func (admin *admin) renderReviewError(ctx *gin.Context, action string, actionErr
 		return
 	}
 
+	page.Dialog.Decision = ctx.PostForm("decision")
 	page.Dialog.Reason = ctx.PostForm("reason")
-	page.Dialog.Selected = ctx.PostFormArray("platforms")
+	selected := ctx.PostFormArray("platforms")
 	for i := range page.Dialog.Choices {
-		page.Dialog.Choices[i].Selected = slices.Contains(page.Dialog.Selected, page.Dialog.Choices[i].RevisionKey)
+		page.Dialog.Choices[i].Selected = slices.Contains(selected, page.Dialog.Choices[i].RevisionKey)
 	}
 
 	page.Dialog.KeepPay = ctx.PostForm("keep_pay") == "1"
 	if action == "flag" {
-		page.Dialog.Flag.Limited = ctx.PostForm("traffic_limited") == "1"
-		if page.Dialog.Flag.VersionID == ctx.PostForm("version_id") {
-			page.Dialog.Flag.Copy = postedReviewCopy(ctx, page.Dialog.Flag.Copy)
-			page.Dialog.Flag.Files = ctx.PostFormArray("files")
-		}
+		page.Dialog.Limited = ctx.PostForm("traffic_limited") == "1"
+
 	}
 
 	page.Dialog.Error = message

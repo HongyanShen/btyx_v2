@@ -178,9 +178,12 @@ func distributionRecipients(ctx *gin.Context) []task.DistributionRecipient {
 			}
 		}
 
+		number, _ := strconv.Atoi(ctx.PostForm("material_" + slot))
+
 		recipients = append(recipients, task.DistributionRecipient{
-			UserID:   uid,
-			Accounts: choices,
+			MaterialNumber: number,
+			UserID:         uid,
+			Accounts:       choices,
 		})
 	}
 
@@ -363,6 +366,7 @@ func (admin *admin) marketingActionError(ctx *gin.Context, mode, id string, acti
 					index = len(form.Editors) - 1
 				}
 
+				form.Editors[index].MaterialNumber = member.MaterialNumber
 				form.Editors[index].Selected = true
 				form.Editors[index].SelectedAccounts = member.Accounts
 				form.Recipients = append(form.Recipients, form.Editors[index])

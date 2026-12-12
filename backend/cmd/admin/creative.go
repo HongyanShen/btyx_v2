@@ -72,6 +72,7 @@ type creativePage struct {
 	Reviewing     bool
 	CanCreate     bool
 	CanVisibility bool
+	CanCheckLink  bool
 	CanReview     bool
 	CanAward      bool
 	CanSaveLikes  bool
@@ -94,6 +95,7 @@ func (admin *admin) loadCreative(ctx *gin.Context, path string) (*creativePage, 
 		CanUpload:     canCall(account, "POST /files/uploads") && canCall(account, "POST /files/:id/complete"),
 		CanCreate:     canCall(account, "POST /creative/tasks"),
 		CanVisibility: canCall(account, "POST /creative/tasks/:id/visibility"),
+		CanCheckLink:  canCall(account, "POST /creative/works/:id/links/:link/check"),
 		CanReview:     canCall(account, "POST /creative/works/:id/review"),
 		CanEdit:       canCall(account, "POST /creative/tasks/:id/edit"),
 		CanAward:      canCall(account, "POST /creative/works/:id/award"),
@@ -274,6 +276,10 @@ func creativeStatus(value enum.CreativeWorkStatus) string {
 		return "已驳回"
 	case enum.CreativeApproved:
 		return "可发布"
+	case enum.CreativeLinksReview:
+		return "发布链接待审核"
+	case enum.CreativeLinksRejected:
+		return "发布链接待重交"
 	case enum.CreativeLinked:
 		return "待核点赞"
 	case enum.CreativeRewarded:

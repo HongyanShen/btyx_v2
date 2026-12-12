@@ -63,7 +63,7 @@ async function loadIncentives(detailKey) {
         key,
         title: r[key + "_name"] || info[0],
         boardTitle: data.board_rules?.[key + "_name"] || info[0],
-        description: info[1],
+        description: r[key + "_description"] ?? info[1],
         remainingTiers: tiers.length - displayedTiers.length,
         tiers: displayedTiers.map(([label, prize, fen]) => {
           const [name, quantity] = rewardParts(prize, fen);

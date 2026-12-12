@@ -65,7 +65,7 @@ test("任务列表触底只发一次请求，失败可重试，最后一页停�
   page.data.groups[1].thumbnails.push({file_id: "clip", video: true, url: "poster.jpg", failed: true});
   const tap = {currentTarget: {dataset: {group: 1, media: 2}}};
   const opening = page.previewGroupMedia(tap);
-  assert.deepEqual(respond.data, {group_id: "second", preview_file_id: "clip"});
+  assert.deepEqual(respond.data, {task_id: "second", preview_file_id: "clip"});
   respond.success({statusCode: 200, data: {code: 0, data: {groups: [{id: "second", thumbnails: [
     {file_id: "other", playback_url: "wrong.mp4"},
     {file_id: "clip", preview_state: "ready", playback_url: "clip.mp4"},
@@ -103,6 +103,6 @@ test("预览卡点击领取先提示报名，取消留在当前页，确认后�
   promptTaskEnrollment();
   modal.success({ confirm: true });
   assert.deepEqual(visits, ["/subpackages/member/enrollment/index"]);
-  openTaskCard({ currentTarget: { dataset: { url: "/subpackages/task/today/index?group=first" } } });
-  assert.equal(visits[1], "/subpackages/task/today/index?group=first");
+  openTaskCard({ currentTarget: { dataset: { url: "/subpackages/task/today/index?task=first" } } });
+  assert.equal(visits[1], "/subpackages/task/today/index?task=first");
 });

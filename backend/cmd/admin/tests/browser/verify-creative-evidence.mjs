@@ -66,13 +66,45 @@ try {
   const reviewed = page
     .getByRole("row")
     .filter({ hasText: "双平台创作 · 点赞核实验收" });
+  const published = reviewed
+    .getByRole("cell")
+    .filter({ hasText: "qc-douyin-1" });
+  await published
+    .getByRole("link", { name: "https://v.douyin.com/creativeQC/" })
+    .waitFor();
+  assert.equal(
+    await published.getByRole("button", { name: "重新检测" }).count(),
+    2,
+  );
+  const dyCheck = published
+    .locator("div")
+    .filter({ hasText: "qc-douyin-1" })
+    .getByRole("button", { name: "重新检测" });
+  const [checked] = await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        response.url().endsWith("/check") &&
+        response.request().method() === "POST",
+    ),
+    dyCheck.click(),
+  ]);
+  assert.equal(checked.status(), 200, "重新检测返回 " + checked.status());
+  await published
+    .getByText(/作品可见/)
+    .first()
+    .waitFor()
+    .catch(async (error) => {
+      throw new Error("重新检测后显示：" + (await published.innerText()), {
+        cause: error,
+      });
+    });
   await reviewed.getByRole("link", { name: "待核点赞" }).click();
   const feeOnly = page
     .locator("article")
     .filter({ hasText: "双平台创作 · 仅创作费" });
   await feeOnly.waitFor();
   assert.equal(
-    await feeOnly.getByRole("link", { name: "发布链接" }).count(),
+    await feeOnly.locator(".creative-platform").getByRole("link").count(),
     2,
   );
   for (const [platform, url] of [
@@ -123,7 +155,7 @@ try {
   );
   for (const [index, count] of ["6800", "1200"].entries()) {
     const panel = panels.nth(index);
-    const link = panel.getByRole("link", { name: "发布链接" });
+    const link = panel.getByRole("link", { name: /^https:/ });
     assert.equal(await link.getAttribute("target"), "_blank");
     assert.equal(
       await link.getAttribute("href"),
@@ -171,15 +203,22 @@ try {
   await earning.first().waitFor();
   assert.equal(await earning.count(), 1);
   assert.match(await earning.innerText(), /266\.00/);
+  assert.ok((await earning.innerText()).includes(code));
   for (const [platform, url] of [
     ["抖音", "https://v.douyin.com/creativeQC/"],
     ["小红书", "https://xhslink.cn/a/creativeQC"],
   ]) {
-    await earning.getByText(platform, { exact: true }).waitFor();
-    const link = earning.getByRole("link", { name: url, exact: true });
+    const lines = page.locator(".settlement-detail-table tbody tr");
+    const platformRow = lines.filter({
+      has: page.getByRole("link", { name: url, exact: true }),
+    });
+    assert.match(await platformRow.first().innerText(), new RegExp(platform));
+    const link = platformRow
+      .first()
+      .getByRole("link", { name: url, exact: true });
     assert.equal(await link.getAttribute("href"), url);
     assert.equal(await link.getAttribute("target"), "_blank");
-    const copy = earning.getByRole("button", {
+    const copy = platformRow.first().getByRole("button", {
       name: "复制" + platform + "链接",
     });
     assert.equal(await copy.getAttribute("data-copy-text"), url);

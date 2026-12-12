@@ -3,13 +3,21 @@
   <view wx:if="{{loading && !wallet}}" class="wallet-skeleton wallet-skeleton-amount" aria-label="正在加载收益" />
   <view wx:else class="wallet-total wallet-number">{{wallet ? wallet.earned : '—'}}</view>
   <view class="wallet-stats">
-    <view>待结算<view wx:if="{{loading && !wallet}}" class="wallet-skeleton wallet-skeleton-stat" /><text wx:else class="wallet-number">{{wallet ? wallet.pending : '—'}}</text></view>
+    <view bindtap="togglePending" aria-role="button" aria-label="查看待结算明细">待结算 ›<view wx:if="{{loading && !wallet}}" class="wallet-skeleton wallet-skeleton-stat" /><text wx:else class="wallet-number">{{wallet ? wallet.pending : '—'}}</text></view>
     <view>本月<view wx:if="{{loading && !wallet}}" class="wallet-skeleton wallet-skeleton-stat" /><text wx:else class="wallet-number">{{wallet ? wallet.monthEarned : '—'}}</text></view>
     <view>营销奖励<view wx:if="{{loading && !wallet}}" class="wallet-skeleton wallet-skeleton-stat" /><text wx:else class="wallet-number">{{wallet ? wallet.earned : '—'}}</text></view>
   </view>
 <view wx:if="{{wallet.announcement}}" class="wallet-announcement" aria-label="{{wallet.announcement}}"><text>{{wallet.announcement}}</text></view>
 </view>
 <view class="wallet-content">
+  <view wx:if="{{showPending && wallet}}" class="wallet-card pending-detail">
+    <view class="wallet-number">待结算明细 · ¥{{wallet.pending}}</view>
+    <view wx:for="{{wallet.pendingItems}}" wx:key="id" class="pending-item">
+      <view class="grow"><view>{{item.title || item.detail}}</view><view class="pending-caption">{{item.detail}}{{item.eligible_date ? ' · 结算日期 ' + item.eligible_date : ''}}</view></view>
+      <text class="wallet-number">¥{{item.amount}}</text>
+    </view>
+    <view wx:if="{{!wallet.pendingItems.length}}" class="pending-caption">暂无待结算条目</view>
+  </view>
   <view wx:if="{{loading && !wallet}}" aria-label="正在加载钱包">
     <view class="wallet-note"><view class="wallet-skeleton wallet-skeleton-line" /></view>
     <view class="wallet-card wallet-balance wallet-skeleton-balance">

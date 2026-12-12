@@ -1,6 +1,6 @@
 {{define "creative-reviews"}}
 <h2 class="work-review-title">营销分发 · 创作作品审核</h2>
-<p class="creative-intro">分发员领了创作任务后交的作品（还没发布）。通过后他才去发布、交链接；驳回要写原因，他改好可以重新提交，不限次数。</p>
+<p class="creative-intro">先审核作品，再逐个平台审核发布链接。驳回时填写原因，分发员可按原因重交。所有平台链接通过后，创作费进入待结算。</p>
 {{template "table-filter-summary" .Filters}}
 <nav class="work-review-tabs" aria-label="作品审核状态">
   <a href="{{$.ReviewURL "pending"}}" {{if eq .Filter "pending"}}aria-current="page"{{end}}>待审核 {{index .Counts "pending"}}</a>
@@ -13,27 +13,46 @@
 <nav class="work-review-evidence" aria-label="点赞奖励"><a href="{{$.ReviewURL "linked"}}" {{if eq .Filter "linked"}}aria-current="page"{{end}}>待核点赞</a><a href="{{$.ReviewURL "rewarded"}}" {{if eq .Filter "rewarded"}}aria-current="page"{{end}}>已核奖励</a></nav>{{end}}
 {{if .Evidence}}<div class="tf-tools">{{range .Filters.Fields}}{{template "table-filter-heading" .}}{{end}}</div>{{template "creative-evidence" .}}{{else}}
 <div class="creative-scroll work-review-scroll"><table class="marketing-table work-review-table" aria-label="创作作品审核">
-  <thead><tr><th scope="col">{{template "table-filter-heading" (.Filters.Column "submitted")}}</th><th>分发员</th><th scope="col">{{template "table-filter-heading" (.Filters.Column "project")}}</th><th scope="col">{{template "table-filter-heading" (.Filters.Column "task_id")}}</th><th>作品</th><th>发布文案</th><th>第几次</th><th scope="col">{{template "table-filter-heading" (.Filters.Column "state")}}</th><th>操作</th></tr></thead>
+  <thead><tr><th scope="col">{{template "table-filter-heading" (.Filters.Column "submitted")}}</th><th>分发员</th><th scope="col">{{template "table-filter-heading" (.Filters.Column "project")}}</th><th scope="col">{{template "table-filter-heading" (.Filters.Column "task_id")}}</th><th>作品</th><th>发布链接及检测</th><th>发布文案</th><th>第几次</th><th scope="col">{{template "table-filter-heading" (.Filters.Column "state")}}</th><th>操作</th></tr></thead>
   <tbody>{{range .ReviewRows}}
     <tr>
       <td>{{if .SubmittedAt.IsZero}}—{{else}}<time datetime="{{.SubmittedAt.Format "2006-01-02T15:04:05Z07:00"}}" title="{{creativeTime .SubmittedAt}}">{{creativeReviewTime .SubmittedAt}}</time>{{end}}</td>
       <td>{{or .Distributor "—"}}</td><td>{{or .Project "—"}}</td><td>{{or .TaskTitle "—"}}</td>
       <td>{{if .Files}}{{if $.CanFiles}}
         <div class="attachment-previews"><div class="attachment-preview-item{{if gt (len .Files) 1}} attachment-preview-stack{{end}}">
-          <button class="attachment-thumbnail" type="button" aria-label="预览作品 {{template "creative-work-file-name" .}}" title="{{template "creative-work-file-name" .}}" data-gallery-cover data-gallery-asset="{{index .Files 0}}">
+          <button hx-preserve id="work-cover-{{.ID}}-{{.Revision}}-{{$.CanReadLocal}}" class="attachment-thumbnail" type="button" aria-label="预览作品 {{template "creative-work-file-name" .}}" title="{{template "creative-work-file-name" .}}" data-gallery-cover data-gallery-asset="{{index .Files 0}}">
             {{template "marketing-gallery-cover-items" .Files}}
           </button>
         </div></div>
       {{else}}<span>{{template "creative-work-file-name" .}}</span>{{end}}{{else}}—{{end}}</td>
+      <td>{{$work := .}}{{range .Links}}<div>{{template "creative-platform-link" .}}
+        {{if eq .ReviewStatus "pending"}}<span>链接待审</span>{{else if eq .ReviewStatus "rejected"}}<small>链接被驳回 · {{.ReviewReason}}</small>{{else}}<small>链接已通过</small>{{end}}{{if and $.CanCheckLink (not .ExceptionAt) (ne .Visibility "manual_verified")}}<button type="button" class="server-button" data-check-work="{{$work.ID}}" data-check-link="{{.ID}}">重新检测</button>{{end}}</div>{{else}}{{if eq .Status "approved"}}待交链接{{else if eq .Status "cancelled"}}—{{else}}待发布{{end}}{{end}}</td>
       <td>{{or .CopyText "—"}}</td><td>第 {{.Revision}} 次</td>
       <td>{{if eq .Status "pending"}}<span class="work-review-badge pending">待审核</span>{{else if eq .Status "rejected"}}<span class="work-review-badge rejected">已驳回</span>{{with .Reason}}<small>{{.}}</small>{{end}}{{else if or (eq .Status "approved") (eq .Status "linked") (eq .Status "rewarded")}}<span class="work-review-badge approved">已通过</span>{{else}}<span class="work-review-badge neutral">{{creativeStatus .Status}}</span>{{end}}</td>
       <td>{{if and $.CanReview (eq .Status "pending")}}<form class="work-review-actions" data-creative-action="review" data-id="{{.ID}}" data-revision="{{.Revision}}">
         <button type="submit" class="work-review-button" value="approve" title="通过后分发员即可发布并提交链接">通过</button>
         <button type="button" class="work-review-button secondary" data-reject-work data-action-title="驳回创作作品" data-accept="确认驳回" data-subject="{{or .Distributor "—"}} · {{or .TaskTitle "—"}} · 第 {{.Revision}} 次提交">驳回</button>
         <output role="status"></output></form>
+      {{else if and $.CanReview (eq .Status "links_review") .PendingLinks}}
+        <button type="button" class="work-review-button" data-review-creative-links="creative-links-{{.ID}}">审核链接</button>
+        <dialog id="creative-links-{{.ID}}" class="server-dialog publish-review-modal" aria-labelledby="links-title-{{.ID}}">
+          <header><h3 id="links-title-{{.ID}}">审核发布链接</h3></header>
+          <form class="server-dialog-form" data-creative-action="link-review" data-id="{{.ID}}">
+            <div class="server-dialog-body publish-review-form">
+              <p>{{.Distributor}} · {{.TaskTitle}}</p>
+              <label>发布平台<select name="platforms" aria-label="发布平台" required>
+                {{if gt (len .PendingLinks) 1}}<option value="">请选择平台</option>{{end}}
+                {{range .PendingLinks}}<option value="{{.Platform}}" data-revision="{{.Revision}}">{{if eq .Platform "dy"}}抖音{{else}}小红书{{end}}{{with .Handle}} · {{.}}{{end}} · {{.URL}}</option>{{end}}
+              </select></label>
+              {{template "platform-review-result"}}
+              <output role="alert"></output>
+            </div>
+            <footer><button type="button" class="server-button" data-close-dialog>取消</button><button type="submit" class="server-button server-primary">提交审核结果</button></footer>
+          </form>
+        </dialog>
       {{else if eq .Status "linked"}}<a class="work-review-file" href="{{$.ReviewURL "linked"}}#work-{{.ID}}">待核点赞</a>{{else if eq .Status "rewarded"}}<a class="work-review-file" href="{{$.ReviewURL "rewarded"}}#work-{{.ID}}">已核奖励</a>{{else}}<span class="creative-note">—</span>{{end}}</td>
     </tr>
-  {{else}}<tr><td colspan="9" class="creative-note">暂无创作作品</td></tr>{{end}}</tbody>
+  {{else}}<tr><td colspan="10" class="creative-note">暂无创作作品</td></tr>{{end}}</tbody>
 </table></div>
 {{if .CanReview}}{{template "creative-reject-dialog" .}}{{end}}
 {{if .CanFiles}}{{template "marketing-gallery-dialog" .}}{{end}}

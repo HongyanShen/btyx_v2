@@ -8,6 +8,7 @@ import (
 
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
 	"entgo.io/ent/dialect/sql"
+	"github.com/shopspring/decimal"
 )
 
 const (
@@ -61,6 +62,8 @@ const (
 	FieldCancelLimit = "cancel_limit"
 	// FieldAccountLimit holds the string denoting the account_limit field in the database.
 	FieldAccountLimit = "account_limit"
+	// FieldMaxWithdrawalFen holds the string denoting the max_withdrawal_fen field in the database.
+	FieldMaxWithdrawalFen = "max_withdrawal_fen"
 	// FieldWithdrawalStart holds the string denoting the withdrawal_start field in the database.
 	FieldWithdrawalStart = "withdrawal_start"
 	// FieldWithdrawalEnd holds the string denoting the withdrawal_end field in the database.
@@ -119,6 +122,7 @@ var Columns = []string{
 	FieldLinkReminderMinutes,
 	FieldCancelLimit,
 	FieldAccountLimit,
+	FieldMaxWithdrawalFen,
 	FieldWithdrawalStart,
 	FieldWithdrawalEnd,
 	FieldAllowMixedClaims,
@@ -200,6 +204,8 @@ var (
 	DefaultAccountLimit int
 	// AccountLimitValidator is a validator for the "account_limit" field. It is called by the builders before save.
 	AccountLimitValidator func(int) error
+	// DefaultMaxWithdrawalFen holds the default value on creation for the "max_withdrawal_fen" field.
+	DefaultMaxWithdrawalFen func() decimal.Decimal
 	// DefaultWithdrawalStart holds the default value on creation for the "withdrawal_start" field.
 	DefaultWithdrawalStart int
 	// WithdrawalStartValidator is a validator for the "withdrawal_start" field. It is called by the builders before save.
@@ -403,6 +409,11 @@ func ByCancelLimit(opts ...sql.OrderTermOption) OrderOption {
 // ByAccountLimit orders the results by the account_limit field.
 func ByAccountLimit(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldAccountLimit, opts...).ToFunc()
+}
+
+// ByMaxWithdrawalFen orders the results by the max_withdrawal_fen field.
+func ByMaxWithdrawalFen(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldMaxWithdrawalFen, opts...).ToFunc()
 }
 
 // ByWithdrawalStart orders the results by the withdrawal_start field.

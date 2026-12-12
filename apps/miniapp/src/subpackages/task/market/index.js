@@ -1,4 +1,5 @@
-const { distributionPreviews, loadMarketingTasks } = require("../../../services/marketing-tasks");
+const { distributionCards, memberClaimReason, buttonReason } = require("../../../pages/home/recommendations");
+const { loadGroupPage, loadMarketingTasks } = require("../../../services/marketing-tasks");
 const { marketingTaskStatus } = require("../../../services/marketing-task-status");
 const { EnrollmentStatus } = require("../../../services/generated/enums");
 const { formatFen } = require("../../../services/money");
@@ -68,6 +69,7 @@ function enrollmentGate(user) {
 const { openTaskCard, promptTaskEnrollment } = require("../../../services/task-preview");
 
 Page({
+  ignoreUnavailable() {},
   openTaskCard,
   promptTaskEnrollment,
   data: {
@@ -99,11 +101,13 @@ Page({
   async load() {
     const revision = this.loadRevision = (this.loadRevision || 0) + 1;
     try {
-      const overview = await loadMarketingTasks();
+      const overview = await loadMarketingTasks({home:true});
       if (revision !== this.loadRevision) return;
       const { today, user, priceFen, creativeOnline, dailyLimit = 1 } = overview;
       const card = distributionCard(overview);
-      const previewGroups = distributionPreviews(overview.groups);
+      this.distributionFeed = { options: overview.accountOptions || [], memberReason: memberClaimReason(user), cursor: overview.homeCursor, cards: [] };
+      this.appendDistribution(overview.homeGroups || []);
+      const previewGroups = this.matchingCards(this.data.keyword);
       this.searchText = ["今日营销分发", "分发任务", "图文 视频 素材 抖音 小红书 发布链接", today?.title,
         today?.task_code, today?.body, card.message, card.button].join(" ").toLowerCase();
       this.setData({
@@ -113,7 +117,7 @@ Page({
         previewMode: !today && !!user && user.status !== EnrollmentStatus.EnrollmentApproved,
         previewGroups,
         hasPreviews: previewGroups.length > 0,
-        morePreviews: !!overview.nextCursor,
+        morePreviews: !!overview.homeCursor,
         dailyLimit,
         creativeOnline: !!creativeOnline,
         price: today && card.url === card.currentURL
@@ -151,6 +155,34 @@ Page({
       if (revision === this.loadRevision) this.setData({ creativeLoading: false });
     }
   },
+  appendDistribution(groups) {
+    const feed = this.distributionFeed;
+    const cards = distributionCards(groups, feed.options, feed.memberReason);
+    const known = new Map(feed.cards.map(card => [card.id, card]));
+    for (const card of cards) known.set(card.id, {...card, reasonLabel:buttonReason(card.reason)});
+    feed.cards = Array.from(known.values());
+  },
+  matchingCards(keyword) {
+    const term = keyword.trim().toLowerCase();
+    return (this.distributionFeed?.cards || []).filter(card =>
+      [card.title, card.taskCode, card.platformNames, card.kind].join(" ").toLowerCase().includes(term));
+  },
+  async moreDistribution() {
+    const feed = this.distributionFeed;
+    if (!feed?.cursor || feed.loading) return;
+    feed.loading = true;
+    try {
+      const page = await loadGroupPage({home:true, homeAfter:feed.cursor});
+      if (feed !== this.distributionFeed) return;
+      this.appendDistribution(page.home_groups || []);
+      feed.cursor = page.home_cursor;
+      this.setData({previewGroups:this.matchingCards(this.data.keyword), morePreviews:!!feed.cursor});
+    } catch (error) {
+      wx.showToast({title:error.message,icon:"none"});
+    } finally {
+      feed.loading = false;
+    }
+  },
   match(keyword) {
     return (this.searchText || "").includes(keyword.trim().toLowerCase());
   },
@@ -162,7 +194,7 @@ Page({
   },
   filter(keyword) {
     const rows = this.creativeRows ? filterCreative(this.creativeRows, keyword) : {};
-    this.setData({ keyword, matches: this.match(keyword), ...rows });
+    this.setData({ keyword, previewGroups:this.matchingCards(keyword), matches: this.match(keyword), ...rows });
   },
   chooseSort(event) {
     this.setData({ sort: event.currentTarget.dataset.sort });

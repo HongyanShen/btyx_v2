@@ -60,6 +60,7 @@ export async function verifyStatistics(page, base, screenshot) {
     ).slice(0, 2),
     ["小红书", "qc-stat-xhs"],
   );
+  await table.locator("tbody tr").nth(1).getByText("互动数据待核对").waitFor();
   assert.equal(await table.locator("tbody tr").count(), 2);
   assert.equal(await page.locator(".statistics-metrics > div").count(), 6);
   await table.getByRole("cell", { name: "12345", exact: true }).waitFor();

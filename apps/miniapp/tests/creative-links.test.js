@@ -19,6 +19,7 @@ test("创作交链接显示提交状态，失败保留输入，重试成功后�
   page.load = async () => { reloads++; };
   page.data.work = { id: "work", status: "approved" };
   page.data.task = { platforms: ["dy"] };
+  page.data.platformRows = [{id:"dy", editable:true}];
   await page.submitLinks();
   assert.match(page.data.actionError, /抖音/);
   assert.equal(requests.length, 0);
@@ -44,5 +45,11 @@ test("创作交链接显示提交状态，失败保留输入，重试成功后�
   await retry;
   assert.deepEqual(toasts, ["链接已提交"]);
   assert.equal(reloads, 1);
+  page.data.platformRows = [{id:"xhs", editable:false}, {id:"dy", editable:true, link:{revision:1}}];
+  page.data.urls = {dy:url};
+  const resubmission = page.submitLinks();
+  assert.deepEqual(requests[2].data.links, [{platform:"dy",url, revision:1}]);
+  requests[2].success({statusCode:200,data:{code:0}});
+  await resubmission;
   assert.ok(!page.data.busy);
 });

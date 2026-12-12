@@ -36,14 +36,14 @@
 | POST /enrollment | 提交 `{douyin,xhs,agreement_id}`，其中 `xhs` 填写小红书号，`agreement_id` 填写报名人刚确认的协议版本。报名与协议确认一并保存，版本已更新或尚未发布时返回 409。未实名时额外提交识别的 `name,identity` 及照片 `front_file_id,back_file_id`。驳回后重新报名须传当前已驳回报名的 `previous_enrollment_id`，服务端创建新的待审核记录。沿用这次驳回报名的人像面时可以只传两张照片的 ID。提交时自动核验实名资料，审核通过后完成实名认证 |
 | GET /agreement | 当前协议 `{id,title,body,body_html?}`。富文本版本同时返回可供旧客户端显示的纯文本；历史纯文本原样展示。尚未发布时返回 409 |
 | POST /agreement/consent | `{agreement_id}`；版本变更返回 409 |
-| GET /tasks/today | `group_page=1` 按组返回首批 10 条，后续以 `after=next_group_cursor` 续取，`group_id` 可单独查组。返回内容可用状态、单价、结算说明及每日名额。`allow_mixed_claims` 为 false 且 `claimed_creative_today` 为 true 时，当天不能再领分发任务 |
-| POST /tasks/claim | 提交按平台指定绑定记录 ID 的 accounts 和可选 group_id，要求 Idempotency-Key。后端分配一条素材，返回任务详情快照 |
+| GET /tasks/today | `group_page=1` 按具体任务返回首批 10 条，后续以 `after=next_group_cursor` 续取，`task_id` 可单独查素材，`batch_id` 可只列指定批次的单条素材。返回内容可用状态、单价、结算说明及每日名额。`allow_mixed_claims` 为 false 且 `claimed_creative_today` 为 true 时，当天不能再领分发任务 |
+| POST /tasks/claim | 提交按平台指定绑定记录 ID 的 accounts 和必填 task_id，要求 Idempotency-Key。后端分配选中的素材，返回任务详情快照 |
 | GET /assignments | 本人任务，含五步进度及平台记录。`published_on` 为平台首次交链接的北京时间日期。链接审核后按结算周期和可见性确认入账。 |
 | GET /assignments/:id | 本人任务详情及领取时的要求/价格快照 |
 | POST /assignments/:id/steps | `{step}`；仅 content、publish 可手工确认 |
 | POST /assignments/:id/submissions | `{platform,url,share_text?,screenshot}`，url 校验平台及作品路径，启用 OKDATA_VERIFY_SUBMISSION_LINKS 时另查作品和作者，share_text 原样保存在该平台记录并随任务详情返回。补图可省略原文。截图为本人文件 ID，同一作品链接可以用于不同任务 |
 | GET /wallet | `{available_fen,frozen_fen,withdrawn_fen,earned_fen,month_earned_fen,pending_fen,min_withdrawal_fen,max_withdrawal_fen}`。累计与本月为营销结算入账额，本月按北京时间划分。待结算含符合条件的分发、创作收益和待入账的邀请及激励现金奖励。creator_pending_fen 和 creator_credited_fen 分别为本人月榜现金激励待结算及已入账合计 |
-| POST /withdrawals | `{amount_fen}`，要求 Idempotency-Key，冻结后异步转账 |
+| POST /withdrawals | `{amount_fen}`，要求 Idempotency-Key。新申请在事务内校验实名，未实名返回 403；已实名且符合条件才冻结并发起异步转账。 |
 | GET /withdrawals | 本人提现记录，含状态、原因、商户号及确认收款 package_info |
 | GET /ledger | 本人余额流水 |
 | GET /notifications | 本人站内通知 |
@@ -91,7 +91,7 @@
 | POST /tasks/:id/visibility | `{online}` |
 | POST /tasks/:id/assign | `{user_id,accounts}`，要求 Idempotency-Key |
 | GET /assignments、GET /assignments/:id | 跨用户执行、审核与结算状态。列表传入 `page` 时支持 `task_id`、`platform` 和 `status`。状态可用 `task:<任务状态>`、`result:<平台审核状态>`、`result:settled` 或 `all`，兼容既有状态值。 |
-| POST /assignments/:id/review | 通过传 `{approved:true,submissions:[{platform,revision}]}`，须覆盖本次派发全部待审核链接。兼容单平台格式 `{platform,revision,approved,reason}`，若通过时遗漏其他待审核平台则返回 409。驳回可选一个或多个平台，传 `{submissions:[{platform,revision}],reason}`。服务端在同一事务中核对提交版本并保存审核结果 |
+| POST /assignments/:id/review | 每次提交一个平台的 `{platform,revision,approved,reason}`。必须明确传入审核结果，不通过时填写原因。也兼容只含一个平台的 submissions 数组。提交版本变化时返回 409。审核结果和该平台的分发员通知在同一事务内保存。 |
 | POST /assignments/:id/reissue | `{platform,reason,keep_pay}`；keep_pay=true 表示照常结算，false 为重派 |
 | POST /assignments/:id/revoke | `{reason}`；未提交链接的工作人员指派任务 |
 | GET /settlements/preview?through=YYYY-MM-DD | 结算预览及平台明细 |
@@ -99,7 +99,7 @@
 | GET /distribution/settings | 查看首次链接时限、结算频率、开放时间、名额及未结算任务调价设置。 |
 | POST /distribution/settings | 保存分发时间设置并记录审计。需「修改分发设置」权限。 |
 | GET /settlements/export?through=YYYY-MM-DD | 使用结算批次读取权限下载指定结算日的已入账 Excel 汇总。 |
-| POST /settlements | `{through, review_token?}`，要求 Idempotency-Key。结算日不得晚于当前北京时间日期，各平台记录须已达到保存的开放时间。提供概览的 `review_token` 时只核对该期已到期记录，记录变化返回冲突。 |
+| POST /settlements | `{through, review_token?, decisions?}`，要求 Idempotency-Key。逐项核对须提供本期令牌。decisions 中的每项包含 id，可选 amount_fen、reject 和 reason。调价或拒绝必填理由，未列出的明细顺延七天。显式空数组将全期顺延；省略 decisions 兼容整期入账。结算日不得晚于当前北京时间日期，各平台记录须已达到保存的开放时间。提供概览的 `review_token` 时只核对该期已到期记录，记录变化返回冲突。 |
 | GET /settlements | 不可变入账批次 |
 | GET /withdrawals、GET /ledger | 跨用户资金记录，含 user_id |
 | POST /ledger/:id/adjust | `{delta_fen,reason}`，要求 Idempotency-Key；关联原流水调整 |
@@ -124,11 +124,13 @@
 当前列表是有明确上限的数组（通常最近 200 条，账本/审计 300 条，协议 100 条、批次 200 条），后台表格当前为本地分页。大规模使用前需要补充服务端分页与筛选；本版不应把列表结果当作全部历史导出。结算另有独立的最多 1000 条预览检查，超限会拒绝入账。
 
 
+小程序钱包 `GET /api/v1/wallet` 的 `pending_items` 返回本人待结算条目，含名称、类型或平台说明、归期和金额分字符串。同一快照中的条目金额合计为 `pending_fen`。
+
 ## 1126 营销创作任务
 
-小程序 GET /api/v1/creative/catalog 返回可领取任务、自己的作品、当天领取数量和创作名额。`allow_mixed_claims` 为 false 且 `claimed_distribution_today` 为 true 时，当天不能再新领创作任务。POST /creative/tasks/:id/claim 使用幂等键，并通过 accounts 提交每个要求平台的绑定记录 ID。catalog.account_options 提供每个账号当天剩余的创作名额，POST /creative/works/:id/submit 携带作品文件 ID、文案与修订号，/links 提交指定平台链接。以上相对路径均位于 /api/v1。
+小程序 GET /api/v1/creative/catalog 返回可领取任务、自己的作品、当天领取数量和创作名额。`allow_mixed_claims` 为 false 且 `claimed_distribution_today` 为 true 时，当天不能再新领创作任务。POST /creative/tasks/:id/claim 使用幂等键，并通过 accounts 提交每个要求平台的绑定记录 ID。catalog.account_options 提供每个账号当天剩余的创作名额，POST /creative/works/:id/submit 携带作品文件 ID、文案与修订号，/links 首次提交所有要求平台的链接。被驳回后只重交对应平台并携带该链接的 revision。每条链接返回 review_status、revision 及驳回原因 review_reason。以上相对路径均位于 /api/v1。
 
-后台在相同前缀下以独立的运营账号权限访问 GET/POST /creative/tasks、POST /creative/tasks/:id/visibility、GET /creative/works 和 POST /creative/works/:id/review 和 /creative/works/:id/award。运营打开发布链接核实点赞数，核定时逐平台传入 platform 和非负整数 likes。确认入账沿用现有结算预览、期间核对、账本及可提现余额接口。
+后台在相同前缀下以独立的运营账号权限访问 GET/POST /creative/tasks、POST /creative/tasks/:id/visibility、GET /creative/works 和 POST /creative/works/:id/review 和 /creative/works/:id/award。审核作品时使用作品修订号。审核发布链接时额外传 platform，revision 使用该平台链接的修订号，approve 为 false 时 reason 必填。各平台通过后才产生创作费。运营打开发布链接核实点赞数，核定时逐平台传入 platform 和非负整数 likes。确认入账沿用现有结算预览、期间核对、账本及可提现余额接口。
 
 待核点赞时，运营可通过 `POST /api/v1/creative/works/:id/likes` 单独保存一个已交链接平台的 `platform` 和非负整数 `likes`，包括 0。保存后仍可修改。核定奖励须配置点赞奖励档位，并通过原有核定接口提交所有平台的点赞数。
 
@@ -141,17 +143,21 @@
 
 ## 分组领取和统计筛选
 
-`GET /api/v1/tasks/today` 的 `groups` 包含任务组标识、标题、平台和剩余素材数。小程序通过 `POST /api/v1/tasks/claim` 传入 `group_id` 及所选平台的 `accounts`。领取返回具体分派记录，重复请求复用原幂等键。按各平台分别保存审核与结算记录。
+`GET /api/v1/tasks/today` 的 `groups` 包含具体任务 ID、标题、平台和可用数量（0 或 1）。小程序通过 `POST /api/v1/tasks/claim` 传入 `task_id` 及所选平台的 `accounts`。领取返回具体分派记录，重复请求复用原幂等键。按各平台分别保存审核与结算记录。
 
-任务卡片的 `thumbnails[].url` 用于展示封面。点击视频时，以该卡片的 `group_id` 和素材的 `preview_file_id` 重新请求 `GET /api/v1/tasks/today`。接口复核预览资格，仅为该组当前展示的视频返回 `preview_state`。转码就绪时，`playback_url` 为可直接播放的短期 H.264 视频地址。
+任务卡片的 `thumbnails[].url` 用于展示封面。点击视频时，以该卡片的 `task_id` 和素材的 `preview_file_id` 重新请求 `GET /api/v1/tasks/today`。接口复核预览资格，仅为当前任务展示的视频返回 `preview_state`。转码就绪时，`playback_url` 为可直接播放的短期 H.264 视频地址。
 
-按 `group_id` 查询任务详情时，组内的 `price_fen` 是按当前分配规则计算的每平台单价，`deadline` 是可选的领取截止日期。有预览资格时，`body` 返回示例素材的完整发布文案，优先展示下一条可用素材。列表使用 `excerpt` 展示摘要。
+按 `task_id` 查询任务详情时，该任务的 `price_fen` 是按当前分配规则计算的每平台单价，`deadline` 是可选的领取截止日期。有预览资格时，`body` 返回所选素材的完整发布文案。列表使用 `excerpt` 展示摘要。
 
 `GET /api/v1/notifications/unread` 返回当前用户的未读数 `count`。任务类站内信的 `task_path` 供消息详情打开本人对应任务，其余通知省略该字段。管理端的 `GET /api/v1/reports/statistics` 及其 `/export` 接受 `date`、`end`、`project` 和 `task`。日期为包含两端的北京时间业务日，项目名和任务编号分别精确匹配，旧参数 `q` 仍兼容。后台发布人展示已生效的实名姓名，艺人版 Excel 使用昵称。
 
 邀请明细的 pending_fen 和 total_fen 分别为待结算及已入账奖励。每条 receipts 记录通过 pending 标识待结算状态。first_order_fen 是每位被邀请人首次基础报酬入账时产生的固定奖励。创作目录中每个任务的 account_options 反映当前任务和账号的实际剩余资格。
 
-领取接口按北京时间和所选发布账号校验每日名额、跨类型限制及取消达限。账号选项通过 `remaining` 和 `disabled_reason` 描述资格。分发执行详情和创作领取记录的 `cancel_warning` 用于放弃确认弹窗。`/tasks/today` 返回当前可领分发的推荐组、标题及价格，无可领素材时可返回 `claim_unavailable_reason`。
+领取接口按北京时间和所选发布账号校验每日名额、跨类型限制及取消达限。账号选项通过 `remaining` 和 `disabled_reason` 描述资格。分发执行详情的 `member_cancelled` 区分用户主动放弃和工作人员撤回。分发执行详情和创作领取记录的 `cancel_warning` 用于放弃确认弹窗。`/tasks/today` 返回当前可领分发的推荐任务、标题及价格，无可领素材时可返回 `claim_unavailable_reason`。
 钱包的 `withdrawal_days` 用于余额说明，`withdrawal_hint` 在关闭期间给出下次开放提示，`withdrawal_open` 以服务端北京时间计算。
 
-首页在 `GET /api/v1/tasks/today` 携带 `home=1`，从 `home_groups` 和 `home_cursor` 读取本人的推荐分发组。续页使用 `home_after`，每次最多 10 组。原 `groups` 与 `next_group_cursor` 供领取入口使用。首页用 `listed_at` 合并分发组与创作目录，`matched` 仅作标签匹配提示。
+首页在 `GET /api/v1/tasks/today` 携带 `home=1&batch_cards=1`，从 `home_groups` 和 `home_cursor` 读取本人的推荐分发任务。续页使用 `home_after`，每次最多 10 条。首页按批次合并后分页；有 `batch_id` 的卡片进入批内列表。保留名额不足或库存用尽的在架任务，按资格展示禁领原因。原 `groups` 与 `next_group_cursor` 供具体任务选择使用。首页用 `listed_at` 合并分发任务与创作目录，`matched` 仅作标签匹配提示。
+
+小程序批内领取通过 POST /api/v1/tasks/claim 提交 batch_id 及所选 accounts，和指定单条的 task_id 互斥。后台创作作品可由具备操作权限的工作人员通过 POST /api/v1/creative/works/:id/links/:link/check 重新检测一条发布链接。邀请记录接口仅向已实名发起人返回可分享的邀请码，海报接口也校验实名状态。
+
+营销设置的 `max_withdrawal_fen` 使用整数分字符串，默认 `100000`。钱包接口返回同名字段，新提现在冻结前校验当前上限。

@@ -20,6 +20,8 @@ type SettlementBatch struct {
 	ID string `json:"id,omitempty"`
 	// CreatedAt holds the value of the "created_at" field.
 	CreatedAt time.Time `json:"created_at,omitempty"`
+	// DecisionHash holds the value of the "decision_hash" field.
+	DecisionHash string `json:"decision_hash,omitempty"`
 	// RequestKey holds the value of the "request_key" field.
 	RequestKey string `json:"request_key,omitempty"`
 	// Through holds the value of the "through" field.
@@ -42,7 +44,7 @@ func (*SettlementBatch) scanValues(columns []string) ([]any, error) {
 			values[i] = new(decimal.Decimal)
 		case settlementbatch.FieldCount:
 			values[i] = new(sql.NullInt64)
-		case settlementbatch.FieldID, settlementbatch.FieldRequestKey, settlementbatch.FieldThrough, settlementbatch.FieldCreatorID:
+		case settlementbatch.FieldID, settlementbatch.FieldDecisionHash, settlementbatch.FieldRequestKey, settlementbatch.FieldThrough, settlementbatch.FieldCreatorID:
 			values[i] = new(sql.NullString)
 		case settlementbatch.FieldCreatedAt:
 			values[i] = new(sql.NullTime)
@@ -72,6 +74,12 @@ func (_m *SettlementBatch) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field created_at", values[i])
 			} else if value.Valid {
 				_m.CreatedAt = value.Time
+			}
+		case settlementbatch.FieldDecisionHash:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field decision_hash", values[i])
+			} else if value.Valid {
+				_m.DecisionHash = value.String
 			}
 		case settlementbatch.FieldRequestKey:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -141,6 +149,9 @@ func (_m *SettlementBatch) String() string {
 	builder.WriteString(fmt.Sprintf("id=%v, ", _m.ID))
 	builder.WriteString("created_at=")
 	builder.WriteString(_m.CreatedAt.Format(time.ANSIC))
+	builder.WriteString(", ")
+	builder.WriteString("decision_hash=")
+	builder.WriteString(_m.DecisionHash)
 	builder.WriteString(", ")
 	builder.WriteString("request_key=")
 	builder.WriteString(_m.RequestKey)

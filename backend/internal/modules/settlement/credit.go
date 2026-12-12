@@ -23,6 +23,10 @@ func (s *Service) Settle(ctx context.Context, actorID string, input SettlementIn
 		return BatchDTO{}, err
 	}
 
+	if input.Decisions != nil && input.ReviewToken == "" {
+		return BatchDTO{}, app.Invalid("逐项入账须先核对本期明细")
+	}
+
 	if !app.ValidDate(input.Through) || input.Through > s.Day() {
 		return BatchDTO{}, app.Invalid("只能结算已到期的记录")
 	}
@@ -39,7 +43,7 @@ func (s *Service) Settle(ctx context.Context, actorID string, input SettlementIn
 	}
 
 	return app.Transaction(ctx, s.Runtime, func(tx *ent.Tx) (BatchDTO, error) {
-		if err := tasks.LockSettlementSchedule(ctx, tx); err != nil {
+		if err := lockReview(ctx, tx); err != nil {
 			return BatchDTO{}, err
 		}
 
@@ -129,11 +133,17 @@ func (s *Service) Settle(ctx context.Context, actorID string, input SettlementIn
 			return BatchDTO{}, err
 		}
 
+		preview, err = s.applyReview(ctx, tx, actorID, preview, input)
+		if err != nil {
+			return BatchDTO{}, err
+		}
+
 		amount, _ := decimal.NewFromString(preview.AmountFen)
 		batchID := app.NewID()
 		err = tx.SettlementBatch.Create().
 			SetID(batchID).
 			SetRequestKey(input.Key).
+			SetDecisionHash(decisionHash(input)).
 			SetThrough(input.Through).
 			SetCreatorID(actorID).
 			SetAmountFen(amount).

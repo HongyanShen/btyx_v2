@@ -76,8 +76,17 @@ func TestInvitationAndCreatorCreditsAreAtomic(t *testing.T) {
 	}
 
 	overview, err := rewards.Invitations(ctx, s.Client, host.UserID)
-	if err != nil || overview.Code != hostCode.Code || overview.Pending != "220" || overview.Total != "0" || overview.Enrolled != 1 || len(overview.Receipts) != 3 {
+	if err != nil || overview.Code != "" || overview.Pending != "220" || overview.Total != "0" || overview.Enrolled != 1 || len(overview.Receipts) != 3 {
 		t.Fatalf("邀请明细 %+v %v", overview, err)
+	}
+
+	if err := s.PrepareTestUser(ctx, host.UserID); err != nil {
+		t.Fatal(err)
+	}
+
+	verified, err := rewards.Invitations(ctx, s.Client, host.UserID)
+	if err != nil || verified.Code != hostCode.Code {
+		t.Fatalf("实名后应可使用原邀请码: %s, %v", verified.Code, err)
 	}
 
 	if err := s.PrepareTestUser(ctx, friend.UserID); err != nil {

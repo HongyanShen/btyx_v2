@@ -57,14 +57,23 @@ function catalogCard(task, work, state = work && creativeWorkStatus(work), optio
 }
 
 function creativeWorkStatus(work, now = Date.now()) {
+  if (work.earnings?.length && work.earnings.some(entry => entry.settlement_rejection) &&
+      work.earnings.every(entry => entry.batch_id || entry.settlement_rejection || entry.amount_fen === "0")) {
+    return { paid: false, label: "拒绝入账 · " + work.earnings.find(entry => entry.settlement_rejection).settlement_rejection, button: "查看记录" };
+  }
+
   const deadline = work.task.ends_at;
   switch (work.status) {
     case CreativeWorkStatus.CreativeCancelled:
-      return { label: "已取消", button: "查看记录" };
+      return { label: "任务已放弃", button: "查看记录" };
     case CreativeWorkStatus.CreativeDraft:
       return { label: "已领取", button: "去交作品", actionable: true, deadline };
     case CreativeWorkStatus.CreativeRejected:
       return { label: "作品被驳回", button: "去修改", actionable: true, deadline };
+    case CreativeWorkStatus.CreativeLinksReview:
+    case CreativeWorkStatus.CreativeLinksRejected:
+      if (work.status === CreativeWorkStatus.CreativeLinksRejected || work.links?.some(link => link.review_status === "rejected")) return { label: "发布链接待重交", button: "修改链接", actionable: true };
+      return { label: "发布链接审核中", button: "查看进度" };
     case CreativeWorkStatus.CreativeApproved:
       return { label: "审核通过", button: "交发布链接", actionable: true, deadline };
     case CreativeWorkStatus.CreativePending:

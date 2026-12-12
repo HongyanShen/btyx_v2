@@ -22,6 +22,7 @@ type identityRecordsPage struct {
 }
 
 type identityRecordRow struct {
+	ID       string
 	Nickname string
 	Name     string
 	Identity string
@@ -103,6 +104,7 @@ func identityRecordPager(current int, hasNext bool) pagination {
 
 func identityRecordView(record audit.IdentityRecordDTO) identityRecordRow {
 	row := identityRecordRow{
+		ID:       record.ID,
 		Nickname: label(record.Nickname, "分发员 "+record.UserID[max(0, len(record.UserID)-6):]),
 		Name:     "—",
 		Identity: "—",

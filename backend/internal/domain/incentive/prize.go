@@ -54,6 +54,18 @@ func (p Prize) Label() string {
 }
 
 func (r Rules) WithLegacyPrizes() Rules {
+	if r.HotDescription == "" {
+		r.HotDescription = "运营根据当月作品表现指定入选创作者和名次。"
+	}
+
+	if r.QualityDescription == "" {
+		r.QualityDescription = "运营根据当月内容质量指定入选创作者和名次。"
+	}
+
+	if r.VolumeDescription == "" {
+		r.VolumeDescription = "分发和创作任务均计入当月有效完成数。跨平台只计一条，每人领取当月达到的最高档。"
+	}
+
 	if r.HotName == "" {
 		r.HotName = "月度爆款创作者"
 	}

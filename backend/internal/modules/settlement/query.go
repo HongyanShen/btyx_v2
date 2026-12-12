@@ -16,7 +16,7 @@ func existingBatch(ctx context.Context, tx *ent.Tx, input SettlementInput) (*ent
 		return nil, err
 	}
 
-	if batch.Through != input.Through {
+	if batch.Through != input.Through || batch.DecisionHash != decisionHash(input) {
 		return nil, app.Conflict("幂等键与原结算请求不一致")
 	}
 

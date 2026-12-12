@@ -606,6 +606,7 @@ test("消息通知按审核、任务和结算筛选，其他通知仍在全部�
     "报名审核结果",
     "发布链接提交提醒",
     "分发结算已入账",
+    "结算入账未通过",
     "反馈已回复",
   ];
   ok(
@@ -620,7 +621,7 @@ test("消息通知按审核、任务和结算筛选，其他通知仍在全部�
   for (const [tab, expected] of [
     ["审核", titles.slice(0, 1)],
     ["任务", titles.slice(1, 2)],
-    ["结算", titles.slice(2, 3)],
+    ["结算", titles.slice(2, 4)],
     ["全部", titles],
   ]) {
     messages.selectTab({ currentTarget: { dataset: { tab } } });

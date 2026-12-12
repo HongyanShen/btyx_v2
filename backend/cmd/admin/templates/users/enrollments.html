@@ -24,7 +24,7 @@
           {{template "platform-account-cells" .AccountGroups}}
           <td>{{if .Photos}}<div class="identity-photo-thumbnails">{{range .Photos}}
             {{if .URL}}{{$mode := "back"}}{{if eq .Side "正面"}}{{$mode = "front"}}{{end}}{{$url := enrollmentLink $page.Pager.Current $page.Filter $page.Tag $row.ID $row.EnrollmentID $mode}}
-            <a class="identity-photo-thumbnail" role="button" href="{{$url}}" hx-get="{{$url}}" hx-target="#enrollment-dialog-slot" data-open-server-dialog aria-label="查看身份证{{.Side}}大图"><img src="{{.URL}}" alt="" loading="lazy" referrerpolicy="no-referrer">{{.Side}}</a>
+            <a class="identity-photo-thumbnail" role="button" href="{{$url}}" hx-get="{{$url}}" hx-target="#enrollment-dialog-slot" data-open-server-dialog aria-label="查看身份证{{.Side}}大图"><img hx-preserve id="enrollment-photo-{{$row.EnrollmentID}}-{{.Side}}" src="{{.URL}}" alt="" loading="lazy" referrerpolicy="no-referrer">{{.Side}}</a>
             {{else}}<span class="identity-photo-missing">{{.Side}} —</span>{{end}}
           {{end}}</div>{{else if .PhotosUnavailable}}预览暂不可用{{else if .EnrollmentHasPhotos}}已上传{{else}}—{{end}}</td>
           <td>{{.Date}}</td><td>{{template "enrollment-status" .}}</td>

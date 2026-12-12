@@ -34,6 +34,15 @@ try {
   const screenshot = (name, locator = page) =>
     locator.screenshot({ path: path.join(directory, "htmx-" + name + ".png") });
   try {
+    const taskHeaders = ["任务编号", "项目名", "任务", "平台"];
+    async function checkTaskHeaders(table) {
+      const columns = await table.locator("thead tr th").allTextContents();
+      assert.deepEqual(
+        columns.slice(0, 4).map((text) => text.trim()),
+        taskHeaders,
+      );
+    }
+    await checkTaskHeaders(page.locator(".creative-tasks-table"));
     await verifyCreativeTasks(page, screenshot, process.env.BTYX_BROWSER_FILE);
     await verifyCreativeDateTime(page, screenshot);
     const taskTitle = "浏览器创作验收";
@@ -51,6 +60,7 @@ try {
     await page.getByRole("button", { name: "查询" }).click();
     assert.equal(await filter.inputValue(), taskNumber);
     await page.goto(process.env.BTYX_BROWSER_URL + "/tasks");
+    await checkTaskHeaders(page.locator(".marketing-pool-table"));
     const group = page.getByRole("button", {
       name: /批量视频折叠验收.*共 2 条/,
     });
@@ -60,6 +70,17 @@ try {
     assert.equal(await first.isVisible(), false);
     await group.click();
     await second.waitFor();
+    const batchCells = page
+      .locator(".marketing-content-row:visible")
+      .filter({ hasText: "第二条视频文案" })
+      .locator("td");
+    assert.match(await batchCells.nth(0).innerText(), /\S+-\S+/);
+    assert.equal(
+      (await batchCells.nth(1).innerText()).trim(),
+      "批量视频验收项目",
+    );
+    assert.match(await batchCells.nth(2).innerText(), /批量视频折叠验收/);
+    assert.match(await batchCells.nth(3).innerText(), /抖音|小红书/);
     const actions = page.locator(".marketing-row-actions").first();
     for (const width of [1440, 1024, 375, 320]) {
       await page.setViewportSize({ width, height: 850 });
@@ -105,13 +126,14 @@ try {
     await page.setViewportSize({ width: 1440, height: 1000 });
     assert.ok((await first.boundingBox()).y < (await second.boundingBox()).y);
     await page.locator("h2").click();
-    const poll = page.waitForResponse(
+    const table = await page.locator(".marketing-pool-table").elementHandle();
+    await page.waitForResponse(
       (res) =>
-        res.request().headers()["hx-target"] === "marketing-pool-results" &&
+        new URL(res.url()).pathname.endsWith("/navigation/pending") &&
         res.status() === 200,
       { timeout: 20000 },
     );
-    await poll;
+    assert.ok(await table.evaluate((el) => el.isConnected));
     await second.waitFor();
     assert.equal(await group.getAttribute("aria-expanded"), "true");
     await group.click();

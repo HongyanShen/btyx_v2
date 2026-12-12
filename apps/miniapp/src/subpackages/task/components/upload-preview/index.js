@@ -17,6 +17,7 @@ Component({
     localMedia: Object,
     video: Boolean,
     downloadable: Boolean,
+    obscured: Boolean,
   },
   data: { items: [], savingFile: "", savingText: "", savedFiles: {} },
   observers: {

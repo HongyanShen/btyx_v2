@@ -267,7 +267,7 @@ func loadRemovalRules(ctx context.Context, db *ent.Client, uid string) (removalR
 	}
 
 	works, err := db.CreativeWork.Query().
-		Where(creativework.UserIDEQ(uid), creativework.StatusIn(enum.CreativeDraft, enum.CreativePending, enum.CreativeRejected, enum.CreativeApproved)).
+		Where(creativework.UserIDEQ(uid), creativework.StatusIn(enum.CreativeDraft, enum.CreativePending, enum.CreativeRejected, enum.CreativeApproved, enum.CreativeLinksReview, enum.CreativeLinksRejected)).
 		Select(creativework.FieldPublishingAccounts).
 		All(ctx)
 	if err != nil {

@@ -8,11 +8,11 @@ import htmx from "../vendor/htmx.js";
 import "./navigation-pending.js";
 import "../modules/settlement/month-selection.js";
 import "../modules/settlement/settings.js";
+import "../modules/settlement/review.js";
 import "../modules/settlement/statistics-filter.js";
 import "../modules/tasks/video-groups.js";
 import { syncMarketingFilePicker } from "../modules/tasks/marketing-file-state.js";
 import { uploadContentFile } from "../modules/content/content-files.js";
-import "../modules/reviews/flag-material.js";
 import {
   observeMarketingCovers,
   releaseMarketingCovers,
@@ -32,6 +32,17 @@ function followPrototypeLink() {
   if (path) window.location.replace(path);
   return Boolean(path);
 }
+document.addEventListener(
+  "error",
+  (event) => {
+    if (
+      event.target instanceof HTMLImageElement ||
+      event.target instanceof HTMLVideoElement
+    )
+      event.target.closest("[hx-preserve]")?.removeAttribute("id");
+  },
+  true,
+);
 const dialogTriggers = new WeakMap();
 const searchTimers = new WeakMap();
 let activeWorkspace = null;
@@ -178,8 +189,10 @@ function openIdentityPhoto(trigger) {
   };
   dialogTriggers.set(dialog, trigger);
   dialog.showModal();
-  image.src = thumbnail.src;
+  image.src = trigger.dataset.previewUrl || thumbnail.src;
 }
+const scrollPositions = new WeakMap();
+const tableScrollSelector = ".server-table-scroll, .marketing-table-scroll";
 document.addEventListener("htmx:beforeSwap", (event) => {
   const detail = event.detail;
   const { xhr } = detail;
@@ -189,6 +202,28 @@ document.addEventListener("htmx:beforeSwap", (event) => {
   ) {
     detail.shouldSwap = false;
     return;
+  }
+  const region = detail.target;
+  const localPoll =
+    detail.requestConfig?.elt === region &&
+    region?.matches("[data-marketing-poll], #withdrawal-results");
+  if (
+    localPoll &&
+    (hasScrolledTable(region) ||
+      document.hidden ||
+      document.querySelector("dialog[open]"))
+  ) {
+    detail.shouldSwap = false;
+    return;
+  }
+  if ((localPoll || xhr === tableRefreshRequest) && region?.id) {
+    scrollPositions.set(xhr, {
+      regionID: region.id,
+      offsets: Array.from(
+        region.querySelectorAll(tableScrollSelector),
+        (table) => table.scrollLeft,
+      ),
+    });
   }
   const imageBatch = document.querySelector(
     "dialog[open] form [data-extra-images]",
@@ -222,7 +257,17 @@ document.addEventListener("htmx:beforeSwap", (event) => {
     detail.isError = false;
   }
 });
-document.addEventListener("htmx:afterSwap", () => initializePage(true, false));
+document.addEventListener("htmx:afterSwap", (event) => {
+  initializePage(true, false);
+  const saved = scrollPositions.get(event.detail.xhr);
+  if (!saved) return;
+  const region = document.getElementById(saved.regionID);
+  region?.querySelectorAll(tableScrollSelector).forEach((table, index) => {
+    table.scrollLeft = saved.offsets[index] || 0;
+    updateTableScroll(table);
+  });
+  scrollPositions.delete(event.detail.xhr);
+});
 document.addEventListener("htmx:afterSettle", (event) =>
   initializePage(false, true, event.detail.xhr !== tableRefreshRequest),
 );
@@ -231,9 +276,11 @@ document.addEventListener("htmx:beforeRequest", (event) => {
   const source = event.detail.elt;
   if (
     source.matches("[data-marketing-poll], #withdrawal-results") &&
-    (document.hidden ||
+    (hasScrolledTable(source) ||
+      document.hidden ||
       document.querySelector("dialog[open]") ||
-      source.contains(document.activeElement))
+      (source.contains(document.activeElement) &&
+        document.activeElement.matches("input, textarea, select, button, a")))
   ) {
     event.preventDefault();
     return;
@@ -572,9 +619,22 @@ const dirtyForms = new WeakSet();
 document.addEventListener("input", (event) => {
   if (event.target.form) dirtyForms.add(event.target.form);
 });
+function hasScrolledTable(region) {
+  for (const table of region.querySelectorAll("table")) {
+    for (let node = table; node; node = node.parentElement) {
+      if (node.scrollLeft !== 0) return true;
+    }
+  }
+  return false;
+}
 function canRefreshTables() {
   const content = document.getElementById("workspace-content");
-  if (!content || document.hidden || document.querySelector("dialog[open]"))
+  if (
+    !content ||
+    hasScrolledTable(content) ||
+    document.hidden ||
+    document.querySelector("dialog[open]")
+  )
     return false;
   if (
     !Array.from(content.querySelectorAll("table")).some(
@@ -591,12 +651,6 @@ function canRefreshTables() {
   if (
     content.contains(document.activeElement) &&
     document.activeElement.matches("input, textarea, select, button, a")
-  )
-    return false;
-  if (
-    Array.from(content.querySelectorAll(".server-table-scroll")).some(
-      (table) => table.scrollLeft !== 0,
-    )
   )
     return false;
   return !Array.from(content.querySelectorAll("form")).some(

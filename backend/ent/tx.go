@@ -64,6 +64,8 @@ type Tx struct {
 	Notification *NotificationClient
 	// Operator is the client for interacting with the Operator builders.
 	Operator *OperatorClient
+	// PublicationMetricCall is the client for interacting with the PublicationMetricCall builders.
+	PublicationMetricCall *PublicationMetricCallClient
 	// RewardEarning is the client for interacting with the RewardEarning builders.
 	RewardEarning *RewardEarningClient
 	// RewardPolicy is the client for interacting with the RewardPolicy builders.
@@ -258,6 +260,7 @@ func (tx *Tx) init() {
 	tx.MarketingTagDeletion = NewMarketingTagDeletionClient(tx.config)
 	tx.Notification = NewNotificationClient(tx.config)
 	tx.Operator = NewOperatorClient(tx.config)
+	tx.PublicationMetricCall = NewPublicationMetricCallClient(tx.config)
 	tx.RewardEarning = NewRewardEarningClient(tx.config)
 	tx.RewardPolicy = NewRewardPolicyClient(tx.config)
 	tx.Session = NewSessionClient(tx.config)

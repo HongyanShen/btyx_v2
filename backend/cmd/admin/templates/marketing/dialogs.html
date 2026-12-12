@@ -4,7 +4,7 @@
 {{define "marketing-editor"}}
 {{$new := eq .Mode "new"}}
 <dialog class="server-dialog marketing-upload-modal" data-server-dialog data-close-guard aria-labelledby="marketing-editor-title">
-  <header><div><h3 id="marketing-editor-title">{{if $new}}新建任务 · 营销分发{{else}}修改营销内容{{end}}</h3><div class="marketing-upload-intro">{{if $new}}同一批可上传多条视频或图文。分发员选中任务后，系统按上传顺序发放一条。{{else}}保存后，已领取的分发员会收到通知，并看到最新素材和要求。{{end}}</div></div><button type="button" data-close-dialog aria-label="关闭">×</button></header>
+  <header><div><h3 id="marketing-editor-title">{{if $new}}新建任务 · 营销分发{{else}}修改营销内容{{end}}</h3><div class="marketing-upload-intro">{{if $new}}同一批可上传多条视频或图文。每条素材可单独指派，分发员也可自行选择其中一条领取。{{else}}保存后，已领取的分发员会收到通知，并看到最新素材和要求。{{end}}</div></div><button type="button" data-close-dialog aria-label="关闭">×</button></header>
   <form class="server-dialog-form marketing-upload-form" action="{{.Action}}" method="post" hx-post="{{.Action}}" hx-target="#marketing-dialog-slot" hx-disabled-elt="find button[type=submit]" hx-sync="this:drop" data-marketing-editor>
     <input name="csrf" type="hidden" value="{{.CSRF}}"><input name="version_id" type="hidden" value="{{.Row.ID}}">
     <input name="kind" type="hidden" value="{{.MediaKind}}">
@@ -19,7 +19,7 @@
         <p data-file-status role="status" hidden></p><div class="attachment-previews" data-file-list>{{range $i, $file := .Attachments}}<div data-file-item><input name="files" type="hidden" value="{{.ID}}">{{if $.CanPreview}}<button type="button" class="attachment-thumbnail" data-gallery-single="{{.ID}}" aria-label="预览附件 {{.Number}}"><span data-gallery-placeholder>预览</span></button>{{else}}<span>附件 {{.Number}}</span>{{end}} <button class="server-plain-button" type="button" data-file-remove>移除</button>{{if and (eq $.CaptionMode "each") (lt $i (len $.Captions))}}<textarea name="video_caption" required>{{index $.Captions $i}}</textarea>{{end}}</div>{{end}}</div></div>
       </div>
       {{if and $new .CanUpload}}<button type="button" class="server-button" data-add-image-group hidden>＋ 添加图文</button>{{end}}
-      {{if $new}}<input type="hidden" name="key" value="{{.Key}}">{{end}}{{if and $new .Editors}}<div class="marketing-form-row"><span>指派分发员</span><div>{{template "ordered-recipients" .}}<small>按选人顺序每人分配一条素材和对应文案，剩余素材进入领取队列。</small></div></div>{{end}}
+      {{if $new}}<input type="hidden" name="key" value="{{.Key}}">{{end}}{{if and $new .Editors}}<div class="marketing-form-row"><span>指派分发员</span><div>{{template "ordered-recipients" .}}<small>为每位分发员填写本批上传的素材序号（从 1 开始）。其他素材可由用户自行选择领取。</small></div></div>{{end}}
       <div class="marketing-form-row"><label for="marketing-project">项目（艺人）</label>{{template "project-picker" .ProjectPicker}}</div>
       <div class="marketing-form-row"><span>发布平台</span><div role="group" aria-label="发布平台">
         <label><input name="platform" type="radio" value="both"{{if eq .Platform "both"}} checked{{end}}> 抖音 + 小红书</label> <label><input name="platform" type="radio" value="dy"{{if eq .Platform "dy"}} checked{{end}}> 只发抖音</label> <label><input name="platform" type="radio" value="xhs"{{if eq .Platform "xhs"}} checked{{end}}> 只发小红书</label><small>分发员只会看到选中的平台。</small>
@@ -42,7 +42,7 @@
   <header><h3 id="marketing-assignment-title">手动指派 · {{.Row.Title}}</h3><button type="button" data-close-dialog aria-label="关闭">×</button></header>
   <form class="server-dialog-form" action="{{.Action}}" method="post" hx-post="{{.Action}}" hx-target="#marketing-dialog-slot" hx-disabled-elt="find button[type=submit]" hx-sync="this:drop">
     <input name="csrf" type="hidden" value="{{.CSRF}}"><input name="key" type="hidden" value="{{.Key}}" data-idempotency-key>
-    <div class="server-dialog-body"><p class="server-alert server-alert-info">系统按选人顺序发放本组剩余素材和对应文案，每人一条，请为每个发布平台指定账号。</p>
+    <div class="server-dialog-body"><p class="server-alert server-alert-info">仅指派当前素材 {{.Row.TaskCode}}。请选择一位分发员，并为每个发布平台指定账号。</p>
       <div class="server-alert" data-request-error role="alert" hidden></div>
       {{if .Error}}<div class="server-alert" role="alert">{{.Error}}</div>{{end}}
       {{template "ordered-recipients" .}}
@@ -62,7 +62,7 @@
     <div><dt>@账号</dt><dd>{{if $row.Copy.Mention}}{{$row.Copy.Mention}}{{else}}—{{end}}</dd></div>
     <div><dt>标签</dt><dd>{{range $row.TagLabels}}<span class="server-tag ant-tag platform-tag">#{{.}}</span> {{else}}—{{end}}</dd></div>
     <div><dt>派单</dt><dd>{{if $row.Allocation}}已分给 <strong>{{$row.Recipient}}</strong>{{if $row.RecipientNote}} · {{$row.RecipientNote}}{{end}} · {{$row.State}}{{template "marketing-progress" $row}}{{if $row.Expiry}}<div class="marketing-note">提交截止 {{$row.Expiry}}</div>{{end}}
-      {{else}}<div>领取时优先匹配这些分发员</div>{{range .Matches}}<div>{{.}}</div>{{else}}<span class="marketing-note">无标签匹配时按队列领取</span>{{end}}{{end}}</dd></div>
+      {{else}}<div>领取时优先匹配这些分发员</div>{{range .Matches}}<div>{{.}}</div>{{else}}<span class="marketing-note">分发员可自行选择素材领取</span>{{end}}{{end}}</dd></div>
     {{if $row.LastExpired}}<div><dt>失效记录</dt><dd>{{$row.LastExpired}}</dd></div>{{end}}{{if $row.Deadline}}<div><dt>可领取截止</dt><dd>{{$row.Deadline}}</dd></div>{{end}}
     {{if and .CanPreview $row.Files}}<div><dt>素材</dt><dd>{{template "marketing-gallery-cover" $row.Files}}</dd></div>{{end}}
   </dl></div><footer><button class="server-button" type="button" data-close-dialog>关闭</button></footer>
@@ -86,7 +86,7 @@
 
 
 {{define "ordered-recipients"}}
-<div class="recipient-picker" data-recipient-picker data-platform="{{.Platform}}">
+<div class="recipient-picker" data-recipient-picker data-mode="{{.Mode}}" data-platform="{{.Platform}}">
   <details><summary>选择分发员</summary>
     <div class="recipient-menu"><input type="search" placeholder="搜索分发员" aria-label="搜索分发员" data-recipient-search>
       <div class="recipient-options">{{range .Editors}}{{$person := .}}<div class="recipient-node" data-recipient-node>
@@ -101,13 +101,13 @@
             {{range $person.Options}}{{if eq .Platform $platform}}<label><input type="radio" name="account_{{$person.Key}}_{{$platform}}" value="{{.ID}}" data-handle="{{or .Handle .AccountID}}" {{if not .Remaining}}disabled{{end}} {{if eq (index $person.SelectedAccounts $platform) .ID}}checked{{end}}>
               <span>{{or .Handle .AccountID}}</span><small>{{if .DisabledReason}}{{.DisabledReason}}{{else}}剩余 {{.Remaining}}{{end}}</small></label>{{end}}{{end}}
           </fieldset>{{end}}
-          <button type="button" data-add-recipient-account>再选此人的其他账号</button>
+          {{if eq $.Mode "new"}}<button type="button" data-add-recipient-account>再选此人的其他账号</button>{{end}}
         </div>
       </div>{{else}}<small>暂无可指派的分发员</small>{{end}}</div>
       <small data-recipient-empty hidden>没有匹配的分发员</small>
     </div>
   </details>
   <small data-selection-change role="status" hidden></small>
-  <ol aria-label="指派顺序" data-recipient-order>{{range .Recipients}}<li><input type="hidden" name="user_id" value="{{.Key}}"><span>{{.Label}}</span><button type="button" data-remove-recipient aria-label="移除 {{.Label}}">×</button></li>{{end}}</ol>
+  <ol aria-label="已选分发员" data-recipient-order>{{range .Recipients}}<li><input type="hidden" name="user_id" value="{{.Key}}"><span>{{.Label}}</span>{{if eq $.Mode "new"}}<label>素材序号<input type="number" min="1" required name="material_{{.Key}}" value="{{.MaterialNumber}}"></label>{{end}}<button type="button" data-remove-recipient aria-label="移除 {{.Label}}">×</button></li>{{end}}</ol>
 </div>
 {{end}}

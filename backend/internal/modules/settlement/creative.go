@@ -11,6 +11,7 @@ import (
 	"baituber.cn/yanxuan/v2/internal/modules/rewards"
 	"baituber.cn/yanxuan/v2/internal/modules/task"
 	"baituber.cn/yanxuan/v2/internal/platform/app"
+	"cmp"
 	"context"
 	"github.com/shopspring/decimal"
 	"time"
@@ -27,7 +28,7 @@ func pendingCreative(ctx context.Context, client *ent.Client, through string, no
 	}
 
 	query := client.CreativeEarning.Query().Where(creative.PayableWork).
-		Where(creativeearning.BatchIDEQ(""), creativeearning.AmountFenGT(decimal.Zero), creativeearning.EligibleAtLTE(now), creativeearning.EligibleAtLT(day.AddDate(0, 0, 1)))
+		Where(creativeearning.SettlementRejectionEQ(""), creativeearning.BatchIDEQ(""), creativeearning.AmountFenGT(decimal.Zero), creativeearning.EligibleAtLTE(now), creativeearning.EligibleAtLT(day.AddDate(0, 0, 1)))
 	if exact {
 		query.Where(creativeearning.EligibleAtGTE(day))
 	}
@@ -86,9 +87,11 @@ func creditCreative(ctx context.Context, tx *ent.Tx, batch string, line Settleme
 		return decimal.Zero, app.Conflict("创作链接尚未通过结算前检测，请刷新")
 	}
 
-	if row.BatchID != "" || row.AmountFen.String() != line.AmountFen {
+	if row.BatchID != "" || creativeRevision(row) != line.revision {
 		return decimal.Zero, app.Conflict("创作奖励已经变化，请重新核对")
 	}
+
+	amount := decimal.RequireFromString(line.AmountFen)
 
 	account, err := tx.Wallet.Query().Where(wallet.UserIDEQ(row.UserID)).Only(ctx)
 	if err != nil {
@@ -96,7 +99,7 @@ func creditCreative(ctx context.Context, tx *ent.Tx, batch string, line Settleme
 	}
 
 	if err := tx.Wallet.UpdateOne(account).
-		SetAvailableFen(account.AvailableFen.Add(row.AmountFen)).
+		SetAvailableFen(account.AvailableFen.Add(amount)).
 		Exec(ctx); err != nil {
 		return decimal.Zero, err
 	}
@@ -106,7 +109,7 @@ func creditCreative(ctx context.Context, tx *ent.Tx, batch string, line Settleme
 		SetBusinessKey("creative:" + row.ID).
 		SetKind(enum.LedgerSettlementCredit).
 		SetReason(creativeKind(row)).
-		SetAmountFen(row.AmountFen).
+		SetAmountFen(amount).
 		SetReferenceID(row.ID).
 		Exec(ctx); err != nil {
 		return decimal.Zero, err
@@ -118,7 +121,7 @@ func creditCreative(ctx context.Context, tx *ent.Tx, batch string, line Settleme
 		}
 	}
 
-	return row.AmountFen, tx.CreativeEarning.UpdateOne(row).SetBatchID(batch).Exec(ctx)
+	return amount, tx.CreativeEarning.UpdateOne(row).SetAmountFen(amount).SetBatchID(batch).Exec(ctx)
 }
 
 func (s *Service) monthCreative(ctx context.Context, start, end string, periods map[string]*WeekDTO, schedule task.MarketingSchedule, now time.Time, access MonthAccess, revisions map[string][]string, batches map[string]*ent.SettlementBatch, operators map[string]string) error {
@@ -153,13 +156,25 @@ func (s *Service) monthCreative(ctx context.Context, start, end string, periods 
 			return err
 		}
 
+		code, err := task.DisplayCode(t.DisplayNumber, t.ProjectCode)
+		if err != nil {
+			return err
+		}
+
+		links, err := s.Client.CreativeLink.Query().Where(creativelink.WorkIDEQ(w.ID)).Order(ent.Asc(creativelink.FieldPlatform)).All(ctx)
+		if err != nil {
+			return err
+		}
+
 		date := app.BusinessDay(row.EligibleAt)
 		line := WeekLineDTO{
 			ID:           row.ID,
 			AssignmentID: w.ID,
+			TaskCode:     code,
 			UserID:       w.UserID,
 			Title:        t.Title,
 			Project:      creativeKind(row),
+			ProjectName:  t.Project,
 			TaskDate:     w.BusinessDate,
 			PublishedOn:  app.BusinessDay(row.CreatedAt),
 			Creative:     true,
@@ -167,6 +182,25 @@ func (s *Service) monthCreative(ctx context.Context, start, end string, periods 
 			EligibleAt:   &row.EligibleAt,
 			Due:          !now.Before(row.EligibleAt),
 		}
+		for _, link := range links {
+			entry := LinkCheck{
+				Platform:   link.Platform,
+				Handle:     cmp.Or(w.PublishingHandles[link.Platform], link.AuthorAccountID),
+				URL:        link.URL,
+				Visibility: link.Visibility,
+				CheckedAt:  link.GuestCheckedAt,
+				Exception:  link.ExceptionAt != nil,
+			}
+			if entry.Exception {
+				entry.Appeal, err = s.exceptionStatus(ctx, link.ID)
+				if err != nil {
+					return err
+				}
+			}
+
+			line.Links = append(line.Links, entry)
+		}
+
 		exception, err := s.Client.CreativeLink.Query().Where(creativelink.WorkIDEQ(w.ID), creativelink.ExceptionAtNotNil()).Order(ent.Desc(creativelink.FieldVisibility), ent.Desc(creativelink.FieldExceptionAt)).First(ctx)
 		if err != nil && !ent.IsNotFound(err) {
 			return err
@@ -182,7 +216,11 @@ func (s *Service) monthCreative(ctx context.Context, start, end string, periods 
 			}
 		}
 
-		if batch := batches[row.BatchID]; batch != nil {
+		if row.SettlementRejection != "" {
+			line.Rejection = row.SettlementRejection
+			line.AmountFen = "0"
+			line.Due = false
+		} else if batch := batches[row.BatchID]; batch != nil {
 			date = batch.Through
 			line.CreditedAt = &batch.CreatedAt
 			line.CreditedBy = operators[batch.CreatorID]

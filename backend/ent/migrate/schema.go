@@ -187,6 +187,8 @@ var (
 		{Name: "id", Type: field.TypeString, Size: 27},
 		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
 		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "settlement_deferred", Type: field.TypeBool, Default: false},
+		{Name: "settlement_rejection", Type: field.TypeString, Default: ""},
 		{Name: "work_id", Type: field.TypeString},
 		{Name: "user_id", Type: field.TypeString},
 		{Name: "likes_reward", Type: field.TypeBool},
@@ -203,7 +205,7 @@ var (
 			{
 				Name:    "creativeearning_work_id_likes_reward",
 				Unique:  true,
-				Columns: []*schema.Column{CreativeEarningsColumns[3], CreativeEarningsColumns[5]},
+				Columns: []*schema.Column{CreativeEarningsColumns[5], CreativeEarningsColumns[7]},
 			},
 		},
 	}
@@ -214,6 +216,9 @@ var (
 		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
 		{Name: "playback_count", Type: field.TypeInt, Nullable: true},
 		{Name: "work_id", Type: field.TypeString},
+		{Name: "review_status", Type: field.TypeEnum, Enums: []string{"pending", "approved", "rejected", "invalid", "waived"}, Default: "approved"},
+		{Name: "review_revision", Type: field.TypeInt, Default: 1},
+		{Name: "review_reason", Type: field.TypeString, Default: ""},
 		{Name: "platform", Type: field.TypeEnum, Enums: []string{"dy", "xhs"}},
 		{Name: "observed_likes", Type: field.TypeInt, Nullable: true},
 		{Name: "observed_comments", Type: field.TypeInt, Nullable: true},
@@ -237,7 +242,7 @@ var (
 			{
 				Name:    "creativelink_work_id_platform",
 				Unique:  true,
-				Columns: []*schema.Column{CreativeLinksColumns[4], CreativeLinksColumns[5]},
+				Columns: []*schema.Column{CreativeLinksColumns[4], CreativeLinksColumns[8]},
 			},
 		},
 	}
@@ -325,7 +330,7 @@ var (
 		{Name: "publishing_accounts", Type: field.TypeJSON, Nullable: true},
 		{Name: "publishing_handles", Type: field.TypeJSON, Nullable: true},
 		{Name: "request_key", Type: field.TypeString, Unique: true},
-		{Name: "status", Type: field.TypeEnum, Enums: []string{"cancelled", "draft", "pending", "rejected", "approved", "linked", "rewarded"}, Default: "draft"},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"cancelled", "draft", "pending", "rejected", "approved", "links_review", "links_rejected", "linked", "rewarded"}, Default: "draft"},
 		{Name: "revision", Type: field.TypeInt, Default: 0},
 		{Name: "copy_text", Type: field.TypeString, Default: ""},
 		{Name: "files", Type: field.TypeJSON, Nullable: true},
@@ -542,7 +547,7 @@ var (
 		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
 		{Name: "user_id", Type: field.TypeString},
 		{Name: "business_key", Type: field.TypeString, Unique: true},
-		{Name: "kind", Type: field.TypeEnum, Enums: []string{"invite_reward", "invite_commission", "creator_reward", "settlement_credit", "withdrawal_freeze", "withdrawal_success", "withdrawal_refund", "adjustment"}},
+		{Name: "kind", Type: field.TypeEnum, Enums: []string{"invite_reward", "invite_commission", "creator_reward", "settlement_credit", "withdrawal_freeze", "withdrawal_success", "withdrawal_refund", "manual_credit", "adjustment"}},
 		{Name: "amount_fen", Type: field.TypeOther, SchemaType: map[string]string{"postgres": "numeric(24,0)"}},
 		{Name: "reference_id", Type: field.TypeString},
 		{Name: "original_id", Type: field.TypeString, Default: ""},
@@ -580,6 +585,7 @@ var (
 		{Name: "link_reminder_minutes", Type: field.TypeInt, Default: 30},
 		{Name: "cancel_limit", Type: field.TypeInt, Default: 0},
 		{Name: "account_limit", Type: field.TypeInt, Default: 3},
+		{Name: "max_withdrawal_fen", Type: field.TypeOther, Default: "100000", SchemaType: map[string]string{"postgres": "numeric(24,0)"}},
 		{Name: "withdrawal_start", Type: field.TypeInt, Default: 5},
 		{Name: "withdrawal_end", Type: field.TypeInt, Default: 7},
 		{Name: "allow_mixed_claims", Type: field.TypeBool, Default: true},
@@ -698,16 +704,46 @@ var (
 			},
 		},
 	}
+	// PublicationMetricCallsColumns holds the columns for the "publication_metric_calls" table.
+	PublicationMetricCallsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Size: 27},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "publication_id", Type: field.TypeString},
+		{Name: "link_digest", Type: field.TypeString},
+		{Name: "views", Type: field.TypeBool},
+		{Name: "call_key", Type: field.TypeString, Unique: true},
+		{Name: "note_id", Type: field.TypeString},
+		{Name: "provider_request_id", Type: field.TypeString, Default: ""},
+		{Name: "provider_code", Type: field.TypeString, Default: ""},
+		{Name: "state", Type: field.TypeEnum, Enums: []string{"checking", "retryable", "review", "completed", "stopped"}},
+		{Name: "retry_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "timestamptz"}},
+	}
+	// PublicationMetricCallsTable holds the schema information for the "publication_metric_calls" table.
+	PublicationMetricCallsTable = &schema.Table{
+		Name:       "publication_metric_calls",
+		Columns:    PublicationMetricCallsColumns,
+		PrimaryKey: []*schema.Column{PublicationMetricCallsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "publicationmetriccall_publication_id_views_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{PublicationMetricCallsColumns[3], PublicationMetricCallsColumns[5], PublicationMetricCallsColumns[1]},
+			},
+		},
+	}
 	// RewardEarningsColumns holds the columns for the "reward_earnings" table.
 	RewardEarningsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeString, Size: 27},
 		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
 		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "settlement_deferred", Type: field.TypeBool, Default: false},
+		{Name: "settlement_rejection", Type: field.TypeString, Default: ""},
 		{Name: "business_key", Type: field.TypeString, Unique: true},
 		{Name: "reference_id", Type: field.TypeString},
 		{Name: "reason", Type: field.TypeString},
 		{Name: "user_id", Type: field.TypeString},
-		{Name: "kind", Type: field.TypeEnum, Enums: []string{"invite_reward", "invite_commission", "creator_reward", "settlement_credit", "withdrawal_freeze", "withdrawal_success", "withdrawal_refund", "adjustment"}},
+		{Name: "kind", Type: field.TypeEnum, Enums: []string{"invite_reward", "invite_commission", "creator_reward", "settlement_credit", "withdrawal_freeze", "withdrawal_success", "withdrawal_refund", "manual_credit", "adjustment"}},
 		{Name: "amount_fen", Type: field.TypeOther, SchemaType: map[string]string{"postgres": "numeric(24,0)"}},
 		{Name: "eligible_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
 		{Name: "batch_id", Type: field.TypeString, Default: ""},
@@ -721,12 +757,12 @@ var (
 			{
 				Name:    "rewardearning_batch_id_eligible_at",
 				Unique:  false,
-				Columns: []*schema.Column{RewardEarningsColumns[10], RewardEarningsColumns[9]},
+				Columns: []*schema.Column{RewardEarningsColumns[12], RewardEarningsColumns[11]},
 			},
 			{
 				Name:    "rewardearning_user_id_kind",
 				Unique:  false,
-				Columns: []*schema.Column{RewardEarningsColumns[6], RewardEarningsColumns[7]},
+				Columns: []*schema.Column{RewardEarningsColumns[8], RewardEarningsColumns[9]},
 			},
 		},
 	}
@@ -763,6 +799,7 @@ var (
 	SettlementBatchesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeString, Size: 27},
 		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "decision_hash", Type: field.TypeString, Default: ""},
 		{Name: "request_key", Type: field.TypeString, Unique: true},
 		{Name: "through", Type: field.TypeString},
 		{Name: "creator_id", Type: field.TypeString},
@@ -797,6 +834,8 @@ var (
 		{Name: "id", Type: field.TypeString, Size: 27},
 		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
 		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "settlement_deferred", Type: field.TypeBool, Default: false},
+		{Name: "settlement_rejection", Type: field.TypeString, Default: ""},
 		{Name: "assignment_id", Type: field.TypeString},
 		{Name: "platform", Type: field.TypeEnum, Enums: []string{"dy", "xhs"}},
 		{Name: "traffic_limited", Type: field.TypeBool, Default: false},
@@ -832,7 +871,7 @@ var (
 			{
 				Name:    "submission_assignment_id_platform",
 				Unique:  true,
-				Columns: []*schema.Column{SubmissionsColumns[3], SubmissionsColumns[4]},
+				Columns: []*schema.Column{SubmissionsColumns[5], SubmissionsColumns[6]},
 			},
 		},
 	}
@@ -1217,6 +1256,7 @@ var (
 		MarketingTagDeletionsTable,
 		NotificationsTable,
 		OperatorsTable,
+		PublicationMetricCallsTable,
 		RewardEarningsTable,
 		RewardPoliciesTable,
 		SessionsTable,
@@ -1254,12 +1294,13 @@ func init() {
 	}
 	CreativeLinksTable.Annotation = &entsql.Annotation{}
 	CreativeLinksTable.Annotation.Checks = map[string]string{
-		"platform_enum":   "\"platform\" IN ('dy', 'xhs')",
-		"visibility_enum": "\"visibility\" IN ('unchecked', 'manual_verified', 'visible', 'unavailable', 'unknown')",
+		"platform_enum":      "\"platform\" IN ('dy', 'xhs')",
+		"review_status_enum": "\"review_status\" IN ('pending', 'approved', 'rejected', 'invalid', 'waived')",
+		"visibility_enum":    "\"visibility\" IN ('unchecked', 'manual_verified', 'visible', 'unavailable', 'unknown')",
 	}
 	CreativeWorksTable.Annotation = &entsql.Annotation{}
 	CreativeWorksTable.Annotation.Checks = map[string]string{
-		"creative_work_status_enum_v2": "\"status\" IN ('cancelled', 'draft', 'pending', 'rejected', 'approved', 'linked', 'rewarded')",
+		"creative_work_status_enum_v3": "\"status\" IN ('cancelled', 'draft', 'pending', 'rejected', 'approved', 'links_review', 'links_rejected', 'linked', 'rewarded')",
 	}
 	FeedbacksTable.Annotation = &entsql.Annotation{}
 	FeedbacksTable.Annotation.Checks = map[string]string{
@@ -1278,7 +1319,7 @@ func init() {
 	}
 	LedgerEntriesTable.Annotation = &entsql.Annotation{}
 	LedgerEntriesTable.Annotation.Checks = map[string]string{
-		"ledger_kind_enum_v2": "\"kind\" IN ('invite_reward', 'invite_commission', 'creator_reward', 'settlement_credit', 'withdrawal_freeze', 'withdrawal_success', 'withdrawal_refund', 'adjustment')",
+		"ledger_kind_enum_v2": "\"kind\" IN ('invite_reward', 'invite_commission', 'creator_reward', 'settlement_credit', 'withdrawal_freeze', 'withdrawal_success', 'withdrawal_refund', 'manual_credit', 'adjustment')",
 	}
 	MarketingSettingsTable.Annotation = &entsql.Annotation{}
 	MarketingSettingsTable.Annotation.Checks = map[string]string{

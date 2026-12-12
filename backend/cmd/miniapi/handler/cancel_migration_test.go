@@ -99,6 +99,7 @@ func TestCancelCreativeWorkAfterStatusConstraintUpgrade(t *testing.T) {
 	}
 
 	_, err = services.DB.ExecContext(ctx, `
+		ALTER TABLE creative_works DROP CONSTRAINT IF EXISTS creative_work_status_enum_v3;
 		ALTER TABLE creative_works DROP CONSTRAINT IF EXISTS creative_work_status_enum_v2;
 		ALTER TABLE creative_works DROP CONSTRAINT IF EXISTS status_enum;
 		ALTER TABLE creative_works ADD CONSTRAINT status_enum
@@ -153,5 +154,75 @@ func TestCancelCreativeWorkAfterStatusConstraintUpgrade(t *testing.T) {
 		Count(ctx)
 	if err != nil || count != 1 {
 		t.Fatalf("放弃创作任务应只记一条审计，实际 %d：%v", count, err)
+	}
+}
+
+func TestCreativeLinkReviewUpgradePreservesPendingIncome(t *testing.T) {
+	s := testkit.Service(t, "../../../..")
+	ctx := t.Context()
+	member, err := s.DemoLogin(ctx, "legacy-creative-link")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	work, err := s.Client.CreativeWork.Create().
+		SetUserID(member.UserID).
+		SetTaskID("historical-task").
+		SetStatus(enum.CreativeLinked).
+		SetBusinessDate(s.Day()).
+		SetPublishFen(decimal.Zero).
+		SetRequestKey("historical-claim").
+		Save(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	link, err := s.Client.CreativeLink.Create().
+		SetWorkID(work.ID).
+		SetURL("https://v.douyin.com/historical/").
+		SetPlatform(enum.PlatformDouyin).
+		Save(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	earning, err := s.Client.CreativeEarning.Create().
+		SetUserID(member.UserID).
+		SetWorkID(work.ID).
+		SetAmountFen(decimal.NewFromInt(789)).
+		SetLikesReward(false).
+		SetEligibleAt(s.Now()).
+		Save(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, err = s.DB.ExecContext(ctx, `
+ ALTER TABLE creative_links DROP COLUMN review_status, DROP COLUMN review_reason, DROP COLUMN review_revision;
+ ALTER TABLE creative_works DROP CONSTRAINT creative_work_status_enum_v3;
+ ALTER TABLE creative_works ADD CONSTRAINT creative_work_status_enum_v2 CHECK
+ (status IN ('cancelled','draft','pending','rejected','approved','linked','rewarded'));`)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for range 2 {
+		if err := database.Migrate(ctx, s.Config); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	link, err = s.Client.CreativeLink.Get(ctx, link.ID)
+	if err != nil || link.ReviewStatus != enum.SubmissionApproved {
+		t.Fatalf("旧链接应保留通过资格：%v %v", link, err)
+	}
+
+	wallet, err := s.Wallet(ctx, member.UserID)
+	if err != nil || wallet.PendingFen != "789" || len(wallet.PendingItems) != 1 || wallet.PendingItems[0].ID != earning.ID {
+		t.Fatalf("旧任务待结算条目发生变化：%+v %v", wallet, err)
+	}
+
+	if err := s.Client.CreativeWork.UpdateOne(work).SetStatus(enum.CreativeLinksReview).Exec(ctx); err != nil {
+		t.Fatal("升级后仍受旧状态约束", err)
 	}
 }

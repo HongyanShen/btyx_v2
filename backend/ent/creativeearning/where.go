@@ -75,6 +75,16 @@ func UpdatedAt(v time.Time) predicate.CreativeEarning {
 	return predicate.CreativeEarning(sql.FieldEQ(FieldUpdatedAt, v))
 }
 
+// SettlementDeferred applies equality check predicate on the "settlement_deferred" field. It's identical to SettlementDeferredEQ.
+func SettlementDeferred(v bool) predicate.CreativeEarning {
+	return predicate.CreativeEarning(sql.FieldEQ(FieldSettlementDeferred, v))
+}
+
+// SettlementRejection applies equality check predicate on the "settlement_rejection" field. It's identical to SettlementRejectionEQ.
+func SettlementRejection(v string) predicate.CreativeEarning {
+	return predicate.CreativeEarning(sql.FieldEQ(FieldSettlementRejection, v))
+}
+
 // WorkID applies equality check predicate on the "work_id" field. It's identical to WorkIDEQ.
 func WorkID(v string) predicate.CreativeEarning {
 	return predicate.CreativeEarning(sql.FieldEQ(FieldWorkID, v))
@@ -183,6 +193,81 @@ func UpdatedAtLT(v time.Time) predicate.CreativeEarning {
 // UpdatedAtLTE applies the LTE predicate on the "updated_at" field.
 func UpdatedAtLTE(v time.Time) predicate.CreativeEarning {
 	return predicate.CreativeEarning(sql.FieldLTE(FieldUpdatedAt, v))
+}
+
+// SettlementDeferredEQ applies the EQ predicate on the "settlement_deferred" field.
+func SettlementDeferredEQ(v bool) predicate.CreativeEarning {
+	return predicate.CreativeEarning(sql.FieldEQ(FieldSettlementDeferred, v))
+}
+
+// SettlementDeferredNEQ applies the NEQ predicate on the "settlement_deferred" field.
+func SettlementDeferredNEQ(v bool) predicate.CreativeEarning {
+	return predicate.CreativeEarning(sql.FieldNEQ(FieldSettlementDeferred, v))
+}
+
+// SettlementRejectionEQ applies the EQ predicate on the "settlement_rejection" field.
+func SettlementRejectionEQ(v string) predicate.CreativeEarning {
+	return predicate.CreativeEarning(sql.FieldEQ(FieldSettlementRejection, v))
+}
+
+// SettlementRejectionNEQ applies the NEQ predicate on the "settlement_rejection" field.
+func SettlementRejectionNEQ(v string) predicate.CreativeEarning {
+	return predicate.CreativeEarning(sql.FieldNEQ(FieldSettlementRejection, v))
+}
+
+// SettlementRejectionIn applies the In predicate on the "settlement_rejection" field.
+func SettlementRejectionIn(vs ...string) predicate.CreativeEarning {
+	return predicate.CreativeEarning(sql.FieldIn(FieldSettlementRejection, vs...))
+}
+
+// SettlementRejectionNotIn applies the NotIn predicate on the "settlement_rejection" field.
+func SettlementRejectionNotIn(vs ...string) predicate.CreativeEarning {
+	return predicate.CreativeEarning(sql.FieldNotIn(FieldSettlementRejection, vs...))
+}
+
+// SettlementRejectionGT applies the GT predicate on the "settlement_rejection" field.
+func SettlementRejectionGT(v string) predicate.CreativeEarning {
+	return predicate.CreativeEarning(sql.FieldGT(FieldSettlementRejection, v))
+}
+
+// SettlementRejectionGTE applies the GTE predicate on the "settlement_rejection" field.
+func SettlementRejectionGTE(v string) predicate.CreativeEarning {
+	return predicate.CreativeEarning(sql.FieldGTE(FieldSettlementRejection, v))
+}
+
+// SettlementRejectionLT applies the LT predicate on the "settlement_rejection" field.
+func SettlementRejectionLT(v string) predicate.CreativeEarning {
+	return predicate.CreativeEarning(sql.FieldLT(FieldSettlementRejection, v))
+}
+
+// SettlementRejectionLTE applies the LTE predicate on the "settlement_rejection" field.
+func SettlementRejectionLTE(v string) predicate.CreativeEarning {
+	return predicate.CreativeEarning(sql.FieldLTE(FieldSettlementRejection, v))
+}
+
+// SettlementRejectionContains applies the Contains predicate on the "settlement_rejection" field.
+func SettlementRejectionContains(v string) predicate.CreativeEarning {
+	return predicate.CreativeEarning(sql.FieldContains(FieldSettlementRejection, v))
+}
+
+// SettlementRejectionHasPrefix applies the HasPrefix predicate on the "settlement_rejection" field.
+func SettlementRejectionHasPrefix(v string) predicate.CreativeEarning {
+	return predicate.CreativeEarning(sql.FieldHasPrefix(FieldSettlementRejection, v))
+}
+
+// SettlementRejectionHasSuffix applies the HasSuffix predicate on the "settlement_rejection" field.
+func SettlementRejectionHasSuffix(v string) predicate.CreativeEarning {
+	return predicate.CreativeEarning(sql.FieldHasSuffix(FieldSettlementRejection, v))
+}
+
+// SettlementRejectionEqualFold applies the EqualFold predicate on the "settlement_rejection" field.
+func SettlementRejectionEqualFold(v string) predicate.CreativeEarning {
+	return predicate.CreativeEarning(sql.FieldEqualFold(FieldSettlementRejection, v))
+}
+
+// SettlementRejectionContainsFold applies the ContainsFold predicate on the "settlement_rejection" field.
+func SettlementRejectionContainsFold(v string) predicate.CreativeEarning {
+	return predicate.CreativeEarning(sql.FieldContainsFold(FieldSettlementRejection, v))
 }
 
 // WorkIDEQ applies the EQ predicate on the "work_id" field.

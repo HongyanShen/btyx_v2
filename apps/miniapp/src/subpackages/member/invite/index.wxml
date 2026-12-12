@@ -2,12 +2,13 @@
 <view class="invite-page">
   <view wx:if="{{error}}" class="invite-empty" bindtap="load">{{error}} · 点击重试</view>
   <view wx:elif="{{loading && !inviterId}}" class="invite-empty">正在加载邀请记录…</view>
-  <block wx:elif="{{inviterId}}">
+  <block wx:else>
     <view class="invite-hero">
       <text class="invite-title">告诉好友一起来赚钱</text>
       <text class="invite-copy">好友通过分享卡片或海报首次注册，即可成为你邀请的人。好友首次报名通过，你可获得 {{enroll}} 元。</text>
       <view class="invite-actions">
-        <button class="invite-share" open-type="share">分享给微信好友</button>
+        <button wx:if="{{inviterId}}" class="invite-share" open-type="share">分享给微信好友</button>
+        <button wx:else class="invite-share" bindtap="requireIdentity">分享给微信好友</button>
         <button class="invite-poster" bindtap="poster" disabled="{{generating}}">{{generating ? '生成中…' : '生成邀请海报'}}</button>
       </view>
     </view>

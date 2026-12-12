@@ -180,6 +180,14 @@ func TestCreativeLinksWithoutPlatformLookup(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	if err := s.Creative.Review(ctx, "operator", workID, creative.ReviewInput{
+		Platform: enum.PlatformDouyin,
+		Revision: 1,
+		Approve:  true,
+	}); err != nil {
+		t.Fatal(err)
+	}
+
 	if count, err := s.Client.CreativeEarning.Query().Count(ctx); err != nil || count != 1 {
 		t.Fatalf("creative link retry produced %d earnings: %v", count, err)
 	}

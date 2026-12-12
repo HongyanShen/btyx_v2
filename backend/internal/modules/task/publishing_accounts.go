@@ -29,7 +29,8 @@ type PublishingSelection struct {
 }
 
 type ClaimInput struct {
-	GroupID  string                   `json:"group_id,omitempty"`
+	BatchID  string                   `json:"batch_id,omitempty"`
+	TaskID   string                   `json:"task_id,omitempty"`
 	Accounts map[enum.Platform]string `json:"accounts" binding:"required,min=1"`
 }
 

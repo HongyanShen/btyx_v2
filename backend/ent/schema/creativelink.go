@@ -20,6 +20,9 @@ func (CreativeLink) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("playback_count").Optional().Nillable(),
 		field.String("work_id"),
+		field.Enum("review_status").GoType(enum.SubmissionStatus("")).Default(string(enum.SubmissionApproved)),
+		field.Int("review_revision").Positive().Default(1),
+		field.String("review_reason").Default(""),
 
 		field.Enum("platform").GoType(enum.Platform("")),
 

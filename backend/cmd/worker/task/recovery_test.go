@@ -52,6 +52,10 @@ func fundedWithdrawal(t *testing.T) (*business.Service, business.WithdrawalDTO, 
 		t.Fatal(err)
 	}
 
+	if err := services.Client.UserVerification.Create().SetUserID(login.UserID).SetVerifiedAt(services.Now()).OnConflictColumns("user_id").UpdateVerifiedAt().Exec(ctx); err != nil {
+		t.Fatal(err)
+	}
+
 	openID, err := services.WechatOpenID(ctx, login.UserID)
 	if err != nil {
 		t.Fatal(err)

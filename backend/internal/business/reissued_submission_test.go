@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"baituber.cn/yanxuan/v2/internal/domain/enum"
+	"baituber.cn/yanxuan/v2/internal/modules/settlement"
 	"baituber.cn/yanxuan/v2/internal/modules/submission"
 	"baituber.cn/yanxuan/v2/internal/modules/task"
 )
@@ -78,6 +79,23 @@ func TestReissueFreezesCurrentPriceAndOriginalPlatformCannotBeResubmitted(t *tes
 
 	if reissued.PriceFen != "900" || reissued.VersionID != newVersion.ID {
 		t.Fatal("reissue did not preserve dispatch-time version and price")
+	}
+
+	original := services.Client.Submission.Query().OnlyX(ctx)
+	report, err := services.Month(ctx, original.EligibleDate[:7], settlement.MonthAccess{Pending: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var disposition string
+	for _, week := range report.Weeks {
+		for _, line := range week.Lines {
+			if line.ID == original.ID {
+				disposition = line.InvalidReason
+			}
+		}
+	}
+	if disposition != "已重新派发" {
+		t.Fatalf("原平台的实际重派未显示：%q", disposition)
 	}
 
 	expectedDeadline := time.Date(2026, 11, 17, 16, 0, 0, 0, time.UTC)

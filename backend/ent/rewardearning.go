@@ -23,6 +23,10 @@ type RewardEarning struct {
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
+	// SettlementDeferred holds the value of the "settlement_deferred" field.
+	SettlementDeferred bool `json:"settlement_deferred,omitempty"`
+	// SettlementRejection holds the value of the "settlement_rejection" field.
+	SettlementRejection string `json:"settlement_rejection,omitempty"`
 	// BusinessKey holds the value of the "business_key" field.
 	BusinessKey string `json:"business_key,omitempty"`
 	// ReferenceID holds the value of the "reference_id" field.
@@ -49,7 +53,9 @@ func (*RewardEarning) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case rewardearning.FieldAmountFen:
 			values[i] = new(decimal.Decimal)
-		case rewardearning.FieldID, rewardearning.FieldBusinessKey, rewardearning.FieldReferenceID, rewardearning.FieldReason, rewardearning.FieldUserID, rewardearning.FieldKind, rewardearning.FieldBatchID:
+		case rewardearning.FieldSettlementDeferred:
+			values[i] = new(sql.NullBool)
+		case rewardearning.FieldID, rewardearning.FieldSettlementRejection, rewardearning.FieldBusinessKey, rewardearning.FieldReferenceID, rewardearning.FieldReason, rewardearning.FieldUserID, rewardearning.FieldKind, rewardearning.FieldBatchID:
 			values[i] = new(sql.NullString)
 		case rewardearning.FieldCreatedAt, rewardearning.FieldUpdatedAt, rewardearning.FieldEligibleAt:
 			values[i] = new(sql.NullTime)
@@ -85,6 +91,18 @@ func (_m *RewardEarning) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field updated_at", values[i])
 			} else if value.Valid {
 				_m.UpdatedAt = value.Time
+			}
+		case rewardearning.FieldSettlementDeferred:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field settlement_deferred", values[i])
+			} else if value.Valid {
+				_m.SettlementDeferred = value.Bool
+			}
+		case rewardearning.FieldSettlementRejection:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field settlement_rejection", values[i])
+			} else if value.Valid {
+				_m.SettlementRejection = value.String
 			}
 		case rewardearning.FieldBusinessKey:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -175,6 +193,12 @@ func (_m *RewardEarning) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("updated_at=")
 	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
+	builder.WriteString(", ")
+	builder.WriteString("settlement_deferred=")
+	builder.WriteString(fmt.Sprintf("%v", _m.SettlementDeferred))
+	builder.WriteString(", ")
+	builder.WriteString("settlement_rejection=")
+	builder.WriteString(_m.SettlementRejection)
 	builder.WriteString(", ")
 	builder.WriteString("business_key=")
 	builder.WriteString(_m.BusinessKey)
